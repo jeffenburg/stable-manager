@@ -1,0 +1,637 @@
+# Stable Manager — Game Design Document
+
+As of 1 Dec 2026. Source of truth is the Claude doc; this export is kept in the repo for AI-assisted sessions.
+
+*A single-player racing-stable management game in the Championship Manager tradition. Working title.*
+
+## 1. Vision and design pillars
+
+Stable Manager is a single-player, text-and-numbers management sim in which you run a racing stable from a three-horse permit yard to a Group 1 operation. The reference point is Championship Manager 97/98: deep systems, imperfect information, decisions every day, and a world that keeps turning whether you win or not. Races are simulated, not driven; the player's skill is in judgement, not reflexes.
+
+**Design pillars** (every feature is tested against these; a feature that fails one is cut or reworked):
+
+1. **Uncertainty is the game.** You never see a horse's true ability. You see what your staff think, what the clock says, and what the form book shows. Better staff and more racing narrow the error bars. A yearling at the sales is a story, not a stat line.
+2. **Every decision has a cost in money or in the horse.** Running too often tires a horse; training too hard breaks one; travelling is expensive; standing a horse in a box costs wages. There are no free actions.
+3. **The race engine must feel like racing.** Pace collapses, hold-up horses get boxed in, a soft-ground specialist is transformed on heavy, a 2m4f horse does not win over 5f. Emergent tactics come from the model, not from scripted events.
+4. **Depth without a manual.** Complexity lives under the surface. The player can make good decisions from one screen (form, going, trip, fitness, staff opinion) and dig three levels deeper when they want to.
+5. **Respect the sport.** Real tracks with real characteristics, a realistic calendar, real race conditions (handicaps, conditions races, pattern races, claimers, sellers, maidens, novices), and a vocabulary a racing fan recognises instantly.
+6. **Mobile-first, session-friendly.** A day of the game advances in a tap; a week of the game fits a bus ride; a season fits a month of commuting. Nothing requires more than one thumb.
+
+**Non-goals for v1:** 3D race visuals, real people or real horses, a breeding sim, multiplayer, licensed branding of any kind.
+
+## 2. Player fantasy and the core loop
+
+You are a newly licensed trainer with a rented yard of 12 boxes, three moderate horses (one owned, two for small owners), one stable hand, and enough cash for about four months. The fantasy is the long climb: the first winner at a Monday meeting at a gaff track, the first owner who sends you a nice yearling, the first horse good enough to travel abroad, and eventually a stable people talk about.
+
+**The daily loop.** Each in-game day the player sees an inbox (entries closing, declarations due, staff reports, owner messages, injuries, sales catalogues), a yard view (every horse with fitness, fatigue, condition and the next planned run), and the day's racing. Advancing a day is one tap. Days with nothing to decide advance quickly; days with a runner stop at the race.
+
+**The weekly rhythm** mirrors a real yard:
+
+- **Plan.** Review the next three to four weeks of races. Pick target races per horse. Enter (5 or 6 days out for most races; weeks or months out for pattern races).
+- **Train.** Set a regime per horse or per group: easy, routine, work morning, school over obstacles, rest, swim, box rest. Watch gallop reports from your work rider.
+- **Declare.** 48 hours out, confirm runners, book jockeys, request headgear, decide on travel (own box, shared transport, flight).
+- **Race.** The sim runs; the player can watch a live text commentary or skip to the result. Sectionals, running style and a post-race staff note are stored on the horse.
+- **Review.** Prize money arrives, fees go out, handicap marks are reassessed, horses pick up fatigue and sometimes injuries. Owners react.
+- **Trade.** Sales (catalogues appear weeks ahead), claiming races, private approaches from other trainers, and owner requests to sell or retire.
+
+**The seasonal arc** adds the long game: a two-year-old campaign that reveals what you bought, a handicapper you try to get a mark for, a summer jumper you keep ticking over, winter planning, end-of-season owner reviews, and the yearling sales where next year's hopes are bought. Across seasons, reputation unlocks better owners, more boxes and better staff.
+
+> **Core loop (diagram in the original doc):** Plan → Train → Declare → Race → Review → Trade → back to Plan. One in-game week per cycle. Race is the only step the player does not control once it starts.
+
+The loop runs weekly in the small and seasonally in the large; Race is highlighted because it is the only step the player does not control once it starts.
+
+## 3. Scope for v1
+
+V1 is one jurisdiction, one full season, playable end to end, with the data model built so that adding a country is a data import rather than a code change. V1 is Great Britain and Ireland, flat only: the all-weather keeps the calendar going through winter, and jumps needs its own jumping model, so it comes later as a separate module. Australia is the first new jurisdiction after that.&#32;
+
+| Area | In v1 | Deferred |
+| --- | --- | --- |
+| Jurisdictions | GB + IRE, flat only (turf and all-weather) | National Hunt as a module; AUS next, then FR, USA, HK, JPN, UAE; international travel |
+| Tracks | \~55 real GB/IRE flat tracks with configuration data | All other real tracks |
+| Calendar | One template flat season (\~900 fixtures, \~6,000 races, all-weather through winter), regenerated each year | Multi-country calendars, real-date fixture lists |
+| Race types | Maiden, novice, handicap, conditions, Listed, Group 1–3, claimer, seller, auction and median-auction races | Bumpers, hurdles and chases (the jumping module), charity races |
+| Horses | \~9,000 generated horses in training, aged 2–10, with generated pedigrees | Breeding, stud careers, pedigree influence on ability |
+| People | Generated trainers (\~400), jockeys (\~450), owners (\~2,000), staff pool | Agents, syndicates with members, media personalities |
+| Player actions | Train, enter, declare, book jockeys, buy/sell/claim, hire/fire staff, expand yard, manage owners | Breeding, buying a second yard, pre-training, selling nominations |
+| Finance | Bank account, training fees, prize money, entry/travel/staff/vet costs, overdraft | Sponsorship, tax, bloodstock insurance market |
+| Race presentation | Text commentary, sectional times, result, stewards' notes | Any 2D/3D race visuals |
+| Platform | iOS and Android (Expo), cloud save | Web client, tablet layouts |
+
+**Size of the vertical slice** (the first thing to build, before the full v1): one code (flat), 12 tracks, a 16-week summer season, 40 AI stables, 1,500 horses, the full economy. If this is fun for 10 hours, the rest is content.
+
+## 4. Game world
+
+### Time model
+
+The game clock is a date, advanced only by the player ("Continue" advances to the next event that needs them; "Advance to date" skips ahead). Each day tick runs, in order: staff and owner messages → entries/declarations closing → training effects → the day's race meetings (every race in the world, not just the player's) → results, prize money, handicap updates → injuries and recovery → finances → AI stable decisions → sales and market events. A whole day of world simulation must complete in under two seconds on the server so that skipping a week feels instant.
+
+### Calendar
+
+The calendar is generated from a **fixture template**: a list of (week-of-year, day, track, code, meeting type, race slots). Each race slot has a type, class, distance band, age/sex restriction and base prize fund. At season roll-over the template is instantiated with exact dates and the pattern races keep their fixed slots (so "the big 1m4f Group 1 at Epsom in the first week of June" exists every year under a fictional name). Ordinary races are given generic names ("Class 5 Handicap, 7f") with an optional sponsor string from a generated list.
+
+Race conditions follow real structure: age groups (2yo, 3yo, 3yo+, 4yo+), sex restrictions (fillies' races), rating bands for handicaps (0–55 up to 0–105 and open handicaps), novice/maiden eligibility rules, weight-for-age and penalties. This is where most of the player's cleverness lives, so it is modelled faithfully.
+
+### Jurisdictions
+
+A jurisdiction is a data record: currency, racing authority name, handicapping scale (lbs, 0–140 flat / 0–175 jumps; US-style figures later), going terminology, seasons, licensing tiers, typical prize levels, entry fee rules, and travel hub coordinates. Horses carry a rating per jurisdiction. Rules such as whip regulations or declaration windows are parameters on the jurisdiction, never hard-coded.
+
+### Tracks
+
+Tracks are real and the only real-world named entities in the game. Each track stores the things that make placement a skill:
+
+| Field | Example | Used by |
+| --- | --- | --- |
+| Location, nearest hub | Lat/long | Travel cost and time, fatigue from travel |
+| Handedness | Left / right / straight courses | Horse `handedness_pref` |
+| Course variants | Round, straight, inner, hurdle, chase | Distance list per variant |
+| Topography | Undulating, galloping, tight, stiff finish, downhill | Stamina and balance modifiers |
+| Straight length | 2.5f at Chester, 5f at Newmarket | Hold-up vs front-running bias |
+| Draw bias per distance | Low draw favoured at 5f | Draw effect in the pace model |
+| Surface | Turf, all-weather (fibresand, polytrack, tapeta), dirt | Surface preference |
+| Going model | Drainage rate, typical range | Daily going generated from weather |
+| Prestige | 1–5 | Owner satisfaction, media, prize levels |
+| Facilities | Stabling quality, distance from stables to parade | Minor fatigue and temperament effects |
+
+Daily **going** is generated per track from a simple weather model (regional rainfall, drainage, season) and announced with the realistic lag: a forecast at entry time, an official going at declaration time, and a possible change on the morning. Mis-reading the ground is one of the main ways a well-placed horse loses, so going matters a lot in the engine.
+
+## 5. Horses
+
+A horse is three layers: **true attributes** (hidden, used by the engine), **perceived attributes** (what the player's staff believe, with an error band), and **public record** (form, ratings, sectionals, that anyone can see). The gap between the layers is the game.
+
+### True attributes (hidden, 1–100 unless stated)
+
+| Attribute | What it drives |
+| --- | --- |
+| `speed` | Top speed over the final 2f; sprint ability |
+| `stamina` | How far top speed can be sustained; stamina curve |
+| `acceleration` | How fast the horse quickens when asked; turn of foot |
+| `cruising` | Efficiency at race pace; how little energy a steady gallop costs |
+| `gate` | Break and early positioning (flat); jumping of the first fences (NH) |
+| `jumping` (NH) | Fluency, error rate at hurdles/fences; separate hurdle and chase components |
+| `balance` | Handling of bends, undulations, tight tracks |
+| `temperament` | Consistency of effort; pre-race sweating; reaction to crowds and travel |
+| `courage` | Performance when challenged in a finish |
+| `soundness` | Injury resistance; how hard the horse can be trained |
+| `constitution` | Fatigue recovery rate; how often it can run |
+| `trainability` | How much training moves other attributes |
+| `optimal_trip` | Distance in furlongs; performance falls off on a curve either side |
+| `trip_tolerance` | Width of that curve (a versatile horse vs a specialist) |
+| `going_pref` | Centre of a curve from firm to heavy |
+| `going_tolerance` | Width of that curve |
+| `surface_pref` | Turf / AW / dirt affinities (0–1 each) |
+| `handedness_pref` | −1 (left) to +1 (right); 0 = no preference |
+| `potential` | Ceiling the horse can develop toward; revealed slowly |
+| `development_curve` | Early / normal / late maturing; sets peak age |
+
+An **overall rating** is a derived number (not stored): the engine's expected performance at the horse's optimal trip on its favourite going, scaled to the jurisdiction's handicap scale. It exists so the AI and the handicapper can reason; the player never sees it directly.
+
+### Perceived attributes
+
+Each true attribute has a perceived value and a confidence (standard deviation). On arrival at the yard the confidence is wide (±15). It narrows with: days in the yard, work mornings (especially against a known yardstick), races run, and the quality of the head lad and work rider. Perception can be **wrong**, not just vague: a biased assistant systematically over-rates stamina, a bad work rider cannot read a horse's attitude. The player sees perceived values as five-point descriptions ("appears to have plenty of speed", "stamina unproven") with a star rating that firms up over time; the numeric band (e.g. "Speed 64–78") is shown beside the description by default, with a setting to hide numbers for players who want the pure Champ Man fog.
+
+### Dynamic state
+
+| State | Range | Behaviour |
+| --- | --- | --- |
+| `fitness` | 0–100 | Rises with work and racing, falls with rest; a horse at 70 runs \~5 lb below its ability. Peak fitness is hard to hold for more than 4–6 weeks |
+| `fatigue` | 0–100 | Added by races (by distance, going, race severity) and hard work; cleared by `constitution`-scaled recovery. High fatigue costs performance and raises injury risk |
+| `freshness` | 0–100 | Mental edge; falls with too much racing, recovers with a break or a change of routine. Low freshness makes a horse sour: temperament effects worsen |
+| `condition` | 0–100 | Physical wellbeing: coat, weight, appetite. Illness and poor feed lower it |
+| `injury` | None / list | Each injury has a type, severity, days out, recurrence risk, and possible permanent attribute damage |
+| `form_cycle` | −5 to +5 | A slow-moving random walk that models a horse "coming to itself"; nudged by good runs and quiet spells |
+| `handicap_mark` | Per jurisdiction/code | Official rating, reassessed weekly from form |
+
+### Development and ageing
+
+Each attribute grows toward `potential` along the horse's `development_curve`: two-year-olds change fast and unpredictably; most flat horses peak at 4–5; jumpers at 7–9; decline begins 1–2 years after peak, faster for `soundness`-poor horses. Training shifts the growth within a band (see §6), so good training makes a horse the best version of itself but never a different horse. Trip preference drifts with age: many horses stay further as they mature.
+
+### Distance and going profiles
+
+Performance over a given trip is `ability × f(trip)` where `f` is a Gaussian centred on `optimal_trip` with width `trip_tolerance`, skewed so that stepping up too far costs more than dropping back. The same applies to going. A horse's profile is therefore a surface the player gradually maps by running it: the classic "he'll be better over further" is the player updating a perceived curve.
+
+### Archetypes
+
+Generation uses archetypes with correlated attributes, so horses feel like types rather than random vectors: speedy 2yo, sprinter, miler, middle-distance, stayer, dual-purpose, hurdler, staying chaser, mudlark, all-weather specialist, quirky talent, iron horse. Pedigree in v1 is cosmetic text generated from the archetype (a sire with a stayer archetype begets stayers) so that pedigree *reads* right and can become real in a later breeding module.
+
+## 6. Training
+
+Training is a **weekly regime** per horse (with group presets so a 40-horse yard is manageable), not a daily micro-task. The player picks a regime; the yard executes it; reports come back. Each regime has a fitness effect, a fatigue cost, an injury risk multiplier, and a small long-term pull on attributes.
+
+| Regime | Fitness | Fatigue | Injury risk | Long-term pull | Typical use |
+| --- | --- | --- | --- | --- | --- |
+| Box rest | −− | −−− | none | none | Injury recovery |
+| Turned out / holiday | −− | −−− | low | freshness ++ | End-of-season break |
+| Easy (hack, walker) | − | −− | low | none | Week after a race |
+| Routine canters | = | − | low | cruising + | Ticking over between runs |
+| Work (one gallop a week) | + | + | medium | speed / stamina + by gallop type | Building to a run |
+| Strong work (two gallops) | ++ | ++ | high | speed / stamina ++ | Getting a horse fit from scratch |
+| Schooling (NH) | = | + | medium | jumping + | Novices, horses that have made mistakes |
+| Swimming / water treadmill | + | = | very low | stamina + | Horses with leg issues |
+| Away day (racecourse gallop, stalls practice) | + | + | medium | gate +, temperament + | Nervous or green horses |
+
+**Gallop type** inside a work regime (sprint work, sustained gallop, uphill work) decides which attribute is pulled. The pull per week is small (fractions of a point) but compounds over a career, and it is bounded by `potential` and `trainability`; the main lever is still buying the right horse.
+
+**Work mornings are the information engine.** Working a horse upsides a known yardstick (a horse whose ability is well established) is the fastest way to narrow its perceived band. The report arrives as prose from the work rider ("went past Old Reliable hard held, but blew hard after") and as a numeric update behind it. Report quality depends on the work rider and head lad.
+
+**Facilities** are a yard-level investment: gallops (grass, all-weather, woodchip, uphill), schooling ground, walker, pool, spa, stalls. Each unlocks or improves a regime and costs capital plus upkeep. A yard with an uphill all-weather gallop can get horses fit in February; a yard with a grass gallop cannot.
+
+**Overtraining** is the intended trap: strong work on a horse with low `soundness` or high fatigue is how tendons go. The vet warns when risk is high; the player can ignore the vet.
+
+## 7. Entries, declarations and handicapping
+
+**Placing horses is the trainer's craft, so the race-finding tools must be excellent.** The race finder filters the coming four weeks by code, distance band, going forecast, class, rating band, age/sex, track, and prize money, and flags for each of the player's horses: eligible / not eligible (with the reason), likely weight, likely field strength (from entries so far) and travel cost. A "suggest races" button ranks by expected win probability per pound of cost, using only *perceived* attributes, so the suggestion is as good as the player's staff.
+
+**Entry windows** follow the jurisdiction: ordinary races close 5–6 days out with an entry fee (\~1% of the prize fund); pattern races have early-closing entries months out with forfeit stages; supplementary entries are allowed at a steep fee. Declarations at 48 hours (24 for some) with a non-runner penalty if withdrawn late without a vet certificate. Balloting applies when fields are oversubscribed, by rating and prior runs, so a low-rated horse can get balloted out of a popular race.
+
+**Weights** are calculated properly: handicaps from marks with a top weight and a long handicap; weight-for-age; penalties for recent wins; fillies' and apprentice allowances. Choosing a claiming jockey to take 5 lb off is a real decision with a real risk.
+
+**Handicapper.** A world handicapper reassesses marks weekly from results using a simple, transparent model: winners rise by a margin-based amount, placed horses rise less, beaten horses drop slowly. Horses need three runs (flat) to qualify for a mark, which creates the classic "getting a mark" meta where the player can run a horse over the wrong trip to stay lowly rated. The handicapper is not omniscient: it sees results and sectionals, not true ability. Flagrant non-triers risk a stewards' enquiry (see §9, reputation).
+
+**Race classes** map to the jurisdiction's structure (GB Class 1–7; Group 1–3 and Listed within Class 1). Prize money scales with class and track prestige; an owner's happiness scales with class far more than with money.
+
+**Jockey booking** happens at declaration. Each jockey has a retainer (first call to one stable), agent willingness (by stable reputation and horse chances), fees (riding fee plus a percentage of prize money), and attributes (judgement of pace, strength in a finish, tactical awareness, jumping, big-race temperament, weight they can do). Top jockeys refuse bad horses from small yards. A 7 lb claimer who turns out to be good is one of the game's small joys.
+
+**Headgear and tactics.** Blinkers, visor, cheekpieces, hood, tongue-tie: each interacts with `temperament` and is applied with a first-time effect. Running instructions (front-run, prominent, mid-division, hold up; "make all" / "ride for luck") feed the pace model; the jockey executes them with error proportional to their attributes.
+
+## 8. Race engine
+
+The engine is a **deterministic, seeded, segment-by-segment simulation** written as a pure TypeScript function: `simulateRace(raceSetup, seed) → raceLog`. Same inputs, same result, on server or client. It runs every race in the world (about 25–40 a day in GB/IRE), so it must simulate a 16-runner race in a few milliseconds. The log is compact (positions and energy per horse per segment) and is what the commentary, sectionals and replay are rendered from.
+
+### Step 1: effective ability
+
+For each runner, true attributes are turned into a race-specific profile:
+
+```latex
+A_{eff} = A_{base} \cdot f_{trip}(d) \cdot f_{going}(g) \cdot f_{surface} \cdot f_{track} \cdot f_{fitness} \cdot f_{fatigue} \cdot f_{weight}(w) \cdot (1 + \epsilon_{form}) 
+```
+
+where `f_trip` and `f_going` are the horse's Gaussian preference curves, `f_track` combines handedness and topography against `balance`, `f_weight` costs roughly 1 lb per length over 1m4f scaled by distance, and `ε_form` is the form-cycle term. A per-race random "day" term with variance scaled by `temperament` is drawn from the seed: a consistent horse runs to within 2 lb of itself; a quirky one swings 10 lb either way.
+
+### Step 2: pace and position
+
+The race is divided into segments of one furlong (half a furlong in the last two). Each horse has an **intended position** from its running style and jockey instructions, and an **energy budget** derived from `stamina` and `cruising`. Each segment:
+
+1. Front-runners set a pace from their speed and jockeys' judgement; the pace is faster when several horses want the lead (the pace collapse mechanic).
+2. Every horse spends energy to hold its position at that pace: the cost rises steeply above its cruising speed and with hills, soft ground and wide trips around bends.
+3. Horses in behind get a drafting discount; horses held up pay a small risk of being **blocked** in the final segments, weighted by field size, track tightness and the jockey's tactical awareness.
+4. Draw and gate: an early-segment positional bonus or penalty from draw bias and `gate`, which decays over the first 2–3 furlongs.
+5. NH: at each obstacle a jumping check against `jumping` and fatigue; outcomes are fluent / lose a length / bad mistake / unseat / fall, with falls raising injury risk.
+
+### Step 3: the finish
+
+From about 3f out, horses are asked for effort. Available speed is a function of remaining energy, `speed`, `acceleration` and `courage` when head-to-head; the jockey's strength and timing decide when the effort starts (going too soon is a real failure mode for weak jockeys on horses with high acceleration and low stamina). Positions are integrated per segment to produce finishing order, distances in lengths and a time; sectionals fall out naturally.
+
+### Outputs
+
+- Finishing order, distances, official time, sectional times per furlong
+- In-running comment per horse, generated from the log ("held up in rear, short of room 2f out, kept on")
+- Running style confirmed/updated on the horse's record
+- Fatigue added, injury rolls resolved, freshness adjusted, perceived attributes updated (a race is the best work morning)
+- Starting prices generated from the AI bookmaker, which prices from public form and perceived strength, so a horse the market does not know about can go off at 33/1
+- A stewards' flag when a horse ran markedly below its public form while the engine knows it was fit and well placed (used for the non-trier mechanic)
+
+### Presentation
+
+The client renders the log as a scrolling text commentary with a simple 2D position strip (16 dots along a line, updated per segment), a running order list, and a skip button. That is cheap to build, works on a phone, and matches the Championship Manager heritage; a richer race view is a later purchase, not a dependency.
+
+### Validation targets
+
+Run 100,000 simulated races per build in a tuning harness and check the distributions against real-world shape: favourites win roughly a third of races; average field sizes produce realistic winning distances; front-runners win more on tight tracks and over sprint trips; the ratio of pattern-race winners that go on to win again looks right; injury rates per 100 runs sit around real figures. Numbers to hit live in §17.
+
+## 9. People
+
+All people are generated (names from jurisdiction-specific name lists, with a mix of nationalities), persistent across the save, and age, retire and get replaced. Every person has a small set of hidden attributes, a visible reputation, and a relationship score with the player.
+
+### Owners
+
+Owners are the player's customers and the game's main source of horses. Each owner has **wealth** (how many horses, what they pay at sales), **patience** (how long before they move a horse), **ambition** (Saturday horses vs a bit of fun), **loyalty**, **interference** (wants a say in placing), and a **preferred code and type**. Owner types: hobby owner, small syndicate, businessman, farmer-breeder with homebreds, wealthy patron, overseas operation. Owners pay training fees monthly, pay their own entry and transport costs, and take 90% of prize money (the trainer's 10% and the jockey's share are deducted automatically). Keeping owners happy (winners, communication, honest expectations) brings more horses; losing them empties boxes. Owner messages are templated prose and the main narrative channel of the game.
+
+### Jockeys
+
+Attributes: `pace_judgement`, `strength`, `tactics`, `big_race_temperament`, `jumping` (NH), `riding_weight`, `claim` (7/5/3/0 lb), plus form and confidence. Jockeys have agents who accept or decline bookings based on the horse's perceived chance and the stable's standing. A stable can offer a **retainer** (salary for first call) once it can afford one. Jockeys get injured and suspended; a top jockey out for the Derby meeting is a world event.
+
+### Stable staff
+
+| Role | Key attributes | Effect |
+| --- | --- | --- |
+| Assistant trainer | judgement, management | Quality of all reports; allows the player to delegate regimes |
+| Head lad / lass | horsemanship, attention | Condition, early injury detection, freshness |
+| Work rider(s) | feel, communication | Accuracy of gallop reports; perceived-attribute narrowing |
+| Travelling head | organisation | Travel fatigue, mistakes at the races |
+| Stable hands | diligence | Each covers \~4 horses; under-staffing hurts condition |
+| Vet (contracted) | diagnostics | Injury detection, recovery time, pre-race soundness checks |
+| Farrier, physio (contracted) | craft | Small soundness and condition effects |
+| Secretary | efficiency | Catches missed entries and declaration errors |
+
+Staff have wages, contracts, morale and ambition; good ones get poached by bigger yards. Hiring is from a generated pool with partially hidden attributes, mirroring the horse model.
+
+### Rival trainers
+
+The \~400 AI trainers have personalities that drive their stable behaviour (§12): the shrewd handicap plotter, the big-money Classic yard, the small jumps yard that targets one festival, the all-weather specialist. They appear in results, at the sales as bidders, as sellers of horses, and in a trainers' championship table. Rivalries emerge from repeated clashes and are surfaced in media copy.
+
+### Reputation and integrity
+
+The player has a **reputation** (results and class of winners) and an **integrity** rating. Repeated flagged non-trier runs lower integrity, lead to stewards' enquiries, fines and eventually a ban; a low integrity score also makes straight-laced owners leave. This keeps the handicap-plotting meta fun but bounded.
+
+## 10. Economy
+
+The stable is a small business that loses money most months and makes it back in lumps. The design goal is a **cash-flow game**: a steady drain from wages and rent, lumpy income from training fees, prize money and horse sales, and a bank that tolerates an overdraft up to a limit set by reputation. Going past the limit for three months ends the game.
+
+### Income
+
+| Source | Mechanics |
+| --- | --- |
+| Training fees | Per horse per day, set by the player within a band (cheap yards attract cheap owners). Paid monthly by owners; a struggling owner pays late |
+| Prize money (trainer's share) | \~10% of each owner's horse's prize money; 100% for horses the player owns |
+| Horse sales | Private sales, public sales, claiming; the player keeps 100% on their own horses and a 5% commission when selling for an owner |
+| Gallop hire, pre-training | Small side income once facilities exist |
+| Sponsorship | Later: a stable sponsor paying a monthly sum once reputation is high enough |
+
+### Costs
+
+| Cost | Mechanics |
+| --- | --- |
+| Yard rent or mortgage | Monthly, by box count and facilities |
+| Staff wages | Monthly, per person; rises with experience |
+| Feed and bedding | Per horse per day |
+| Entry and declaration fees | Per race, \~1% of prize fund; passed to the owner but cash-flowed by the stable |
+| Transport | Per mile by horsebox size, shared loads cheaper; flights for international |
+| Jockey fees | Flat fee per ride plus \~7–9% of win prize money |
+| Vet, farrier, physio | Routine monthly plus incident costs; big injuries are expensive |
+| Insurance | Optional, per horse, by value |
+| Facility capital and upkeep | One-off build cost, then monthly upkeep |
+| Fines | Stewards' penalties, late declaration charges |
+
+### Starting position
+
+The player starts with about four months of runway if nothing goes right, 12 boxes with 3 filled, and a reputation that attracts one or two new small owners per month if results are respectable. The intended difficulty curve: months 1–6 are about survival and the first winner; months 6–18 about filling the yard with the right owners; years 2–4 about the first good horse and the first facility investment; year 5+ about the top table.
+
+### Horse valuation
+
+The market values a horse from its public record, age, perceived potential (for unraced stock), pedigree text, and soundness history, with noise. Because value is set from *public* information, the player who knows more than the market (through good staff and work mornings) can buy under-valued horses and sell over-valued ones. That asymmetry is the game's main economic skill expression and the reason the perceived-attribute system has to be rigorous.
+
+## 11. Bloodstock
+
+Horses enter and leave the yard through five channels, each with a different information profile.
+
+| Channel | Information available | Price level | Notes |
+| --- | --- | --- | --- |
+| **Yearling and breeze-up sales** | Pedigree text, conformation note, breeze time (breeze-ups), vendor reputation | Wide; auction with AI bidders | Highest variance. The player's agent or own eye (a hidden `eye_for_a_horse` skill that grows) adds a noisy signal |
+| **Horses-in-training sales** | Full public form, handicap mark, vet report if paid for | Market value ± noise | Where most mid-career trading happens; end-of-season sales dump the big yards' cast-offs |
+| **Claiming and selling races** | Public form; the horse runs first | Fixed claim price | The classic route to cheap improvers; AI stables also claim |
+| **Private approaches** | Whatever the other trainer tells you (biased by their honesty) | Negotiated | Owners sometimes insist on selling to a named rival |
+| **Owner sends a horse** | The owner's own description; often optimistic | Free to the stable | The main way a yard fills up; quality tracks reputation |
+
+Auctions are resolved as a simple sealed-bid-plus-increments model against AI bidders whose valuations include their own perceived estimates, so the player can be outbid by a yard that genuinely knows more. Catalogues appear 3–6 weeks ahead so the player can plan cash.
+
+**Retirement.** Horses retire by age, injury or owner choice. In v1 a retired horse leaves the world with a short note (stud, hunting, retrained). Horses the player owned outright pay a small residual value. The data model keeps retired horses so that a breeding module can be bolted on later without a migration.
+
+**Breeding (post-v1).** When added: mares and stallions carry true attributes; foals inherit along the archetype correlations with regression to the mean; stallion fees and nominations become an income stream; the player's own homebreds become the ultimate long game. Nothing in v1 should preclude this, and nothing in v1 should wait for it.
+
+## 12. AI stables and world simulation
+
+The world must look alive from the player's seat and cost almost nothing to run. The approach is **shallow but broad**: every AI stable makes real decisions with cheap heuristics, and only the player's races get the full presentation layer.
+
+**Each AI trainer**, once a week, runs a decision pass: for each horse, pick a target race in the next four weeks using the same race finder the player has (scored by win probability from the trainer's *own* perceived attributes, modified by personality: a plotter prefers races where the horse is well handicapped; an ambitious yard prefers class), set a regime from a small library, and decide to sell, claim or buy against a budget. Entries are made with realistic noise so fields are not perfectly efficient. AI stables also hire and lose staff and owners, so the league table moves over years.
+
+**World events** fire from the same simulation: a star jockey breaks a collarbone, a big yard has a virus (its runners under-perform for a month), a prominent owner moves all their horses, a rising young trainer's stable grows, a stallion's progeny start winning. These are emergent from attributes and state, with templated media copy on top; a small number are scripted (a jurisdiction-level rule change announced at season start).
+
+**Media layer.** A generated racing paper publishes previews of pattern races, a weekly column, a trainers' and jockeys' table, and mentions of the player when they do something notable. Copy is templated with variables, written to be re-readable; LLM-generated copy at runtime is explicitly out of scope for v1 (cost, latency, determinism), though an LLM is the right tool for writing the template library.
+
+**Performance budget.** A day = up to 40 races × 16 runners × \~12 segments, plus \~12,000 horse state updates and \~400 AI stable passes once a week. The whole day tick should stay under 500 ms of compute on the server. Weekly jobs (handicapper, AI planning, market) can batch and run on the first day of the week.
+
+## 13. Progression, reputation and difficulty
+
+**Reputation** (0–100) is the master progression stat, computed from a rolling three-year record weighted by race class, strike rate and prize money, plus owner satisfaction. It gates: the owners who approach you, the jockeys who ride for you, the staff who apply, the overdraft limit, access to early-closing races and overseas travel, and media attention. It is visible as a tier name (Permit holder → Licensed → Established → Leading → Champion) with the number underneath.
+
+**Licence tiers** map to tangible unlocks: box count caps, the right to run abroad, the ability to retain a jockey, and invitations to restricted sales. They also change the owner mix (a Leading yard is sent yearlings; a Permit holder is sent 0–55 handicappers).
+
+**Long-term goals** give the save a spine without scripting it: first winner, first Saturday winner, first Listed winner, first Group/Grade 1, a seasonal prize-money target, trainers' championship, a runner at each of the big festivals, a horse rated 110+, ten years without going bust. These are achievements with a small reputation bump, never objectives that fail the game.
+
+**Difficulty** is three settings rather than a slider: starting cash and overdraft generosity; perception noise (how wide the error bands start and how fast they narrow); and world competence (how well AI stables place horses). A "Classic" preset (tight money, honest noise, competent AI) is the intended experience; an "Easy start" preset is for new players; "Ironman" disables reloading the save.
+
+**Failure** is going bust (three months past the overdraft limit) or losing your licence (integrity). Both end the save with a career summary. The game should make failure recoverable up to the last month: selling horses, cutting staff, moving to a cheaper yard.
+
+## 14. UI and screens (mobile)
+
+The UI is dense, text-first and thumb-driven: tables, lists and a few small charts, in the Championship Manager spirit but with modern mobile patterns (bottom tabs, sheets, pull-to-refresh is not needed because nothing changes without the player). Dark theme by default. Five bottom tabs plus the ever-present **Continue** button.
+
+| Tab | Screens | Key content |
+| --- | --- | --- |
+| **Home** | Inbox, today's racing, calendar | Messages needing action pinned to the top; one-tap replies; today's runners with a live-race entry point |
+| **Yard** | Horse list, horse profile (Overview / Form / Training / Staff opinion / Finance), group regime editor | Sortable by fitness, fatigue, next run, mark; swipe to set regime; traffic-light soundness |
+| **Racing** | Race finder, entries, declarations, race card, live race, result | Filters persist per horse; declaration sheet with jockey booking and headgear; live race = commentary + position strip |
+| **Market** | Sales catalogues, claimers this week, private offers, my listings | Watchlist; agent notes; auction room screen |
+| **Office** | Finances, staff, owners, facilities, reputation, trainers' table, media | Monthly P&L chart; owner mood list; facility shop |
+
+**Horse profile** is the most-used screen and gets the most care: name, age, sex, pedigree line, owner; the five dynamic states as small bars; the staff opinion block ("Assistant: a sprinter, probably best on fast ground, hard to get fit"); last five runs; next entry; and action buttons (Enter, Set regime, Vet check, Sell).
+
+**Live race** is a scrolling commentary with the position strip above it and a speed control (1×, 2×, skip). The player's horses are highlighted. After the line: result, SP, distances, sectionals, in-running comment, staff note, and the fatigue/injury outcome in plain words.
+
+**Information density rules:** every list row answers "do I need to do anything about this?" without opening it; every number the player compares across horses is in a sortable column; descriptions carry the uncertainty ("probably", "looks like") and numbers never claim precision they do not have.
+
+**Accessibility and reach:** minimum tap targets 44 pt, dynamic type supported, no colour-only meaning, full offline read access to the last synced state (actions queue until online).
+
+## 15. Technical architecture
+
+The single most important technical decision: **all game logic lives in one pure TypeScript package (`@stable/sim`) with no I/O**, imported by both the Vercel API and the app. The server is the source of truth and runs the day tick; the client can run the same code to preview outcomes, render race logs, and validate actions offline. A web harness that imports `@stable/sim` directly is how the game gets tuned long before the mobile UI exists.
+
+> **Architecture (diagram in the original doc):** Expo mobile app → (HTTPS: advance, actions, race logs) → Vercel API (Node functions, runs the day tick) → (Drizzle) → Supabase Postgres. The app, the tuning harness and the API all import `@stable/sim`; `packages/content` holds tracks, fixture templates, archetypes, names and text templates as JSON.
+
+The app and the harness never talk to the database; only the API does, and all three run the same simulation code.
+
+### Components
+
+| Component | Choice | Why |
+| --- | --- | --- |
+| Mobile app | React Native with Expo (managed workflow, EAS Build), TypeScript, Expo Router | Fastest path to both stores for one developer; OTA updates for balance patches |
+| State and data fetching | TanStack Query + a small Zustand store; SQLite (expo-sqlite) cache of the last synced world slice | Offline reads, instant lists, optimistic actions |
+| API | Vercel serverless functions (Node runtime, not Edge, for CPU-bound sim), tRPC or plain REST with Zod schemas shared from `@stable/sim` | Type-safe end to end; one repo |
+| Database | Supabase Postgres with Drizzle ORM (you already use Supabase) | Relational fits the domain; Supabase branching gives a DB per preview deploy; free tier covers development |
+| Auth | Supabase Auth; Sign in with Apple and Google | Required for cloud saves; keep it boring |
+| Jobs | None in v1: the day tick runs inside the request that advances time. Vercel Cron only for housekeeping | Single-player means no background world |
+| Sim package | `@stable/sim`: entities, generators, race engine, day tick, AI, handicapper, valuation; seeded PRNG (e.g. `seedrandom` or a xoshiro impl) | Determinism, testability, shared by every client |
+| Tuning harness | Node CLI in the monorepo: generate a world, run N seasons, emit CSV/JSON stats | The balance loop in §17 |
+| Content | JSON/CSV in the repo: tracks, fixture templates, name lists, archetypes, text templates | Version-controlled, diffable, LLM-assisted authoring |
+| Observability | Sentry on app and API; a sim-invariant checker that asserts conservation of money and sane distributions after every tick | Catch economy leaks early |
+
+### Save model
+
+A save is one **world** row plus its entity tables, keyed by `world_id`. All world tables carry `world_id` so a save can be exported, copied (for debugging a player's bug report) and deleted in one go. Advancing time is a single transactional request: `POST /worlds/{id}/advance {toDate}` runs the ticks, writes the new state, and returns the events and the player's race logs. For long skips the server advances in chunks and streams progress. A save is also fully reproducible from its seed plus its action log, which is both a cheat-proofing mechanism and the best bug report format imaginable.
+
+### Cost envelope
+
+Hobby-tier Vercel and the Supabase free tier run this for near zero at a few hundred players. CPU is the constraint: a 50-second function limit comfortably covers a one-month skip at the §12 budget. If it ever is not enough, the day tick moves to a small long-running worker (Fly.io or Railway) with no change to `@stable/sim`.
+
+### Repo layout
+
+```
+apps/mobile        Expo app
+apps/api           Vercel functions
+apps/harness       tuning CLI and web prototype
+packages/sim       pure game logic + schemas
+packages/content   tracks, calendar templates, names, text
+packages/db        Drizzle schema and migrations
+```
+
+## 16. Data model
+
+Two groups of tables: **reference data** shared by every world (tracks, jurisdictions, templates) and **world data** keyed by `world_id`. Hidden attributes live in a JSONB column so the schema does not churn during tuning; anything queried or sorted (ratings, dates, money) is a real column.
+
+### Reference tables
+
+| Table | Key fields |
+| --- | --- |
+| `jurisdiction` | code, name, currency, rating\_scale, going\_terms, rules JSONB |
+| `track` | jurisdiction, name, lat/long, handedness, surface, topography JSONB, straight\_length, prestige, drainage |
+| `course` | track, variant name, code (flat/hurdle/chase/AW), distances\[\], draw\_bias JSONB |
+| `fixture_template` | jurisdiction, week, weekday, track, meeting\_type |
+| `race_template` | fixture\_template, slot, race\_type, class, pattern\_level, distance\_f, age/sex conditions, rating\_band, base\_prize, fixed\_name (pattern races only) |
+| `archetype` | name, attribute means and covariances JSONB, code affinity |
+| `name_list`, `text_template` | content for generation and media |
+
+### World tables
+
+| Table | Key fields |
+| --- | --- |
+| `world` | id, user\_id, seed, current\_date, difficulty JSONB, created\_at |
+| `stable` | world, name, trainer\_person, is\_player, yard, reputation, integrity, balance, overdraft\_limit, box\_count, facilities JSONB, fee\_per\_day |
+| `person` | world, role (trainer/jockey/owner/staff), name, nationality, dob, attributes JSONB (hidden), reputation, stable (nullable), contract JSONB, relationship\_to\_player |
+| `owner_profile` | person, wealth, patience, ambition, loyalty, interference, preferences JSONB |
+| `horse` | world, name, sex, dob, sire\_text, dam\_text, archetype, stable, owner, true\_attrs JSONB, state JSONB (fitness, fatigue, freshness, condition, form\_cycle), running\_style, headgear, status (in\_training/injured/retired/for\_sale), value |
+| `horse_perception` | horse, stable (the perceiver), attr, mean, sd, updated\_at |
+| `horse_rating` | horse, jurisdiction, code, mark, runs\_count, last\_assessed |
+| `injury` | horse, type, severity, started, days\_out, recurrence\_risk, permanent\_effects JSONB |
+| `training_regime` | horse, week\_start, regime, gallop\_type |
+| `work_report` | horse, date, rider\_person, text, perception\_delta JSONB |
+| `fixture` | world, date, track, going, weather JSONB, abandoned |
+| `race` | fixture, race\_template, name, distance\_f, course, class, prize\_fund, conditions JSONB, entries\_close\_at, decs\_close\_at, status |
+| `entry` | race, horse, stable, entered\_at, declared, drawn, weight, jockey\_person, headgear, instructions, withdrawn\_reason |
+| `race_result` | race, seed, log (compressed JSONB), winning\_time, sectionals JSONB |
+| `runner_result` | race, horse, position, distance\_behind, sp, in\_running\_text, fatigue\_added, stewards\_flag |
+| `transaction` | stable, date, category, amount, counterparty, reference (race/horse/person) |
+| `sale`, `sale_lot`, `bid` | catalogue, lots with reserve and vendor, bids by stable |
+| `message` | world, stable, date, kind, from\_person, subject, body, actions JSONB, read\_at |
+| `achievement` | world, key, achieved\_on |
+| `action_log` | world, seq, date, action JSONB (every player decision, for replay and bug reports) |
+
+**Indexing notes:** (`world_id`, `date`) on everything time-based; (`world_id`, `stable_id`) on horses, entries, transactions; a partial index on `race.status = 'open'` for the race finder. Expect \~12,000 horses, \~9,000 races and \~120,000 runner results per world per season, so a five-season save is a few hundred MB uncompressed; archive race logs older than two seasons to cold storage or drop them.
+
+**Validation:** Zod schemas in `@stable/sim` are the single definition of every entity; the DB schema, API types and app types are derived from them.
+
+## 17. Balancing and tuning
+
+Balance is done in the harness, not in the app, against **measurable targets taken from real racing**. Every change to the engine or the generators re-runs the suite; a change that moves a target outside its band fails CI. The targets below are starting bands to be refined against real GB/IRE figures when the data is compiled.
+
+| Metric | Target band | Why it matters |
+| --- | --- | --- |
+| Favourite strike rate | 30–35% | The market and the engine agree about as much as in real life |
+| Winners at 20/1 or bigger | 4–7% of races | Upsets exist, but rarely |
+| Mean winning distance, 1m flat handicap | 1–2 lengths | Field compression feels right |
+| Front-runner win share, 5f vs 1m4f | \~30% vs \~12% | Pace model produces real tactical texture |
+| Draw effect at known biased tracks | Measurable, 1–3 lb | Placement skill rewarded |
+| Injuries per 100 runs (flat / NH) | \~1.5 / \~4 | Soundness decisions matter without being cruel |
+| Fallers per chase | 8–12% of runners | NH risk feels real |
+| Horses improving 10+ lb in a season | 15–25% of 3yos | Development creates stories |
+| Repeat Group 1 winners | 35–50% win again at the level | Class is persistent |
+| AI stable bankruptcy rate | 1–3% per season | World is stable but not static |
+| Player survival, Classic preset, naive play | 40–60% at 18 months | Hard but fair |
+| Player survival, Classic preset, informed play | 85%+ | Skill is rewarded |
+
+**Method.** The harness generates a world from a seed, runs an AI stable in the player's slot using three scripted policies (naive, sensible, exploitative), simulates five seasons, and writes per-season stats. Monte Carlo over 50 seeds gives distributions, not anecdotes. The exploitative policy exists to find degenerate strategies (run every horse every week; only claim; never train) so that they can be nerfed before a player finds them.
+
+**Economy conservation.** Every tick asserts that money entering the world (prize funds, owner wealth) equals money leaving plus balances, so leaks and dupes are caught immediately. Horse value totals are tracked the same way.
+
+**Perception calibration.** The gap between perceived and true attributes is checked for calibration: a 70% confidence band should contain the truth 70% of the time, for every staff quality tier. Mis-calibration is the fastest way to make the game feel unfair.
+
+**Playtesting.** Once the vertical slice exists, five to ten racing-literate friends play for a fortnight on TestFlight with telemetry on: sessions per day, days advanced per session, which screens are used, where saves die. The question to answer is whether people come back tomorrow.
+
+## 18. Phased build plan
+
+The plan is sized for one person working evenings and weekends with heavy AI assistance, roughly 8–12 focused hours a week. Each phase has an **exit gate**; nothing from the next phase starts until the gate is met, because every phase here is a place where a passion project historically dies by scope.
+
+> **Roadmap (diagram in the original doc):** P0 Foundations (wk 1–3, gate: deterministic world) → P1 Race engine (wk 4–8, gate: stats in band, <5 ms/race) → P2 World + economy (wk 9–14, gate: 5 seasons, no leaks) → P3 Web prototype (wk 15–20, gate: you play night two) → P4 Backend (wk 21–26, gate: month skip <10 s) → P5 Mobile app (wk 27–40, gate: day-7 return >50%) → P6 Full content (wk 41–52, gate: full year, 3 testers) → P7 Soft launch.
+
+Weeks are indicative; the gates are not.
+
+### Phase 0 — Foundations (weeks 1–3)
+
+Monorepo, `@stable/sim` with Zod schemas for every entity, seeded PRNG, a world generator that produces 1,500 horses, 40 stables, 12 tracks and a 16-week flat calendar from templates. No UI. **Gate:** `generateWorld(seed)` is deterministic and a snapshot test passes.
+
+### Phase 1 — Race engine (weeks 4–8)
+
+The engine from §8, the tuning harness, and the first validation targets from §17. Text commentary generated from the log. **Gate:** favourite strike rate, winning distances and front-runner shares inside their bands over 100,000 races; a 16-runner race simulates in under 5 ms.
+
+### Phase 2 — World tick and economy (weeks 9–14)
+
+Day tick, training effects, fatigue and injury, handicapper, AI stable decisions, entries and declarations, prize money and all fees, owner behaviour. Scripted AI policies in the player's seat. **Gate:** five seasons simulate without the economy leaking; naive policy survival sits in band; the exploit policy has no obvious degenerate win.
+
+### Phase 3 — Web prototype (weeks 15–20)
+
+A plain React web client over `@stable/sim` running in-browser with local saves: inbox, yard, horse profile, race finder, declarations, live race, finances. Ugly is fine. **Gate:** you, personally, want to play it for a second evening. If not, go back to Phase 2 and change the design, not the UI.
+
+### Phase 4 — Backend and persistence (weeks 21–26)
+
+Vercel API, Postgres via Drizzle, auth, `advance` endpoint, action log, save export. The web prototype switches to the API. **Gate:** a save survives a redeploy; a one-month skip returns in under 10 s.
+
+### Phase 5 — Mobile app (weeks 27–40)
+
+Expo app with the five tabs from §14, SQLite cache, offline reads, push for "your horse runs today". **Gate:** TestFlight build with ten friends for two weeks; median return rate on day 7 above 50%.
+
+### Phase 6 — Content to full v1 (weeks 41–52)
+
+Full GB/IRE track set, National Hunt code, full-season fixture template, 12,000 horses, media layer, sales, achievements, difficulty presets, onboarding. **Gate:** a full in-game year played start to finish by three testers without a game-breaking bug.
+
+### Phase 7 — Soft launch
+
+Store listings, privacy policy, Sentry, a Discord or forum, a pricing decision (§19). Launch in one or two English-speaking stores, watch telemetry for a month, then decide on the next jurisdiction.
+
+### Working practices
+
+- Keep a `DESIGN.md` next to the code that is this document's living version; every tuning decision is a dated line.
+- Use AI for: scaffolding, test generation, text template libraries, name lists, track data compilation (then verify by hand), the harness, and rubber-ducking the engine maths. Keep your own hands on the engine and the economy: those are the parts where your 30 years of watching racing is the asset no model has.
+- Ship the harness stats to a dashboard early; it becomes the project's heartbeat and a pleasing thing to look at on days when the UI is not fun.
+
+### Setup checklist: from nothing to a repo ready for Phase 0
+
+Four short sessions. Session 1 is accounts and can be done alone in about 45 minutes; sessions 2–4 are pairing sessions with Claude and each ends with something that runs. Nothing here needs the Apple or Google developer accounts yet; those wait for Phase 5.
+
+**Session 1 — accounts and local tooling (solo, \~45 min)**
+
+- [x] GitHub: private repo `stable-manager`, `main` as default branch, invite nobody yet
+- [ ] Node 22 LTS via `fnm` or `nvm`; `corepack enable` so pnpm 9 is available
+- [ ] Vercel: account linked to the GitHub org/user; install the Vercel CLI (`pnpm add -g vercel`) and `vercel login`
+- [ ] Supabase: new project `stable-manager-dev` in a US East region; save the project ref, database password, anon key and service-role key to your password manager
+- [ ] Supabase CLI (`brew install supabase/tap/supabase`), then `supabase login`
+- [ ] Expo: account at expo.dev; `pnpm add -g eas-cli` and `eas login` (used from Phase 5, harmless now)
+- [ ] Xcode with the iOS simulator installed and opened once (macOS), or Android Studio with one emulator image
+- [ ] Decide the secrets habit now: an `.env.example` in the repo, real values only in `.env.local` and in Vercel/Supabase dashboards, never committed
+
+**Session 2 — monorepo and the sim package (with Claude, \~2 h)**
+
+- [ ] pnpm workspace + Turborepo with the layout from §15: `apps/mobile`, `apps/api`, `apps/harness`, `packages/sim`, `packages/content`, `packages/db`
+- [ ] Shared `tsconfig.base.json` (strict, `noUncheckedIndexedAccess`), Biome or ESLint + Prettier, Vitest, a root `pnpm check` that typechecks and tests everything
+- [ ] `packages/sim`: seeded PRNG (xoshiro128\*\*), Zod schemas for `World`, `Horse`, `Track`, `Race`, the horse archetype table, and `generateWorld(seed)` producing 1,500 horses; one snapshot test proving determinism
+- [ ] `packages/content`: `tracks.json` with the first 12 GB flat tracks, hand-checked; a tiny fixture template for a 16-week summer
+- [ ] `DESIGN.md` (export of this doc) and `CLAUDE.md` with coding conventions so every AI-assisted session starts with the same context
+- [ ] GitHub Actions: `pnpm check` on every PR
+
+**Session 3 — database and API on real infrastructure (with Claude, \~2 h)**
+
+- [ ] `packages/db`: Drizzle schema for `world`, `horse`, `track`, `race` (the subset Phase 0 needs), `drizzle-kit` migrations
+- [ ] Two connection strings in env: the Supavisor **transaction-mode pooler** (port 6543) for Vercel functions with `prepare: false`, and the **direct** connection (port 5432) for migrations only
+- [ ] Run the first migration against `stable-manager-dev`; confirm tables in the Supabase dashboard
+- [ ] `apps/api`: Vercel project (Node runtime, not Edge), `GET /api/health`, `POST /api/worlds` that calls `generateWorld` and writes it; env vars set in Vercel; first deploy from `main`
+- [ ] Supabase Auth wired on the API side only (verify the JWT, read `user_id`); the app never holds the service-role key
+- [ ] Row Level Security on every world table scoped to `user_id`, even though the API uses the service role, so a future direct client cannot leak saves
+
+**Session 4 — the harness and the first simulated race (with Claude, \~2 h)**
+
+- [ ] `apps/harness`: `pnpm harness generate --seed 42` prints world stats; `pnpm harness race --seed 42` runs one race from the Phase 1 engine skeleton and prints the log
+- [ ] A `stats` command that runs 10,000 races and prints favourite strike rate, mean winning distance and front-runner share, so the Phase 1 tuning loop exists from day one
+- [ ] `apps/mobile`: `create-expo-app` with Expo Router and TypeScript, one screen that calls `/api/health`; it only needs to build, nothing more until Phase 5
+- [ ] Tag `v0.0.1`. Phase 0 starts here
+
+**Supabase notes.** Keep one project per environment (`-dev` now, `-prod` at Phase 7) rather than schemas in one project. Use Supabase branching with Vercel preview deploys once migrations are routine, not before. Supabase Storage can hold exported saves and compressed race logs later; nothing in v1 needs Edge Functions or Realtime.
+
+## 19. Risks, decisions and the small-upside path
+
+### Risks
+
+| Risk | Likelihood | Mitigation |
+| --- | --- | --- |
+| Scope creep kills the project (the Delphi outcome) | High | Phase gates in §18; a written "not in v1" list; vertical slice before anything else |
+| Engine feels random rather than racing-like | Medium | Tuning harness from week 4; calibration targets; racing-literate testers early |
+| Perception system feels unfair rather than uncertain | Medium | Calibration tests (§17); always show *why* staff think something |
+| Mobile UI for dense data is hard to make pleasant | Medium | Web prototype first so UI work starts from a known-fun game; one screen (horse profile) polished before the rest |
+| Vercel function limits on long skips | Low | Chunked advance; sim is portable to a worker |
+| Real track names and data attract objections | Low | Factual data about public venues; no logos, no sponsor names, no real race names, no real people. Review store policies before launch |
+| Burnout | High for any side project | Phases end in something playable; the harness dashboard gives visible progress on quiet weeks |
+
+### Decisions taken
+
+- [x] Jurisdiction for v1: GB/IRE. Australia is the first expansion (decided 1 Dec 2026)
+- [x] Numeric attribute bands visible by default, with a setting to hide them
+- [x] Owner-sent horses can be refused, at a relationship cost
+- [x] Flat only in v1. Jumps is a separate jumping engine and ships as a later module; no code choice at start
+- [x] Saving: save at any time, as many careers as the player likes; Ironman (no reload) is an opt-in preset for players who want to be kept honest
+- [x] AI stables enter during the same entry window as the player, so final fields are whatever everyone entered; nothing is re-planned around the player's entries
+- [x] Domestic racing only in v1; no travel abroad
+
+### The small-upside path
+
+The honest commercial frame: a niche management sim for racing fans, with a devoted audience that already pays for Football Manager and Out of the Park Baseball, and a small existing competitor set to learn from (long-running PC stable sims, mobile horse-racing managers, and premium text sims in other sports). A premium one-off price (£7–£12) with no in-app purchases fits the audience, the single-player design and the solo-developer reality; a free demo season on the web prototype is the marketing. Expansion content (a new jurisdiction, a breeding module) can be paid DLC later. The business goal for year one is simple: cover hosting and store fees and have a few hundred people who care. Anything beyond that is upside.
+
+## 20. Appendix: scales and reference formulas
+
+These are starting values for the harness, expected to change.
+
+**Attribute scale.** 1–100 for every true attribute. Overall ability maps to the handicap scale as `mark ≈ 0.9 × ability + 25` (flat), so a 100-ability horse is a 115 horse and a 40-ability horse is a 61 horse. Jumps use `1.2 × ability + 40`.
+
+**Trip curve.**
+
+```latex
+f_{trip}(d) = \exp\left(-\frac{(d - d_{opt})^2}{2\,\sigma_{trip}^2}\right), \quad \sigma_{trip} = 1 + 0.06 \cdot trip\_tolerance, \quad d \text{ in furlongs}
+```
+
+with an asymmetry factor of 1.3 applied to `(d − d_opt)` when `d > d_opt`, so stepping up costs more than dropping back. Lengths lost per 1% of `f_trip` scale with distance: roughly 0.25 lengths per 1% at 1m.
+
+**Going curve.** Same form over a 1–7 going index (1 = firm, 4 = good, 7 = heavy) with `σ_going = 0.6 + 0.03 × going_tolerance`.
+
+**Weight.** 1 lb ≈ 1 length over 1m4f, scaled linearly with distance: `lengths = lb × d / 12`. A 5f sprint therefore sees \~0.4 lengths per lb.
+
+**Fitness.** Effect on ability: `(fitness − 100) / 6` lb, so a horse at 70% fitness runs 5 lb below itself. Routine work adds \~3 fitness per week; work regimes 6–8; a race 5–10; rest subtracts 4–6.
+
+**Fatigue.** A race adds `base(d, going, class) × (1 − constitution/200)`, roughly 25–45 points; recovery per day \~`2 + constitution/25`. Above 40 fatigue costs `(fatigue − 40) / 5` lb; above 70 doubles injury probability.
+
+**Injury roll per race or hard work.** `p = base × (1.6 − soundness/100) × fatigue_mult × going_mult × age_mult`, with flat `base` around 1.2% per run and NH around 3%.
+
+**Day-term variance.** Per-run ability noise `N(0, σ)` in lb with `σ = 1.5 + (100 − temperament) / 12`, i.e. 1.5 lb for a rock-solid horse, \~9 lb for a monkey.
+
+**Handicapper update.** Winner: `+ (3 + 1.5 × lengths_to_second)` capped at +12; placed within 3 lengths: +1 to +3; beaten 5+ lengths: −1 (flat) to −2 (NH) per run, floor of −3 per assessment. Rating from three runs; a horse that wins a maiden on debut gets a provisional mark.
+
+**Perception update after a work morning.** Bayesian update of `(mean, sd)` against an observation with noise `sd_obs = 4 + (100 − rider_feel)/10` lb; a race observation uses `sd_obs = 3` for performance-related attributes and does not update `soundness`. Perception `sd` has a floor of 2 for the best staff.
+
+**Valuation.** `value = base(class) × age_curve × (1 + 0.04 × (public_rating − class_median)) × soundness_history × (1 + N(0, 0.15))`, with unraced stock priced from pedigree text tier and vendor reputation instead of rating.
+
+**Prize distribution.** Winner 60%, second 20%, third 10%, fourth 5%, fifth 3%, sixth 2%; trainer 10% and jockey 7% (win) / 3.5% (place) deducted; jurisdiction-configurable.
