@@ -1,0 +1,14 @@
+{
+  "name": "@stable/content",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Game content as JSON: tracks, fixture templates, archetypes, name lists, text templates.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {}
+}

@@ -1,0 +1,14 @@
+{
+  "name": "@stable/harness",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Node CLI for generating worlds, running races and tuning stats.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@stable/content": "workspace:*",
+    "@stable/sim": "workspace:*"
+  }
+}

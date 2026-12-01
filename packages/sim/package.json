@@ -1,0 +1,14 @@
+{
+  "name": "@stable/sim",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pure, deterministic game logic and entity schemas. No I/O, no Node APIs.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {}
+}
