@@ -1,0 +1,231 @@
+import { z } from "zod";
+import {
+  AttributeSchema,
+  EstimateSchema,
+  FurlongsSchema,
+  GoingIndexSchema,
+  IdSchema,
+  IsoDateSchema,
+  MoneySchema,
+  PercentSchema,
+  RaceCodeSchema,
+  UnitSchema,
+} from "./common";
+
+/**
+ * A horse is three layers (DESIGN.md §5): true attributes the engine reads,
+ * perceived attributes the player's staff believe, and public record. The
+ * perceived block here is the view of the horse's *current* stable; it resets
+ * when the horse changes hands.
+ */
+
+export const ArchetypeSchema = z.enum([
+  "speedy_2yo",
+  "sprinter",
+  "miler",
+  "middle_distance",
+  "stayer",
+  "mudlark",
+  "all_weather_specialist",
+  "quirky_talent",
+  "iron_horse",
+  "generic",
+]);
+export type Archetype = z.infer<typeof ArchetypeSchema>;
+
+export const SexSchema = z.enum(["colt", "filly", "gelding", "horse", "mare"]);
+export type Sex = z.infer<typeof SexSchema>;
+
+export const DevelopmentCurveSchema = z.enum(["early", "normal", "late"]);
+export type DevelopmentCurve = z.infer<typeof DevelopmentCurveSchema>;
+
+export const RunningStyleSchema = z.enum([
+  "front_runner",
+  "prominent",
+  "mid_division",
+  "hold_up",
+  "unknown",
+]);
+export type RunningStyle = z.infer<typeof RunningStyleSchema>;
+
+export const HeadgearSchema = z.enum(["blinkers", "visor", "cheekpieces", "hood", "tongue_tie"]);
+export type Headgear = z.infer<typeof HeadgearSchema>;
+
+export const HorseStatusSchema = z.enum(["in_training", "injured", "retired", "for_sale"]);
+export type HorseStatus = z.infer<typeof HorseStatusSchema>;
+
+/**
+ * True attributes that are plain numbers and therefore carry a perceived
+ * (mean, sd) estimate. Kept as a list so perception code can iterate.
+ */
+export const SCALAR_ATTRIBUTE_KEYS = [
+  "speed",
+  "stamina",
+  "acceleration",
+  "cruising",
+  "gate",
+  "balance",
+  "temperament",
+  "courage",
+  "soundness",
+  "constitution",
+  "trainability",
+  "optimal_trip",
+  "trip_tolerance",
+  "going_pref",
+  "going_tolerance",
+  "handedness_pref",
+  "potential",
+] as const;
+export const ScalarAttributeKeySchema = z.enum(SCALAR_ATTRIBUTE_KEYS);
+export type ScalarAttributeKey = z.infer<typeof ScalarAttributeKeySchema>;
+
+export const SurfacePrefSchema = z.strictObject({
+  turf: UnitSchema,
+  aw: UnitSchema,
+  dirt: UnitSchema,
+});
+
+export const TrueAttributesSchema = z.strictObject({
+  speed: AttributeSchema,
+  stamina: AttributeSchema,
+  acceleration: AttributeSchema,
+  cruising: AttributeSchema,
+  gate: AttributeSchema,
+  /** National Hunt only. Present in the model, unused by v1 logic. */
+  jumping: z.strictObject({ hurdle: AttributeSchema, chase: AttributeSchema }).optional(),
+  balance: AttributeSchema,
+  temperament: AttributeSchema,
+  courage: AttributeSchema,
+  soundness: AttributeSchema,
+  constitution: AttributeSchema,
+  trainability: AttributeSchema,
+  /** Distance in furlongs at which the horse is best. */
+  optimal_trip: FurlongsSchema,
+  /** Width of the trip curve: a versatile horse vs a specialist. */
+  trip_tolerance: AttributeSchema,
+  /** Centre of the going curve on the 1 (firm) to 7 (heavy) index. */
+  going_pref: GoingIndexSchema,
+  going_tolerance: AttributeSchema,
+  surface_pref: SurfacePrefSchema,
+  /** −1 (left-handed) to +1 (right-handed); 0 = no preference. */
+  handedness_pref: z.number().min(-1).max(1),
+  /** Ceiling the horse can develop toward; revealed slowly. */
+  potential: AttributeSchema,
+  development_curve: DevelopmentCurveSchema,
+});
+export type TrueAttributes = z.infer<typeof TrueAttributesSchema>;
+
+export const PerceivedAttributesSchema = z.strictObject({
+  speed: EstimateSchema,
+  stamina: EstimateSchema,
+  acceleration: EstimateSchema,
+  cruising: EstimateSchema,
+  gate: EstimateSchema,
+  balance: EstimateSchema,
+  temperament: EstimateSchema,
+  courage: EstimateSchema,
+  soundness: EstimateSchema,
+  constitution: EstimateSchema,
+  trainability: EstimateSchema,
+  optimal_trip: EstimateSchema,
+  trip_tolerance: EstimateSchema,
+  going_pref: EstimateSchema,
+  going_tolerance: EstimateSchema,
+  handedness_pref: EstimateSchema,
+  potential: EstimateSchema,
+  surface_pref: z.strictObject({
+    turf: EstimateSchema,
+    aw: EstimateSchema,
+    dirt: EstimateSchema,
+  }),
+  /** Belief over the maturity type, as weights that sum to about 1. */
+  development_curve: z.strictObject({
+    early: UnitSchema,
+    normal: UnitSchema,
+    late: UnitSchema,
+  }),
+});
+export type PerceivedAttributes = z.infer<typeof PerceivedAttributesSchema>;
+
+export const InjuryTypeSchema = z.enum([
+  "tendon",
+  "ligament",
+  "fracture",
+  "muscle",
+  "joint",
+  "foot",
+  "respiratory",
+  "illness",
+  "knock",
+  "other",
+]);
+export type InjuryType = z.infer<typeof InjuryTypeSchema>;
+
+export const InjurySchema = z.strictObject({
+  type: InjuryTypeSchema,
+  /** 1 (minor) to 5 (career-threatening). */
+  severity: z.number().int().min(1).max(5),
+  started: IsoDateSchema,
+  days_out: z.number().int().min(0),
+  recurrence_risk: UnitSchema,
+  /** Permanent attribute damage, as deltas on the 1–100 scale. */
+  permanent_effects: z.partialRecord(ScalarAttributeKeySchema, z.number()),
+});
+export type Injury = z.infer<typeof InjurySchema>;
+
+/** Official rating per jurisdiction and code (DESIGN.md §16 horse_rating). */
+export const HandicapMarkSchema = z.strictObject({
+  jurisdiction: z.string().min(2).max(3),
+  code: RaceCodeSchema,
+  /** Null until the horse has qualified for a mark. */
+  mark: z.number().int().nullable(),
+  runs_count: z.number().int().min(0),
+  last_assessed: IsoDateSchema.nullable(),
+});
+export type HandicapMark = z.infer<typeof HandicapMarkSchema>;
+
+export const HorseStateSchema = z.strictObject({
+  fitness: PercentSchema,
+  fatigue: PercentSchema,
+  freshness: PercentSchema,
+  condition: PercentSchema,
+  injuries: z.array(InjurySchema),
+  /** Slow random walk, −5 to +5, modelling a horse "coming to itself". */
+  form_cycle: z.number().min(-5).max(5),
+  handicap_marks: z.array(HandicapMarkSchema),
+});
+export type HorseState = z.infer<typeof HorseStateSchema>;
+
+export const HorseSchema = z.strictObject({
+  id: IdSchema,
+  name: z.string().min(1),
+  sex: SexSchema,
+  dob: IsoDateSchema,
+  /** Cosmetic pedigree text in v1 (DESIGN.md §5 "Archetypes"). */
+  sire_text: z.string().min(1),
+  dam_text: z.string().min(1),
+  archetype: ArchetypeSchema,
+  /** Null when the horse is between yards (at a sale, retired). */
+  stable_id: IdSchema.nullable(),
+  owner_id: IdSchema,
+  true_attributes: TrueAttributesSchema,
+  /**
+   * The current holder's view of the horse, and nothing more. It belongs to
+   * `stable_id`, so whenever the horse changes stable it must be re-initialised
+   * from the public record (form, mark, pedigree text) with a wide sd; the new
+   * yard inherits none of the old yard's knowledge.
+   *
+   * TODO(perception): replace with a per-perceiver table (horse, stable, attr,
+   * mean, sd, updated_at) per DESIGN.md §16 `horse_perception`, so AI stables
+   * and the player can hold different beliefs about the same horse at a sale.
+   */
+  perceived_attributes: PerceivedAttributesSchema,
+  state: HorseStateSchema,
+  running_style: RunningStyleSchema,
+  headgear: z.array(HeadgearSchema),
+  status: HorseStatusSchema,
+  /** Market value from public information (DESIGN.md §10 "Horse valuation"). */
+  value: MoneySchema.min(0),
+});
+export type Horse = z.infer<typeof HorseSchema>;

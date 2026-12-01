@@ -1,0 +1,48 @@
+import { z } from "zod";
+import { IdSchema, IsoDateSchema, MoneySchema, UnitSchema } from "./common";
+import { HorseSchema } from "./horse";
+import { JurisdictionSchema } from "./jurisdiction";
+import { PersonSchema } from "./person";
+import { EntrySchema, FixtureSchema, RaceSchema } from "./race";
+import { StableSchema } from "./stable";
+import { TrackSchema } from "./track";
+
+/**
+ * A world is one save (DESIGN.md §15 "Save model"): reference data plus every
+ * world entity, normalised into flat arrays that map 1:1 to the tables in §16.
+ * It is fully reproducible from `seed` plus the action log.
+ */
+
+export const DifficultyPresetSchema = z.enum(["classic", "easy_start", "ironman"]);
+export type DifficultyPreset = z.infer<typeof DifficultyPresetSchema>;
+
+/** Three settings rather than a slider (DESIGN.md §13 "Difficulty"). */
+export const DifficultySchema = z.strictObject({
+  preset: DifficultyPresetSchema,
+  starting_cash: MoneySchema.min(0),
+  /** Multiplier on how wide perception error bands start (1 = Classic). */
+  perception_noise: z.number().min(0),
+  /** How well AI stables place horses, 0 (hopeless) to 1 (perfect). */
+  world_competence: UnitSchema,
+  /** Ironman: the save cannot be reloaded. */
+  allow_reload: z.boolean(),
+});
+export type Difficulty = z.infer<typeof DifficultySchema>;
+
+export const WorldSchema = z.strictObject({
+  id: IdSchema,
+  seed: z.string().min(1),
+  current_date: IsoDateSchema,
+  difficulty: DifficultySchema,
+  /** Null in harness worlds where every stable is AI. */
+  player_stable_id: IdSchema.nullable(),
+  jurisdictions: z.array(JurisdictionSchema).min(1),
+  tracks: z.array(TrackSchema),
+  stables: z.array(StableSchema),
+  people: z.array(PersonSchema),
+  horses: z.array(HorseSchema),
+  fixtures: z.array(FixtureSchema),
+  races: z.array(RaceSchema),
+  entries: z.array(EntrySchema),
+});
+export type World = z.infer<typeof WorldSchema>;
