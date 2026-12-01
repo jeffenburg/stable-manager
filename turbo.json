@@ -6,6 +6,14 @@
       "dependsOn": ["^typecheck"],
       "inputs": ["$TURBO_DEFAULT$", "../../tsconfig.base.json"],
       "outputs": []
+    },
+    "//#lint": {
+      "inputs": ["$TURBO_DEFAULT$"],
+      "outputs": []
+    },
+    "//#test": {
+      "inputs": ["$TURBO_DEFAULT$"],
+      "outputs": []
     }
   }
 }

@@ -1,3 +1,10 @@
 packages:
   - apps/*
   - packages/*
+
+# pnpm settings (pnpm 10+ reads these from here rather than .npmrc)
+autoInstallPeers: true
+strictPeerDependencies: false
+saveExact: true
+# Supply-chain guard: never install a version published less than a day ago.
+minimumReleaseAge: 1440
