@@ -1,9 +1,15 @@
 // @stable/content — JSON data. Real tracks, fictional everything else.
+//
+// This package exports raw JSON only. It is validated against the Zod schemas
+// in @stable/sim (see packages/sim/src/content), which depends on this package;
+// depending the other way would be a cycle.
+import jurisdictions from "./jurisdictions.json";
 import firstNames from "./names/first-names.json";
 import horseNouns from "./names/horse-nouns.json";
 import horsePrefixes from "./names/horse-prefixes.json";
 import lastNames from "./names/last-names.json";
 import placeNames from "./names/place-names.json";
+import tracks from "./tracks.json";
 
 /**
  * Placeholder name lists (20–30 entries each). Expanded later; see TODO.md.
@@ -24,3 +30,9 @@ export type NameLists = {
   readonly horseNouns: readonly string[];
   readonly places: readonly string[];
 };
+
+/** Real GB flat tracks (DESIGN.md §4). Unverified values are listed in TODO.md. */
+export const tracksJson: unknown = tracks;
+
+/** Jurisdiction records (DESIGN.md §4 "Jurisdictions"). */
+export const jurisdictionsJson: unknown = jurisdictions;

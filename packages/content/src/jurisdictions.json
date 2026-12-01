@@ -1,0 +1,35 @@
+[
+  {
+    "code": "GB",
+    "name": "Great Britain",
+    "currency": "GBP",
+    "racing_authority": "British Horseracing Authority",
+    "rating_scale": {
+      "flat": { "min": 0, "max": 140 },
+      "jumps": { "min": 0, "max": 175 }
+    },
+    "going_terms": {
+      "turf": ["Hard", "Firm", "Good to firm", "Good", "Good to soft", "Soft", "Heavy"],
+      "aw": ["Fast", "Fast", "Standard to fast", "Standard", "Standard to slow", "Slow", "Slow"]
+    },
+    "typical_going": { "min": 2, "max": 6 },
+    "rules": {
+      "entry_close_days": 6,
+      "declaration_close_hours": 48,
+      "entry_fee_pct_of_prize": 0.01,
+      "prize_distribution": [0.6, 0.2, 0.1, 0.05, 0.03, 0.02],
+      "trainer_pct": 0.1,
+      "jockey_win_pct": 0.07,
+      "jockey_place_pct": 0.035,
+      "min_runs_for_mark": 3,
+      "max_field_size": 20
+    },
+    "travel_hubs": [
+      { "id": "hub_newmarket", "name": "Newmarket", "location": { "lat": 52.245, "lng": 0.405 } },
+      { "id": "hub_lambourn", "name": "Lambourn", "location": { "lat": 51.51, "lng": -1.53 } },
+      { "id": "hub_epsom", "name": "Epsom", "location": { "lat": 51.32, "lng": -0.27 } },
+      { "id": "hub_malton", "name": "Malton", "location": { "lat": 54.135, "lng": -0.8 } },
+      { "id": "hub_middleham", "name": "Middleham", "location": { "lat": 54.285, "lng": -1.81 } }
+    ]
+  }
+]

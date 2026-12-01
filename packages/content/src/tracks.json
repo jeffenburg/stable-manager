@@ -1,0 +1,440 @@
+[
+  {
+    "id": "track_newmarket_rowley",
+    "jurisdiction": "GB",
+    "name": "Newmarket (Rowley Mile)",
+    "location": { "lat": 52.2367, "lng": 0.3808 },
+    "nearest_hub": "hub_newmarket",
+    "handedness": "right",
+    "topography": ["galloping", "undulating", "uphill_finish", "stiff_finish"],
+    "courses": [
+      {
+        "id": "course_newmarket_rowley_straight",
+        "track_id": "track_newmarket_rowley",
+        "name": "Rowley Mile",
+        "code": "flat",
+        "surface": "turf",
+        "handedness": "straight",
+        "distances_f": [5, 6, 7, 8, 9, 10],
+        "straight_length_f": 10,
+        "draw_bias": [
+          { "distance_f": 6, "favours": "none", "lb": 1 },
+          { "distance_f": 8, "favours": "none", "lb": 1 }
+        ]
+      },
+      {
+        "id": "course_newmarket_rowley_round",
+        "track_id": "track_newmarket_rowley",
+        "name": "Cesarewitch Course",
+        "code": "flat",
+        "surface": "turf",
+        "handedness": "right",
+        "distances_f": [12, 14, 16, 18],
+        "straight_length_f": 10,
+        "draw_bias": []
+      }
+    ],
+    "going_model": { "drainage": 0.7, "typical_going": 3 },
+    "prestige": 5,
+    "facilities": { "stabling_quality": 5, "parade_distance_m": 400 }
+  },
+  {
+    "id": "track_newmarket_july",
+    "jurisdiction": "GB",
+    "name": "Newmarket (July Course)",
+    "location": { "lat": 52.2275, "lng": 0.3875 },
+    "nearest_hub": "hub_newmarket",
+    "handedness": "right",
+    "topography": ["galloping", "undulating", "uphill_finish"],
+    "courses": [
+      {
+        "id": "course_newmarket_july_straight",
+        "track_id": "track_newmarket_july",
+        "name": "Bunbury Mile",
+        "code": "flat",
+        "surface": "turf",
+        "handedness": "straight",
+        "distances_f": [5, 6, 7, 8],
+        "straight_length_f": 8,
+        "draw_bias": [{ "distance_f": 6, "favours": "none", "lb": 1 }]
+      },
+      {
+        "id": "course_newmarket_july_round",
+        "track_id": "track_newmarket_july",
+        "name": "Round Course",
+        "code": "flat",
+        "surface": "turf",
+        "handedness": "right",
+        "distances_f": [10, 12, 14, 16],
+        "straight_length_f": 8,
+        "draw_bias": []
+      }
+    ],
+    "going_model": { "drainage": 0.7, "typical_going": 3 },
+    "prestige": 4,
+    "facilities": { "stabling_quality": 5, "parade_distance_m": 350 }
+  },
+  {
+    "id": "track_ascot",
+    "jurisdiction": "GB",
+    "name": "Ascot",
+    "location": { "lat": 51.411, "lng": -0.676 },
+    "nearest_hub": "hub_epsom",
+    "handedness": "right",
+    "topography": ["galloping", "undulating", "stiff_finish", "uphill_finish"],
+    "courses": [
+      {
+        "id": "course_ascot_straight",
+        "track_id": "track_ascot",
+        "name": "Straight Mile",
+        "code": "flat",
+        "surface": "turf",
+        "handedness": "straight",
+        "distances_f": [5, 6, 7, 8],
+        "straight_length_f": 8,
+        "draw_bias": [
+          { "distance_f": 6, "favours": "none", "lb": 1.5 },
+          { "distance_f": 8, "favours": "none", "lb": 1.5 }
+        ]
+      },
+      {
+        "id": "course_ascot_round",
+        "track_id": "track_ascot",
+        "name": "Round Course",
+        "code": "flat",
+        "surface": "turf",
+        "handedness": "right",
+        "distances_f": [8, 10, 12, 14, 16, 20],
+        "straight_length_f": 2.5,
+        "draw_bias": [{ "distance_f": 8, "favours": "high", "lb": 1 }]
+      }
+    ],
+    "going_model": { "drainage": 0.6, "typical_going": 3.5 },
+    "prestige": 5,
+    "facilities": { "stabling_quality": 5, "parade_distance_m": 500 }
+  },
+  {
+    "id": "track_york",
+    "jurisdiction": "GB",
+    "name": "York",
+    "location": { "lat": 53.945, "lng": -1.096 },
+    "nearest_hub": "hub_malton",
+    "handedness": "left",
+    "topography": ["flat", "galloping"],
+    "courses": [
+      {
+        "id": "course_york_straight",
+        "track_id": "track_york",
+        "name": "Straight Course",
+        "code": "flat",
+        "surface": "turf",
+        "handedness": "straight",
+        "distances_f": [5, 6],
+        "straight_length_f": 6,
+        "draw_bias": [
+          { "distance_f": 5, "favours": "none", "lb": 1 },
+          { "distance_f": 6, "favours": "none", "lb": 1 }
+        ]
+      },
+      {
+        "id": "course_york_round",
+        "track_id": "track_york",
+        "name": "Round Course",
+        "code": "flat",
+        "surface": "turf",
+        "handedness": "left",
+        "distances_f": [7, 8, 10, 12, 14, 16],
+        "straight_length_f": 4.5,
+        "draw_bias": [{ "distance_f": 7, "favours": "low", "lb": 1 }]
+      }
+    ],
+    "going_model": { "drainage": 0.5, "typical_going": 3.5 },
+    "prestige": 5,
+    "facilities": { "stabling_quality": 5, "parade_distance_m": 300 }
+  },
+  {
+    "id": "track_goodwood",
+    "jurisdiction": "GB",
+    "name": "Goodwood",
+    "location": { "lat": 50.896, "lng": -0.744 },
+    "nearest_hub": "hub_epsom",
+    "handedness": "right",
+    "topography": ["undulating", "downhill", "tight"],
+    "courses": [
+      {
+        "id": "course_goodwood_straight",
+        "track_id": "track_goodwood",
+        "name": "Straight Course",
+        "code": "flat",
+        "surface": "turf",
+        "handedness": "straight",
+        "distances_f": [5, 6],
+        "straight_length_f": 6,
+        "draw_bias": [
+          { "distance_f": 5, "favours": "high", "lb": 1.5 },
+          { "distance_f": 6, "favours": "high", "lb": 1.5 }
+        ]
+      },
+      {
+        "id": "course_goodwood_round",
+        "track_id": "track_goodwood",
+        "name": "Round Course",
+        "code": "flat",
+        "surface": "turf",
+        "handedness": "right",
+        "distances_f": [7, 8, 9, 10, 12, 14, 16, 20],
+        "straight_length_f": 4,
+        "draw_bias": [
+          { "distance_f": 7, "favours": "low", "lb": 2 },
+          { "distance_f": 8, "favours": "low", "lb": 2 }
+        ]
+      }
+    ],
+    "going_model": { "drainage": 0.7, "typical_going": 3 },
+    "prestige": 5,
+    "facilities": { "stabling_quality": 4, "parade_distance_m": 350 }
+  },
+  {
+    "id": "track_doncaster",
+    "jurisdiction": "GB",
+    "name": "Doncaster",
+    "location": { "lat": 53.517, "lng": -1.111 },
+    "nearest_hub": "hub_malton",
+    "handedness": "left",
+    "topography": ["flat", "galloping"],
+    "courses": [
+      {
+        "id": "course_doncaster_straight",
+        "track_id": "track_doncaster",
+        "name": "Straight Mile",
+        "code": "flat",
+        "surface": "turf",
+        "handedness": "straight",
+        "distances_f": [5, 6, 7, 8],
+        "straight_length_f": 8,
+        "draw_bias": [
+          { "distance_f": 6, "favours": "none", "lb": 1 },
+          { "distance_f": 8, "favours": "none", "lb": 1 }
+        ]
+      },
+      {
+        "id": "course_doncaster_round",
+        "track_id": "track_doncaster",
+        "name": "Round Course",
+        "code": "flat",
+        "surface": "turf",
+        "handedness": "left",
+        "distances_f": [8, 10, 12, 14.5, 18],
+        "straight_length_f": 4.5,
+        "draw_bias": []
+      }
+    ],
+    "going_model": { "drainage": 0.5, "typical_going": 3.5 },
+    "prestige": 4,
+    "facilities": { "stabling_quality": 4, "parade_distance_m": 300 }
+  },
+  {
+    "id": "track_sandown",
+    "jurisdiction": "GB",
+    "name": "Sandown Park",
+    "location": { "lat": 51.372, "lng": -0.362 },
+    "nearest_hub": "hub_epsom",
+    "handedness": "right",
+    "topography": ["galloping", "stiff_finish", "uphill_finish"],
+    "courses": [
+      {
+        "id": "course_sandown_sprint",
+        "track_id": "track_sandown",
+        "name": "Sprint Course",
+        "code": "flat",
+        "surface": "turf",
+        "handedness": "straight",
+        "distances_f": [5],
+        "straight_length_f": 5,
+        "draw_bias": [{ "distance_f": 5, "favours": "high", "lb": 3 }]
+      },
+      {
+        "id": "course_sandown_round",
+        "track_id": "track_sandown",
+        "name": "Round Course",
+        "code": "flat",
+        "surface": "turf",
+        "handedness": "right",
+        "distances_f": [7, 8, 10, 11, 14, 16],
+        "straight_length_f": 4,
+        "draw_bias": []
+      }
+    ],
+    "going_model": { "drainage": 0.6, "typical_going": 3.5 },
+    "prestige": 4,
+    "facilities": { "stabling_quality": 4, "parade_distance_m": 300 }
+  },
+  {
+    "id": "track_kempton_aw",
+    "jurisdiction": "GB",
+    "name": "Kempton Park (AW)",
+    "location": { "lat": 51.419, "lng": -0.409 },
+    "nearest_hub": "hub_epsom",
+    "handedness": "right",
+    "topography": ["flat"],
+    "courses": [
+      {
+        "id": "course_kempton_aw_inner",
+        "track_id": "track_kempton_aw",
+        "name": "Inner Polytrack",
+        "code": "flat",
+        "surface": "polytrack",
+        "handedness": "right",
+        "distances_f": [5, 7, 10, 12],
+        "straight_length_f": 2.5,
+        "draw_bias": [
+          { "distance_f": 5, "favours": "low", "lb": 2 },
+          { "distance_f": 7, "favours": "low", "lb": 1.5 }
+        ]
+      },
+      {
+        "id": "course_kempton_aw_outer",
+        "track_id": "track_kempton_aw",
+        "name": "Outer Polytrack",
+        "code": "flat",
+        "surface": "polytrack",
+        "handedness": "right",
+        "distances_f": [6, 8, 11, 15, 16],
+        "straight_length_f": 3.5,
+        "draw_bias": [{ "distance_f": 6, "favours": "low", "lb": 1 }]
+      }
+    ],
+    "going_model": { "drainage": 0.95, "typical_going": 4 },
+    "prestige": 2,
+    "facilities": { "stabling_quality": 3, "parade_distance_m": 200 }
+  },
+  {
+    "id": "track_lingfield_aw",
+    "jurisdiction": "GB",
+    "name": "Lingfield Park (AW)",
+    "location": { "lat": 51.169, "lng": -0.06 },
+    "nearest_hub": "hub_epsom",
+    "handedness": "left",
+    "topography": ["flat", "tight"],
+    "courses": [
+      {
+        "id": "course_lingfield_aw",
+        "track_id": "track_lingfield_aw",
+        "name": "Polytrack",
+        "code": "flat",
+        "surface": "polytrack",
+        "handedness": "left",
+        "distances_f": [5, 6, 7, 8, 10, 12, 13, 16],
+        "straight_length_f": 2,
+        "draw_bias": [
+          { "distance_f": 5, "favours": "low", "lb": 2 },
+          { "distance_f": 6, "favours": "low", "lb": 2 },
+          { "distance_f": 7, "favours": "low", "lb": 1.5 },
+          { "distance_f": 8, "favours": "low", "lb": 1.5 }
+        ]
+      }
+    ],
+    "going_model": { "drainage": 0.95, "typical_going": 4 },
+    "prestige": 2,
+    "facilities": { "stabling_quality": 3, "parade_distance_m": 200 }
+  },
+  {
+    "id": "track_wolverhampton_aw",
+    "jurisdiction": "GB",
+    "name": "Wolverhampton (AW)",
+    "location": { "lat": 52.595, "lng": -2.118 },
+    "nearest_hub": "hub_middleham",
+    "handedness": "left",
+    "topography": ["flat", "tight"],
+    "courses": [
+      {
+        "id": "course_wolverhampton_aw",
+        "track_id": "track_wolverhampton_aw",
+        "name": "Tapeta",
+        "code": "flat",
+        "surface": "tapeta",
+        "handedness": "left",
+        "distances_f": [5, 6, 7, 8.5, 9.5, 12, 14, 16],
+        "straight_length_f": 1.7,
+        "draw_bias": [
+          { "distance_f": 5, "favours": "low", "lb": 2 },
+          { "distance_f": 6, "favours": "low", "lb": 1.5 },
+          { "distance_f": 7, "favours": "low", "lb": 1.5 }
+        ]
+      }
+    ],
+    "going_model": { "drainage": 0.95, "typical_going": 4 },
+    "prestige": 1,
+    "facilities": { "stabling_quality": 3, "parade_distance_m": 150 }
+  },
+  {
+    "id": "track_chester",
+    "jurisdiction": "GB",
+    "name": "Chester",
+    "location": { "lat": 53.189, "lng": -2.899 },
+    "nearest_hub": "hub_middleham",
+    "handedness": "left",
+    "topography": ["tight", "flat"],
+    "courses": [
+      {
+        "id": "course_chester_round",
+        "track_id": "track_chester",
+        "name": "Roodee",
+        "code": "flat",
+        "surface": "turf",
+        "handedness": "left",
+        "distances_f": [5, 6, 7, 7.5, 10.5, 12.5, 13.5, 18.5],
+        "straight_length_f": 1.1,
+        "draw_bias": [
+          { "distance_f": 5, "favours": "low", "lb": 3 },
+          { "distance_f": 6, "favours": "low", "lb": 3 },
+          { "distance_f": 7, "favours": "low", "lb": 2.5 },
+          { "distance_f": 7.5, "favours": "low", "lb": 2.5 },
+          { "distance_f": 10.5, "favours": "low", "lb": 1.5 }
+        ]
+      }
+    ],
+    "going_model": { "drainage": 0.5, "typical_going": 3.5 },
+    "prestige": 3,
+    "facilities": { "stabling_quality": 3, "parade_distance_m": 250 }
+  },
+  {
+    "id": "track_haydock",
+    "jurisdiction": "GB",
+    "name": "Haydock Park",
+    "location": { "lat": 53.483, "lng": -2.623 },
+    "nearest_hub": "hub_middleham",
+    "handedness": "left",
+    "topography": ["flat", "galloping"],
+    "courses": [
+      {
+        "id": "course_haydock_straight",
+        "track_id": "track_haydock",
+        "name": "Straight Course",
+        "code": "flat",
+        "surface": "turf",
+        "handedness": "straight",
+        "distances_f": [5, 6],
+        "straight_length_f": 6,
+        "draw_bias": [
+          { "distance_f": 5, "favours": "high", "lb": 1.5 },
+          { "distance_f": 6, "favours": "high", "lb": 1.5 }
+        ]
+      },
+      {
+        "id": "course_haydock_round",
+        "track_id": "track_haydock",
+        "name": "Round Course",
+        "code": "flat",
+        "surface": "turf",
+        "handedness": "left",
+        "distances_f": [7, 8, 10.5, 12, 14, 16],
+        "straight_length_f": 4.5,
+        "draw_bias": []
+      }
+    ],
+    "going_model": { "drainage": 0.4, "typical_going": 4 },
+    "prestige": 3,
+    "facilities": { "stabling_quality": 4, "parade_distance_m": 300 }
+  }
+]
