@@ -33,6 +33,10 @@ export interface WorldState {
   lastTick: { date: string; events: DayEvent[] } | null;
   /** The day tick overlay is up. */
   tickOpen: boolean;
+  /** The tick is running (the overlay shows before the work starts). */
+  ticking: boolean;
+  /** The last tick threw; shown in the overlay instead of freezing. */
+  tickError: string | null;
   /**
    * Continue: the day tick. Advances current_date by one day, runs the entries that
    * close, the declarations that fall due and every race on the day's card, and
@@ -54,6 +58,8 @@ export const useWorldStore = create<WorldState>((set, get) => ({
   error: null,
   lastTick: null,
   tickOpen: false,
+  ticking: false,
+  tickError: null,
 
   loadWorld: (seed) => {
     const trimmed = seed.trim();
@@ -80,17 +86,33 @@ export const useWorldStore = create<WorldState>((set, get) => ({
   },
 
   advanceDay: () => {
-    const { world } = get();
-    if (!world) return;
-    const t0 = performance.now();
-    const tick = tickDay(world);
-    console.log(
-      `[tick] ${tick.date}: ${tick.events.length} events in ${Math.round(performance.now() - t0)} ms`,
-    );
-    set({ world: tick.world, lastTick: { date: tick.date, events: tick.events }, tickOpen: true });
+    const { world, ticking } = get();
+    if (!world || ticking) return;
+    // Show the overlay first, then do the work a frame later so the screen is never blank.
+    set({ tickOpen: true, ticking: true, tickError: null, lastTick: null });
+    console.log(`[tick] start from ${world.current_date}`);
+    setTimeout(() => {
+      const t0 = performance.now();
+      try {
+        const tick = tickDay(world);
+        console.log(
+          `[tick] ${tick.date}: ${tick.events.length} events in ${Math.round(performance.now() - t0)} ms`,
+        );
+        set({
+          world: tick.world,
+          lastTick: { date: tick.date, events: tick.events },
+          ticking: false,
+        });
+        console.log("[tick] state set");
+      } catch (e) {
+        const message = e instanceof Error ? (e.stack ?? e.message) : String(e);
+        console.error(`[tick] failed: ${message}`);
+        set({ ticking: false, tickError: message });
+      }
+    }, 16);
   },
 
-  closeTick: () => set({ tickOpen: false }),
+  closeTick: () => set({ tickOpen: false, tickError: null }),
 
   enterHorse: (horseId, raceId) => {
     const { world } = get();

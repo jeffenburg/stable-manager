@@ -33,6 +33,7 @@ export default function RacingScreen() {
   const groups = useMemo(() => groupByDate(filtered, world ?? undefined), [filtered, world]);
 
   if (!world) return null;
+  if (__DEV__) console.log(`[render] racing ${filtered.length} races`);
   const active = activeFilterCount(filters);
   const goingTerms = world.jurisdictions[0]?.going_terms ?? { turf: [], aw: [] };
 

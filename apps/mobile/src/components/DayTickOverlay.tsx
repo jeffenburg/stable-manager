@@ -28,6 +28,8 @@ export function DayTickOverlay() {
   const world = useWorldStore((s) => s.world);
   const lastTick = useWorldStore((s) => s.lastTick);
   const open = useWorldStore((s) => s.tickOpen);
+  const ticking = useWorldStore((s) => s.ticking);
+  const tickError = useWorldStore((s) => s.tickError);
   const closeTick = useWorldStore((s) => s.closeTick);
   const [shown, setShown] = useState(0);
   const [openedAt, setOpenedAt] = useState(0);
@@ -42,6 +44,8 @@ export function DayTickOverlay() {
     setShown(0);
     setOpenedAt(Date.now());
   }, [open]);
+
+  if (__DEV__) console.log(`[overlay] render open=${open} ticking=${ticking} shown=${shown}`);
 
   const total = log?.lines.length ?? 0;
   const done = shown >= total;
@@ -64,7 +68,32 @@ export function DayTickOverlay() {
     router.push({ pathname: "/race/live/[id]", params: { id: raceId, mode } });
   };
 
-  if (!open || !log || !lastTick) return null;
+  if (!open) return null;
+
+  if (!log || !lastTick) {
+    return (
+      <View style={[StyleSheet.absoluteFill, styles.backdrop]} accessibilityViewIsModal>
+        <View style={styles.centre}>
+          <Pane padding={16} contentStyle={styles.content}>
+            <Label>{tickError ? "The day tick failed" : "Advancing"}</Label>
+            <DisplayText size={type.screenTitle} weight={800} uppercase tracking={0.01}>
+              {world ? formatShortDate(world.current_date) : ""}
+            </DisplayText>
+            {tickError ? (
+              <>
+                <BodyText size={12} color={colors.warn}>
+                  {tickError.slice(0, 400)}
+                </BodyText>
+                <Button label="Close" variant="secondary" height={40} onPress={closeTick} />
+              </>
+            ) : (
+              <Caption>Running the day…</Caption>
+            )}
+          </Pane>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={[StyleSheet.absoluteFill, styles.backdrop]} accessibilityViewIsModal>
