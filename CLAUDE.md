@@ -91,7 +91,8 @@ A world is one save game / career; all world tables cascade from it.
 ## Commands
 
 - `pnpm install` — install everything.
-- `pnpm check` — typecheck, lint and test every package. Must pass before any commit.
+- `pnpm check` — typecheck and lint every package, then the tests on their own (the race
+  speed gate needs the CPU to itself). Must pass before any commit.
 - `pnpm harness <command>` — run the tuning harness (see `apps/harness/README.md`).
 - `pnpm db:generate` / `pnpm db:migrate` / `pnpm db:studio` — drizzle-kit against
   `DIRECT_DATABASE_URL` from `.env.local`.
