@@ -8,3 +8,8 @@ strictPeerDependencies: false
 saveExact: true
 # Supply-chain guard: never install a version published less than a day ago.
 minimumReleaseAge: 1440
+
+# Dependencies allowed to run install scripts (pnpm blocks all others).
+# esbuild only swaps its JS shim for the native binary.
+allowBuilds:
+  esbuild: true
