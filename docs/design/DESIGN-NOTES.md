@@ -105,8 +105,11 @@ Secondary button (glass):
   label underneath in 10px uppercase.
 - **Attribute table**: two columns of `label … number`, 6px row padding,
   hairline separators, numbers 20px condensed and colour-banded.
-- **List row** (Yard): 40px, one line: name · age/sex · type code · mark · fitness
-  (banded colour) · next. 20+ rows must fit comfortably.
+- **List row** (Yard): 40px, one line: name first, then the columns of the current view
+  (General · Fitness · Attributes · Form · Owners from the tab strip). Column headers are
+  the 10px labels and sort on tap, with a ▲/▾ on the active one. Numbers that are
+  attributes take the band colour; a day-on-day change shows as a small arrow after the
+  number. 20+ rows must fit comfortably.
 - **Racecard row**: 44px: number · runner (17px condensed) with jockey/age/last
   run underneath · OR · weight · draw. Our horse gets a 10% orange tint.
 - **Race view**: a horizontal track band in the surface colour (turf `#3f7a3a`, Tapeta
