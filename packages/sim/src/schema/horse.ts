@@ -26,6 +26,7 @@ export const ArchetypeSchema = z.enum([
   "middle_distance",
   "stayer",
   "mudlark",
+  "fast_ground",
   "all_weather_specialist",
   "quirky_talent",
   "iron_horse",

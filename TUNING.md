@@ -165,17 +165,29 @@ describes the market favourite, chosen on perceived attributes and form, which w
 often than the true favourite. Re-measure once the market exists (Phase 1), with the favourite
 taken from perceived ratings, before touching the day term.
 
+### 7. Archetype going preferences: default `going_pref` d(4, 0.9) → d(4, 0.5), `going_tolerance` d(50, 15) → d(60, 12); new `fast_ground` archetype (weight 5, going_pref d(2.5, 0.5), tolerance d(35, 10))
+Why: owner's brief. Most horses handle most ground, so preferences cluster on good (3–5) with a
+wide curve; only the mudlark (soft) and the new fast-ground horse (firm) sit off-centre and narrow.
+The fast-ground type is new: DESIGN.md §5 lists no firm-ground archetype, so this extends the list.
+Harness: 45.1% · 8.6% · 2.04 L · 25.0% / 9.3% · 3.2 lb · 20.8 lb → 46.6% · 8.1% · 1.95 L · 24.7% / 12.2% · 3.1 lb · 21.0 lb.
+The spread did not move: the going floor (change 2) already caps the going penalty at ~7 lb, so the
+spread is now ability, fitness and weight. The going change is realism (fewer soft-ground freaks
+in a June field), not a spread change. Seed 42 regenerates (snapshot updated); archetype mix is now
+miler 23%, middle-distance 17%, sprinter 14%, speedy 2yo 10%, AW 8%, mudlark 6%, stayer 6%,
+fast-ground 5%, generic 5%, iron horse 5%, quirky 3%. 13f+ winning distance 4.68 → 5.45 L is the
+new horse population, not the engine.
+
 ### Step 5 result
 | Metric | v0 | after step 5 | Target | |
 | --- | --- | --- | --- | --- |
-| Favourite strike rate (true rating) | 49.0% | 45.1% | 30–35% (market) | open, see above |
-| Winners at 20/1-equivalent | 7.4% | 8.6% | 4–7% | open, see above |
-| Mean winning distance, 1m handicap | 2.68 L | 2.04 L | 1–2 L | borderline |
-| Front-runner (early leader) share, 5f | — (old metric 11.7%) | 25.0% | ~30% | in band |
-| Front-runner (early leader) share, 1m4f | — (old metric 16.3%) | 9.3% | ~12% | in band |
-| Draw effect at Chester | 6.6 lb | 3.2 lb | 1–3 lb | in band (±1 lb) |
-| Mean effective spread in a field | 29.4 lb | 20.8 lb | ~15 lb | open |
-| Winning distance by band (5–6f / 7–8f / 9–12f / 13f+) | 2.38 / 2.94 / 3.50 / 3.43 L | 1.80 / 2.25 / 2.88 / 4.68 L | | |
+| Favourite strike rate (true rating) | 49.0% | 46.6% | 30–35% (market) | open, see above |
+| Winners at 20/1-equivalent | 7.4% | 8.1% | 4–7% | open, see above |
+| Mean winning distance, 1m handicap | 2.68 L | 1.95 L | 1–2 L | in band |
+| Front-runner (early leader) share, 5f | — (old metric 11.7%) | 24.7% | ~30% | in band |
+| Front-runner (early leader) share, 1m4f | — (old metric 16.3%) | 12.2% | ~12% | in band |
+| Draw effect at Chester | 6.6 lb | 3.1 lb | 1–3 lb | in band (±1 lb) |
+| Mean effective spread in a field | 29.4 lb | 21.0 lb | ~15 lb | open |
+| Winning distance by band (5–6f / 7–8f / 9–12f / 13f+) | 2.38 / 2.94 / 3.50 / 3.43 L | 1.81 / 2.22 / 2.94 / 5.45 L | | |
 
 Open (engine): with equal horses, going fast early is always net positive in this engine.
 Linearised, the finish bonus for energy saved recovers about two thirds of the lengths a
@@ -183,3 +195,21 @@ hold-up gives away early (energyKick × base cost × β against the early speed 
 distance; drafting and the mid phase add the rest over 1m+. A bigger `energyKick` fixes the
 style balance but amplifies class, so the fix is probably a finish bonus that depends on
 energy *relative to the field* rather than to par. Not needed for the step 6–8 screens.
+
+## Phase 1 tuning items
+
+In priority order. Each needs a harness measurement before and after, like the entries above.
+
+1. **Pace collapse when three or more contest the lead.** `pressurePerExtraLeader` makes a
+   contested lead faster, but with the energy exponent at β = distance the leaders still win
+   more than they lose when three or more go for it. Real racing: a three-way battle for the lead
+   sets the race up for the closers. Needs a probe (even field, 3 front-runners vs 1) and a
+   target: hold-up share should roughly double against three leaders over 7f+.
+2. **Finish bonus relative to the field, not to par.** Equal horses: going fast early is net
+   positive at every distance (see "Open (engine)" above). A field-relative energy bonus would fix
+   the style balance without amplifying class the way a bigger `energyKick` does.
+3. **Favourite and 20/1 metrics on perceived ratings.** Re-measure once a market exists; the
+   current numbers are on true ratings and should read high (favourite) and high (20/1).
+4. **Effective spread ~15 lb.** Now 21 lb, ability plus fitness plus weight; look at the fitness
+   term (±7.7 lb) and whether synthetic fields are too wide in class before touching the rating.
+5. **Survivorship of older horses** and **`overallAbility` favours stayers** (open items above).

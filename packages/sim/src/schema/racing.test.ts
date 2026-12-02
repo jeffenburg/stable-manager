@@ -28,7 +28,7 @@ function sampleSetup(distance_f = 7): RaceSetup {
     going: 4,
     runners: horses.map((h, i) => {
       const j = jockeys[i % jockeys.length];
-      if (!j || j.role !== "jockey") throw new Error("fixture jockey");
+      if (j?.role !== "jockey") throw new Error("fixture jockey");
       return {
         horse_id: h.id,
         number: i + 1,

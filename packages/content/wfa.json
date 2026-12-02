@@ -1,0 +1,25 @@
+{
+  "$comment": "Weight-for-age allowance in lb that a three-year-old RECEIVES from horses aged four and older, by month of the race and distance in furlongs. Approximate: written from the shape of the BHA scale, not the published document, which steps by fortnight. Verify and refine against the official scale when convenient. Two-year-olds do not race against older horses in v1, so no 2yo rows. Interpolate by nearest lower distance band; months outside Mar-Nov use the nearest edge (Jan-Feb as Mar, Dec as Nov).",
+  "unit": "lb",
+  "receives_from_age": 4,
+  "recipient_age": 3,
+  "months": ["Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"],
+  "bands": [
+    { "distance_f": 5, "allowance": [13, 12, 11, 9, 8, 6, 4, 3, 2] },
+    { "distance_f": 6, "allowance": [14, 13, 12, 10, 9, 7, 5, 4, 3] },
+    { "distance_f": 7, "allowance": [16, 15, 13, 11, 10, 8, 6, 5, 4] },
+    { "distance_f": 8, "allowance": [17, 16, 14, 12, 11, 9, 7, 6, 5] },
+    { "distance_f": 10, "allowance": [19, 17, 16, 14, 12, 10, 8, 7, 6] },
+    { "distance_f": 12, "allowance": [20, 19, 17, 15, 13, 11, 9, 8, 7] },
+    { "distance_f": 14, "allowance": [22, 20, 18, 16, 14, 12, 10, 9, 8] },
+    { "distance_f": 16, "allowance": [23, 21, 19, 17, 15, 13, 11, 10, 9] }
+  ],
+  "sex_allowance_lb": 3,
+  "sex_allowance_note": "Fillies and mares receive 3 lb from colts and geldings in races open to both sexes. Applies in all race types.",
+  "pattern_penalties_lb": {
+    "$comment": "Default penalties for previous pattern wins, applied in conditions, Listed, Group 3 and Group 2 races unless the race template overrides them. Group 1 races carry no penalties. Jockey claims never apply in pattern races.",
+    "group1_win": 6,
+    "group2_win": 4,
+    "group3_or_listed_win": 3
+  }
+}

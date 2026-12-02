@@ -104,6 +104,16 @@ describe("generateHorse", () => {
     expect(avg(stayers, (h) => h.true_attributes.optimal_trip)).toBeGreaterThan(13);
     expect(avg(mudlarks, (h) => h.true_attributes.going_pref)).toBeGreaterThan(5.5);
     expect(avg(mudlarks, (h) => h.true_attributes.going_tolerance)).toBeLessThan(40);
+    const fast = horses("shape", "fast_ground", 4, n);
+    expect(avg(fast, (h) => h.true_attributes.going_pref)).toBeLessThan(3);
+    expect(avg(fast, (h) => h.true_attributes.going_tolerance)).toBeLessThan(40);
+    // Everyone else clusters on good ground with a wide curve.
+    const milers = horses("shape", "miler", 4, n);
+    expect(
+      milers.filter((h) => h.true_attributes.going_pref >= 3 && h.true_attributes.going_pref <= 5)
+        .length,
+    ).toBeGreaterThan(n * 0.9);
+    expect(avg(milers, (h) => h.true_attributes.going_tolerance)).toBeGreaterThan(55);
     expect(avg(aw, (h) => h.true_attributes.surface_pref.aw)).toBeGreaterThan(
       avg(aw, (h) => h.true_attributes.surface_pref.turf) + 0.3,
     );

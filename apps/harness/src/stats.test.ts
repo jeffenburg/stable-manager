@@ -1,5 +1,5 @@
 import { chunk } from "@stable/db";
-import { generateWorld } from "@stable/sim";
+import { ArchetypeSchema, generateWorld } from "@stable/sim";
 import { describe, expect, it } from "vitest";
 import { firstDifference } from "./db-roundtrip";
 import { formatWorldStats, table } from "./format";
@@ -21,7 +21,7 @@ describe("worldStats", () => {
   it("covers every horse in the age and archetype breakdowns", () => {
     expect(stats.by_age.reduce((n, r) => n + r.count, 0)).toBe(1500);
     expect(stats.by_archetype.reduce((n, r) => n + r.count, 0)).toBe(1500);
-    expect(stats.by_archetype).toHaveLength(10);
+    expect(stats.by_archetype).toHaveLength(ArchetypeSchema.options.length);
     expect(stats.by_age[0]?.age).toBe(2);
     expect(stats.by_age.every((r) => r.mean_potential >= r.mean_ability - 1)).toBe(true);
   });

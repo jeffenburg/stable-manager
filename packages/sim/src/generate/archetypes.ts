@@ -89,8 +89,11 @@ function spec(
     character: { ...baseCharacter, ...overrides.character },
     optimal_trip: overrides.optimal_trip ?? d(9, 2),
     trip_tolerance: overrides.trip_tolerance ?? d(50, 15),
-    going_pref: overrides.going_pref ?? d(4, 0.9),
-    going_tolerance: overrides.going_tolerance ?? d(50, 15),
+    // Most horses handle most ground: preferences cluster on good (3–5) with a wide
+    // curve. Only the mudlark and the fast-ground horse sit off-centre and narrow
+    // (TUNING.md step 5 change 7).
+    going_pref: overrides.going_pref ?? d(4, 0.5),
+    going_tolerance: overrides.going_tolerance ?? d(60, 12),
     surface_pref: overrides.surface_pref ?? turfHorse,
     development_curve: overrides.development_curve ?? { early: 0.25, normal: 0.55, late: 0.2 },
     class_loading: overrides.class_loading ?? 0.6,
@@ -143,6 +146,12 @@ export const ARCHETYPES: Record<Archetype, ArchetypeSpec> = {
     optimal_trip: d(10, 2.2),
     going_pref: d(6, 0.5),
     going_tolerance: d(32, 10),
+  }),
+  fast_ground: spec("fast_ground", "Fast-ground horse", 5, {
+    performance: { speed: d(56, 10), balance: d(54, 10) },
+    optimal_trip: d(8, 2),
+    going_pref: d(2.5, 0.5),
+    going_tolerance: d(35, 10),
   }),
   all_weather_specialist: spec("all_weather_specialist", "All-weather specialist", 8, {
     performance: { cruising: d(56, 10), gate: d(56, 11) },
