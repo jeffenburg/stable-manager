@@ -49,6 +49,8 @@ export interface Column {
   sortValue: (horse: Horse, ctx: YardContext) => number | string | null;
   /** Direction when first tapped. */
   defaultDir: "asc" | "desc";
+  /** Tapping this cell opens the profile on this tab instead of the default (the regime → Training). */
+  opensTab?: "profile" | "form" | "training" | "staff" | "finance";
 }
 
 export interface YardContext {
@@ -136,6 +138,7 @@ const regime: Column = {
   },
   sortValue: (h) => REGIMES[regimeOf(h).kind].code,
   defaultDir: "asc",
+  opensTab: "training",
 };
 
 export const TRACK_ABBREV: Record<string, string> = {

@@ -64,6 +64,9 @@ export function YardList({ horses, view, sort, onSort, ctx }: YardListProps) {
           ctx={ctx}
           last={i === horses.length - 1}
           onPress={() => router.push({ pathname: "/horse/[id]", params: { id: horse.id } })}
+          onOpenTab={(tab) =>
+            router.push({ pathname: "/horse/[id]", params: { id: horse.id, tab } })
+          }
         />
       ))}
       {horses.length === 0 ? (
@@ -112,12 +115,14 @@ function YardRow({
   ctx,
   last,
   onPress,
+  onOpenTab,
 }: {
   horse: Horse;
   columns: readonly Column[];
   ctx: YardContext;
   last: boolean;
   onPress: () => void;
+  onOpenTab: (tab: string) => void;
 }) {
   return (
     <Pressable
@@ -130,9 +135,21 @@ function YardRow({
       <BodyText weight={600} numberOfLines={1} style={styles.grow}>
         {horse.name}
       </BodyText>
-      {columns.map((c) => (
-        <CellView key={c.key} cell={c.cell(horse, ctx)} column={c} />
-      ))}
+      {columns.map((c) =>
+        c.opensTab ? (
+          <Pressable
+            key={c.key}
+            accessibilityRole="button"
+            accessibilityLabel={`${horse.name}, ${c.label}`}
+            hitSlop={6}
+            onPress={() => onOpenTab(c.opensTab ?? "profile")}
+          >
+            <CellView cell={c.cell(horse, ctx)} column={c} />
+          </Pressable>
+        ) : (
+          <CellView key={c.key} cell={c.cell(horse, ctx)} column={c} />
+        ),
+      )}
     </Pressable>
   );
 }

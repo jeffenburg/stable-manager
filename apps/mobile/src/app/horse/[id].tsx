@@ -64,7 +64,7 @@ type Tab = (typeof OUR_TABS)[number]["key"] | (typeof PUBLIC_TABS)[number]["key"
  * shows the press estimate from the public record (§5 "Public estimates").
  */
 export default function HorseScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, tab: tabParam } = useLocalSearchParams<{ id: string; tab?: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const world = useWorldStore((s) => s.world);
@@ -81,7 +81,9 @@ export default function HorseScreen() {
           : pressEstimate(horse, world.runs),
     [horse, world, ours],
   );
-  const [tab, setTab] = useState<Tab>("profile");
+  const [tab, setTab] = useState<Tab>(() =>
+    OUR_TABS.some((t) => t.key === tabParam) ? (tabParam as Tab) : "profile",
+  );
 
   if (!world || !stable || !horse || !attributes) {
     return (
