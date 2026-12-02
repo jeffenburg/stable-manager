@@ -1,6 +1,7 @@
+import { chunk } from "@stable/db";
 import { generateWorld } from "@stable/sim";
 import { describe, expect, it } from "vitest";
-import { chunk, firstDifference } from "./db-roundtrip";
+import { firstDifference } from "./db-roundtrip";
 import { formatWorldStats, table } from "./format";
 import { worldStats } from "./stats";
 

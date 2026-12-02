@@ -18,5 +18,13 @@ export {
   type WorldRowsInput,
   worldToRows,
 } from "./mapper";
+export {
+  chunk,
+  countWorldRows,
+  DEFAULT_CHUNK_SIZE,
+  deleteWorld,
+  loadWorld,
+  saveWorld,
+} from "./persist";
 export * as schema from "./schema";
 export { course, entry, fixture, horse, person, race, stable, track, world } from "./schema";
