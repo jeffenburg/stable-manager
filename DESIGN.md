@@ -21,7 +21,7 @@ Stable Manager is a single-player, text-and-numbers management sim in which you 
 
 ## 2. Player fantasy and the core loop
 
-You are a newly licensed trainer with a rented yard of 12 boxes, three moderate horses (one owned, two for small owners), one stable hand, and enough cash for about four months. The fantasy is the long climb: the first winner at a Monday meeting at a gaff track, the first owner who sends you a nice yearling, the first horse good enough to travel abroad, and eventually a stable people talk about.
+You are a newly licensed trainer with a rented yard of 12 boxes, two moderate horses (one owned, one for a small owner), one stable hand, and enough cash for about four months. The fantasy is the long climb: the first winner at a Monday meeting at a gaff track, the first owner who sends you a nice yearling, the first horse good enough to travel abroad, and eventually a stable people talk about.
 
 **The daily loop.** Each in-game day the player sees an inbox (entries closing, declarations due, staff reports, owner messages, injuries, sales catalogues), a yard view (every horse with fitness, fatigue, condition and the next planned run), and the day's racing. Advancing a day is one tap. Days with nothing to decide advance quickly; days with a runner stop at the race.
 
@@ -316,7 +316,7 @@ The stable is a small business that loses money most months and makes it back in
 
 ### Starting position
 
-The player starts with about four months of runway if nothing goes right, 12 boxes with 3 filled, and a reputation that attracts one or two new small owners per month if results are respectable. The intended difficulty curve: months 1–6 are about survival and the first winner; months 6–18 about filling the yard with the right owners; years 2–4 about the first good horse and the first facility investment; year 5+ about the top table.
+The player starts with about four months of runway if nothing goes right, 12 boxes with 2 filled (decided 2 Dec 2026: a super-small start, so the first new owner matters), and a reputation that attracts one or two new small owners per month if results are respectable. The intended difficulty curve: months 1–6 are about survival and the first winner; months 6–18 about filling the yard with the right owners; years 2–4 about the first good horse and the first facility investment; year 5+ about the top table.
 
 **Owning horses yourself.** The player is a trainer first but may own horses outright: bought at the sales, claimed, or bred later. The player registers their own silks when the game starts (body, sleeves and cap from the silks generator) and those colours travel with every horse they own. Own horses keep 100% of prize money and sale proceeds, but the stable pays their training costs itself with no owner's fees coming in, so a yard full of the trainer's own horses is the classic way to go bust. That tension is intended.
 
@@ -645,6 +645,7 @@ After Session 5: wire save and load through the API once there is a game state w
 - [x] Saving: save at any time, as many careers as the player likes; Ironman (no reload) is an opt-in preset for players who want to be kept honest
 - [x] AI stables enter during the same entry window as the player, so final fields are whatever everyone entered; nothing is re-planned around the player's entries
 - [x] Domestic racing only in v1; no travel abroad
+- [x] The player starts with two horses in a 12-box yard, not three (decided 2 Dec 2026)
 - [x] Public horse profiles: every horse shows stats; rivals' are the press's estimate from form, the player's are their yard's (§5) (decided 2 Dec 2026)
 - [x] Continue runs the day tick behind an overlay whose log comes from the sim's tick events and which stops only for things that need the player (§4, §14) (decided 2 Dec 2026)
 
