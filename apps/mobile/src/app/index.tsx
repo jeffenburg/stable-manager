@@ -1,30 +1,34 @@
-import { names } from "@stable/content";
-import { createRng, loadTracks } from "@stable/sim";
+import { Link } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { selectPlayerHorses, selectPlayerStable, useWorldStore } from "../state/world-store";
 
 /**
- * Hello screen for step 1. It imports from both workspace packages so a
- * render on the phone proves Metro resolves TypeScript source and JSON
- * through the hoisted monorepo. Replaced by the tabs in step 4.
+ * Step 2 placeholder: proves the world is in memory and names the player's
+ * stable. Replaced by the tab navigator in step 4.
  */
-export default function Hello() {
+export default function Index() {
   const insets = useSafeAreaInsets();
-  const tracks = loadTracks();
-  const rng = createRng("hello");
-  const sample = Array.from({ length: 3 }, () => rng.pick(names.horseSingle)).join(" · ");
+  const world = useWorldStore((s) => s.world);
+  const seed = useWorldStore((s) => s.seed);
+  const generationMs = useWorldStore((s) => s.generationMs);
+  const stable = useWorldStore(selectPlayerStable);
+  const horses = useWorldStore(selectPlayerHorses);
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 24, paddingBottom: insets.bottom }]}>
       <Text style={styles.title}>STABLE MANAGER</Text>
-      <Text style={styles.body}>Expo Router is running.</Text>
       <Text style={styles.body}>
-        @stable/sim: {tracks.length} tracks loaded, first is {tracks[0]?.name ?? "none"}.
+        World from seed "{seed}": {world?.horses.length ?? 0} horses, {world?.stables.length ?? 0}{" "}
+        stables, {world?.races.length ?? 0} races. Date {world?.current_date}.
       </Text>
       <Text style={styles.body}>
-        @stable/content: {names.horseSingle.length} single-word names.
+        Your stable: {stable?.name ?? "—"} ({horses.length} horses, {stable?.box_count ?? 0} boxes).
       </Text>
-      <Text style={styles.caption}>Seeded draw: {sample}</Text>
+      <Text style={styles.caption}>Generated on this device in {generationMs ?? "?"} ms.</Text>
+      <Link href="/dev" style={styles.link}>
+        <Text style={styles.linkLabel}>Open dev screen</Text>
+      </Link>
     </View>
   );
 }
@@ -33,5 +37,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#0d110e", paddingHorizontal: 24, gap: 12 },
   title: { color: "#f3ede6", fontSize: 32, fontWeight: "800", letterSpacing: 0.5 },
   body: { color: "#e4ddd3", fontSize: 15, lineHeight: 22 },
-  caption: { color: "#f08a24", fontSize: 13, marginTop: 8 },
+  caption: { color: "#f08a24", fontSize: 13 },
+  link: { marginTop: 16, paddingVertical: 12, alignSelf: "flex-start" },
+  linkLabel: { color: "#f08a24", fontSize: 16, fontWeight: "700" },
 });

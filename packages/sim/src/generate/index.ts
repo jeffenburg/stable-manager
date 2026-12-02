@@ -26,6 +26,7 @@ export {
   MAX_HORSE_NAME_LENGTH,
 } from "./names";
 export { generatePerson, type PersonGenContext } from "./person";
+export { choosePlayerStable } from "./player";
 export { generateStable, type StableGenContext } from "./stable";
 export {
   allocateProportionally,
