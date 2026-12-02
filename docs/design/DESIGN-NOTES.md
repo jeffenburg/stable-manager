@@ -140,6 +140,9 @@ Secondary button (glass):
   own silks are chosen at career start.
 - **Bottom nav**: Home · Yard · Racing · Market · Office, 22px line icons, 10px
   labels, active in accent.
+- **Toast**: a glass pane with a 3px accent left border, 16px horizontal margins,
+  rising from 76px above the tab bar; 15px condensed title, 11px caption under
+  it; fades in over 220ms, out over 180ms, stays about 2.6 s; tap dismisses.
 
 ## Screens and controls added 2 Dec 2026
 
