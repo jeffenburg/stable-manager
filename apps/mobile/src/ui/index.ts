@@ -7,6 +7,7 @@ export { type HeadlineItem, HeadlineStrip } from "./HeadlineStrip";
 export { ListRow } from "./ListRow";
 export { Pane } from "./Pane";
 export { Pill } from "./Pill";
+export { RacecardHeader, RacecardRow } from "./RacecardRow";
 export { Screen } from "./Screen";
 export { SectionHeader } from "./SectionHeader";
 export { StatBar } from "./StatBar";

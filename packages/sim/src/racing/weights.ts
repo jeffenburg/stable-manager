@@ -159,3 +159,9 @@ export function allotWeights(
     return Math.max(WEIGHTS.minimum, weight - (claims ? r.claim : 0));
   });
 }
+
+/** 133 → "9-7", 112 → "8-0": weight in stones and pounds for the racecard. */
+export function formatWeight(lb: number): string {
+  const whole = Math.round(lb);
+  return `${Math.floor(whole / 14)}-${whole % 14}`;
+}

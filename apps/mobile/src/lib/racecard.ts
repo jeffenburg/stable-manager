@@ -1,0 +1,231 @@
+import {
+  activeEntries,
+  type Course,
+  claimsApply,
+  drawBiasFor,
+  type Entry,
+  entryFee,
+  type Fixture,
+  forecastGoing,
+  type GoingIndex,
+  goingFactor,
+  type Horse,
+  type Jockey,
+  type Jurisdiction,
+  type Race,
+  staffOpinion,
+  type Track,
+  type World,
+} from "@stable/sim";
+import { formatDayMonth } from "./format";
+import { flatMark } from "./horse";
+
+/**
+ * The race card and the entry sheet, as pure data (DESIGN.md §7, §14). Reads
+ * the public record (entries, marks, jockeys, the official going) and, for the
+ * player's own horses, their perceived attributes. Nothing here reads the
+ * hidden layer, and the AI stables' beliefs about their horses stay theirs.
+ */
+
+export interface RacecardRow {
+  entry: Entry;
+  horse: Horse;
+  /** Racecard number: weight order, top weight first, as the engine lists them. */
+  number: number;
+  draw: number | null;
+  weight_lb: number | null;
+  mark: number | null;
+  jockey: Jockey | null;
+  /** The jockey's claim in lb where it applies; 0 otherwise. */
+  claim: number;
+  ours: boolean;
+}
+
+export interface RaceContext {
+  race: Race;
+  fixture: Fixture;
+  track: Track;
+  course: Course;
+  jurisdiction: Jurisdiction;
+  /** The official going once announced, else the forecast. */
+  going: GoingIndex;
+  goingAnnounced: boolean;
+}
+
+export function raceContext(world: World, raceId: string): RaceContext | null {
+  const race = world.races.find((r) => r.id === raceId);
+  if (!race) return null;
+  const fixture = world.fixtures.find((f) => f.id === race.fixture_id);
+  const track = world.tracks.find((t) => t.id === race.track_id);
+  const course = track?.courses.find((c) => c.id === race.course_id);
+  const jurisdiction = world.jurisdictions.find((j) => j.code === track?.jurisdiction);
+  if (!fixture || !track || !course || !jurisdiction) return null;
+  return {
+    race,
+    fixture,
+    track,
+    course,
+    jurisdiction,
+    going: fixture.going ?? forecastGoing(track, fixture),
+    goingAnnounced: fixture.going !== null,
+  };
+}
+
+/**
+ * The runners of a declared race in racecard order (weight, then id), or the
+ * entries so far in mark order for a race that is not yet declared.
+ */
+export function racecardRows(
+  world: World,
+  race: Race,
+  playerStableId: string | null,
+): RacecardRow[] {
+  const horses = new Map(world.horses.map((h) => [h.id, h]));
+  const people = new Map(world.people.map((p) => [p.id, p]));
+  const declared = race.status === "declared" || race.status === "run";
+  const rows = activeEntries(world, race.id)
+    .filter((e) => !declared || e.declared)
+    .flatMap((entry) => {
+      const horse = horses.get(entry.horse_id);
+      if (!horse) return [];
+      const person = entry.jockey_person ? people.get(entry.jockey_person) : undefined;
+      const jockey = person?.role === "jockey" ? person : null;
+      return [
+        {
+          entry,
+          horse,
+          number: 0,
+          draw: entry.drawn,
+          weight_lb: entry.weight_lb,
+          mark: flatMark(horse),
+          jockey,
+          claim: jockey && claimsApply(race) ? jockey.attributes.claim : 0,
+          ours: playerStableId !== null && entry.stable_id === playerStableId,
+        },
+      ];
+    });
+  rows.sort((a, b) =>
+    declared
+      ? (b.weight_lb ?? 0) - (a.weight_lb ?? 0) || a.horse.id.localeCompare(b.horse.id)
+      : (b.mark ?? -1) - (a.mark ?? -1) || a.horse.id.localeCompare(b.horse.id),
+  );
+  return rows.map((r, i) => ({ ...r, number: i + 1 }));
+}
+
+/** "11 declared", "14 entered · declarations 25 Jun", "entries close 23 Jun". */
+export function raceStatusLine(race: Race, rows: readonly RacecardRow[]): string {
+  const ours = rows.filter((r) => r.ours).length;
+  const oursText = ours > 0 ? ` · ${ours} of ours` : "";
+  if (race.status === "declared") return `${rows.length} declared${oursText}`;
+  if (race.status === "run") return `${rows.length} ran${oursText}`;
+  if (race.status === "abandoned") return "abandoned";
+  if (race.status === "entries_closed") {
+    return `${rows.length} entered${oursText} · declarations ${formatDayMonth(race.decs_close_at)}`;
+  }
+  const entered = rows.length > 0 ? `${rows.length} entered${oursText} · ` : "";
+  return `${entered}entries close ${formatDayMonth(race.entries_close_at)}`;
+}
+
+/** Whether the race still takes an entry today: open, or a pattern race before declarations. */
+export function acceptsEntries(race: Race, today: string): boolean {
+  if (race.status === "scheduled" || race.status === "entries_open") {
+    return (
+      today <= race.entries_close_at || (race.pattern_level !== null && today < race.decs_close_at)
+    );
+  }
+  if (race.status === "entries_closed")
+    return race.pattern_level !== null && today < race.decs_close_at;
+  return false;
+}
+
+/** The fee an entry made today would cost: supplementary after an early close. */
+export function feeToday(ctx: RaceContext, today: string): number {
+  const supplementary = today > ctx.race.entries_close_at || ctx.race.status === "entries_closed";
+  return entryFee(ctx.race, ctx.jurisdiction.rules, supplementary);
+}
+
+/** "Good to firm" → "Gd-Fm", "Standard to slow" → "Std-Slw". */
+export function goingShort(term: string): string {
+  const WORD: Record<string, string> = {
+    hard: "Hd",
+    firm: "Fm",
+    good: "Gd",
+    soft: "Sft",
+    heavy: "Hvy",
+    yielding: "Yld",
+    standard: "Std",
+    fast: "Fst",
+    slow: "Slw",
+  };
+  return term
+    .toLowerCase()
+    .split(" to ")
+    .map((w) => WORD[w.trim()] ?? w.trim())
+    .join("-");
+}
+
+export function goingTerm(ctx: RaceContext): string {
+  const terms =
+    ctx.course.surface === "turf"
+      ? ctx.jurisdiction.going_terms.turf
+      : ctx.jurisdiction.going_terms.aw;
+  return terms[ctx.going - 1] ?? "Good";
+}
+
+export type GoingVerdict = { label: string; tone: "good" | "warn" | "muted" };
+
+/** How the staff think the ground will suit one of ours, from the perceived preference. */
+export function goingVerdict(horse: Horse, going: GoingIndex): GoingVerdict {
+  const p = horse.perceived_attributes;
+  const she = horse.sex === "filly" || horse.sex === "mare";
+  const object = she ? "her" : "him";
+  if (p.going_pref.sd >= 1.2) return { label: "Ground unknown", tone: "muted" };
+  const f = goingFactor(going, p.going_pref.mean, p.going_tolerance.mean);
+  if (f >= 0.93) return { label: `Suits ${object}`, tone: "good" };
+  if (f >= 0.8) return { label: "Should be fine", tone: "muted" };
+  return { label: `Against ${object}`, tone: "warn" };
+}
+
+/** Where the draw sits for a runner on a course with a bias: "Draw's fine", "Drawn on the wrong side". */
+export function drawVerdict(
+  course: Course,
+  distance_f: number,
+  going: GoingIndex,
+  draw: number | null,
+  fieldSize: number,
+): string {
+  const bias = drawBiasFor(course, distance_f, going);
+  if (draw === null || fieldSize < 4) return "";
+  if (!bias || bias.strength < 1) return "Draw's no issue here.";
+  if (bias.favoured === "pace_side") return "Draw follows the pace.";
+  const side = draw <= fieldSize / 3 ? "low" : draw > (2 * fieldSize) / 3 ? "high" : "middle";
+  if (side === "middle") return "Draw's fine.";
+  return side === bias.favoured ? "Draw's in our favour." : "Drawn on the wrong side.";
+}
+
+/** The assistant trainer's one line on the card: type, ground and draw. */
+export function assistantsView(
+  horse: Horse,
+  ctx: RaceContext,
+  draw: number | null,
+  fieldSize: number,
+): string {
+  const opinion = staffOpinion(horse.perceived_attributes, horse.sex).assistant;
+  const ground = goingVerdict(horse, ctx.going);
+  const groundText =
+    ground.tone === "good"
+      ? "Ground should suit."
+      : ground.tone === "warn"
+        ? "Would want different ground."
+        : "";
+  const drawText = drawVerdict(ctx.course, ctx.race.distance_f, ctx.going, draw, fieldSize);
+  return [opinion, groundText, drawText].filter((s) => s.length > 0).join(" ");
+}
+
+/** "Unraced" or "3 runs" until form records exist (step 8). */
+export function lastRunLabel(horse: Horse): string {
+  const record = horse.state.handicap_marks.find((m) => m.code === "flat");
+  const runs = record?.runs_count ?? 0;
+  if (runs === 0) return "unraced";
+  return `${runs} run${runs === 1 ? "" : "s"}`;
+}

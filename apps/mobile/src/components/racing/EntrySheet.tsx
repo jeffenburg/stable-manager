@@ -1,0 +1,157 @@
+import { type Horse, isEligible } from "@stable/sim";
+import { useState } from "react";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { formatMoney } from "../../lib/format";
+import { ageSex, flatMark, typeCode } from "../../lib/horse";
+import type { RaceContext } from "../../lib/racecard";
+import { raceTitle } from "../../lib/races";
+import { usePlayerHorses, usePlayerStable } from "../../state/selectors";
+import { useWorldStore } from "../../state/world-store";
+import {
+  BodyText,
+  Button,
+  Caption,
+  colors,
+  DisplayText,
+  Label,
+  lines,
+  NumberText,
+  Pane,
+  space,
+  type,
+} from "../../ui";
+
+interface EntrySheetProps {
+  ctx: RaceContext;
+  fee: number;
+  /** Horse ids already entered in this race. */
+  entered: ReadonlySet<string>;
+  visible: boolean;
+  onClose: () => void;
+}
+
+/**
+ * The entry sheet: the player's horses against this race, eligible ones
+ * tappable, with the fee and the balance after it. The sim does the checks;
+ * this only shows its answer.
+ */
+export function EntrySheet({ ctx, fee, entered, visible, onClose }: EntrySheetProps) {
+  const insets = useSafeAreaInsets();
+  const horses = usePlayerHorses();
+  const stable = usePlayerStable();
+  const currentDate = useWorldStore((s) => s.world?.current_date ?? "");
+  const enterHorse = useWorldStore((s) => s.enterHorse);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const rows = horses.map((horse) => ({
+    horse,
+    entered: entered.has(horse.id),
+    result: isEligible(horse, ctx.race, { raceDate: ctx.fixture.date }),
+  }));
+
+  const onPick = (horse: Horse) => {
+    const result = enterHorse(horse.id, ctx.race.id);
+    if (result.ok) {
+      setMessage(null);
+      onClose();
+    } else {
+      setMessage(`${horse.name}: ${result.reason}.`);
+    }
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable accessibilityLabel="Close" style={styles.backdrop} onPress={onClose} />
+      <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+        <Pane padding={14} contentStyle={styles.content}>
+          <View>
+            <Label>Enter a horse</Label>
+            <DisplayText size={type.headline} weight={800} uppercase numberOfLines={1}>
+              {raceTitle(ctx.race)}
+            </DisplayText>
+            <Caption>
+              Fee {formatMoney(fee)}
+              {ctx.race.pattern_level !== null && currentDate > ctx.race.entries_close_at
+                ? " (supplementary)"
+                : ""}{" "}
+              · balance after {formatMoney((stable?.balance ?? 0) - fee)}
+            </Caption>
+          </View>
+          <ScrollView style={styles.list} bounces={false}>
+            {rows.map(({ horse, entered: already, result }, i) => {
+              const can = result.eligible && !already;
+              return (
+                <Pressable
+                  key={horse.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: !can }}
+                  disabled={!can}
+                  onPress={() => onPick(horse)}
+                  android_ripple={{ color: "rgba(255,255,255,0.08)" }}
+                  style={({ pressed }) => [
+                    styles.row,
+                    pressed && styles.pressed,
+                    i === rows.length - 1 && styles.last,
+                  ]}
+                >
+                  <View style={styles.text}>
+                    <DisplayText
+                      size={type.numberMd}
+                      weight={700}
+                      color={can ? colors.text : colors.muted}
+                      numberOfLines={1}
+                    >
+                      {horse.name}
+                    </DisplayText>
+                    <Caption numberOfLines={2}>
+                      {ageSex(horse, currentDate)} · {typeCode(horse)}
+                      {result.eligible ? "" : ` · ${result.reasons.join(", ")}`}
+                    </Caption>
+                  </View>
+                  <NumberText value={flatMark(horse)} size={type.numberMd} style={styles.mark} />
+                  <DisplayText
+                    size={type.numberSm}
+                    weight={700}
+                    color={already ? colors.accent : can ? colors.good : colors.faint}
+                    align="right"
+                    style={styles.status}
+                  >
+                    {already ? "Entered" : can ? "Enter" : "No"}
+                  </DisplayText>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+          {message ? (
+            <BodyText size={type.row} color={colors.warn}>
+              {message}
+            </BodyText>
+          ) : null}
+          <Button label="Close" variant="secondary" height={44} onPress={onClose} />
+        </Pane>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)" },
+  sheet: { paddingHorizontal: space[3], backgroundColor: "transparent" },
+  content: { gap: space[3] },
+  list: { maxHeight: 360 },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    minHeight: 44,
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: lines.row,
+  },
+  text: { flex: 1, minWidth: 0 },
+  mark: { width: 30 },
+  status: { width: 56 },
+  pressed: { backgroundColor: "rgba(255,255,255,0.04)" },
+  last: { borderBottomWidth: 0 },
+});

@@ -42,6 +42,10 @@ export interface UpcomingRace {
   track: Track;
   /** How many of the player's horses could run. */
   eligible: number;
+  /** Live entries (declared runners once the race is declared). */
+  entered: number;
+  /** The player's live entries in the race. */
+  ours: number;
 }
 
 /** Races on or after `from`, in date and off-time order, with eligibility counts for `horses`. */
@@ -52,6 +56,14 @@ export function upcomingRaces(
 ): UpcomingRace[] {
   const fixtures = new Map(world.fixtures.map((f) => [f.id, f]));
   const tracks = new Map(world.tracks.map((t) => [t.id, t]));
+  const entered = new Map<string, { all: number; ours: number }>();
+  for (const e of world.entries) {
+    if (e.withdrawn_reason !== null) continue;
+    const acc = entered.get(e.race_id) ?? { all: 0, ours: 0 };
+    acc.all += 1;
+    if (e.stable_id === world.player_stable_id) acc.ours += 1;
+    entered.set(e.race_id, acc);
+  }
   const out: UpcomingRace[] = [];
   for (const race of world.races) {
     const fixture = fixtures.get(race.fixture_id);
@@ -60,7 +72,8 @@ export function upcomingRaces(
     const eligible = horses.filter(
       (h) => isEligible(h, race, { raceDate: fixture.date }).eligible,
     ).length;
-    out.push({ race, date: fixture.date, track, eligible });
+    const count = entered.get(race.id) ?? { all: 0, ours: 0 };
+    out.push({ race, date: fixture.date, track, eligible, entered: count.all, ours: count.ours });
   }
   return out.sort(
     (a, b) =>

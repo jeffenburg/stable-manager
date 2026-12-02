@@ -1,12 +1,32 @@
 import { Ionicons } from "@expo/vector-icons";
-import { courseCharacterWords, isEligible } from "@stable/sim";
+import { courseCharacterWords, formatWeight, type Horse } from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../components/PlayerHeader";
-import { formatDayMonth, formatMoney, formatMoneyCompact, formatShortDate } from "../../lib/format";
-import { ageSex, flatMark, typeCode } from "../../lib/horse";
+import { EntrySheet } from "../../components/racing/EntrySheet";
+import {
+  formatDayMonth,
+  formatMoney,
+  formatMoneyCompact,
+  formatPersonShort,
+  formatShortDate,
+} from "../../lib/format";
+import { ageSex } from "../../lib/horse";
+import {
+  acceptsEntries,
+  assistantsView,
+  feeToday,
+  goingShort,
+  goingTerm,
+  goingVerdict,
+  lastRunLabel,
+  type RaceContext,
+  raceContext,
+  racecardRows,
+  raceStatusLine,
+} from "../../lib/racecard";
 import {
   conditionsLine,
   distanceLabel,
@@ -14,7 +34,7 @@ import {
   raceTitle,
   shortTrackName,
 } from "../../lib/races";
-import { usePlayerHorses } from "../../state/selectors";
+import { usePlayerStable } from "../../state/selectors";
 import { useWorldStore } from "../../state/world-store";
 import {
   BodyText,
@@ -22,11 +42,13 @@ import {
   Caption,
   colors,
   DisplayText,
+  type HeadlineItem,
   HeadlineStrip,
   Label,
   lines,
-  NumberText,
   Pane,
+  RacecardHeader,
+  RacecardRow,
   Screen,
   SectionHeader,
   shadow,
@@ -34,37 +56,27 @@ import {
   type,
 } from "../../ui";
 
-const SURFACE_LABEL = {
-  turf: "Turf",
-  polytrack: "Polytrack",
-  tapeta: "Tapeta",
-  fibresand: "Fibresand",
-  dirt: "Dirt",
-} as const;
-
-/** Race detail: conditions, the course, the prize breakdown and which of our horses could run. */
+/**
+ * The race: conditions, course and prize money before the field forms; the
+ * entries so far once anyone is in; the racecard once declared (DESIGN.md §14).
+ * "Enter a horse" works while the race takes entries; "Go racing" on race day.
+ */
 export default function RaceScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const world = useWorldStore((s) => s.world);
-  const horses = usePlayerHorses();
+  const playerStableId = useWorldStore((s) => s.playerStableId);
+  const stable = usePlayerStable();
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const data = useMemo(() => {
-    if (!world) return null;
-    const race = world.races.find((r) => r.id === id);
-    if (!race) return null;
-    const fixture = world.fixtures.find((f) => f.id === race.fixture_id);
-    const track = world.tracks.find((t) => t.id === race.track_id);
-    const course = track?.courses.find((c) => c.id === race.course_id);
-    const jurisdiction = world.jurisdictions.find((j) => j.code === track?.jurisdiction);
-    if (!fixture || !track || !course || !jurisdiction) return null;
-    const eligibility = horses.map((h) => ({
-      horse: h,
-      result: isEligible(h, race, { raceDate: fixture.date }),
-    }));
-    return { race, fixture, track, course, jurisdiction, eligibility };
-  }, [world, id, horses]);
+    if (!world || !id) return null;
+    const ctx = raceContext(world, id);
+    if (!ctx) return null;
+    const rows = racecardRows(world, ctx.race, playerStableId);
+    return { ctx, rows };
+  }, [world, id, playerStableId]);
 
   if (!world || !data) {
     return (
@@ -76,10 +88,22 @@ export default function RaceScreen() {
     );
   }
 
-  const { race, fixture, track, course, jurisdiction, eligibility } = data;
+  const { ctx, rows } = data;
+  const { race, fixture, track, course, jurisdiction } = ctx;
+  const declared = race.status === "declared" || race.status === "run";
+  const ours = rows.filter((r) => r.ours);
   const prizes = prizeBreakdown(race.prize_fund, jurisdiction.rules.prize_distribution);
-  const courseNote = `${describeCourse(course.handedness, course.straight_length_f)} ${courseCharacterWords(course, race.distance_f, fixture.going ?? undefined)}`;
-  const eligibleCount = eligibility.filter((e) => e.result.eligible).length;
+  const courseNote = `${describeCourse(course.handedness, course.straight_length_f)} ${courseCharacterWords(course, race.distance_f, ctx.going)}`;
+  const raceDay = fixture.date === world.current_date;
+  const open = acceptsEntries(race, world.current_date);
+  const fee = feeToday(ctx, world.current_date);
+  const assistant = world.people.find(
+    (p) =>
+      p.role === "staff" &&
+      p.stable_id === stable?.id &&
+      p.attributes.staff_role === "assistant_trainer",
+  );
+  const goingCell = goingHeadline(ctx, ours[0]?.horse);
 
   return (
     <Screen
@@ -87,7 +111,26 @@ export default function RaceScreen() {
       topInset={false}
       footer={
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-          <Button label="Enter a horse" flex disabled />
+          {declared ? (
+            <>
+              <Button label="Instructions" variant="secondary" flex disabled />
+              <Button
+                label="Go racing"
+                flex
+                disabled={!raceDay}
+                onPress={() =>
+                  console.log(`[race] go racing ${race.id} (live race arrives in step 8)`)
+                }
+              />
+            </>
+          ) : (
+            <Button
+              label="Enter a horse"
+              flex
+              disabled={!open}
+              onPress={() => setSheetOpen(true)}
+            />
+          )}
         </View>
       }
     >
@@ -121,8 +164,7 @@ export default function RaceScreen() {
             {raceTitle(race)}
           </DisplayText>
           <BodyText size={type.row} color={colors.textSoft} style={[shadow.text, styles.subtitle]}>
-            {conditionsLine(race)} · {formatMoney(race.prize_fund)} · entries close{" "}
-            {formatDayMonth(race.entries_close_at)}
+            {conditionsLine(race)} · {formatMoney(race.prize_fund)} · {raceStatusLine(race, rows)}
           </BodyText>
         </View>
       </View>
@@ -130,13 +172,15 @@ export default function RaceScreen() {
       <HeadlineStrip
         items={[
           { value: distanceLabel(race), label: course.name },
-          { value: SURFACE_LABEL[course.surface], label: course.handedness },
+          goingCell,
           { value: formatMoneyCompact(prizes[0]?.amount ?? 0), label: "To the winner" },
-          {
-            value: String(eligibleCount),
-            label: "Ours eligible",
-            color: eligibleCount > 0 ? colors.accent : undefined,
-          },
+          declared
+            ? { value: String(rows.length), label: "Runners" }
+            : {
+                value: String(rows.length),
+                label: "Entered",
+                color: ours.length > 0 ? colors.accent : undefined,
+              },
         ]}
       />
 
@@ -149,43 +193,69 @@ export default function RaceScreen() {
         </BodyText>
       </Pane>
 
-      <SectionHeader title="Your horses" />
-      <Pane>
-        {eligibility.length === 0 ? (
-          <View style={styles.empty}>
-            <BodyText color={colors.muted}>No horses in the yard.</BodyText>
-          </View>
-        ) : null}
-        {eligibility.map(({ horse, result }, i) => (
-          <Pressable
-            key={horse.id}
-            accessibilityRole="button"
-            onPress={() => router.push({ pathname: "/horse/[id]", params: { id: horse.id } })}
-            android_ripple={{ color: "rgba(255,255,255,0.08)" }}
-            style={[styles.row, i === eligibility.length - 1 && styles.last]}
-          >
-            <View style={styles.text}>
-              <DisplayText size={type.numberMd} weight={700} numberOfLines={1}>
-                {horse.name}
-              </DisplayText>
-              <Caption numberOfLines={2}>
-                {ageSex(horse, world.current_date)} · {typeCode(horse)}
-                {result.eligible ? "" : ` · ${result.reasons.join(", ")}`}
-              </Caption>
-            </View>
-            <NumberText value={flatMark(horse)} size={type.numberMd} style={{ width: 30 }} />
-            <DisplayText
-              size={type.numberSm}
-              weight={700}
-              color={result.eligible ? colors.good : colors.faint}
-              align="right"
-              style={{ width: 64 }}
-            >
-              {result.eligible ? "Eligible" : "No"}
-            </DisplayText>
-          </Pressable>
-        ))}
-      </Pane>
+      {rows.length > 0 ? (
+        <>
+          <SectionHeader
+            title={declared ? "Racecard" : "Entries so far"}
+            right={
+              !declared && race.status === "entries_closed" ? (
+                <Label>Declarations {formatDayMonth(race.decs_close_at)}</Label>
+              ) : undefined
+            }
+          />
+          <Pane>
+            <RacecardHeader />
+            {rows.map((row, i) => (
+              <RacecardRow
+                key={row.entry.id}
+                number={row.number}
+                name={row.horse.name}
+                subtitle={
+                  <Caption numberOfLines={1}>
+                    {row.jockey ? (
+                      <>
+                        {formatPersonShort(row.jockey.first_name, row.jockey.last_name)}
+                        {row.claim > 0 ? (
+                          <Caption color={colors.good}> ({row.claim})</Caption>
+                        ) : null}
+                        {" · "}
+                      </>
+                    ) : null}
+                    {ageSex(row.horse, fixture.date)} · {lastRunLabel(row.horse)}
+                  </Caption>
+                }
+                or={row.mark}
+                weight={row.weight_lb === null ? "" : formatWeight(row.weight_lb)}
+                draw={row.draw}
+                ours={row.ours}
+                onPress={
+                  row.ours
+                    ? () => router.push({ pathname: "/horse/[id]", params: { id: row.horse.id } })
+                    : undefined
+                }
+                last={i === rows.length - 1}
+              />
+            ))}
+          </Pane>
+        </>
+      ) : null}
+
+      {ours.map((row) => (
+        <Pane
+          key={row.entry.id}
+          paddingVertical={9}
+          paddingHorizontal={12}
+          leftBorder={colors.accent}
+        >
+          <BodyText size={12} italic color={colors.textSoft}>
+            "{assistantsView(row.horse, ctx, row.draw, rows.length)}"{" "}
+            <BodyText size={12} color={colors.muted}>
+              — {assistant ? assistant.first_name : "the yard"}
+              {ours.length > 1 ? `, on ${row.horse.name}` : ""}
+            </BodyText>
+          </BodyText>
+        </Pane>
+      ))}
 
       <SectionHeader title="Prize money" />
       <Pane paddingVertical={6} paddingHorizontal={14}>
@@ -204,8 +274,28 @@ export default function RaceScreen() {
         </View>
       </Pane>
       <View style={{ height: space[2] }} />
+
+      {!declared ? (
+        <EntrySheet
+          ctx={ctx}
+          fee={fee}
+          entered={new Set(rows.map((r) => r.horse.id))}
+          visible={sheetOpen}
+          onClose={() => setSheetOpen(false)}
+        />
+      ) : null}
     </Screen>
   );
+}
+
+/** The going cell: the official or forecast going, and for our runner whether it suits. */
+function goingHeadline(ctx: RaceContext, ourHorse: Horse | undefined): HeadlineItem {
+  const value = goingShort(goingTerm(ctx));
+  if (!ourHorse) return { value, label: ctx.goingAnnounced ? "Going" : "Forecast" };
+  const verdict = goingVerdict(ourHorse, ctx.going);
+  const color =
+    verdict.tone === "good" ? colors.good : verdict.tone === "warn" ? colors.warn : undefined;
+  return color ? { value, label: verdict.label, color } : { value, label: verdict.label };
 }
 
 /** "Left-handed, 4.5f home straight." The ratings do the rest in courseCharacterWords. */
@@ -226,19 +316,6 @@ const styles = StyleSheet.create({
   },
   titleText: { flex: 1, minWidth: 0 },
   subtitle: { marginTop: 4 },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    minHeight: 44,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderBottomWidth: 1,
-    borderBottomColor: lines.row,
-  },
-  text: { flex: 1, minWidth: 0 },
-  last: { borderBottomWidth: 0 },
-  empty: { padding: 14 },
   kv: {
     flexDirection: "row",
     justifyContent: "space-between",

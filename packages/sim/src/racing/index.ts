@@ -40,6 +40,7 @@ export {
   allotWeights,
   baseWeight,
   claimsApply,
+  formatWeight,
   markFor,
   penaltyFor,
   WEIGHTS,

@@ -1,4 +1,10 @@
-import { choosePlayerStable, generateWorld, tickDay, type World } from "@stable/sim";
+import {
+  choosePlayerStable,
+  generateWorld,
+  enterHorse as simEnterHorse,
+  tickDay,
+  type World,
+} from "@stable/sim";
 import { create } from "zustand";
 
 /**
@@ -28,6 +34,8 @@ export interface WorldState {
    * money beyond entry fees or AI races yet.
    */
   advanceDay: () => void;
+  /** Enter one of the player's horses in a race; the sim checks eligibility and the fee. */
+  enterHorse: (horseId: string, raceId: string) => { ok: true } | { ok: false; reason: string };
 }
 
 export const useWorldStore = create<WorldState>((set, get) => ({
@@ -66,5 +74,14 @@ export const useWorldStore = create<WorldState>((set, get) => ({
     const { world } = get();
     if (!world) return;
     set({ world: tickDay(world).world });
+  },
+
+  enterHorse: (horseId, raceId) => {
+    const { world } = get();
+    if (!world) return { ok: false, reason: "no world" };
+    const result = simEnterHorse(world, horseId, raceId);
+    if (!result.ok) return result;
+    set({ world: result.world });
+    return { ok: true };
   },
 }));

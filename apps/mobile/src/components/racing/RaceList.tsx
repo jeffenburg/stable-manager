@@ -60,7 +60,9 @@ function RaceRow({
   last: boolean;
   onPress: () => void;
 }) {
-  const { race, track, eligible } = item;
+  const { race, track, eligible, entered, ours } = item;
+  const status =
+    race.status === "declared" ? `${entered} declared` : entered > 0 ? `${entered} entered` : null;
   return (
     <Pressable
       accessibilityRole="button"
@@ -81,13 +83,18 @@ function RaceRow({
         <Caption numberOfLines={1}>
           {shortTrackName(track.name)} · {distanceLabel(race)} · Cl {race.class} ·{" "}
           {formatMoneyCompact(race.prize_fund)}
+          {status ? ` · ${status}` : ""}
         </Caption>
       </View>
       <View style={styles.right}>
         <DisplayText size={type.numberSm} weight={700} color={colors.label} align="right">
           {race.off_time}
         </DisplayText>
-        {eligible > 0 ? (
+        {ours > 0 ? (
+          <Caption color={colors.accent} align="right">
+            {ours === 1 ? "Ours runs" : `${ours} of ours`}
+          </Caption>
+        ) : eligible > 0 && race.status !== "declared" ? (
           <Caption color={colors.accent} align="right">
             {eligible} eligible
           </Caption>

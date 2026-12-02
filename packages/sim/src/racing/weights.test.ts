@@ -6,6 +6,7 @@ import {
   allotWeights,
   baseWeight,
   claimsApply,
+  formatWeight,
   penaltyFor,
   WEIGHTS,
   weightForAge,
@@ -215,5 +216,14 @@ describe("penalties and claims", () => {
     });
     const horses = [{ horse: horseLike({ dob: "2021-03-01", sex: "gelding" }), claim: 7 }];
     expect(allotWeights(listed, "2026-06-15", horses, wfa)).toEqual([133]);
+  });
+});
+
+describe("formatWeight", () => {
+  it("writes stones and pounds the racecard way", () => {
+    expect(formatWeight(133)).toBe("9-7");
+    expect(formatWeight(112)).toBe("8-0");
+    expect(formatWeight(126)).toBe("9-0");
+    expect(formatWeight(139)).toBe("9-13");
   });
 });
