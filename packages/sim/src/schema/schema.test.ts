@@ -366,6 +366,8 @@ const world: World = {
   fixtures: [fixture],
   races: [race],
   entries: [entry],
+  runs: [],
+  race_logs: [],
 };
 
 // ---------------------------------------------------------------------------

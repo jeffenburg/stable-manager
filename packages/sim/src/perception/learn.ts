@@ -1,0 +1,198 @@
+import type { Rng } from "../rng";
+import type { Estimate, Horse, PerceivedAttributes, ScalarAttributeKey } from "../schema";
+
+/**
+ * What a yard learns from watching its horse race (DESIGN.md §8 "Outputs":
+ * a race is the best work morning). Each observed attribute is a noisy
+ * reading of the truth; the yard's estimate moves toward it by the usual
+ * precision-weighted step and its band narrows. This is one of the two
+ * places the sim reads a true attribute to update a perceived one (the other
+ * is generation); nothing here is shown to the player except through the
+ * perceived block it returns.
+ */
+
+export const LEARN = {
+  /** Observation σ on the 1–100 scale for what a race shows plainly. */
+  obsSd: 8,
+  /** Attributes a race shows less clearly. */
+  obsSdSoft: 11,
+  /** Stamina is only tested from about seven furlongs; below that the reading is vaguer. */
+  staminaTestedFrom: 7,
+  /** Observation σ for the optimal trip, in furlongs, and the going preference, in index points. */
+  tripObsSd: 2,
+  goingObsSd: 1.2,
+  surfaceObsSd: 0.15,
+  /** A band never narrows below this. */
+  floorSd: 2,
+  floorTripSd: 0.4,
+  floorGoingSd: 0.4,
+  floorSurfaceSd: 0.05,
+  /** A change in the mean below this is not worth a note. */
+  noteThreshold: 3,
+} as const;
+
+export interface RaceObservation {
+  distance_f: number;
+  going: number;
+  surface: "turf" | "aw" | "dirt";
+}
+
+export interface PerceptionChange {
+  key: string;
+  from: number;
+  to: number;
+}
+
+export interface Learned {
+  perceived: PerceivedAttributes;
+  changes: PerceptionChange[];
+}
+
+/** Precision-weighted update of one estimate from a noisy reading of `truth`. */
+export function updateEstimate(
+  e: Estimate,
+  truth: number,
+  obsSd: number,
+  rng: Rng,
+  floorSd: number,
+  min: number,
+  max: number,
+): Estimate {
+  const reading = truth + rng.normal(0, obsSd);
+  const k = e.sd ** 2 / (e.sd ** 2 + obsSd ** 2);
+  const mean = Math.min(max, Math.max(min, e.mean + k * (reading - e.mean)));
+  // A band already narrower than the floor is left where it is.
+  const sd = Math.max(Math.min(floorSd, e.sd), Math.sqrt(1 / (1 / e.sd ** 2 + 1 / obsSd ** 2)));
+  return { mean: round2(mean), sd: round2(sd) };
+}
+
+export function learnFromRace(horse: Horse, obs: RaceObservation, rng: Rng): Learned {
+  const t = horse.true_attributes;
+  const p = horse.perceived_attributes;
+  const changes: PerceptionChange[] = [];
+  const next: PerceivedAttributes = { ...p, surface_pref: { ...p.surface_pref } };
+
+  const scalar = (
+    key: ScalarAttributeKey,
+    obsSd: number,
+    min = 1,
+    max = 100,
+    floor: number = LEARN.floorSd,
+  ) => {
+    const before = p[key];
+    const after = updateEstimate(before, t[key], obsSd, rng.fork(key), floor, min, max);
+    next[key] = after;
+    if (Math.abs(after.mean - before.mean) >= LEARN.noteThreshold) {
+      changes.push({ key, from: before.mean, to: after.mean });
+    }
+  };
+
+  const staminaSd = obs.distance_f >= LEARN.staminaTestedFrom ? LEARN.obsSd : LEARN.obsSdSoft * 1.5;
+  scalar("speed", LEARN.obsSd);
+  scalar("stamina", staminaSd);
+  scalar("acceleration", LEARN.obsSd);
+  scalar("cruising", LEARN.obsSd);
+  scalar("gate", LEARN.obsSd);
+  scalar("courage", LEARN.obsSdSoft);
+  scalar("temperament", LEARN.obsSdSoft);
+  scalar("balance", LEARN.obsSdSoft);
+  scalar("trip_tolerance", LEARN.obsSdSoft * 1.5);
+  scalar("going_tolerance", LEARN.obsSdSoft * 1.5);
+  scalar("optimal_trip", LEARN.tripObsSd, 4, 24, LEARN.floorTripSd);
+  scalar("going_pref", LEARN.goingObsSd, 1, 7, LEARN.floorGoingSd);
+
+  const surfaceBefore = p.surface_pref[obs.surface];
+  const surfaceAfter = updateEstimate(
+    surfaceBefore,
+    t.surface_pref[obs.surface],
+    LEARN.surfaceObsSd,
+    rng.fork(`surface:${obs.surface}`),
+    LEARN.floorSurfaceSd,
+    0,
+    1,
+  );
+  next.surface_pref[obs.surface] = surfaceAfter;
+  if (Math.abs(surfaceAfter.mean - surfaceBefore.mean) >= 0.1) {
+    changes.push({
+      key: `surface_${obs.surface}`,
+      from: surfaceBefore.mean,
+      to: surfaceAfter.mean,
+    });
+  }
+
+  return { perceived: next, changes };
+}
+
+/**
+ * The yard's post-race note in plain words: the one or two biggest shifts in
+ * belief, and how much the race took out of the horse. Null when nothing moved.
+ */
+export function raceNote(
+  horse: Horse,
+  changes: readonly PerceptionChange[],
+  fatigueAdded: number,
+): string | null {
+  const she = horse.sex === "filly" || horse.sex === "mare";
+  const subject = she ? "She" : "He";
+  const object = she ? "her" : "him";
+  const parts: string[] = [];
+  const biggest = [...changes]
+    .sort((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from))
+    .slice(0, 2);
+  for (const c of biggest) {
+    const up = c.to > c.from;
+    switch (c.key) {
+      case "speed":
+        parts.push(up ? `more toe than we thought` : `not as quick as we hoped`);
+        break;
+      case "stamina":
+        parts.push(
+          up ? `${subject.toLowerCase()} stays better than we thought` : `stamina looked thin`,
+        );
+        break;
+      case "acceleration":
+        parts.push(up ? `a proper turn of foot` : `${subject.toLowerCase()} needs winding up`);
+        break;
+      case "cruising":
+        parts.push(up ? `travelled better than expected` : `never travelled`);
+        break;
+      case "gate":
+        parts.push(up ? `broke well` : `slow into stride`);
+        break;
+      case "courage":
+        parts.push(up ? `battled when it mattered` : `found less than we hoped when challenged`);
+        break;
+      case "temperament":
+        parts.push(
+          up ? `took it all in ${she ? "her" : "his"} stride` : `got worked up beforehand`,
+        );
+        break;
+      case "optimal_trip":
+        parts.push(up ? `wants further` : `wants a shorter trip`);
+        break;
+      case "going_pref":
+        parts.push(up ? `wants softer ground than this` : `wants quicker ground than this`);
+        break;
+      case "surface_aw":
+      case "surface_turf":
+      case "surface_dirt":
+        parts.push(up ? `handled the surface` : `did not handle the surface`);
+        break;
+      default:
+        break;
+    }
+  }
+  if (parts.length === 0 && fatigueAdded < 30) return null;
+  const effort =
+    fatigueAdded >= 40
+      ? `took plenty out of ${object}`
+      : fatigueAdded >= 30
+        ? `a hard race`
+        : `hardly blew`;
+  const text = [...parts, effort].join("; ");
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
+}
+
+function round2(x: number): number {
+  return Math.round(x * 100) / 100;
+}

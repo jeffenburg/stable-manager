@@ -157,3 +157,37 @@ export const EntrySchema = z.strictObject({
   fee: MoneySchema.min(0),
 });
 export type Entry = z.infer<typeof EntrySchema>;
+
+/**
+ * One horse's run in one race: the public form line (DESIGN.md §16
+ * `runner_result`) plus what the race did to the horse. Written by the day
+ * tick when the race is run; the form book, the handicapper, the press
+ * estimate and the horse profile all read it.
+ */
+export const RunSchema = z.strictObject({
+  id: IdSchema,
+  race_id: IdSchema,
+  horse_id: IdSchema,
+  stable_id: IdSchema,
+  jockey_person: IdSchema,
+  date: IsoDateSchema,
+  track_id: IdSchema,
+  course_id: IdSchema,
+  distance_f: FurlongsSchema,
+  going: GoingIndexSchema,
+  surface: z.enum(["turf", "aw", "dirt"]),
+  class: z.number().int().min(1).max(7),
+  race_type: RaceTypeSchema,
+  pattern_level: PatternLevelSchema.nullable(),
+  /** Finishing position, 1-based. */
+  position: z.number().int().min(1),
+  runners: z.number().int().min(2),
+  lengths_behind: z.number().min(0),
+  weight_lb: z.number().min(0),
+  /** The form book's in-running comment. */
+  phrase: z.string(),
+  fatigue_added: z.number().min(0),
+  /** The holding yard's note after the race (what they learned). Null when nothing changed. */
+  staff_note: z.string().nullable(),
+});
+export type Run = z.infer<typeof RunSchema>;

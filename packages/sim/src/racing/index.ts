@@ -1,5 +1,13 @@
 // Racing rules that read the public record: eligibility, weights, entries and
 // declarations, and the engine itself.
+export {
+  formatLengths,
+  orderAt,
+  type RunnerPosition,
+  runnerStatus,
+  segmentCommentary,
+  trainerAside,
+} from "./commentary";
 export { courseCharacterWords, drawBiasFor, effectiveStiffness } from "./course";
 export { type Eligibility, type EligibilityContext, isEligible } from "./eligibility";
 export { ENGINE, LENGTH_F, parSpeed, simulateRace } from "./engine";
@@ -36,6 +44,15 @@ export {
   surfaceFamily,
   tripFactor,
 } from "./rating";
+export {
+  fatigueFor,
+  formFor,
+  observedStyle,
+  type RaceRunEvent,
+  RESULT,
+  type RunRaceResult,
+  runRace,
+} from "./results";
 export {
   allotWeights,
   baseWeight,

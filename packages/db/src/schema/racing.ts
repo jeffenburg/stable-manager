@@ -5,8 +5,10 @@ import type {
   PatternLevel,
   RaceCode,
   RaceConditions,
+  RaceLog,
   RaceStatus,
   RaceType,
+  Run,
   RunningInstruction,
 } from "@stable/sim";
 import {
@@ -134,5 +136,68 @@ export const entry = pgTable(
     index("entry_world_race_idx").on(t.world_id, t.race_id),
     index("entry_world_horse_idx").on(t.world_id, t.horse_id),
     index("entry_world_entered_idx").on(t.world_id, t.entered_at),
+  ],
+);
+
+/** DESIGN.md §16 `runner_result`: one horse's run in one race, the public form line. */
+export const run = pgTable(
+  "run",
+  {
+    world_id: worldId(),
+    id: text("id").notNull(),
+    race_id: text("race_id").notNull(),
+    horse_id: text("horse_id").notNull(),
+    stable_id: text("stable_id").notNull(),
+    jockey_person: text("jockey_person").notNull(),
+    date: date("date", { mode: "string" }).notNull(),
+    track_id: text("track_id").notNull(),
+    course_id: text("course_id").notNull(),
+    distance_f: doublePrecision("distance_f").notNull(),
+    going: doublePrecision("going").notNull(),
+    surface: text("surface").$type<Run["surface"]>().notNull(),
+    class: integer("class").notNull(),
+    race_type: text("race_type").$type<RaceType>().notNull(),
+    pattern_level: text("pattern_level").$type<PatternLevel>(),
+    position: integer("position").notNull(),
+    runners: integer("runners").notNull(),
+    lengths_behind: doublePrecision("lengths_behind").notNull(),
+    weight_lb: doublePrecision("weight_lb").notNull(),
+    phrase: text("phrase").notNull(),
+    fatigue_added: doublePrecision("fatigue_added").notNull(),
+    staff_note: text("staff_note"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.world_id, t.id] }),
+    foreignKey({
+      columns: [t.world_id, t.race_id],
+      foreignColumns: [race.world_id, race.id],
+      name: "run_race_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [t.world_id, t.horse_id],
+      foreignColumns: [horse.world_id, horse.id],
+      name: "run_horse_fk",
+    }).onDelete("cascade"),
+    index("run_world_horse_idx").on(t.world_id, t.horse_id, t.date),
+    index("run_world_race_idx").on(t.world_id, t.race_id),
+    index("run_world_stable_idx").on(t.world_id, t.stable_id, t.date),
+  ],
+);
+
+/** DESIGN.md §16 `race_result`: the engine log of a run race, keyed by race id. */
+export const raceLog = pgTable(
+  "race_log",
+  {
+    world_id: worldId(),
+    id: text("id").notNull(),
+    log: jsonb("log").$type<RaceLog>().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.world_id, t.id] }),
+    foreignKey({
+      columns: [t.world_id, t.id],
+      foreignColumns: [race.world_id, race.id],
+      name: "race_log_race_fk",
+    }).onDelete("cascade"),
   ],
 );

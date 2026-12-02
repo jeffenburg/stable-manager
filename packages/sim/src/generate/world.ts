@@ -221,6 +221,8 @@ export function generateWorld(seed: string, options: WorldGenOptions = {}): Worl
     fixtures,
     races,
     entries: [],
+    runs: [],
+    race_logs: [],
   };
 }
 

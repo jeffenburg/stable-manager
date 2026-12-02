@@ -20,6 +20,7 @@ import { isEligible } from "./eligibility";
 import { shuffle, typicalFieldSize } from "./field";
 import { forecastGoing } from "./going";
 import { FIT, perceivedMark, type RaceFit, raceFit, raceStandard } from "./placing";
+import type { RaceRunEvent } from "./results";
 import { allotWeights, markFor } from "./weights";
 
 /**
@@ -50,7 +51,8 @@ export type DayEvent =
       entries: number;
       balloted_out: number;
     }
-  | { type: "declared"; race_id: string; date: IsoDate; runners: number };
+  | { type: "declared"; race_id: string; date: IsoDate; runners: number }
+  | RaceRunEvent;
 
 export type EnterResult = { ok: true; world: World; entry: Entry } | { ok: false; reason: string };
 

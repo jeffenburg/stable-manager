@@ -1,6 +1,16 @@
 // What the player sees. Everything here reads perceived attributes only.
 export { pointEstimate } from "./estimate";
+export {
+  LEARN,
+  type Learned,
+  learnFromRace,
+  type PerceptionChange,
+  type RaceObservation,
+  raceNote,
+  updateEstimate,
+} from "./learn";
 export { confidenceDots, type StaffOpinion, staffOpinion } from "./opinion";
+export { impliedMark, PRESS, pressEstimate } from "./press";
 export {
   describeGoing,
   describeTrip,

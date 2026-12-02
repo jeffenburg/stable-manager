@@ -171,3 +171,10 @@ export function logCell(
 function round2(x: number): number {
   return Math.round(x * 100) / 100;
 }
+
+/** A stored race log, keyed by the race id so the world's ordering invariant holds. */
+export const RaceLogRecordSchema = z.strictObject({
+  id: IdSchema,
+  log: RaceLogSchema,
+});
+export type RaceLogRecord = z.infer<typeof RaceLogRecordSchema>;

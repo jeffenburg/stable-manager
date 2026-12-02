@@ -1,0 +1,191 @@
+import { learnFromRace, raceNote } from "../perception/learn";
+import { createRng } from "../rng";
+import type { Horse, IsoDate, Race, RaceLog, Run, RunningStyle, World } from "../schema";
+import { logCell } from "../schema";
+import { simulateRace } from "./engine";
+import { setupFromEntries } from "./entries";
+import { surfaceFamily } from "./rating";
+
+/**
+ * Running a race and writing the result back (DESIGN.md §8 "Outputs"): the
+ * log is stored, every runner gets a form line, fatigue and freshness move,
+ * the running style is confirmed, the record's run and win counts tick up,
+ * and each holding yard learns from what it saw. Prize money, the handicapper
+ * and injuries come with Phase 2.
+ *
+ * Deterministic: the race seed is `${world.seed}/run`, and the engine folds
+ * the race id in. Running the same world twice gives the same results.
+ */
+
+export const RESULT = {
+  /** Fatigue added: a base plus so much per furlong, scaled by constitution. */
+  fatigueBase: 18,
+  fatiguePerFurlong: 1.5,
+  /** At constitution 100 the race costs three quarters of the standard amount; at 0, five quarters. */
+  constitutionScale: 0.25,
+  freshnessCost: 8,
+  /** A race closes this share of the gap to full fitness. */
+  fitnessGain: 0.1,
+} as const;
+
+export type RaceRunEvent = {
+  type: "race_run";
+  race_id: string;
+  date: IsoDate;
+  runners: number;
+  winner_horse_id: string;
+  /** The player's horses in the race, in finishing order. */
+  our_horse_ids: string[];
+};
+
+export interface RunRaceResult {
+  world: World;
+  log: RaceLog;
+  event: RaceRunEvent;
+}
+
+export function fatigueFor(distance_f: number, constitution: number): number {
+  const standard = RESULT.fatigueBase + RESULT.fatiguePerFurlong * distance_f;
+  return round1(standard * (1 - (RESULT.constitutionScale * (constitution - 50)) / 50));
+}
+
+/** The style the log shows: where the horse raced over the first two furlongs. */
+export function observedStyle(log: RaceLog, runner: number): RunningStyle {
+  const k = Math.min(1, log.segments.length - 1);
+  const mine = logCell(log, "position", runner, k);
+  let rank = 0;
+  for (let j = 0; j < log.runners.length; j++) {
+    if (j !== runner && logCell(log, "position", j, k) > mine) rank++;
+  }
+  const n = log.runners.length;
+  if (rank === 0) return "front_runner";
+  if (rank < Math.max(2, Math.ceil(n * 0.3))) return "prominent";
+  if (rank < n * 0.65) return "mid_division";
+  return "hold_up";
+}
+
+/** Run a declared race on `date` and write everything back. Null when there is no field. */
+export function runRace(world: World, race: Race, date: IsoDate): RunRaceResult | null {
+  const setup = setupFromEntries(world, race);
+  if (!setup) return null;
+  const log = simulateRace(setup, `${world.seed}/run`);
+  const rng = createRng(`${world.seed}/learn:${race.id}`);
+  const fixture = world.fixtures.find((f) => f.id === race.fixture_id);
+  const track = world.tracks.find((t) => t.id === race.track_id);
+  if (!fixture || !track) return null;
+  const surface = surfaceFamily(setup.course);
+  const horses = new Map(world.horses.map((h) => [h.id, h]));
+  const entriesByHorse = new Map(
+    world.entries.filter((e) => e.race_id === race.id && e.declared).map((e) => [e.horse_id, e]),
+  );
+
+  const updated = new Map<string, Horse>();
+  const runs: Run[] = [];
+  let runNo = world.runs.length;
+  const ourIds: string[] = [];
+
+  for (const [place, runnerIndex] of log.result.order.entries()) {
+    const runner = setup.runners[runnerIndex];
+    const horse = runner ? horses.get(runner.horse_id) : undefined;
+    const entry = runner ? entriesByHorse.get(runner.horse_id) : undefined;
+    if (!runner || !horse || !entry) continue;
+
+    const fatigueAdded = fatigueFor(race.distance_f, horse.true_attributes.constitution);
+    const learned = learnFromRace(
+      horse,
+      { distance_f: race.distance_f, going: setup.going, surface },
+      rng.fork(horse.id),
+    );
+    const note = raceNote(horse, learned.changes, fatigueAdded);
+    const won = place === 0;
+
+    const marks = horse.state.handicap_marks.map((m) =>
+      m.code === race.code
+        ? {
+            ...m,
+            runs_count: m.runs_count + 1,
+            wins: m.wins + (won ? 1 : 0),
+            pattern_wins:
+              won && race.pattern_level
+                ? {
+                    ...m.pattern_wins,
+                    [race.pattern_level]: m.pattern_wins[race.pattern_level] + 1,
+                  }
+                : m.pattern_wins,
+          }
+        : m,
+    );
+    updated.set(horse.id, {
+      ...horse,
+      perceived_attributes: learned.perceived,
+      running_style:
+        horse.running_style === "unknown" ? observedStyle(log, runnerIndex) : horse.running_style,
+      state: {
+        ...horse.state,
+        fatigue: round1(Math.min(100, horse.state.fatigue + fatigueAdded)),
+        freshness: round1(Math.max(0, horse.state.freshness - RESULT.freshnessCost)),
+        fitness: round1(
+          Math.min(100, horse.state.fitness + (100 - horse.state.fitness) * RESULT.fitnessGain),
+        ),
+        handicap_marks: marks,
+      },
+    });
+    runs.push({
+      id: `run_${String(++runNo).padStart(6, "0")}`,
+      race_id: race.id,
+      horse_id: horse.id,
+      stable_id: entry.stable_id,
+      jockey_person: runner.jockey_id,
+      date,
+      track_id: track.id,
+      course_id: setup.course.id,
+      distance_f: race.distance_f,
+      going: setup.going,
+      surface,
+      class: race.class,
+      race_type: race.race_type,
+      pattern_level: race.pattern_level,
+      position: place + 1,
+      runners: log.runners.length,
+      lengths_behind: log.result.lengths_behind[place] ?? 0,
+      weight_lb: runner.weight_lb,
+      phrase: log.phrases[runnerIndex] ?? "",
+      fatigue_added: fatigueAdded,
+      staff_note: note,
+    });
+    if (world.player_stable_id !== null && entry.stable_id === world.player_stable_id) {
+      ourIds.push(horse.id);
+    }
+  }
+
+  const winnerIndex = log.result.order[0] ?? 0;
+  return {
+    world: {
+      ...world,
+      horses: world.horses.map((h) => updated.get(h.id) ?? h),
+      races: world.races.map((r) => (r.id === race.id ? { ...r, status: "run" as const } : r)),
+      runs: [...world.runs, ...runs],
+      race_logs: [...world.race_logs, { id: race.id, log }],
+    },
+    log,
+    event: {
+      type: "race_run",
+      race_id: race.id,
+      date,
+      runners: log.runners.length,
+      winner_horse_id: log.runners[winnerIndex] ?? "",
+      our_horse_ids: ourIds,
+    },
+  };
+}
+
+/** Form lines for one horse, latest first. */
+export function formFor(world: World, horseId: string): Run[] {
+  return world.runs
+    .filter((r) => r.horse_id === horseId)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+}
+
+function round1(x: number): number {
+  return Math.round(x * 10) / 10;
+}

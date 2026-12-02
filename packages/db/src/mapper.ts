@@ -10,7 +10,19 @@ import {
   type Trainer,
   type World,
 } from "@stable/sim";
-import type { course, entry, fixture, horse, person, race, stable, track, world } from "./schema";
+import type {
+  course,
+  entry,
+  fixture,
+  horse,
+  person,
+  race,
+  raceLog,
+  run,
+  stable,
+  track,
+  world,
+} from "./schema";
 
 /**
  * World <-> rows. `worldToRows` flattens a World into insert rows for every
@@ -32,6 +44,8 @@ export type HorseInsert = typeof horse.$inferInsert;
 export type FixtureInsert = typeof fixture.$inferInsert;
 export type RaceInsert = typeof race.$inferInsert;
 export type EntryInsert = typeof entry.$inferInsert;
+export type RunInsert = typeof run.$inferInsert;
+export type RaceLogInsert = typeof raceLog.$inferInsert;
 
 export interface WorldRows {
   world: WorldInsert;
@@ -43,6 +57,8 @@ export interface WorldRows {
   fixtures: FixtureInsert[];
   races: RaceInsert[];
   entries: EntryInsert[];
+  runs: RunInsert[];
+  race_logs: RaceLogInsert[];
 }
 
 /** Insert order that satisfies every foreign key. Delete in reverse. */
@@ -55,6 +71,8 @@ export const TABLE_ORDER = [
   "fixtures",
   "races",
   "entries",
+  "runs",
+  "race_logs",
 ] as const satisfies ReadonlyArray<Exclude<keyof WorldRows, "world">>;
 
 export interface WorldMeta {
@@ -96,6 +114,8 @@ export function worldToRows(w: World, meta: WorldMeta): WorldRows {
     fixtures: w.fixtures.map((f) => ({ world_id, ...f })),
     races: w.races.map((r) => ({ world_id, date: raceDate(w, r), ...r })),
     entries: w.entries.map((e) => ({ world_id, ...e })),
+    runs: w.runs.map((r) => ({ world_id, ...r })),
+    race_logs: w.race_logs.map((r) => ({ world_id, ...r })),
   };
 }
 
@@ -145,6 +165,8 @@ export interface WorldRowsInput {
   fixtures: readonly FixtureInsert[];
   races: readonly RaceInsert[];
   entries: readonly EntryInsert[];
+  runs: readonly RunInsert[];
+  race_logs: readonly RaceLogInsert[];
 }
 
 export function rowsToWorld(rows: WorldRowsInput): World {
@@ -194,6 +216,14 @@ export function rowsToWorld(rows: WorldRowsInput): World {
         withdrawn_reason: e.withdrawn_reason ?? null,
       })),
     ),
+    runs: sortById(
+      rows.runs.map(({ world_id: _w, ...r }) => ({
+        ...r,
+        pattern_level: r.pattern_level ?? null,
+        staff_note: r.staff_note ?? null,
+      })),
+    ),
+    race_logs: sortById(rows.race_logs.map(({ world_id: _w, ...r }) => r)),
   };
 }
 

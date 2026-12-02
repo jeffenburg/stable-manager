@@ -1,0 +1,198 @@
+import { describe, expect, it } from "vitest";
+import { generateWorld } from "../generate/world";
+import { pressEstimate } from "../perception/press";
+import type { World } from "../schema";
+import { tickDay } from "../tick/day";
+import { segmentCommentary, trainerAside } from "./commentary";
+import { fatigueFor, formFor, runRace } from "./results";
+
+const generated = generateWorld("42");
+const player = generated.stables[0];
+if (!player) throw new Error("no stables");
+const start: World = { ...generated, player_stable_id: player.id };
+
+/** Tick until the first race day has been run. */
+function firstRaceDay(from: World): { before: World; after: World } {
+  let world = from;
+  for (let i = 0; i < 12; i++) {
+    const t = tickDay(world);
+    if (t.events.some((e) => e.type === "race_run")) return { before: world, after: t.world };
+    world = t.world;
+  }
+  throw new Error("no race run in twelve days");
+}
+
+const { before, after } = firstRaceDay(start);
+const runEvents = tickDay(before).events.filter((e) => e.type === "race_run");
+
+describe("the day's racing in the tick", () => {
+  it("runs every declared race on the day's fixtures (and the save's first day) and nothing else", () => {
+    const date = after.current_date;
+    const todays = after.fixtures.filter((f) => f.date <= date).map((f) => f.id);
+    const onCard = after.races.filter((r) => todays.includes(r.fixture_id));
+    expect(onCard.length).toBeGreaterThan(0);
+    expect(onCard.every((r) => r.status === "run")).toBe(true);
+    expect(after.races.filter((r) => r.status === "run")).toHaveLength(onCard.length);
+    expect(runEvents).toHaveLength(onCard.length);
+    expect(after.race_logs).toHaveLength(onCard.length);
+  });
+
+  it("is deterministic", () => {
+    expect(tickDay(before).world).toEqual(after);
+  });
+
+  it("writes one form line per runner with the finishing order the log has", () => {
+    for (const record of after.race_logs) {
+      const runs = after.runs.filter((r) => r.race_id === record.id);
+      expect(runs).toHaveLength(record.log.runners.length);
+      const byPosition = [...runs].sort((a, b) => a.position - b.position);
+      byPosition.forEach((run, i) => {
+        expect(run.position).toBe(i + 1);
+        expect(run.horse_id).toBe(record.log.runners[record.log.result.order[i] ?? -1]);
+        expect(run.lengths_behind).toBe(record.log.result.lengths_behind[i]);
+        expect(run.phrase.length).toBeGreaterThan(0);
+      });
+    }
+    expect(after.runs.map((r) => r.id)).toEqual([...after.runs.map((r) => r.id)].sort());
+  });
+
+  it("adds fatigue, takes freshness, sharpens fitness and counts the run and the win", () => {
+    const run = after.runs[0];
+    if (!run) throw new Error("no runs");
+    const was = before.horses.find((h) => h.id === run.horse_id);
+    const now = after.horses.find((h) => h.id === run.horse_id);
+    if (!was || !now) throw new Error("horse");
+    expect(now.state.fatigue).toBeGreaterThan(was.state.fatigue);
+    expect(now.state.freshness).toBeLessThan(was.state.freshness);
+    expect(now.state.fitness).toBeGreaterThanOrEqual(was.state.fitness);
+    const recordWas = was.state.handicap_marks.find((m) => m.code === "flat");
+    const recordNow = now.state.handicap_marks.find((m) => m.code === "flat");
+    expect(recordNow?.runs_count).toBe((recordWas?.runs_count ?? 0) + 1);
+    const winner = after.runs.find((r) => r.race_id === run.race_id && r.position === 1);
+    const wWas = before.horses.find((h) => h.id === winner?.horse_id);
+    const wNow = after.horses.find((h) => h.id === winner?.horse_id);
+    expect(wNow?.state.handicap_marks[0]?.wins).toBe(
+      (wWas?.state.handicap_marks[0]?.wins ?? 0) + 1,
+    );
+  });
+
+  it("narrows every runner's perceived bands and never widens them", () => {
+    for (const run of after.runs) {
+      const was = before.horses.find((h) => h.id === run.horse_id);
+      const now = after.horses.find((h) => h.id === run.horse_id);
+      if (!was || !now) throw new Error("horse");
+      expect(now.perceived_attributes.speed.sd).toBeLessThan(was.perceived_attributes.speed.sd);
+      expect(now.perceived_attributes.optimal_trip.sd).toBeLessThanOrEqual(
+        was.perceived_attributes.optimal_trip.sd,
+      );
+      expect(now.true_attributes).toEqual(was.true_attributes);
+    }
+  });
+
+  it("confirms an unknown running style from where the horse raced", () => {
+    const unknownBefore = after.runs.filter(
+      (r) => before.horses.find((h) => h.id === r.horse_id)?.running_style === "unknown",
+    );
+    for (const run of unknownBefore) {
+      expect(after.horses.find((h) => h.id === run.horse_id)?.running_style).not.toBe("unknown");
+    }
+  });
+
+  it("fatigue costs more over further and less for a tough horse", () => {
+    expect(fatigueFor(12, 50)).toBeGreaterThan(fatigueFor(5, 50));
+    expect(fatigueFor(8, 90)).toBeLessThan(fatigueFor(8, 30));
+  });
+
+  it("names the player's runners in the event, in finishing order", () => {
+    const ours = runEvents.flatMap((e) => (e.type === "race_run" ? e.our_horse_ids : []));
+    for (const id of ours) {
+      expect(after.horses.find((h) => h.id === id)?.stable_id).toBe(player.id);
+    }
+    for (const e of runEvents) {
+      if (e.type !== "race_run" || e.our_horse_ids.length < 2) continue;
+      const positions = e.our_horse_ids.map(
+        (id) => after.runs.find((r) => r.race_id === e.race_id && r.horse_id === id)?.position ?? 0,
+      );
+      expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    }
+  });
+
+  it("returns null for a race that is not declared", () => {
+    const scheduled = start.races.find((r) => r.status === "scheduled");
+    if (!scheduled) throw new Error("race");
+    expect(runRace(start, scheduled, start.current_date)).toBeNull();
+  });
+
+  it("formFor lists a horse's runs latest first", () => {
+    const run = after.runs[0];
+    if (!run) throw new Error("run");
+    const form = formFor(after, run.horse_id);
+    expect(form.length).toBeGreaterThanOrEqual(1);
+    expect(form[0]?.horse_id).toBe(run.horse_id);
+  });
+});
+
+describe("commentary from the log", () => {
+  const record = after.race_logs[0];
+  if (!record) throw new Error("no log");
+  const log = record.log;
+  const names = log.runners.map((id) => after.horses.find((h) => h.id === id)?.name ?? id);
+
+  it("gives a line for every segment, naming the leader first and the winner last", () => {
+    for (let k = 0; k < log.segments.length; k++) {
+      const line = segmentCommentary(log, k, names);
+      expect(line.length).toBeGreaterThan(10);
+      expect(line.endsWith(".")).toBe(true);
+    }
+    const winner = names[log.result.order[0] ?? 0] ?? "";
+    expect(segmentCommentary(log, log.segments.length - 1, names)).toContain(winner);
+  });
+
+  it("reads the same twice", () => {
+    expect(segmentCommentary(log, 3, names)).toBe(segmentCommentary(log, 3, names));
+  });
+
+  it("gives the trainer a verdict on the line", () => {
+    const last = log.segments.length - 1;
+    const winnerIndex = log.result.order[0] ?? 0;
+    expect(trainerAside(log, winnerIndex, last, false)).toContain("winner");
+    expect(trainerAside(log, winnerIndex, 0, true).length).toBeGreaterThan(0);
+  });
+});
+
+describe("press estimate", () => {
+  it("is wide and trip-agnostic for an unraced horse, from price and pedigree text only", () => {
+    const horse = start.horses.find((h) => h.state.handicap_marks[0]?.runs_count === 0);
+    if (!horse) throw new Error("no unraced horse");
+    const press = pressEstimate(horse, []);
+    expect(press.speed.sd).toBeGreaterThanOrEqual(18);
+    expect(press.optimal_trip.sd).toBeGreaterThanOrEqual(2);
+    // Changing the hidden layer changes nothing the press says.
+    const doctored = {
+      ...horse,
+      true_attributes: { ...horse.true_attributes, speed: 1, stamina: 100 },
+      perceived_attributes: {
+        ...horse.perceived_attributes,
+        speed: { mean: 99, sd: 1 },
+      },
+    };
+    expect(pressEstimate(doctored, [])).toEqual(press);
+    const dearer = { ...horse, value: horse.value * 8 };
+    expect(pressEstimate(dearer, []).speed.mean).toBeGreaterThan(press.speed.mean);
+  });
+
+  it("narrows with runs and puts the trip where the horse ran", () => {
+    const run = after.runs.find((r) => r.position === 1);
+    if (!run) throw new Error("run");
+    const horse = after.horses.find((h) => h.id === run.horse_id);
+    if (!horse) throw new Error("horse");
+    const press = pressEstimate(horse, after.runs);
+    expect(press.speed.sd).toBeLessThan(18);
+    expect(Math.abs(press.optimal_trip.mean - run.distance_f)).toBeLessThan(3);
+    const twice = pressEstimate(horse, [
+      ...after.runs,
+      { ...run, id: "run_999999", date: "2026-07-01" },
+    ]);
+    expect(twice.speed.sd).toBeLessThan(press.speed.sd);
+  });
+});

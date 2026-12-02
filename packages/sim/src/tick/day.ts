@@ -1,4 +1,5 @@
 import { closeEntries, type DayEvent, declareRunners } from "../racing/entries";
+import { runRace } from "../racing/results";
 import { createRng } from "../rng";
 import type { IsoDate, World } from "../schema";
 import { addDays } from "../time/date";
@@ -6,9 +7,10 @@ import { addDays } from "../time/date";
 /**
  * The day tick (DESIGN.md §3 "The daily loop"), as far as it goes in Session 5:
  * advance the date by one day, close the entries that close today (or that
- * closed before the save began and have not been processed), then declare the
- * races whose declarations close today. Training, money beyond entry fees,
- * races run by the AI and the handicapper come with Phase 2.
+ * closed before the save began and have not been processed), declare the races
+ * whose declarations close today, then run every race on today's card in off-time
+ * order and write the results back. Training, money beyond entry fees and the
+ * handicapper come with Phase 2.
  *
  * Deterministic: everything draws from `${seed}/day:${date}`.
  */
@@ -41,6 +43,23 @@ export function tickDay(world: World): DayTick {
       w = declared.world;
       if (declared.event) events.push(declared.event);
     }
+  }
+  // The day's racing: every declared race on today's fixtures, in date and off-time
+  // order. A race from the save's first day, declared in the catch-up, runs now too.
+  const fixtureDate = new Map(w.fixtures.map((f) => [f.id, f.date]));
+  const card = w.races
+    .filter((r) => r.status === "declared" && (fixtureDate.get(r.fixture_id) ?? "") <= date)
+    .sort(
+      (a, b) =>
+        (fixtureDate.get(a.fixture_id) ?? "").localeCompare(fixtureDate.get(b.fixture_id) ?? "") ||
+        a.off_time.localeCompare(b.off_time) ||
+        a.id.localeCompare(b.id),
+    );
+  for (const race of card) {
+    const run = runRace(w, race, date);
+    if (!run) continue;
+    w = run.world;
+    events.push(run.event);
   }
   return { world: w, date, events };
 }

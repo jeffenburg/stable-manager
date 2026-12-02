@@ -3,7 +3,8 @@ import { IdSchema, IsoDateSchema, MoneySchema, UnitSchema } from "./common";
 import { HorseSchema } from "./horse";
 import { JurisdictionSchema } from "./jurisdiction";
 import { PersonSchema } from "./person";
-import { EntrySchema, FixtureSchema, RaceSchema } from "./race";
+import { EntrySchema, FixtureSchema, RaceSchema, RunSchema } from "./race";
+import { RaceLogRecordSchema } from "./racing";
 import { StableSchema } from "./stable";
 import { TrackSchema } from "./track";
 
@@ -48,5 +49,9 @@ export const WorldSchema = z.strictObject({
   fixtures: z.array(FixtureSchema),
   races: z.array(RaceSchema),
   entries: z.array(EntrySchema),
+  /** Form lines, one per horse per race run. */
+  runs: z.array(RunSchema),
+  /** The engine log of every race run, for replay and the 1,000-run check. */
+  race_logs: z.array(RaceLogRecordSchema),
 });
 export type World = z.infer<typeof WorldSchema>;

@@ -33,7 +33,7 @@ Commands:
   generate        Generate a world and print summary statistics
   race            Run one race: card, per-furlong running order, result and phrases
   stats           Run many races and report against the DESIGN.md §17 bands
-  tick            Run the day tick for N days: entries close, fields form, runners declared
+  tick            Run the day tick for N days: entries close, fields form, runners declared, races run
   db:roundtrip    Write a world to Postgres, read it back, compare, delete
 
 Options:
@@ -198,18 +198,19 @@ function tick(values: Values): number {
     allEvents.push(...t.events);
     const closed = t.events.filter((e) => e.type === "entries_closed");
     const declared = t.events.filter((e) => e.type === "declared");
+    const run = t.events.filter((e) => e.type === "race_run");
     const entries = closed.reduce((n, e) => n + (e.type === "entries_closed" ? e.entries : 0), 0);
     const balloted = closed.reduce(
       (n, e) => n + (e.type === "entries_closed" ? e.balloted_out : 0),
       0,
     );
     dayLines.push(
-      `${t.date}  ${String(closed.length).padStart(3)} closed (${entries} entries, ${balloted} balloted out)  ${String(declared.length).padStart(3)} declared`,
+      `${t.date}  ${String(closed.length).padStart(3)} closed (${entries} entries, ${balloted} balloted out)  ${String(declared.length).padStart(3)} declared  ${String(run.length).padStart(3)} run`,
     );
   }
   const elapsed = Math.round(performance.now() - t0);
 
-  const declaredRaces = world.races.filter((r) => r.status === "declared");
+  const declaredRaces = world.races.filter((r) => r.status === "declared" || r.status === "run");
   if (values.json) {
     const declared = declaredRaces.map((r) => ({
       id: r.id,
@@ -236,6 +237,7 @@ function tick(values: Values): number {
       r.distance_f,
       n,
       balloted,
+      r.status,
     ];
   });
   const typeRows = [...byType.entries()]
@@ -246,17 +248,22 @@ function tick(values: Values): number {
     `Day tick × ${days} from ${seed} in ${elapsed} ms`,
     ...dayLines,
     "",
-    table(["Date", "Race", "Type", "Cl", "Dist", "Runners", "Balloted"], rows),
+    table(["Date", "Race", "Type", "Cl", "Dist", "Runners", "Balloted", "Status"], rows),
     "",
     table(["Type", "Declared races", "Mean field"], typeRows),
   ];
 
   const pick = values.race
     ? declaredRaces.find((r) => r.id === values.race)
-    : declaredRaces.find((r) => activeEntries(world, r.id).length >= 8);
+    : (declaredRaces.find((r) => r.status === "run" && activeEntries(world, r.id).length >= 8) ??
+      declaredRaces.find((r) => activeEntries(world, r.id).length >= 8));
   if (pick) {
     const setup = setupFromEntries(world, pick);
-    if (setup) out.push("", formatRaceCard(world, setup));
+    if (setup) {
+      out.push("", formatRaceCard(world, setup));
+      const log = world.race_logs.find((l) => l.id === pick.id)?.log;
+      if (log) out.push("", formatRunningOrder(world, log), "", formatResult(world, setup, log));
+    }
   }
   process.stdout.write(`${out.join("\n")}\n`);
   return 0;

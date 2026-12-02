@@ -31,7 +31,7 @@ Planned (DESIGN.md §17, Phase 2):
 
 | Command | What it will do |
 | --- | --- |
-| `tick` | Run the day tick for N days (default 7, `--days`): entries close, AI stables form fields on their perceived attributes, the ballot runs, runners are declared with weights, draws and jockeys. Prints a per-day summary, every declared race with its field size and ballot count, mean field by race type, and the card of one declared race (`--race <id>` to choose). |
+| `tick` | Run the day tick for N days (default 7, `--days`): entries close, AI stables form fields on their perceived attributes, the ballot runs, runners are declared with weights, draws and jockeys, and every race on the day's card is run with the results written back (form lines, fatigue, what each yard learned). Prints a per-day summary, every declared or run race with its field size, ballot count and status, mean field by race type, and the card of one race (`--race <id>` to choose) with its running order and result once run. |
 | `seasons` | Run N seasons with scripted AI policies in the player's seat and write per-season stats |
 
 ## Layout

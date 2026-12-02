@@ -43,6 +43,8 @@ export function worldOrderingViolations(world: World): string[] {
   check("fixtures", world.fixtures);
   check("races", world.races);
   check("entries", world.entries);
+  check("runs", world.runs);
+  check("race_logs", world.race_logs);
   const codes = world.jurisdictions.map((j) => j.code);
   if (!isSortedById(codes.map((id) => ({ id })))) out.push("jurisdictions");
   return out;
@@ -60,5 +62,7 @@ export function normalizeWorldOrder(world: World): World {
     fixtures: sortById(world.fixtures),
     races: sortById(world.races),
     entries: sortById(world.entries),
+    runs: sortById(world.runs),
+    race_logs: sortById(world.race_logs),
   };
 }

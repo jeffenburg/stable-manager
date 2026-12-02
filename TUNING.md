@@ -216,6 +216,30 @@ Open: the class 6 staying handicaps (13f–2m, bands 0–55/0–60) draw one to 
 generated stayers are rated above the band (the `overallAbility` stayer skew above). Fix the
 population or the template bands, not the entry logic.
 
+## 2026-12-02 — Results write-back, learning and press constants (Session 5 step 8)
+
+First values, not yet tuned. `packages/sim/src/racing/results.ts` (`RESULT`): fatigue added per
+race = (18 + 1.5 × distance_f) × (1 − 0.25 × (constitution − 50) / 50), so 25.5 at 5f and 36 at
+1m4f for an average horse, three quarters of that for an iron horse; freshness −8; fitness closes
+10 % of the gap to 100. `packages/sim/src/perception/learn.ts` (`LEARN`): a race is a noisy reading
+of each attribute with σ 8 (speed, stamina from 7f, acceleration, cruising, gate), 11 (courage,
+temperament, balance), 16.5 (trip and going tolerance, stamina below 7f), 2 f (optimal trip), 1.2
+(going preference), 0.15 (surface run on); the yard's estimate moves by the precision-weighted
+step and the band narrows, never below 2 (0.4 for trip and going). After one run a ±15 band is
+±7.1; after three, ±4.4. `packages/sim/src/perception/press.ts` (`PRESS`): unraced horses read at
+±18 with a level from sale price (7 lb per doubling of £12,000) and a ±3 tilt from the pedigree
+text; with form, ±14 after one run narrowing 1.5 per run to a floor of ±6, the level from the mark
+or the best two implied marks (class par 105/92/82/72/62/52/46 or pattern par 118/112/108/104, less
+12/distance lb per length beaten), trip and going where the horse ran best.
+
+`pnpm harness tick --days 8 --seed 42`: 41 races run over eight days, 219 ms for the eight days
+including the racing; no race takes longer than the 5 ms gate.
+
+Open: no prize money, handicapper or injuries yet (Phase 2), so marks never move and a horse that
+reaches three runs with no mark stays unrated; the day-0 races declared in the catch-up run on the
+first tick. The per-perceiver table (DESIGN.md §16 `horse_perception`) is still a TODO: the press
+estimate is computed, never stored, which is fine until the market needs it in bulk.
+
 ## Phase 1 tuning items
 
 In priority order. Each needs a harness measurement before and after, like the entries above.
