@@ -341,6 +341,8 @@ const entry: Entry = {
   jockey_person: "person_jockey_0001",
   headgear: ["cheekpieces"],
   instructions: "prominent",
+  effort: "normal",
+  position: null,
   withdrawn_reason: null,
   supplementary: false,
   fee: 120,

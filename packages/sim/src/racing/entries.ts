@@ -20,7 +20,7 @@ import { isEligible } from "./eligibility";
 import { shuffle, typicalFieldSize } from "./field";
 import { forecastGoing } from "./going";
 import { FIT, perceivedMark, type RaceFit, raceFit, raceStandard } from "./placing";
-import type { RaceRunEvent } from "./results";
+import type { RacePendingEvent, RaceRunEvent } from "./results";
 import { allotWeights, markFor } from "./weights";
 
 /**
@@ -52,7 +52,8 @@ export type DayEvent =
       balloted_out: number;
     }
   | { type: "declared"; race_id: string; date: IsoDate; runners: number }
-  | RaceRunEvent;
+  | RaceRunEvent
+  | RacePendingEvent;
 
 export type EnterResult = { ok: true; world: World; entry: Entry } | { ok: false; reason: string };
 
@@ -154,6 +155,8 @@ export function enterHorse(
     jockey_person: null,
     headgear: [...horse.headgear],
     instructions: null,
+    effort: "normal",
+    position: null,
     withdrawn_reason: null,
     supplementary,
     fee,
@@ -295,6 +298,8 @@ function aiEntries(
     jockey_person: null,
     headgear: [...h.headgear],
     instructions: null,
+    effort: "normal",
+    position: null,
     withdrawn_reason: null,
     supplementary: false,
     fee,
@@ -485,6 +490,8 @@ export function setupFromEntries(world: World, race: Race): RaceSetup | null {
       jockey: jockey.attributes,
       running_style: horse.running_style,
       instructions: entry.instructions,
+      effort: entry.effort,
+      position: entry.position,
       headgear: entry.headgear,
     });
   }

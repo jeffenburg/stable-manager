@@ -1,4 +1,5 @@
 import type {
+  Effort,
   Fixture,
   Headgear,
   MeetingType,
@@ -8,6 +9,7 @@ import type {
   RaceLog,
   RaceStatus,
   RaceType,
+  RidePosition,
   Run,
   RunningInstruction,
 } from "@stable/sim";
@@ -111,6 +113,8 @@ export const entry = pgTable(
     jockey_person: text("jockey_person"),
     headgear: jsonb("headgear").$type<Headgear[]>().notNull(),
     instructions: text("instructions").$type<RunningInstruction>(),
+    effort: text("effort").$type<Effort>().notNull(),
+    position: text("position").$type<RidePosition>(),
     withdrawn_reason: text("withdrawn_reason"),
     supplementary: boolean("supplementary").notNull(),
     fee: doublePrecision("fee").notNull(),

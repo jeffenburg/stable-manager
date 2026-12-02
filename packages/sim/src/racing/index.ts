@@ -25,6 +25,13 @@ export {
 } from "./entries";
 export { type FieldOptions, flatMark, syntheticField, typicalFieldSize } from "./field";
 export { forecastGoing, type GoingStep } from "./going";
+export {
+  hasPlayerRunner,
+  type InstructionPatch,
+  pendingRaces,
+  setInstructions,
+  startRace,
+} from "./instructions";
 export { phraseFor } from "./phrases";
 export {
   FIT,
@@ -48,6 +55,7 @@ export {
   fatigueFor,
   formFor,
   observedStyle,
+  type RacePendingEvent,
   type RaceRunEvent,
   RESULT,
   type RunRaceResult,

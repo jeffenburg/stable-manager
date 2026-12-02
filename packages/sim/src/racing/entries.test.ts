@@ -216,6 +216,8 @@ describe("closeEntries", () => {
         jockey_person: null,
         headgear: [],
         instructions: null,
+        effort: "normal",
+        position: null,
         withdrawn_reason: null,
         supplementary: false,
         fee: 50,

@@ -240,6 +240,21 @@ reaches three runs with no mark stays unrated; the day-0 races declared in the c
 first tick. The per-perceiver table (DESIGN.md §16 `horse_perception`) is still a TODO: the press
 estimate is computed, never stored, which is fine until the market needs it in bulk.
 
+## 2026-12-02 — Instructions: effort, position and riding against style (Session 5 step 8c)
+
+First values, not yet tuned, in `packages/sim/src/racing/engine.ts` (`ENGINE`) and `results.ts`
+(`RESULT`). Effort: looked after −3 lb of speed and 0.7 × the race's fatigue; all out +1 lb and
+1.3 × (the injury risk waits for injuries in Phase 2). Position: inside clamps the starting slot
+to at most 3, middle to 6–9, wide to at least 12 (0 is the stands' side; the wide-trip cost on
+tight courses applies from slot 8). Style clash: when an instruction differs from the horse's
+natural intent, every segment's energy cost is multiplied by 1 + 0.06 × |difference| ×
+(1.5 − temperament / 100), so a hold-up horse (−0.25) told to make all (1) with temperament 50
+pays 7.5 % more energy per furlong; a placid one half that, a quirky one one and a half times.
+Instructions left unset keep the horse's known style at normal effort.
+
+Open: no harness measurement of how often each tactic wins yet; add a `stats` breakdown by
+instruction once the AI stables set instructions too (they run to style today).
+
 ## Phase 1 tuning items
 
 In priority order. Each needs a harness measurement before and after, like the entries above.

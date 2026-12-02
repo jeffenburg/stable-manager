@@ -70,6 +70,8 @@ function evenField(
               ? "mid_division"
               : "hold_up",
       instructions: null,
+      effort: "normal",
+      position: null,
       jockey: { ...template.jockey, strength: 55, pace_judgement: 55, tactics: 55, claim: 0 },
     });
   }

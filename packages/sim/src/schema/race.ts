@@ -136,6 +136,14 @@ export const RunningInstructionSchema = z.enum([
 ]);
 export type RunningInstruction = z.infer<typeof RunningInstructionSchema>;
 
+/** How hard the jockey is to ride: looked after (less fatigue, costs a few lb), normal, or all out. */
+export const EffortSchema = z.enum(["look_after", "normal", "all_out"]);
+export type Effort = z.infer<typeof EffortSchema>;
+
+/** Where the jockey is told to race laterally; null means wherever the draw puts him. */
+export const RidePositionSchema = z.enum(["inside", "middle", "wide"]);
+export type RidePosition = z.infer<typeof RidePositionSchema>;
+
 export const EntrySchema = z.strictObject({
   id: IdSchema,
   race_id: IdSchema,
@@ -150,6 +158,8 @@ export const EntrySchema = z.strictObject({
   jockey_person: IdSchema.nullable(),
   headgear: z.array(HeadgearSchema),
   instructions: RunningInstructionSchema.nullable(),
+  effort: EffortSchema,
+  position: RidePositionSchema.nullable(),
   withdrawn_reason: z.string().nullable(),
   /** Entered after the early closing date at the supplementary fee (pattern and Listed races). */
   supplementary: z.boolean(),

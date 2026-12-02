@@ -26,6 +26,8 @@ export const RESULT = {
   freshnessCost: 8,
   /** A race closes this share of the gap to full fitness. */
   fitnessGain: 0.1,
+  /** Effort scales the fatigue a race adds (DESIGN.md §7). */
+  effortFatigue: { look_after: 0.7, normal: 1, all_out: 1.3 },
 } as const;
 
 export type RaceRunEvent = {
@@ -38,15 +40,31 @@ export type RaceRunEvent = {
   our_horse_ids: string[];
 };
 
+/** A race on today's card with a runner of the player's, left for the pre-race screen. */
+export type RacePendingEvent = {
+  type: "race_pending";
+  race_id: string;
+  date: IsoDate;
+  our_horse_ids: string[];
+};
+
 export interface RunRaceResult {
   world: World;
   log: RaceLog;
   event: RaceRunEvent;
 }
 
-export function fatigueFor(distance_f: number, constitution: number): number {
+export function fatigueFor(
+  distance_f: number,
+  constitution: number,
+  effort: keyof typeof RESULT.effortFatigue = "normal",
+): number {
   const standard = RESULT.fatigueBase + RESULT.fatiguePerFurlong * distance_f;
-  return round1(standard * (1 - (RESULT.constitutionScale * (constitution - 50)) / 50));
+  return round1(
+    standard *
+      (1 - (RESULT.constitutionScale * (constitution - 50)) / 50) *
+      RESULT.effortFatigue[effort],
+  );
 }
 
 /** The style the log shows: where the horse raced over the first two furlongs. */
@@ -64,7 +82,10 @@ export function observedStyle(log: RaceLog, runner: number): RunningStyle {
   return "hold_up";
 }
 
-/** Run a declared race on `date` and write everything back. Null when there is no field. */
+/**
+ * Run a declared race and write everything back. `date` is the tick's date for the
+ * event; the form line carries the race's own date. Null when there is no field.
+ */
 export function runRace(world: World, race: Race, date: IsoDate): RunRaceResult | null {
   const setup = setupFromEntries(world, race);
   if (!setup) return null;
@@ -90,7 +111,11 @@ export function runRace(world: World, race: Race, date: IsoDate): RunRaceResult 
     const entry = runner ? entriesByHorse.get(runner.horse_id) : undefined;
     if (!runner || !horse || !entry) continue;
 
-    const fatigueAdded = fatigueFor(race.distance_f, horse.true_attributes.constitution);
+    const fatigueAdded = fatigueFor(
+      race.distance_f,
+      horse.true_attributes.constitution,
+      runner.effort,
+    );
     const learned = learnFromRace(
       horse,
       { distance_f: race.distance_f, going: setup.going, surface },
@@ -136,7 +161,7 @@ export function runRace(world: World, race: Race, date: IsoDate): RunRaceResult 
       horse_id: horse.id,
       stable_id: entry.stable_id,
       jockey_person: runner.jockey_id,
-      date,
+      date: fixture.date,
       track_id: track.id,
       course_id: setup.course.id,
       distance_f: race.distance_f,

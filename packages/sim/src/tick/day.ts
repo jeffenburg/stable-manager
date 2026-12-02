@@ -1,4 +1,5 @@
 import { closeEntries, type DayEvent, declareRunners } from "../racing/entries";
+import { hasPlayerRunner } from "../racing/instructions";
 import { runRace } from "../racing/results";
 import { createRng } from "../rng";
 import type { IsoDate, World } from "../schema";
@@ -9,7 +10,8 @@ import { addDays } from "../time/date";
  * advance the date by one day, close the entries that close today (or that
  * closed before the save began and have not been processed), declare the races
  * whose declarations close today, then run every race on today's card in off-time
- * order and write the results back. Training, money beyond entry fees and the
+ * order and write the results back, except the ones with a runner of the player's,
+ * which wait for the pre-race screen (DESIGN.md §4). Training, money beyond entry fees and the
  * handicapper come with Phase 2.
  *
  * Deterministic: everything draws from `${seed}/day:${date}`.
@@ -56,6 +58,15 @@ export function tickDay(world: World): DayTick {
         a.id.localeCompare(b.id),
     );
   for (const race of card) {
+    // A race of today's with a runner of the player's waits for the pre-race screen;
+    // one left over from an earlier day runs now with the last-set instructions.
+    if (fixtureDate.get(race.fixture_id) === date && hasPlayerRunner(w, race.id)) {
+      const ours = w.entries
+        .filter((e) => e.race_id === race.id && e.declared && e.stable_id === w.player_stable_id)
+        .map((e) => e.horse_id);
+      events.push({ type: "race_pending", race_id: race.id, date, our_horse_ids: ours });
+      continue;
+    }
     const run = runRace(w, race, date);
     if (!run) continue;
     w = run.world;

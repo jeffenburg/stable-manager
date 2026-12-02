@@ -199,13 +199,14 @@ function tick(values: Values): number {
     const closed = t.events.filter((e) => e.type === "entries_closed");
     const declared = t.events.filter((e) => e.type === "declared");
     const run = t.events.filter((e) => e.type === "race_run");
+    const pending = t.events.filter((e) => e.type === "race_pending");
     const entries = closed.reduce((n, e) => n + (e.type === "entries_closed" ? e.entries : 0), 0);
     const balloted = closed.reduce(
       (n, e) => n + (e.type === "entries_closed" ? e.balloted_out : 0),
       0,
     );
     dayLines.push(
-      `${t.date}  ${String(closed.length).padStart(3)} closed (${entries} entries, ${balloted} balloted out)  ${String(declared.length).padStart(3)} declared  ${String(run.length).padStart(3)} run`,
+      `${t.date}  ${String(closed.length).padStart(3)} closed (${entries} entries, ${balloted} balloted out)  ${String(declared.length).padStart(3)} declared  ${String(run.length).padStart(3)} run${pending.length > 0 ? `  (${pending.length} waiting for the player)` : ""}`,
     );
   }
   const elapsed = Math.round(performance.now() - t0);

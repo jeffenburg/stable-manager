@@ -40,6 +40,8 @@ function sampleSetup(distance_f = 7): RaceSetup {
         jockey: j.attributes,
         running_style: h.running_style,
         instructions: null,
+        effort: "normal",
+        position: null,
         headgear: h.headgear,
       };
     }),

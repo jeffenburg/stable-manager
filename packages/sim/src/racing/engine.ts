@@ -130,6 +130,18 @@ export const ENGINE = {
   segmentJitterLb: 0.4,
   /** σ of the speed drift while holding station in the middle of the race. */
   midDrift: 0.003,
+
+  /** Effort (DESIGN.md §7): looked after costs a few lb, all out finds one. */
+  effortLb: { look_after: -3, normal: 0, all_out: 1 },
+  /**
+   * Riding against the horse's style: extra energy cost per unit of difference between
+   * the instructed and natural intent, scaled by temperament (a placid horse half of
+   * this, a quirky one one and a half times).
+   */
+  styleClashCost: 0.06,
+  /** Position instructions clamp the starting slot: inside at most this, wide at least that. */
+  insideMaxSlot: 3,
+  wideMinSlot: 12,
 } as const;
 
 interface RunnerState {
@@ -139,6 +151,8 @@ interface RunnerState {
   v: number;
   vCruise: number;
   intent: number;
+  /** |instructed intent − natural intent|, 0 when ridden to style. */
+  clash: number;
   energy: number;
   time: number;
   slot: number;
@@ -164,7 +178,8 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
     const horse = rng.fork(`runner:${r.horse_id}`);
     const day = horse.fork("day").normal(0, 1);
     const breakdown = effectiveRating(r, course, going, d, day);
-    const v = vPar * (1 + ENGINE.lbSpeed * (breakdown.rating - ENGINE.parRating));
+    const effortLb = ENGINE.effortLb[r.effort];
+    const v = vPar * (1 + ENGINE.lbSpeed * (breakdown.rating + effortLb - ENGINE.parRating));
     const a = r.true_attributes;
     const jockeyQuality = (r.jockey.strength + r.jockey.pace_judgement) / 2;
     return {
@@ -173,9 +188,11 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
       v,
       vCruise: v * (1 + (ENGINE.cruisingScale * (a.cruising - 50)) / 50),
       intent: intentFor(r),
+      clash:
+        r.instructions === null ? 0 : Math.abs(intentFor(r) - ENGINE.styleIntent[r.running_style]),
       energy: 100,
       time: 0,
-      slot: slotFromDraw(r.draw, n),
+      slot: positionedSlot(slotFromDraw(r.draw, n), r.position),
       blockedCount: 0,
       lastSpeed: v,
       jitter: horse.fork("jitter"),
@@ -329,6 +346,7 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
       let cost = baseCostPerFurlong * segLen * ratio ** energyBeta;
       cost *= 1 - ENGINE.staminaCostScale * (a.stamina - 50);
       cost *= softMult;
+      if (r.clash > 0) cost *= 1 + ENGINE.styleClashCost * r.clash * (1.5 - a.temperament / 100);
       if (phase === "finish") cost *= 1 + ENGINE.stiffnessCostPerPoint * (stiffness - 3);
       if (phase !== "finish") {
         if (rank >= 2) cost *= draftingMult;
@@ -436,6 +454,20 @@ function intentFor(r: RunnerSetup): number {
 
 function slotFromDraw(draw: number, n: number): number {
   return Math.round(normalisedDraw(draw, n) * (LATERAL_SLOTS - 1));
+}
+
+/** The jockey's lateral instruction applied to the draw's slot. */
+function positionedSlot(slot: number, position: RunnerSetup["position"]): number {
+  switch (position) {
+    case "inside":
+      return Math.min(slot, ENGINE.insideMaxSlot);
+    case "middle":
+      return Math.max(LATERAL_SLOTS / 2 - 2, Math.min(LATERAL_SLOTS / 2 + 1, slot));
+    case "wide":
+      return Math.max(slot, ENGINE.wideMinSlot);
+    default:
+      return slot;
+  }
 }
 
 /** 0 for the lowest stall, 1 for the highest. */

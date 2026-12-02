@@ -36,6 +36,13 @@
       "when": 1796229749379,
       "tag": "0004_race_results",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796233123525,
+      "tag": "0005_entry_instructions",
+      "breakpoints": true
     }
   ]
 }

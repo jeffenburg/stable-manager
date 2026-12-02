@@ -102,6 +102,8 @@ export function syntheticField(
       jockey: jockey.attributes,
       running_style: h.running_style,
       instructions: null,
+      effort: "normal",
+      position: null,
       headgear: h.headgear,
     };
   });

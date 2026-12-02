@@ -213,6 +213,7 @@ export function rowsToWorld(rows: WorldRowsInput): World {
         weight_lb: e.weight_lb ?? null,
         jockey_person: e.jockey_person ?? null,
         instructions: e.instructions ?? null,
+        position: e.position ?? null,
         withdrawn_reason: e.withdrawn_reason ?? null,
       })),
     ),

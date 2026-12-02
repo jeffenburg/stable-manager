@@ -7,7 +7,7 @@ import {
   TrueAttributesSchema,
 } from "./horse";
 import { JockeyAttributesSchema } from "./person";
-import { RaceSchema, RunningInstructionSchema } from "./race";
+import { EffortSchema, RaceSchema, RidePositionSchema, RunningInstructionSchema } from "./race";
 import { CourseSchema } from "./track";
 
 /**
@@ -38,6 +38,8 @@ export const RunnerSetupSchema = z.strictObject({
   jockey: JockeyAttributesSchema,
   running_style: RunningStyleSchema,
   instructions: RunningInstructionSchema.nullable(),
+  effort: EffortSchema,
+  position: RidePositionSchema.nullable(),
   headgear: z.array(HeadgearSchema),
 });
 export type RunnerSetup = z.infer<typeof RunnerSetupSchema>;
