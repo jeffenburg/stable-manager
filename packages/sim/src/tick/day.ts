@@ -25,7 +25,23 @@ export interface DayTick {
 export function tickDay(world: World): DayTick {
   const date = addDays(world.current_date, 1);
   const rng = createRng(`${world.seed}/day:${date}`);
-  let w: World = { ...world, current_date: date };
+  // Snapshot the dynamic states first, so the day's changes read against this morning.
+  let w: World = {
+    ...world,
+    current_date: date,
+    horses: world.horses.map((h) => ({
+      ...h,
+      state: {
+        ...h.state,
+        yesterday: {
+          fitness: h.state.fitness,
+          fatigue: h.state.fatigue,
+          freshness: h.state.freshness,
+          condition: h.state.condition,
+        },
+      },
+    })),
+  };
   const events: DayEvent[] = [];
 
   // Races are in id order, which is calendar order.

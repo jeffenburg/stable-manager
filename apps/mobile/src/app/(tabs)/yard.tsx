@@ -2,29 +2,40 @@ import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { YardList } from "../../components/yard/YardList";
-import { nextRunSortKey, ownerName } from "../../lib/horse";
-import { sortHorses, YARD_SORTS, type YardSort } from "../../lib/yard-sort";
+import { ownerName } from "../../lib/horse";
+import {
+  DEFAULT_SORT,
+  type SortState,
+  sortYard,
+  YARD_VIEWS,
+  type YardContext,
+  type YardView,
+} from "../../lib/yard-views";
 import { usePlayerHorses, usePlayerStable } from "../../state/selectors";
 import { useWorldStore } from "../../state/world-store";
 import { Caption, colors, DisplayText, NumberText, Screen, shadow, TabStrip, type } from "../../ui";
 
-/** Yard: every horse in one dense table, sortable from the tab strip. */
+/** Yard: every horse in one dense table. The tab strip picks the view; headers sort. */
 export default function YardScreen() {
   const world = useWorldStore((s) => s.world);
   const stable = usePlayerStable();
   const horses = usePlayerHorses();
-  const [sort, setSort] = useState<YardSort>("next");
+  const [view, setView] = useState<YardView>("general");
+  const [sorts, setSorts] = useState<Record<YardView, SortState>>(DEFAULT_SORT);
 
-  const sorted = useMemo(() => {
-    if (!world) return [];
-    return sortHorses(horses, sort, {
-      currentDate: world.current_date,
-      ownerName: (h) => ownerName(world, h),
-      nextRunKey: (h) => nextRunSortKey(h, world),
-    });
-  }, [horses, sort, world]);
+  const ctx = useMemo<YardContext | null>(
+    () =>
+      world && stable
+        ? { world, ownerName: (h) => ownerName(world, h), feePerDay: stable.fee_per_day }
+        : null,
+    [world, stable],
+  );
+  const sorted = useMemo(
+    () => (ctx ? sortYard(horses, view, sorts[view], ctx) : []),
+    [horses, view, sorts, ctx],
+  );
 
-  if (!world || !stable) return null;
+  if (!world || !stable || !ctx) return null;
 
   return (
     <Screen header={<PlayerHeader />} topInset={false}>
@@ -46,13 +57,24 @@ export default function YardScreen() {
         </View>
       </View>
 
-      <TabStrip items={YARD_SORTS} value={sort} onChange={setSort} />
+      <TabStrip items={YARD_VIEWS} value={view} onChange={setView} />
 
-      <YardList horses={sorted} world={world} />
+      <YardList
+        horses={sorted}
+        view={view}
+        sort={sorts[view]}
+        onSort={(next) => setSorts((s) => ({ ...s, [view]: next }))}
+        ctx={ctx}
+      />
 
       <Caption style={[styles.legend, shadow.text]}>
-        SP sprinter · SM sprinter-miler · M miler · MD middle · ST stayer · AW all-weather · ?
-        unknown
+        {view === "general"
+          ? "SP sprinter · SM sprinter-miler · M miler · MD middle · ST stayer · AW all-weather · ? unknown · Rtn routine"
+          : view === "attributes"
+            ? "Perceived means, banded by colour · ? where the yard's band is still wide · tap a header to sort"
+            : view === "fitness"
+              ? "Arrows show the change since this morning"
+              : "Tap a column header to sort, again to reverse"}
       </Caption>
     </Screen>
   );

@@ -1,7 +1,15 @@
-import type { Horse, World } from "@stable/sim";
+import type { Horse } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
-import { ageSex, flatMark, nextRun, typeCode } from "../../lib/horse";
+import {
+  type Cell,
+  COLUMNS,
+  type Column,
+  nextSort,
+  type SortState,
+  type YardContext,
+  type YardView,
+} from "../../lib/yard-views";
 import {
   BodyText,
   bandColor,
@@ -10,44 +18,50 @@ import {
   DisplayText,
   Label,
   lines,
-  NumberText,
   Pane,
+  Pill,
   type,
 } from "../../ui";
 
-const COL = { age: 28, type: 28, mark: 28, fit: 28, ftg: 28, next: 62 } as const;
+interface YardListProps {
+  horses: readonly Horse[];
+  view: YardView;
+  sort: SortState;
+  onSort: (next: SortState) => void;
+  ctx: YardContext;
+}
 
-/** The Yard table: header row plus one 40px row per horse, all in one panel. */
-export function YardList({ horses, world }: { horses: readonly Horse[]; world: World }) {
+/** The Yard table: the view's column headers (tap to sort), then one 40px row per horse. */
+export function YardList({ horses, view, sort, onSort, ctx }: YardListProps) {
   const router = useRouter();
+  const columns = COLUMNS[view];
   return (
     <Pane>
       <View style={styles.header}>
-        <Label style={styles.grow}>Horse</Label>
-        <Label style={{ width: COL.age }} align="center">
-          Age
-        </Label>
-        <Label style={{ width: COL.type }} align="center">
-          Type
-        </Label>
-        <Label style={{ width: COL.mark }} align="right">
-          Mark
-        </Label>
-        <Label style={{ width: COL.fit }} align="right">
-          Fit
-        </Label>
-        <Label style={{ width: COL.ftg }} align="right">
-          Ftg
-        </Label>
-        <Label style={{ width: COL.next }} align="right">
-          Next
-        </Label>
+        <Header
+          label="Horse"
+          align="left"
+          grow
+          active={sort.key === "name" ? sort.dir : null}
+          onPress={() => onSort(nextSort(sort, "name"))}
+        />
+        {columns.map((c) => (
+          <Header
+            key={c.key}
+            label={c.label}
+            align={c.align}
+            width={c.width}
+            active={sort.key === c.key ? sort.dir : null}
+            onPress={() => onSort(nextSort(sort, c))}
+          />
+        ))}
       </View>
       {horses.map((horse, i) => (
         <YardRow
           key={horse.id}
           horse={horse}
-          world={world}
+          columns={columns}
+          ctx={ctx}
           last={i === horses.length - 1}
           onPress={() => router.push({ pathname: "/horse/[id]", params: { id: horse.id } })}
         />
@@ -61,34 +75,54 @@ export function YardList({ horses, world }: { horses: readonly Horse[]; world: W
   );
 }
 
+function Header({
+  label,
+  align,
+  width,
+  grow = false,
+  active,
+  onPress,
+}: {
+  label: string;
+  align: Column["align"];
+  width?: number;
+  grow?: boolean;
+  active: "asc" | "desc" | null;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Sort by ${label}${active ? `, ${active === "asc" ? "ascending" : "descending"}` : ""}`}
+      onPress={onPress}
+      hitSlop={6}
+      style={[grow ? styles.grow : { width }, styles.headerCell]}
+    >
+      <Label align={align} color={active ? colors.text : colors.muted} numberOfLines={1}>
+        {label}
+        {active ? (active === "asc" ? " ▲" : " ▾") : ""}
+      </Label>
+    </Pressable>
+  );
+}
+
 function YardRow({
   horse,
-  world,
+  columns,
+  ctx,
   last,
   onPress,
 }: {
   horse: Horse;
-  world: World;
+  columns: readonly Column[];
+  ctx: YardContext;
   last: boolean;
   onPress: () => void;
 }) {
-  const currentDate = world.current_date;
-  const mark = flatMark(horse);
-  const fitness = Math.round(horse.state.fitness);
-  const fatigue = Math.round(horse.state.fatigue);
-  const next = nextRun(horse, world);
-  const nextColor =
-    next.kind === "today"
-      ? colors.accent
-      : next.kind === "injured"
-        ? colors.bad
-        : next.kind === "ran"
-          ? colors.muted
-          : colors.label;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${horse.name}, ${ageSex(horse, currentDate)}, mark ${mark ?? "none"}, fitness ${fitness}`}
+      accessibilityLabel={horse.name}
       onPress={onPress}
       android_ripple={{ color: "rgba(255,255,255,0.08)" }}
       style={({ pressed }) => [styles.row, pressed && styles.pressed, last && styles.last]}
@@ -96,36 +130,64 @@ function YardRow({
       <BodyText weight={600} numberOfLines={1} style={styles.grow}>
         {horse.name}
       </BodyText>
-      <Caption style={{ width: COL.age }} align="center">
-        {ageSex(horse, currentDate)}
-      </Caption>
-      <Caption style={{ width: COL.type }} align="center">
-        {typeCode(horse)}
-      </Caption>
-      <NumberText value={mark} size={type.numberMd} style={{ width: COL.mark }} />
-      <NumberText
-        value={fitness}
-        size={type.numberMd}
-        color={bandColor(fitness)}
-        style={{ width: COL.fit }}
-      />
-      <NumberText
-        value={fatigue}
-        size={type.numberMd}
-        color={fatigue >= 70 ? colors.bad : fatigue >= 40 ? colors.warn : colors.good}
-        style={{ width: COL.ftg }}
-      />
-      <DisplayText
-        size={next.kind === "ran" ? type.row : type.body}
-        weight={700}
-        color={nextColor}
-        align="right"
-        numberOfLines={1}
-        style={{ width: COL.next }}
-      >
-        {next.text}
-      </DisplayText>
+      {columns.map((c) => (
+        <CellView key={c.key} cell={c.cell(horse, ctx)} column={c} />
+      ))}
     </Pressable>
+  );
+}
+
+function CellView({ cell, column }: { cell: Cell; column: Column }) {
+  const tone =
+    cell.tone === "accent"
+      ? colors.accent
+      : cell.tone === "good"
+        ? colors.good
+        : cell.tone === "warn"
+          ? colors.warn
+          : cell.tone === "bad"
+            ? colors.bad
+            : cell.tone === "muted"
+              ? colors.muted
+              : undefined;
+  if (cell.pill) {
+    return (
+      <View style={[{ width: column.width }, styles.pillCell]}>
+        <Pill label={cell.text} variant={cell.tone === "good" ? "accent" : "dark"} />
+      </View>
+    );
+  }
+  const numeric = cell.banded !== undefined || /^[\d£—?]/.test(cell.text);
+  const delta = cell.delta ?? 0;
+  if (numeric) {
+    return (
+      <View style={[{ width: column.width }, styles.numberCell]}>
+        <DisplayText
+          size={type.numberMd}
+          weight={700}
+          color={cell.banded !== undefined ? bandColor(cell.banded) : (tone ?? colors.text)}
+          tracking={0}
+          numberOfLines={1}
+        >
+          {cell.text}
+        </DisplayText>
+        {delta !== 0 ? (
+          <Caption color={delta > 0 ? colors.good : colors.bad} style={styles.delta}>
+            {delta > 0 ? "▲" : "▼"}
+          </Caption>
+        ) : null}
+      </View>
+    );
+  }
+  return (
+    <Caption
+      style={{ width: column.width }}
+      align={column.align}
+      color={tone ?? colors.label}
+      numberOfLines={1}
+    >
+      {cell.text}
+    </Caption>
   );
 }
 
@@ -139,6 +201,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: lines.strip,
   },
+  headerCell: { justifyContent: "center", minHeight: 26 },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -149,6 +212,9 @@ const styles = StyleSheet.create({
     borderBottomColor: lines.row,
   },
   grow: { flex: 1, minWidth: 0 },
+  numberCell: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center" },
+  delta: { fontSize: 9, marginLeft: 1 },
+  pillCell: { alignItems: "flex-end" },
   pressed: { backgroundColor: "rgba(255,255,255,0.04)" },
   last: { borderBottomWidth: 0 },
   empty: { padding: 14 },

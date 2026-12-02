@@ -41,6 +41,22 @@ describe("the day's racing in the tick", () => {
     expect(tickDay(before).world).toEqual(after);
   });
 
+  it("snapshots each horse's dynamic state as the day began", () => {
+    const run = after.runs[0];
+    const was = before.horses.find((h) => h.id === run?.horse_id);
+    const now = after.horses.find((h) => h.id === run?.horse_id);
+    expect(now?.state.yesterday).toEqual({
+      fitness: was?.state.fitness,
+      fatigue: was?.state.fatigue,
+      freshness: was?.state.freshness,
+      condition: was?.state.condition,
+    });
+    expect((now?.state.fatigue ?? 0) - (now?.state.yesterday?.fatigue ?? 0)).toBeCloseTo(
+      run?.fatigue_added ?? 0,
+      1,
+    );
+  });
+
   it("writes one form line per runner with the finishing order the log has", () => {
     for (const record of after.race_logs) {
       const runs = after.runs.filter((r) => r.race_id === record.id);

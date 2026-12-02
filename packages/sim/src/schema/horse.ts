@@ -204,6 +204,15 @@ export const HorseStateSchema = z.strictObject({
   /** Slow random walk, −5 to +5, modelling a horse "coming to itself". */
   form_cycle: z.number().min(-5).max(5),
   handicap_marks: z.array(HandicapMarkSchema),
+  /** The four dynamic states as they stood when the day began, for day-on-day arrows. */
+  yesterday: z
+    .strictObject({
+      fitness: PercentSchema,
+      fatigue: PercentSchema,
+      freshness: PercentSchema,
+      condition: PercentSchema,
+    })
+    .optional(),
 });
 export type HorseState = z.infer<typeof HorseStateSchema>;
 

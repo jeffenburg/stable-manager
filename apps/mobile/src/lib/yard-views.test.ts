@@ -1,0 +1,70 @@
+import { choosePlayerStable, generateWorld, type Horse, tickDay, type World } from "@stable/sim";
+import { describe, expect, it } from "vitest";
+import {
+  COLUMNS,
+  DEFAULT_SORT,
+  formFigures,
+  lastRunWords,
+  nextSort,
+  sortYard,
+  YARD_VIEWS,
+  type YardContext,
+} from "./yard-views";
+
+const generated = generateWorld("42");
+const player = choosePlayerStable(generated);
+const world: World = { ...generated, player_stable_id: player.id };
+const horses = world.horses.filter((h) => h.stable_id === player.id);
+const ctx: YardContext = { world, ownerName: (h) => h.owner_id, feePerDay: 58 };
+
+describe("yard views", () => {
+  it("renders a cell for every column of every view without throwing", () => {
+    for (const { key } of YARD_VIEWS) {
+      for (const column of COLUMNS[key]) {
+        for (const h of horses) {
+          const cell = column.cell(h, ctx);
+          expect(typeof cell.text).toBe("string");
+        }
+      }
+    }
+  });
+
+  it("keeps every horse under every sort, nulls last, and reverses on a second tap", () => {
+    for (const { key } of YARD_VIEWS) {
+      const sorted = sortYard(horses, key, DEFAULT_SORT[key], ctx);
+      expect(new Set(sorted.map((h) => h.id)).size).toBe(horses.length);
+      const column = COLUMNS[key][0];
+      if (!column) throw new Error("column");
+      const first = nextSort(DEFAULT_SORT[key], column);
+      const flipped = nextSort(first, column);
+      expect(flipped.dir).not.toBe(first.dir);
+      const asc = sortYard(horses, key, { key: column.key, dir: "asc" }, ctx);
+      const desc = sortYard(horses, key, { key: column.key, dir: "desc" }, ctx);
+      const values = (list: readonly Horse[]) =>
+        list.map((h) => column.sortValue(h, ctx)).filter((v) => v !== null);
+      expect(values(asc)).toEqual([...values(desc)].reverse());
+    }
+  });
+
+  it("sorts the attributes view by perceived speed and shows ? for a wide band", () => {
+    const sorted = sortYard(horses, "attributes", DEFAULT_SORT.attributes, ctx);
+    const speeds = sorted.map((h) => h.perceived_attributes.speed.mean);
+    expect(speeds).toEqual([...speeds].sort((a, b) => b - a));
+    const wide = {
+      ...horses[0],
+      perceived_attributes: { ...horses[0]?.perceived_attributes, speed: { mean: 70, sd: 14 } },
+    } as (typeof horses)[number];
+    expect(COLUMNS.attributes[0]?.cell(wide, ctx).text).toBe("?");
+  });
+
+  it("writes last-run words and form figures once a horse has run", () => {
+    let w = world;
+    for (let i = 0; i < 12 && w.runs.length === 0; i++) w = tickDay(w).world;
+    const run = w.runs[0];
+    const horse = w.horses.find((h) => h.id === run?.horse_id);
+    if (!run || !horse) throw new Error("no run");
+    expect(lastRunWords(w, horse)).toMatch(/^(Won|\d+(st|nd|rd|th)) \w+ \d/);
+    expect(formFigures(w, horse)).toMatch(/^\d(-\d)*$/);
+    expect(lastRunWords(world, horse)).toBe("—");
+  });
+});
