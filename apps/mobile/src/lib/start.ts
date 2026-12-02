@@ -1,9 +1,13 @@
 import {
   type FirstOwnerOption,
+  horseTypeCode,
   type Player,
+  pressEstimate,
   REGION_LABEL,
+  racingAge,
   type SaleCatalogue,
   type SaleLot,
+  TYPE_CODE_LABEL,
   type World,
 } from "@stable/sim";
 import { formatMoney } from "./format";
@@ -50,6 +54,42 @@ export function lotHeadline(lot: SaleLot): string {
   const sire = lot.horse.sire_text.replace(/\s*\(.*\)$/, "");
   const sex = { colt: "c", filly: "f", gelding: "g", horse: "h", mare: "m" }[lot.horse.sex];
   return `${sex} by ${sire}`;
+}
+
+/** "£4–6k" for the estimate column. */
+export function estimateWords(lot: SaleLot): string {
+  const k = (n: number) => String(Math.round(n / 1000));
+  return `£${k(lot.estimate_low)}–${k(lot.estimate_high)}k`;
+}
+
+/**
+ * The catalogue row's second line: "2yo · unraced · Thorncliffe · est 9–12k"
+ * for an unraced lot, "8yo g · OR 66 · stayer · est 9–12k" for one with
+ * form, the type from the press estimate so nothing hidden leaks.
+ */
+export function lotCaption(lot: SaleLot, world: World): string {
+  const age = racingAge(lot.horse.dob, world.current_date);
+  const mark = flatMark(lot.horse);
+  const est = `est ${estimateWords(lot).slice(1)}`;
+  if (mark === null) return `${age}yo · unraced · ${lot.vendor.name} · ${est}`;
+  const sex = { colt: "c", filly: "f", gelding: "g", horse: "h", mare: "m" }[lot.horse.sex];
+  const code = horseTypeCode(pressEstimate(lot.horse, []));
+  const typeWords = code === "?" ? "type ?" : TYPE_CODE_LABEL[code].toLowerCase();
+  return `${age}yo ${sex} · OR ${mark} · ${typeWords} · ${est}`;
+}
+
+/** "1 bought · 2 outbid · 7 to come" */
+export function saleCountWords(catalogue: SaleCatalogue): string {
+  const count = (statuses: string[]) =>
+    catalogue.lots.filter((l) => statuses.includes(l.status)).length;
+  const bought = count(["bought"]);
+  const outbid = count(["outbid"]);
+  const toCome = count(["to_come", "in_the_ring"]);
+  const passed = count(["passed", "unsold"]);
+  const parts = [`${bought} bought`, `${outbid} outbid`];
+  if (passed > 0) parts.push(`${passed} let go`);
+  parts.push(`${toCome} to come`);
+  return parts.join(" · ");
 }
 
 /** "£110/day for two horses, about £3,350 a month" */

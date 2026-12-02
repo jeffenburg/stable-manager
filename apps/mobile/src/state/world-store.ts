@@ -1,10 +1,14 @@
 import {
+  type BidRound,
+  bidOnLot,
   chooseFirstOwner,
   createRng,
   type DayEvent,
   type FirstOwnerOption,
+  finishSales,
   generateWorld,
   type InstructionPatch,
+  lotInRing,
   markMessageRead,
   type Regime,
   type Region,
@@ -12,6 +16,7 @@ import {
   type SaleCatalogue,
   SCHEMA_VERSION,
   type SilksSpec,
+  settleLot,
   enterHorse as simEnterHorse,
   setInstructions as simSetInstructions,
   setRegime as simSetRegime,
@@ -109,6 +114,13 @@ export interface WorldState {
   abandonStart: () => void;
   /** Take the first owner: their horses join the yard, the career is saved and opened. */
   takeFirstOwner: (option: FirstOwnerOption) => Promise<void>;
+  /**
+   * The sealed round for the lot in the ring: the player's bid, or null to let
+   * him go. The catalogue moves on; the round is returned for the lot screen.
+   */
+  resolveLot: (bid: number | null) => BidRound | null;
+  /** Leave the sale: bought horses join the yard, the career is saved and opened. */
+  leaveSale: () => Promise<void>;
   openCareer: (id: string) => Promise<void>;
   /** Flush the save and return to the Careers screen. */
   closeCareer: () => Promise<void>;
@@ -410,6 +422,28 @@ export const useWorldStore = create<WorldState>((set, get) => {
       const { start } = get();
       if (!start || get().status !== "starting") return;
       await commitNewCareer(chooseFirstOwner(start.world, option));
+    },
+
+    resolveLot: (bid) => {
+      const { start } = get();
+      if (!start || get().status !== "starting") return null;
+      const lot = lotInRing(start.sale);
+      if (!lot) return null;
+      // One rng per lot from the seed, so the room bids the same whatever the player does.
+      const round = bidOnLot(
+        lot,
+        bid,
+        start.world,
+        createRng(`${start.world.seed}/sale:${lot.number}`),
+      );
+      set({ start: { ...start, sale: settleLot(start.sale, round) } });
+      return round;
+    },
+
+    leaveSale: async () => {
+      const { start } = get();
+      if (!start || get().status !== "starting") return;
+      await commitNewCareer(finishSales(start.world, start.sale));
     },
 
     openCareer: async (id) => {

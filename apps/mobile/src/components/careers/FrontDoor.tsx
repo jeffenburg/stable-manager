@@ -3,11 +3,12 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { useWorldStore } from "../../state/world-store";
 import { BodyText, Caption, colors, DisplayText, Label, Pane, Screen, space, type } from "../../ui";
 import { CareersScreen } from "./CareersScreen";
+import { CatalogueScreen } from "./CatalogueScreen";
 import { HowYouStartScreen } from "./HowYouStartScreen";
 import { WelcomeScreen } from "./WelcomeScreen";
 import { WhoYouAreScreen } from "./WhoYouAreScreen";
 
-type View_ = "welcome" | "careers" | "new" | "catalogue";
+type View_ = "welcome" | "careers" | "new" | "catalogue" | "lot";
 
 /**
  * Everything before a career is open (DESIGN.md §14 "New career flow"):
@@ -39,21 +40,24 @@ export function FrontDoor() {
   }, [openError]);
 
   if (status === "starting") {
-    if (view === "catalogue") {
+    if (view === "lot") {
       return (
         <Screen>
           <Pane padding={14} contentStyle={styles.buildContent}>
-            <Label>Go to the sales</Label>
-            <BodyText>The catalogue opens in the next step.</BodyText>
-            <Caption>Back to How you start for now.</Caption>
+            <Label>In the ring</Label>
+            <BodyText>The lot screen opens in the next step.</BodyText>
+            <Caption>Back to the catalogue for now.</Caption>
           </Pane>
-          <Pressable accessibilityRole="button" onPress={() => setView("new")} hitSlop={8}>
+          <Pressable accessibilityRole="button" onPress={() => setView("catalogue")} hitSlop={8}>
             <DisplayText size={16} weight={700} color={colors.accent}>
               ‹ Back
             </DisplayText>
           </Pressable>
         </Screen>
       );
+    }
+    if (view === "catalogue") {
+      return <CatalogueScreen onBack={() => setView("new")} onOpenLot={() => setView("lot")} />;
     }
     return (
       <HowYouStartScreen
@@ -67,7 +71,7 @@ export function FrontDoor() {
   }
 
   if (status === "loading") {
-    if (view === "new" || view === "catalogue") return <BuildOverlay />;
+    if (view === "new" || view === "catalogue" || view === "lot") return <BuildOverlay />;
     return (
       <Screen>
         <View style={styles.centre}>

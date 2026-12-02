@@ -7,7 +7,16 @@ import {
   startPlayerStable,
 } from "@stable/sim";
 import { describe, expect, it } from "vitest";
-import { feeWords, lotHeadline, ownerHorseLine, sampleLots, yardRecap } from "./start";
+import {
+  estimateWords,
+  feeWords,
+  lotCaption,
+  lotHeadline,
+  ownerHorseLine,
+  saleCountWords,
+  sampleLots,
+  yardRecap,
+} from "./start";
 
 describe("how you start words", () => {
   const base = startPlayerStable(generateWorld("42"));
@@ -41,6 +50,20 @@ describe("how you start words", () => {
       /^.+ \(\d [cfghm], (unraced|OR \d+)\) · .+ \(\d [cfghm], (unraced|OR \d+)\)$/,
     );
     expect(feeWords(option)).toMatch(/^£\d+\/day for two horses, about £[\d,]+ a month$/);
+  });
+
+  it("writes the catalogue lines and counts", () => {
+    const sale = startingSales(world, createRng("s"));
+    for (const lot of sale.lots) {
+      expect(estimateWords(lot)).toMatch(/^£\d+–\d+k$/);
+      const caption = lotCaption(lot, world);
+      if (lot.horse.state.handicap_marks[0]?.mark === null) {
+        expect(caption).toMatch(/^2yo · unraced · .+ · est \d+–\d+k$/);
+      } else {
+        expect(caption).toMatch(/^\dyo [cfghm] · OR \d+ · [a-z? -]+ · est \d+–\d+k$/);
+      }
+    }
+    expect(saleCountWords(sale)).toBe("0 bought · 0 outbid · 10 to come");
   });
 
   it("samples three lots and headlines them", () => {
