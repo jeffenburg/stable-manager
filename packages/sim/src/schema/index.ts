@@ -11,5 +11,6 @@ export * from "./race";
 export * from "./racing";
 export * from "./stable";
 export * from "./track";
+export * from "./version";
 export * from "./wfa";
 export * from "./world";

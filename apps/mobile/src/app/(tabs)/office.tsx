@@ -1,10 +1,12 @@
 import { useRouter } from "expo-router";
 import { PlayerHeader } from "../../components/PlayerHeader";
+import { useWorldStore } from "../../state/world-store";
 import { DisplayText, ListRow, Pane, Screen, shadow, type } from "../../ui";
 
 /** Office: finances, staff, owners and facilities come later; the dev screen lives here. */
 export default function OfficeScreen() {
   const router = useRouter();
+  const closeCareer = useWorldStore((s) => s.closeCareer);
   return (
     <Screen header={<PlayerHeader />} topInset={false}>
       <DisplayText
@@ -21,8 +23,14 @@ export default function OfficeScreen() {
         <ListRow title="Staff" subtitle="Hiring and contracts" />
         <ListRow title="Owners" subtitle="Who sends you horses" />
         <ListRow
+          title="Careers"
+          subtitle="Save and switch career, or start another"
+          chevron
+          onPress={() => void closeCareer()}
+        />
+        <ListRow
           title="Developer"
-          subtitle="Seed, regenerate, API health, UI gallery"
+          subtitle="Seed, saves, API health, UI gallery"
           chevron
           onPress={() => router.push("/dev")}
           last

@@ -74,8 +74,13 @@ A world is one save game / career; all world tables cascade from it.
   because Expo's generated typed-routes file is stale locally and absent in CI, so
   hrefs are plain strings.
 - Zustand selectors return stable references; derived lists go through memoised hooks
-  in `apps/mobile/src/state/selectors.ts`. Continue advances `current_date` by one day
-  and nothing else until the day tick exists.
+  in `apps/mobile/src/state/selectors.ts`. Continue runs `tickDay` from the world store.
+- Saves are local SQLite (`expo-sqlite`, `apps/mobile/src/db/careers.ts`): one `career`
+  row per save with the World as JSON in its Zod shape, race logs in a `race_log` table
+  loaded on demand. `packages/sim/src/schema/version.ts` `SCHEMA_VERSION` is stored
+  with every save; bump it when a schema change makes old Worlds fail `WorldSchema.parse`.
+  The pure half (`apps/mobile/src/lib/saves.ts`) is tested; the SQLite half is not run
+  under Vitest. Autosave is debounced to one write a second and never runs mid-tick.
 - Tracks and courses are copied into each world (world-scoped tables keyed by
   `(world_id, id)`), not shared reference data as DESIGN.md §16 has it. A later
   content update must never alter an existing save. Every world table carries

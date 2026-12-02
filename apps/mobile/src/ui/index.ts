@@ -14,4 +14,5 @@ export { SectionHeader } from "./SectionHeader";
 export { StatBar } from "./StatBar";
 export { type TabItem, TabStrip } from "./TabStrip";
 export { BodyText, Caption, DisplayText, Label, NumberText } from "./Text";
+export { TextField } from "./TextField";
 export * from "./tokens";

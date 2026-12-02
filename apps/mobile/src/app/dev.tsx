@@ -2,7 +2,7 @@ import { Link } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { API_URL } from "../config";
+import { API_URL, DEFAULT_SEED } from "../config";
 import { usePrefsStore } from "../state/prefs-store";
 import { useWorldStore } from "../state/world-store";
 
@@ -24,11 +24,16 @@ export default function DevScreen() {
   const generationMs = useWorldStore((s) => s.generationMs);
   const playerStableId = useWorldStore((s) => s.playerStableId);
   const world = useWorldStore((s) => s.world);
-  const loadWorld = useWorldStore((s) => s.loadWorld);
+  const careerId = useWorldStore((s) => s.careerId);
+  const loadMs = useWorldStore((s) => s.loadMs);
+  const lastSave = useWorldStore((s) => s.lastSave);
+  const saveError = useWorldStore((s) => s.saveError);
+  const newCareer = useWorldStore((s) => s.newCareer);
+  const saveNow = useWorldStore((s) => s.saveNow);
 
   const showRanges = usePrefsStore((s) => s.showRanges);
   const setShowRanges = usePrefsStore((s) => s.setShowRanges);
-  const [seedInput, setSeedInput] = useState(seed);
+  const [seedInput, setSeedInput] = useState(seed || DEFAULT_SEED);
   const [health, setHealth] = useState<HealthResult | null>(null);
   const [checking, setChecking] = useState(false);
 
@@ -85,17 +90,22 @@ export default function DevScreen() {
         <Pressable
           accessibilityRole="button"
           disabled={status === "loading" || seedInput.trim().length === 0}
-          onPress={() => loadWorld(seedInput)}
+          onPress={() => void newCareer({ name: "", seed: seedInput })}
           style={({ pressed }) => [
             styles.button,
             (pressed || status === "loading") && styles.buttonPressed,
           ]}
         >
-          <Text style={styles.buttonLabel}>{status === "loading" ? "Working…" : "Regenerate"}</Text>
+          <Text style={styles.buttonLabel}>
+            {status === "loading" ? "Working…" : "New career from this seed"}
+          </Text>
         </Pressable>
       </View>
       <Text style={styles.body}>
-        Seed "{seed}" · generated in {generationMs ?? "?"} ms on this device
+        Seed "{seed}" ·{" "}
+        {generationMs !== null
+          ? `generated in ${generationMs} ms on this device`
+          : `opened from the save in ${loadMs ?? "?"} ms`}
       </Text>
       <Text style={styles.body}>
         {world?.horses.length ?? 0} horses · {world?.people.length ?? 0} people ·{" "}
@@ -103,6 +113,26 @@ export default function DevScreen() {
       </Text>
       <Text style={styles.body}>Player stable: {playerStableId ?? "—"}</Text>
       <Text style={styles.body}>Date: {world?.current_date ?? "—"}</Text>
+
+      <Text style={styles.section}>Save</Text>
+      <Text style={styles.body}>Career: {careerId ?? "—"}</Text>
+      <Text style={styles.body}>
+        {lastSave
+          ? `Last save: ${Math.round(lastSave.bytes / 1024).toLocaleString()} KB` +
+            ` and ${lastSave.logs} new race logs in ${lastSave.ms} ms at ${lastSave.at.slice(11, 19)} UTC`
+          : "Not saved yet this session."}
+      </Text>
+      {saveError ? <Text style={[styles.body, { color: "#e05a4f" }]}>{saveError}</Text> : null}
+      <View style={styles.row}>
+        <Pressable
+          accessibilityRole="button"
+          disabled={!careerId}
+          onPress={() => void saveNow()}
+          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+        >
+          <Text style={styles.buttonLabel}>Save now</Text>
+        </Pressable>
+      </View>
 
       <Text style={styles.section}>Display</Text>
       <View style={styles.row}>

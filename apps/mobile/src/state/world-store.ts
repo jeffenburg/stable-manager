@@ -4,6 +4,7 @@ import {
   type InstructionPatch,
   markMessageRead,
   type Regime,
+  SCHEMA_VERSION,
   enterHorse as simEnterHorse,
   setInstructions as simSetInstructions,
   setRegime as simSetRegime,
@@ -12,29 +13,81 @@ import {
   tickDay,
   type World,
 } from "@stable/sim";
+import { AppState } from "react-native";
 import { create } from "zustand";
+import {
+  deleteCareer as dbDeleteCareer,
+  insertCareer,
+  listCareers,
+  readCareer,
+  saveCareer,
+  savedRaceLogIds,
+} from "../db/careers";
+import {
+  type CareerRow,
+  careerSummary,
+  deserialiseWorld,
+  newCareerId,
+  serialiseWorld,
+  withStableName,
+} from "../lib/saves";
 
 /**
- * The world in memory. One generated World, the seed it came from, the
- * player's stable, and how long generation took on this device.
+ * The world in memory and the career it belongs to. One World, the player's
+ * stable, the day tick, and the autosave that keeps the career table current
+ * (DESIGN.md §15 "Local saves").
  *
- * Generation is synchronous CPU work on the JS thread; `loadWorld` defers it
- * by a tick so the loading state can paint first. There is no persistence yet:
- * the world is regenerated from the seed on every cold start, which is exactly
- * what determinism buys us until saves exist.
+ * Generation and loading are synchronous CPU work on the JS thread; both are
+ * deferred by a frame so the loading state can paint first. Saves run after
+ * every change to the world, coalesced to one write a second, at once when the
+ * app goes to the background, and never while a tick is running.
  */
 
-export type WorldStatus = "idle" | "loading" | "ready" | "error";
+export type WorldStatus = "idle" | "loading" | "ready";
+
+/** Why a career could not be opened; the Careers screen offers a new one. */
+export interface OpenError {
+  careerId: string;
+  reason: "version" | "parse" | "missing";
+  detail: string;
+}
+
+export interface LastSave {
+  /** Real-time ISO timestamp of the write. */
+  at: string;
+  /** Milliseconds for serialising plus the SQLite write. */
+  ms: number;
+  bytes: number;
+  logs: number;
+}
 
 export interface WorldState {
+  /** idle: no career open (the Careers screen); loading: generating or opening one. */
   status: WorldStatus;
   world: World | null;
+  careerId: string | null;
   seed: string;
   playerStableId: string | null;
-  /** Milliseconds generateWorld took on this device, for the last load. */
+  /** Milliseconds generateWorld took on this device, for the last new career. */
   generationMs: number | null;
-  error: string | null;
-  loadWorld: (seed: string) => void;
+  /** Milliseconds the last open took: read, parse, validate. */
+  loadMs: number | null;
+  lastSave: LastSave | null;
+  saveError: string | null;
+  /** The saved careers, newest first, once listed. */
+  careers: CareerRow[] | null;
+  careersError: string | null;
+  openError: OpenError | null;
+  refreshCareers: () => Promise<void>;
+  /** Generate a world from the seed, name the player's stable, save it as a new career and open it. */
+  newCareer: (input: { name: string; seed: string }) => Promise<void>;
+  openCareer: (id: string) => Promise<void>;
+  /** Flush the save and return to the Careers screen. */
+  closeCareer: () => Promise<void>;
+  deleteCareer: (id: string) => Promise<void>;
+  clearOpenError: () => void;
+  /** Write now, outside the debounce (the dev screen's measurement). */
+  saveNow: () => Promise<void>;
   /** The last tick's date and events, for the overlay's log. */
   lastTick: { date: string; events: DayEvent[] } | null;
   /** The day tick overlay is up. */
@@ -45,9 +98,8 @@ export interface WorldState {
   tickError: string | null;
   /**
    * Continue: the day tick. Advances current_date by one day, runs the entries that
-   * close, the declarations that fall due and every race on the day's card, and
-   * writes the results back (sim tick/day.ts). No training, money beyond entry fees
-   * or handicapper yet.
+   * close, the declarations that fall due, training and every race on the day's
+   * card except the player's, and writes the results back (sim tick/day.ts).
    */
   advanceDay: () => void;
   closeTick: () => void;
@@ -63,102 +115,316 @@ export interface WorldState {
   setRegime: (horseId: string, regime: Regime) => void;
 }
 
-export const useWorldStore = create<WorldState>((set, get) => ({
-  status: "idle",
-  world: null,
-  seed: "",
-  playerStableId: null,
-  generationMs: null,
-  error: null,
-  lastTick: null,
-  tickOpen: false,
-  ticking: false,
-  tickError: null,
+/** One write a second at most. */
+const SAVE_DEBOUNCE_MS = 1000;
 
-  loadWorld: (seed) => {
-    const trimmed = seed.trim();
-    if (!trimmed || get().status === "loading") return;
-    set({ status: "loading", error: null });
-    setTimeout(() => {
-      try {
-        const t0 = performance.now();
-        const generated = generateWorld(trimmed);
-        // Two horses in twelve boxes; the sim reads player_stable_id from here on.
-        const world: World = startPlayerStable(generated);
-        const playerId = world.player_stable_id ?? "";
-        const generationMs = Math.round(performance.now() - t0);
-        console.log(
-          `[world] generated seed "${trimmed}" in ${generationMs} ms; player stable ${playerId}`,
-        );
-        set({ status: "ready", world, seed: trimmed, playerStableId: playerId, generationMs });
-      } catch (e) {
-        const message = e instanceof Error ? e.message : String(e);
-        console.error(`[world] generation failed: ${message}`);
-        set({ status: "error", error: message });
-      }
-    }, 0);
-  },
+/** Let the loading state paint before synchronous work. */
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 16));
+}
 
-  advanceDay: () => {
-    const { world, ticking } = get();
-    if (!world || ticking) return;
-    // Show the overlay first, then do the work a frame later so the screen is never blank.
-    set({ tickOpen: true, ticking: true, tickError: null, lastTick: null });
-    setTimeout(() => {
+function errorText(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
+// Autosave bookkeeping, outside React: the race ids whose logs the open career
+// already has on disk, the pending timer, and whether a write is in flight.
+const persistedLogs = new Set<string>();
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+let saving: Promise<void> | null = null;
+let dirtyWhileSaving = false;
+
+export const useWorldStore = create<WorldState>((set, get) => {
+  const scheduleSave = () => {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      saveTimer = null;
+      void flushSave();
+    }, SAVE_DEBOUNCE_MS);
+  };
+
+  /** Write the open career now. Waits for a write in flight, never saves mid-tick. */
+  const flushSave = async (): Promise<void> => {
+    if (saving) {
+      dirtyWhileSaving = true;
+      return saving;
+    }
+    const { world, careerId, ticking, status } = get();
+    if (!world || !careerId || status !== "ready") return;
+    if (ticking) {
+      scheduleSave();
+      return;
+    }
+    saving = (async () => {
       const t0 = performance.now();
       try {
-        const tick = tickDay(world);
+        const blob = serialiseWorld(world);
+        const logs = world.race_logs.filter((l) => !persistedLogs.has(l.id));
+        const at = new Date().toISOString();
+        await saveCareer(careerId, careerSummary(world), blob, logs, at);
+        for (const l of logs) persistedLogs.add(l.id);
+        const ms = Math.round(performance.now() - t0);
         console.log(
-          `[tick] ${tick.date}: ${tick.events.length} events in ${Math.round(performance.now() - t0)} ms`,
+          `[save] ${careerId}: ${Math.round(blob.length / 1024)} KB, ${logs.length} new logs in ${ms} ms`,
+        );
+        set({ lastSave: { at, ms, bytes: blob.length, logs: logs.length }, saveError: null });
+      } catch (e) {
+        console.error(`[save] failed: ${errorText(e)}`);
+        set({ saveError: errorText(e) });
+      }
+    })();
+    try {
+      await saving;
+    } finally {
+      saving = null;
+      if (dirtyWhileSaving) {
+        dirtyWhileSaving = false;
+        scheduleSave();
+      }
+    }
+  };
+
+  /** Every change to the world is a change to the save. */
+  const commit = (world: World) => {
+    set({ world });
+    scheduleSave();
+  };
+
+  // The app going to the background is the usual way a game ends: write at once.
+  AppState.addEventListener("change", (state) => {
+    if (state !== "active") {
+      if (saveTimer) {
+        clearTimeout(saveTimer);
+        saveTimer = null;
+      }
+      void flushSave();
+    }
+  });
+
+  return {
+    status: "idle",
+    world: null,
+    careerId: null,
+    seed: "",
+    playerStableId: null,
+    generationMs: null,
+    loadMs: null,
+    lastSave: null,
+    saveError: null,
+    careers: null,
+    careersError: null,
+    openError: null,
+    lastTick: null,
+    tickOpen: false,
+    ticking: false,
+    tickError: null,
+
+    refreshCareers: async () => {
+      try {
+        set({ careers: await listCareers(), careersError: null });
+      } catch (e) {
+        console.error(`[saves] list failed: ${errorText(e)}`);
+        set({ careersError: errorText(e) });
+      }
+    },
+
+    newCareer: async ({ name, seed }) => {
+      const trimmed = seed.trim();
+      if (!trimmed || get().status === "loading") return;
+      set({ status: "loading", openError: null, world: null, careerId: null });
+      await nextFrame();
+      try {
+        const t0 = performance.now();
+        // Two horses in twelve boxes; the sim reads player_stable_id from here on.
+        const world = withStableName(startPlayerStable(generateWorld(trimmed)), name);
+        const generationMs = Math.round(performance.now() - t0);
+        const id = newCareerId(Date.now(), Math.random());
+        const at = new Date().toISOString();
+        const summary = careerSummary(world);
+        const row: CareerRow = {
+          id,
+          seed: trimmed,
+          schema_version: SCHEMA_VERSION,
+          created_at: at,
+          updated_at: at,
+          ...summary,
+        };
+        const t1 = performance.now();
+        const blob = serialiseWorld(world);
+        await insertCareer(row, blob);
+        const ms = Math.round(performance.now() - t1);
+        persistedLogs.clear();
+        console.log(
+          `[world] generated seed "${trimmed}" in ${generationMs} ms; career ${id} saved (${Math.round(blob.length / 1024)} KB) in ${ms} ms`,
         );
         set({
-          world: tick.world,
-          lastTick: { date: tick.date, events: tick.events },
-          ticking: false,
+          status: "ready",
+          world,
+          careerId: id,
+          seed: trimmed,
+          playerStableId: world.player_stable_id,
+          generationMs,
+          loadMs: null,
+          lastSave: { at, ms, bytes: blob.length, logs: 0 },
+          saveError: null,
+          lastTick: null,
+          tickOpen: false,
         });
       } catch (e) {
-        const message = e instanceof Error ? (e.stack ?? e.message) : String(e);
-        console.error(`[tick] failed: ${message}`);
-        set({ ticking: false, tickError: message });
+        console.error(`[world] new career failed: ${errorText(e)}`);
+        set({
+          status: "idle",
+          openError: { careerId: "", reason: "parse", detail: errorText(e) },
+        });
       }
-    }, 16);
-  },
+    },
 
-  closeTick: () => set({ tickOpen: false, tickError: null }),
+    openCareer: async (id) => {
+      if (get().status === "loading") return;
+      set({ status: "loading", openError: null, world: null, careerId: null });
+      await nextFrame();
+      const t0 = performance.now();
+      try {
+        const found = await readCareer(id);
+        if (!found) {
+          set({ status: "idle", openError: { careerId: id, reason: "missing", detail: "" } });
+          return;
+        }
+        const outcome = deserialiseWorld(found.blob, found.row.schema_version);
+        if (!outcome.ok) {
+          console.warn(`[saves] cannot open ${id}: ${outcome.reason}: ${outcome.detail}`);
+          set({
+            status: "idle",
+            openError: { careerId: id, reason: outcome.reason, detail: outcome.detail },
+          });
+          return;
+        }
+        const ids = await savedRaceLogIds(id);
+        persistedLogs.clear();
+        for (const raceId of ids) persistedLogs.add(raceId);
+        const loadMs = Math.round(performance.now() - t0);
+        console.log(
+          `[saves] opened ${id} (${Math.round(found.blob.length / 1024)} KB, ${ids.size} logs) in ${loadMs} ms`,
+        );
+        set({
+          status: "ready",
+          world: outcome.world,
+          careerId: id,
+          seed: found.row.seed,
+          playerStableId: outcome.world.player_stable_id,
+          generationMs: null,
+          loadMs,
+          lastSave: null,
+          saveError: null,
+          lastTick: null,
+          tickOpen: false,
+        });
+      } catch (e) {
+        console.error(`[saves] open failed: ${errorText(e)}`);
+        set({ status: "idle", openError: { careerId: id, reason: "parse", detail: errorText(e) } });
+      }
+    },
 
-  setInstructions: (entryId, patch) => {
-    const { world } = get();
-    if (!world) return;
-    set({ world: simSetInstructions(world, entryId, patch) });
-  },
+    closeCareer: async () => {
+      if (saveTimer) {
+        clearTimeout(saveTimer);
+        saveTimer = null;
+      }
+      await flushSave();
+      persistedLogs.clear();
+      set({
+        status: "idle",
+        world: null,
+        careerId: null,
+        playerStableId: null,
+        lastTick: null,
+        tickOpen: false,
+        ticking: false,
+      });
+    },
 
-  setRegime: (horseId, regime) => {
-    const { world } = get();
-    if (!world) return;
-    set({ world: simSetRegime(world, horseId, regime) });
-  },
+    deleteCareer: async (id) => {
+      try {
+        await dbDeleteCareer(id);
+      } catch (e) {
+        console.error(`[saves] delete failed: ${errorText(e)}`);
+        set({ careersError: errorText(e) });
+      }
+      await get().refreshCareers();
+    },
 
-  markRead: (messageId) => {
-    const { world } = get();
-    if (!world) return;
-    set({ world: markMessageRead(world, messageId) });
-  },
+    clearOpenError: () => set({ openError: null }),
 
-  startRace: (raceId) => {
-    const { world } = get();
-    if (!world) return { ok: false };
-    const result = simStartRace(world, raceId);
-    if (!result) return { ok: false };
-    set({ world: result.world });
-    return { ok: true };
-  },
+    saveNow: async () => {
+      if (saveTimer) {
+        clearTimeout(saveTimer);
+        saveTimer = null;
+      }
+      await flushSave();
+    },
 
-  enterHorse: (horseId, raceId) => {
-    const { world } = get();
-    if (!world) return { ok: false, reason: "no world" };
-    const result = simEnterHorse(world, horseId, raceId);
-    if (!result.ok) return result;
-    set({ world: result.world });
-    return { ok: true };
-  },
-}));
+    advanceDay: () => {
+      const { world, ticking } = get();
+      if (!world || ticking) return;
+      // Show the overlay first, then do the work a frame later so the screen is never blank.
+      set({ tickOpen: true, ticking: true, tickError: null, lastTick: null });
+      setTimeout(() => {
+        const t0 = performance.now();
+        try {
+          const tick = tickDay(world);
+          console.log(
+            `[tick] ${tick.date}: ${tick.events.length} events in ${Math.round(performance.now() - t0)} ms`,
+          );
+          set({
+            world: tick.world,
+            lastTick: { date: tick.date, events: tick.events },
+            ticking: false,
+          });
+          scheduleSave();
+        } catch (e) {
+          const message = e instanceof Error ? (e.stack ?? e.message) : String(e);
+          console.error(`[tick] failed: ${message}`);
+          set({ ticking: false, tickError: message });
+        }
+      }, 16);
+    },
+
+    closeTick: () => set({ tickOpen: false, tickError: null }),
+
+    setInstructions: (entryId, patch) => {
+      const { world } = get();
+      if (!world) return;
+      commit(simSetInstructions(world, entryId, patch));
+    },
+
+    setRegime: (horseId, regime) => {
+      const { world } = get();
+      if (!world) return;
+      commit(simSetRegime(world, horseId, regime));
+    },
+
+    markRead: (messageId) => {
+      const { world } = get();
+      if (!world) return;
+      commit(markMessageRead(world, messageId));
+    },
+
+    startRace: (raceId) => {
+      const { world } = get();
+      if (!world) return { ok: false };
+      const result = simStartRace(world, raceId);
+      if (!result) return { ok: false };
+      commit(result.world);
+      return { ok: true };
+    },
+
+    enterHorse: (horseId, raceId) => {
+      const { world } = get();
+      if (!world) return { ok: false, reason: "no world" };
+      const result = simEnterHorse(world, horseId, raceId);
+      if (!result.ok) return result;
+      commit(result.world);
+      return { ok: true };
+    },
+  };
+});

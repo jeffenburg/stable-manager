@@ -19,9 +19,13 @@ is no dev client or native build.
    This runs `expo start` in `apps/mobile`. Scan the QR code it prints with
    Expo Go (Android: the app's scanner; iOS: the camera), or type the URL it
    shows (`exp://<pc-ip>:8081`) into Expo Go's "Enter URL manually".
-3. First launch generates seed `42` (about 300 ms on a mid-range Android
-   phone) and lands on Home. Office → Developer opens the dev screen: seed
-   and Regenerate, generation time, the API health check, the ± range toggle,
+3. The app opens on the Careers screen. New career names the stable and
+   generates a world (seed random, editable under Advanced; `42` is the test
+   world; about 300 ms on a mid-range Android phone), saves it and lands on
+   Home. Careers are saved on the phone in SQLite (`expo-sqlite`) after every
+   change, so closing the app loses nothing. Office → Careers returns to the
+   list; Office → Developer opens the dev screen: a new career from a typed
+   seed, generation and save timing, the API health check, the ± range toggle,
    and the UI gallery.
 
 Windows: the firewall needs Node allowed on private networks for port 8081
@@ -36,15 +40,16 @@ terminal. The dev server watches the whole workspace, so edits in
 
 ```
 src/app/            Expo Router routes
-  _layout.tsx       fonts, splash, WorldGate, root stack
+  _layout.tsx       fonts, splash, WorldGate (Careers screen until a career is open), root stack
   (tabs)/           Home · Yard · Racing · Market · Office
   horse/[id].tsx    horse profile (five tabs)
   race/[id].tsx     race detail with eligibility
   dev.tsx, ui.tsx   developer screen and component gallery
 src/ui/             the design system: tokens.ts and one component per file
-src/components/     PlayerHeader, BottomTabBar, WorldGate, yard/, horse/, racing/
-src/state/          Zustand stores (world, prefs) and memoised selectors
-src/lib/            pure helpers with Vitest tests (format, horse, races, yard-sort)
+src/components/     PlayerHeader, BottomTabBar, WorldGate, careers/, yard/, horse/, racing/
+src/state/          Zustand stores (world + autosave, prefs), memoised selectors, useRaceLog
+src/db/             careers.ts: the SQLite save file (career and race_log tables)
+src/lib/            pure helpers with Vitest tests (format, horse, races, saves, yard-views, …)
 assets/images/      icon, splash, racing-bg.jpg (the background photo)
 metro.config.js     monorepo resolution
 ```
@@ -63,8 +68,15 @@ metro.config.js     monorepo resolution
 - **Derived data is memoised.** Zustand selectors must return stable
   references; anything filtered or mapped from the world goes through a hook
   in `src/state/selectors.ts` or a `useMemo`.
-- **Continue** (the header's play button) advances `current_date` by one day
-  and nothing else until the day tick exists.
+- **Continue** (the header's play button) runs the sim's day tick behind the
+  overlay; player races are left pending for the pre-race screen.
+- **Saves.** `src/lib/saves.ts` is pure (serialise, parse through `WorldSchema`,
+  summary, words) and tested; `src/db/careers.ts` is the only file that touches
+  `expo-sqlite`. The World is one JSON blob per career; race logs are rows in
+  their own table and `useRaceLog` reads them on demand. The store saves one
+  second after the last change, at once on backgrounding, never mid-tick. A save
+  carries `SCHEMA_VERSION` from `@stable/sim`; a mismatch is offered a new
+  career and the row is kept.
 - **Typecheck ignores `.expo/`.** Expo's generated typed-routes file proved
   stale and does not exist in CI, so hrefs are plain strings. Navigation is
   checked on the phone.

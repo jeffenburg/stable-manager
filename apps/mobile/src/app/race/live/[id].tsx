@@ -24,6 +24,7 @@ import {
   VIEW,
 } from "../../../lib/replay";
 import { placingWords } from "../../../lib/tick-log";
+import { useRaceLog } from "../../../state/race-log";
 import { usePlayerStable } from "../../../state/selectors";
 import { useWorldStore } from "../../../state/world-store";
 import {
@@ -64,11 +65,12 @@ export default function LiveRaceScreen() {
   const playerStableId = useWorldStore((s) => s.playerStableId);
   const stable = usePlayerStable();
   const view = useRef<RaceViewHandle>(null);
+  const storedLog = useRaceLog(id);
 
   const data = useMemo(() => {
     if (!world || !id) return null;
     const ctx = raceContext(world, id);
-    const log = world.race_logs.find((l) => l.id === id)?.log;
+    const log = storedLog ?? undefined;
     if (!ctx || !log) return null;
     const horses = log.runners.map((hid) => world.horses.find((h) => h.id === hid));
     const names = horses.map((h, i) => h?.name ?? `No ${i + 1}`);
@@ -91,7 +93,7 @@ export default function LiveRaceScreen() {
       ours: ours.has(i),
     }));
     return { ctx, log, horses, names, ours, runs, jockeys, commentary, model, viewRunners };
-  }, [world, id, playerStableId]);
+  }, [world, id, playerStableId, storedLog]);
 
   const S = data?.log.segments.length ?? 1;
   const [phase, setPhase] = useState<Phase>(mode === "result" ? "result" : "running");
@@ -101,6 +103,13 @@ export default function LiveRaceScreen() {
     mode === "result" && data ? Math.floor(data.model.total * 10) : 0,
   );
   const [expanded, setExpanded] = useState(false);
+
+  // Opened straight at the result with the log still loading from the save: jump to the finish once it is in.
+  useEffect(() => {
+    if (mode !== "result" || !data) return;
+    setPassed(data.log.segments.length);
+    setTenths(Math.floor(data.model.total * 10));
+  }, [mode, data]);
 
   const onBoundary = useCallback((n: number) => setPassed(n), []);
   const onClock = useCallback((n: number) => setTenths(n), []);
@@ -119,7 +128,9 @@ export default function LiveRaceScreen() {
     return (
       <Screen header={<PlayerHeader />} topInset={false}>
         <Pane padding={14}>
-          <BodyText>This race has not been run yet.</BodyText>
+          <BodyText>
+            {storedLog === undefined ? "Loading the race…" : "This race has not been run yet."}
+          </BodyText>
         </Pane>
       </Screen>
     );
