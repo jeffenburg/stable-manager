@@ -3,6 +3,8 @@ packages:
   - packages/*
 
 # pnpm settings (pnpm 10+ reads these from here rather than .npmrc)
+# Expo / Metro need a flat node_modules; workspace-wide, decided in Session 3.
+nodeLinker: hoisted
 autoInstallPeers: true
 strictPeerDependencies: false
 saveExact: true
