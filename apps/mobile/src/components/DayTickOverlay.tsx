@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Modal, StyleSheet, View } from "react-native";
 import { formatShortDate } from "../lib/format";
-import { placingWords, tickLogLines } from "../lib/tick-log";
+import { tickLogLines } from "../lib/tick-log";
 import { useWorldStore } from "../state/world-store";
 import { BodyText, Button, Caption, colors, DisplayText, Label, Pane, space, type } from "../ui";
 
@@ -18,6 +18,9 @@ const LINGER_MS = 350;
  * date rolling on and the log of what happened, one line at a time, then
  * closes itself unless one of our horses ran, in which case it waits for
  * Watch or Skip to result.
+ *
+ * The Modal stays mounted and is driven by `visible`: on the new architecture
+ * a Modal that is unmounted while shown can leave its native window up.
  */
 export function DayTickOverlay() {
   const router = useRouter();
@@ -55,68 +58,66 @@ export function DayTickOverlay() {
     return () => clearTimeout(t);
   }, [open, log, done, needsPlayer, openedAt, closeTick]);
 
-  if (!open || !log || !lastTick) return null;
-
   const goLive = (raceId: string, mode: "watch" | "result") => {
     closeTick();
     router.push({ pathname: "/race/live/[id]", params: { id: raceId, mode } });
   };
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={() => undefined}>
-      <View style={styles.backdrop}>
-        <Pane padding={16} contentStyle={styles.content}>
-          <Label>{needsPlayer && done ? "Today" : "Advancing"}</Label>
-          <DisplayText size={type.screenTitle} weight={800} uppercase tracking={0.01}>
-            {formatShortDate(lastTick.date)}
-          </DisplayText>
-          <View style={styles.lines}>
-            {log.lines.slice(0, shown).map((line, i) => (
-              <BodyText
-                key={line}
-                size={type.row}
-                color={i === shown - 1 ? colors.text : colors.textSoft}
-              >
-                {line}
-              </BodyText>
-            ))}
-          </View>
-          {done && needsPlayer ? (
-            <View style={styles.actions}>
-              {log.ourRuns.map((run) => (
-                <View key={run.race_id} style={styles.runBlock}>
-                  <Caption>
-                    {run.horse_names.join(" and ")} · {run.track} {run.off_time}
-                  </Caption>
-                  <View style={styles.buttons}>
-                    <Button
-                      label="Watch"
-                      flex
-                      height={44}
-                      onPress={() => goLive(run.race_id, "watch")}
-                    />
-                    <Button
-                      label="Skip to result"
-                      variant="secondary"
-                      flex
-                      height={44}
-                      onPress={() => goLive(run.race_id, "result")}
-                    />
-                  </View>
-                </View>
+    <Modal visible={open} transparent animationType="fade" onRequestClose={closeTick}>
+      {log && lastTick ? (
+        <View style={styles.backdrop}>
+          <Pane padding={16} contentStyle={styles.content}>
+            <Label>{needsPlayer && done ? "Today" : "Advancing"}</Label>
+            <DisplayText size={type.screenTitle} weight={800} uppercase tracking={0.01}>
+              {formatShortDate(lastTick.date)}
+            </DisplayText>
+            <View style={styles.lines}>
+              {log.lines.slice(0, shown).map((line, i) => (
+                <BodyText
+                  key={line}
+                  size={type.row}
+                  color={i === shown - 1 ? colors.text : colors.textSoft}
+                >
+                  {line}
+                </BodyText>
               ))}
-              <Button label="Carry on" variant="secondary" height={40} onPress={closeTick} />
             </View>
-          ) : null}
-          {done && needsPlayer && log.ourRuns.every((r) => r.positions.length > 0) ? null : null}
-        </Pane>
-      </View>
+            {done ? (
+              <View style={styles.actions}>
+                {log.ourRuns.map((run) => (
+                  <View key={run.race_id} style={styles.runBlock}>
+                    <Caption>
+                      {run.horse_names.join(" and ")} · {run.track} {run.off_time}
+                    </Caption>
+                    <View style={styles.buttons}>
+                      <Button
+                        label="Watch"
+                        flex
+                        height={44}
+                        onPress={() => goLive(run.race_id, "watch")}
+                      />
+                      <Button
+                        label="Skip to result"
+                        variant="secondary"
+                        flex
+                        height={44}
+                        onPress={() => goLive(run.race_id, "result")}
+                      />
+                    </View>
+                  </View>
+                ))}
+                <Button label="Carry on" variant="secondary" height={40} onPress={closeTick} />
+              </View>
+            ) : null}
+          </Pane>
+        </View>
+      ) : (
+        <View style={styles.backdrop} />
+      )}
     </Modal>
   );
 }
-
-/** "won" / "3rd of 11", for the inbox later; exported so the words live in one place. */
-export { placingWords };
 
 const styles = StyleSheet.create({
   backdrop: {
