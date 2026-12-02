@@ -5,4 +5,4 @@
  * to the schemas would make an older World fail `WorldSchema.parse`, and never
  * for a change that old saves still pass.
  */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2; // 2: owners carry silks, the world carries the player block (2 Dec 2026)

@@ -1,4 +1,12 @@
 export {
+  DAY_ONE,
+  dayOne,
+  distanceKm,
+  type LocalMeeting,
+  localMeetings,
+  yardVoice,
+} from "./dayone";
+export {
   ambitionWords,
   chooseFirstOwner,
   type FirstOwnerOption,
