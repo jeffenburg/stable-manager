@@ -1,7 +1,9 @@
-# Stable Manager — visual design notes (from the mockups, 1 Dec 2026)
+# Stable Manager — visual design notes (from the mockups, 1–2 Dec 2026)
 
-Source of truth: the Claude Design canvas "Stable Manager — App Mockups".
-This folder holds PNG exports of the four screens (if present), the mockup HTML
+Source of truth: the Claude Design canvas "Stable Manager — App Mockups", rows 1
+and 3 (row 2, a Japanese console flavour, was an exploration and is not adopted).
+This folder holds PNG exports of the screens (yard, horse profile, race card, live
+race, welcome, new career, start choice, sales catalogue, lot), the mockup HTML
 source in `mockup-source/` (read it for exact values; it is not meant to run on
 its own), and `racing-bg.jpg`, the background photo.
 
@@ -18,6 +20,11 @@ bottom lip, soft drop shadow). Dense, data-first, but playful.
 dark wash that gets heavier down the screen:
 
     linear-gradient(180deg, rgba(10,16,12,0.30) 0%, rgba(10,16,12,0.50) 40%, rgba(9,12,10,0.72) 100%)
+
+The Welcome screen uses a lighter wash (`.bgw`) so the course is clearly visible
+behind the title:
+
+    linear-gradient(180deg, rgba(10,16,12,0.15) 0%, rgba(10,16,12,0.35) 45%, rgba(9,12,10,0.80) 100%)
 
 Big titles sit directly on the photo with `text-shadow: 0 1px 2px rgba(0,0,0,0.5)`.
 Everything else sits in a panel.
@@ -48,7 +55,8 @@ Attribute number colours (only the number is coloured, never a tile):
 | 71–85 | `#f27a1a` |
 | 86+ | `#ff5a0f` |
 
-Do not show a numeric legend for these; the colour is self-explanatory in play.
+Do not show a numeric legend for these anywhere; the only hint is the five-dot
+confidence indicator.
 
 ## Surfaces
 
@@ -59,9 +67,12 @@ Panel (`.pane`):
     border-radius: 12px;
     box-shadow: 0 12px 28px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.18);
 
-Header bar and bottom tab bar: same gradient idea, slightly more opaque, with a
-shadow cast onto the content (`0 6px 18px` down from the header, `0 -6px 18px` up
-from the tab bar).
+Header bar and bottom tab bar: same gradient idea, slightly more opaque (gradient
+`rgba(44,51,46,0.98)` → `rgba(9,12,10,0.98)`), with a shadow cast onto the content
+(`0 6px 18px` down from the header, `0 -6px 18px` up from the tab bar).
+
+In React Native: gradient layers plus a 1 px top highlight view; outer shadows via
+elevation/shadow props. Pixel-identical is not required; the read is.
 
 Primary button:
 
@@ -94,10 +105,14 @@ Secondary button (glass):
   balance + "Wk 9 · Tue 23 Jun", inbox icon with unread count, and the
   **Continue** control: a 38px square glossy orange button with a play icon,
   accessible label "Continue to the next day".
-- **Tab strip**: a raised rounded bar; tabs are condensed uppercase 16px,
-  muted when inactive, off-white with a 3px orange underline when active.
-  The same component switches sections on a horse (Profile · Form · Training ·
-  Staff · Finance), sorts the Yard, and filters races.
+- **Tab strip**: a raised, fully rounded bar (radius 10) on its own, with a clear
+  gap to the content panel below, never flush with it; tabs are condensed
+  uppercase 16px, muted when inactive, off-white with a 3px orange underline when
+  active. The same component is used for (a) sections of one thing (horse:
+  Profile · Form · Training · Staff · Finance) and (b) **views** of a list (Yard:
+  General · Fitness · Attributes · Form · Owners). Tabs are never sorts: sorting is
+  by tapping a column header, the active column shows an arrow, and the sort is
+  remembered per view.
 - **Group header**: the date (or any section) as a prominent divider in the list: condensed
   uppercase 20px title with an optional right-hand slot, a hairline rule beneath, 16px above.
   Sub-headers within a group (a meeting under a date) are 10px uppercase labels.
@@ -121,9 +136,79 @@ Secondary button (glass):
 - **Staff quote**: italic sentence, name underneath, 3px orange left border for
   the assistant trainer, none for others.
 - **Silks**: a 40px jockey-jacket SVG in the owner's colours, inside a 52px
-  glass square. No label.
+  glass square. No label. Owners' silks never use the game accent; the player's
+  own silks are chosen at career start.
 - **Bottom nav**: Home · Yard · Racing · Market · Office, 22px line icons, 10px
   labels, active in accent.
+
+## Screens and controls added 2 Dec 2026
+
+### Welcome
+- Photo with the lighter wash (`.bgw`); eyebrow in accent, 16px condensed caps
+  with 0.18em tracking; title 64px condensed caps; one line of promise in 14px
+  body; primary and secondary buttons at 52px; a muted meta line (last played,
+  version).
+
+### Form controls (new career)
+- **Text input**: 44px, radius 8, `rgba(0,0,0,0.35)` fill with an inset shadow,
+  hairline border, 15px Inter.
+- **Option pill** (`.opt`): 34px, radius 6, condensed caps 14px; selected =
+  primary gradient with dark text. Used for region, body design, sleeves, cap.
+- **Colour swatch** (`.sw`): 26px disc with an inner highlight; selected = white
+  ring plus a 2px accent ring.
+- **Section label** (`.lab`): 10px uppercase, 0.06em, muted.
+- **Silks preview**: 84px glass square with a 64px jacket, the racecard text in
+  20px condensed beside it, a one-line note under.
+
+### Two-way choice (How you start)
+- Two **matching** panels with an "or" divider (hairline – OR – hairline in
+  condensed caps). Neither panel is pre-selected; no accent border. Each has a
+  title, a difficulty tag (Harder = primary gradient tag; Gentler = glass tag),
+  two lines of copy, a preview strip, and a footer with a small note on the left
+  and an accent "… ›" affordance on the right.
+
+### Catalogue
+- **Budget panel**: label, "£spent of £budget" with spent in accent, a 10px bar
+  with the primary gradient, a meta line.
+- **Lot row**: 52px: lot number (condensed, muted) · vendor colour dot · horse
+  name 16px condensed with vendor/age line under · right slot = estimate, "In the
+  ring" (good tint, row tinted accent 8%), "Bought £x" (primary tag) or "Outbid"
+  (critical tint).
+
+### Lot (bidding)
+- Press card at maximum uncertainty: "?" in the faint colour for unknown
+  attributes, ranges with a question mark for trip.
+- Assistant's view with a price ceiling in his voice.
+- Bidding panel: current bid 40px condensed, "who else is in" line, −/+ stepper
+  (52px glass buttons) around "Your bid", budget-left and keep-per-month line,
+  primary **Bid £x**, text link **Let him go**.
+
+### Pre-race screen
+- Field as a strip of silks discs; going, course note, our horse's headline;
+  **Jockey instructions** as three option-pill rows (Tactics / Effort / Position)
+  with a one-line reading of what they mean on this course; a big **Start race**
+  primary button and **Skip to result** secondary.
+
+### Live race view
+- Rolling camera, ~80 m window at 12 px per length, field in the right two
+  thirds, furlong markers and rails scrolling right to left, post entering in the
+  last furlong. Track band in the surface colour, white rails, stands' side at top.
+- Runners: numbered discs in the silks' body colour; ours larger with an accent
+  ring; leader carries a name tag. Smooth interpolation at all speeds; 1× is real
+  time and the default; Skip goes to a frozen finish.
+- Layout top to bottom: title with furlongs-to-run and clock, speed controls,
+  track, commentary (newest folding in at the top), running order collapsed to
+  five with our horse pinned.
+
+### Day-tick overlay
+- Dimmed screen, date rolling, one log line per tick step from the sim's events,
+  stops only when something needs the player ("Our runner today" with Watch /
+  Skip to result), otherwise closes itself. 600 ms minimum display.
+
+### Public horse page
+- Same profile layout as our horses, with a "Press view" pill, Profile · Form ·
+  Press tabs, and a caption "the trainer knows more". Never shows another yard's
+  perceived view.
 
 ## Rules
 
