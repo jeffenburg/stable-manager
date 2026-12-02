@@ -179,7 +179,7 @@ export default function HorseScreen() {
         <ProfileTab attributes={attributes} style={horse.running_style} press={!ours} />
       ) : null}
       {activeTab === "form" ? <FormTab horse={horse} world={world} ours={ours} /> : null}
-      {activeTab === "training" ? <TrainingTab horse={horse} /> : null}
+      {activeTab === "training" ? <TrainingTab horse={horse} world={world} /> : null}
       {activeTab === "staff" ? <StaffTab horse={horse} world={world} stable={stable} /> : null}
       {activeTab === "finance" ? <FinanceTab horse={horse} stable={stable} /> : null}
       {activeTab === "press" ? <PressTab horse={horse} world={world} press={attributes} /> : null}

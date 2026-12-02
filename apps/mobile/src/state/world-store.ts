@@ -4,8 +4,10 @@ import {
   generateWorld,
   type InstructionPatch,
   markMessageRead,
+  type Regime,
   enterHorse as simEnterHorse,
   setInstructions as simSetInstructions,
+  setRegime as simSetRegime,
   startRace as simStartRace,
   tickDay,
   type World,
@@ -57,6 +59,8 @@ export interface WorldState {
   startRace: (raceId: string) => { ok: boolean };
   /** Opening a message marks it read. */
   markRead: (messageId: string) => void;
+  /** The training regime for one of our horses. */
+  setRegime: (horseId: string, regime: Regime) => void;
 }
 
 export const useWorldStore = create<WorldState>((set, get) => ({
@@ -126,6 +130,12 @@ export const useWorldStore = create<WorldState>((set, get) => ({
     const { world } = get();
     if (!world) return;
     set({ world: simSetInstructions(world, entryId, patch) });
+  },
+
+  setRegime: (horseId, regime) => {
+    const { world } = get();
+    if (!world) return;
+    set({ world: simSetRegime(world, horseId, regime) });
   },
 
   markRead: (messageId) => {

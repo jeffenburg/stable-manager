@@ -4,6 +4,8 @@ import {
   formFor,
   type Horse,
   impliedMark,
+  REGIMES,
+  regimeOf,
   type World,
 } from "@stable/sim";
 import { ageSex, flatMark, nextRun, nextRunSortKey, typeCode } from "./horse";
@@ -123,9 +125,14 @@ const regime: Column = {
   label: "Regime",
   width: 40,
   align: "center",
-  // Training regimes arrive with Phase 2; every horse is on routine canters.
-  cell: () => ({ text: "Rtn", tone: "muted" }),
-  sortValue: () => "Rtn",
+  cell: (h) => {
+    const r = regimeOf(h);
+    return {
+      text: REGIMES[r.kind].code,
+      tone: REGIMES[r.kind].work ? "accent" : r.kind === "box_rest" ? "bad" : "muted",
+    };
+  },
+  sortValue: (h) => REGIMES[regimeOf(h).kind].code,
   defaultDir: "asc",
 };
 

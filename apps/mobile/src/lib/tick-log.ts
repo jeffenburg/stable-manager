@@ -55,6 +55,18 @@ export function tickLogLines(world: World, events: readonly DayEvent[]): TickLog
     lines.push(`Declarations: ${names.join(", ")}`);
   }
 
+  const training = events.find((e) => e.type === "training");
+  if (training && training.type === "training") {
+    if (training.worked > 0) {
+      lines.push(
+        `Training: ${training.worked} of ours ${training.worked === 1 ? "worked" : "worked"}`,
+      );
+    }
+    for (const id of training.injured_horse_ids) {
+      lines.push(`Injury: ${horses.get(id) ?? id}`);
+    }
+  }
+
   const run = events.flatMap((e) => (e.type === "race_run" ? [e] : []));
   if (run.length > 0) {
     const meetings = new Set(run.map((e) => races.get(e.race_id)?.fixture_id));

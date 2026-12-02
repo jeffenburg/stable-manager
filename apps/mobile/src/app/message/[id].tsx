@@ -105,7 +105,11 @@ export default function MessageScreen() {
             style={shadow.text}
           >
             {formatShortDate(message.date)}
-            {from ? ` · ${formatPersonShort(from.first_name, from.last_name)}` : ""}
+            {from
+              ? ` · ${formatPersonShort(from.first_name, from.last_name)}`
+              : message.kind === "vet_warning"
+                ? " · The vet"
+                : ""}
             {role ? `, ${role}` : ""}
           </DisplayText>
           <DisplayText size={type.screenTitleLong} weight={800} uppercase style={shadow.text}>

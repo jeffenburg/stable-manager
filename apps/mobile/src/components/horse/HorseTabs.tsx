@@ -6,11 +6,14 @@ import {
   formFor,
   type Horse,
   type PerceivedAttributes,
+  REGIMES,
   type Run,
+  regimeOf,
   type Stable,
   staffOpinion,
   type World,
 } from "@stable/sim";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { formatDayMonth, formatMoney } from "../../lib/format";
 import { attributeRows, describeSurfaces, rangeText, STYLE_LABEL } from "../../lib/perceived";
@@ -18,6 +21,7 @@ import { goingShort } from "../../lib/racecard";
 import { shortTrackName } from "../../lib/races";
 import { placingWords } from "../../lib/tick-log";
 import { usePrefsStore } from "../../state/prefs-store";
+import { useWorldStore } from "../../state/world-store";
 import {
   AttributeTable,
   BodyText,
@@ -32,6 +36,7 @@ import {
   type,
 } from "../../ui";
 import { ConfidenceDots } from "./ConfidenceDots";
+import { RegimeSheet } from "./RegimeSheet";
 
 /**
  * PROFILE: the estimate's attributes, confidence, and trip / going / surface /
@@ -150,25 +155,39 @@ export function FormTab({ horse, world, ours }: { horse: Horse; world: World; ou
   );
 }
 
-/** TRAINING: the four dynamic states and the regime (not settable yet). */
-export function TrainingTab({ horse }: { horse: Horse }) {
+/** TRAINING: the four dynamic states with their day-on-day trend, the regime, and the sheet to change it. */
+export function TrainingTab({ horse, world }: { horse: Horse; world: World }) {
   const s = horse.state;
+  const setRegime = useWorldStore((st) => st.setRegime);
+  const [sheet, setSheet] = useState(false);
+  const regime = regimeOf(horse);
+  const spec = REGIMES[regime.kind];
+  const trend = (key: "fitness" | "fatigue" | "freshness" | "condition") => {
+    const before = s.yesterday?.[key];
+    if (before === undefined) return "";
+    const d = Math.round(s[key] - before);
+    return d > 0 ? ` ▲${d}` : d < 0 ? ` ▼${Math.abs(d)}` : "";
+  };
+  const lastReport = [...world.messages]
+    .filter((m) => m.kind === "work_report" && m.horse_id === horse.id)
+    .sort((a, b) => b.date.localeCompare(a.date))[0];
+  const injured = horse.status === "injured";
   return (
     <>
       <Pane padding={14} contentStyle={styles.bars}>
         <View style={styles.barCell}>
-          <StatBar label="Fitness" value={Math.round(s.fitness)} />
+          <StatBar label={`Fitness${trend("fitness")}`} value={Math.round(s.fitness)} />
         </View>
         <View style={styles.barCell}>
           <StatBar
-            label="Fatigue"
+            label={`Fatigue${trend("fatigue")}`}
             value={Math.round(s.fatigue)}
             color={s.fatigue >= 70 ? colors.bad : s.fatigue >= 40 ? colors.warn : colors.good}
           />
         </View>
         <View style={styles.barCell}>
           <StatBar
-            label="Freshness"
+            label={`Freshness${trend("freshness")}`}
             value={Math.round(s.freshness)}
             color={s.freshness < 40 ? colors.warn : colors.good}
           />
@@ -182,11 +201,38 @@ export function TrainingTab({ horse }: { horse: Horse }) {
         </View>
       </Pane>
       <Pane paddingVertical={10} paddingHorizontal={14} contentStyle={{ gap: 8 }}>
-        <KeyValue label="This week" value="Routine canters" />
-        <KeyValue label="Next gallop" value="—" />
-        <KeyValue label="Last report" value="No work reports yet" small />
-        <Button label="Set regime" disabled height={44} />
+        <KeyValue
+          label="Regime"
+          value={`${spec.label}${regime.gallop ? ` · ${regime.gallop}` : ""}`}
+        />
+        <Caption>{spec.effect}</Caption>
+        {injured ? (
+          <KeyValue
+            label="Injured"
+            value={`${horse.state.injuries[0]?.type ?? "injury"} · ${horse.state.injuries[0]?.days_out ?? 0} days to go`}
+            tone={colors.bad}
+            small
+          />
+        ) : null}
+        <KeyValue
+          label="Last report"
+          value={
+            lastReport
+              ? `${formatDayMonth(lastReport.date)}: ${lastReport.body.split(". ")[1] ?? lastReport.body}`
+              : "No work reports yet"
+          }
+          small
+        />
+        <Button label="Change regime" height={44} onPress={() => setSheet(true)} />
       </Pane>
+      <RegimeSheet
+        visible={sheet}
+        horseName={horse.name}
+        current={regime}
+        injured={injured}
+        onChange={(r) => setRegime(horse.id, r)}
+        onClose={() => setSheet(false)}
+      />
     </>
   );
 }
