@@ -390,7 +390,7 @@ The UI is dense, text-first and thumb-driven: tables, lists and a few small char
 
 **The race leaves a trace** (decided 2 Dec 2026). In the Yard, a horse that ran in the last two days shows it in the Next column, "Ran · 2nd" today and "Ran Sat · 2nd" after, in the muted colour, and the fatigue number is coloured on its band so a tired horse is visible at a glance; sorting by next run puts today's runners first. On the horse profile the fitness cell shows the change the run made, the Form tab's new line carries the yard's note, and the Staff tab shows the debrief as its latest quote.
 
-**Horse profile** is the most-used screen and gets the most care: name, age, sex, pedigree line, owner; the five dynamic states as small bars; the staff opinion block ("Assistant: a sprinter, probably best on fast ground, hard to get fit"); last five runs; next entry; and action buttons (Enter, Set regime, Vet check, Sell).
+**Horse profile** is the most-used screen and gets the most care: name, age, sex, pedigree line, owner; the five dynamic states as small bars; the staff opinion block ("Assistant: a sprinter, probably best on fast ground, hard to get fit"); last five runs; the horse's entries coming up, each a row with the race, the day, the track and the off time and where it stands, tapping through to the card, the pre-race screen or the result (decided 2 Dec 2026); and action buttons (Enter, Set regime, Vet check, Sell).
 
 **Live race** is the rolling race view of §8 "Presentation" over a scrolling commentary, with a speed control (1× real time by default, 2×, 4×, Skip to the frozen finish). The player's horses are highlighted. After the line: result, SP, distances, sectionals, in-running comment, staff note, and the fatigue/injury outcome in plain words.
 
