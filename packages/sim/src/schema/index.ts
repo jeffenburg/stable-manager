@@ -7,6 +7,7 @@ export * from "./jurisdiction";
 export * from "./ordering";
 export * from "./person";
 export * from "./race";
+export * from "./racing";
 export * from "./stable";
 export * from "./track";
 export * from "./world";
