@@ -13,6 +13,12 @@ export {
   startingOwners,
 } from "./owners";
 export {
+  type PlayerRegistration,
+  REGION_HUB,
+  registerPlayer,
+  splitName,
+} from "./player";
+export {
   type Bidder,
   type BidderKind,
   type BidRound,
