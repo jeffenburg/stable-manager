@@ -1,7 +1,8 @@
 import { learnFromRace, raceNote } from "../perception/learn";
 import { createRng } from "../rng";
-import type { Horse, IsoDate, Race, RaceLog, Run, RunningStyle, World } from "../schema";
+import type { Horse, IsoDate, Message, Race, RaceLog, Run, RunningStyle, World } from "../schema";
 import { logCell } from "../schema";
+import { debriefFor, ownerLine } from "./debrief";
 import { simulateRace } from "./engine";
 import { setupFromEntries } from "./entries";
 import { surfaceFamily } from "./rating";
@@ -123,6 +124,9 @@ export function runRace(world: World, race: Race, date: IsoDate): RunRaceResult 
     );
     const note = raceNote(horse, learned.changes, fatigueAdded);
     const won = place === 0;
+    const fitnessAfter = round1(
+      Math.min(100, horse.state.fitness + (100 - horse.state.fitness) * RESULT.fitnessGain),
+    );
 
     const marks = horse.state.handicap_marks.map((m) =>
       m.code === race.code
@@ -149,9 +153,7 @@ export function runRace(world: World, race: Race, date: IsoDate): RunRaceResult 
         ...horse.state,
         fatigue: round1(Math.min(100, horse.state.fatigue + fatigueAdded)),
         freshness: round1(Math.max(0, horse.state.freshness - RESULT.freshnessCost)),
-        fitness: round1(
-          Math.min(100, horse.state.fitness + (100 - horse.state.fitness) * RESULT.fitnessGain),
-        ),
+        fitness: fitnessAfter,
         handicap_marks: marks,
       },
     });
@@ -176,10 +178,57 @@ export function runRace(world: World, race: Race, date: IsoDate): RunRaceResult 
       weight_lb: runner.weight_lb,
       phrase: log.phrases[runnerIndex] ?? "",
       fatigue_added: fatigueAdded,
+      fitness_change: round1(fitnessAfter - horse.state.fitness),
       staff_note: note,
     });
     if (world.player_stable_id !== null && entry.stable_id === world.player_stable_id) {
       ourIds.push(horse.id);
+    }
+  }
+
+  // The debrief: one message per runner of ours, from the assistant, with the owner's line.
+  const messages: Message[] = [];
+  if (world.player_stable_id !== null && ourIds.length > 0) {
+    const assistant = world.people.find(
+      (p) =>
+        p.role === "staff" &&
+        p.stable_id === world.player_stable_id &&
+        p.attributes.staff_role === "assistant_trainer",
+    );
+    let msgNo = world.messages.length;
+    for (const horseId of ourIds) {
+      const horse = horses.get(horseId);
+      const run = runs.find((r) => r.horse_id === horseId);
+      const runnerIndex = log.runners.indexOf(horseId);
+      if (!horse || !run || runnerIndex < 0) continue;
+      const drng = createRng(`${world.seed}/debrief:${race.id}:${horseId}`);
+      const owner = world.people.find((p) => p.id === horse.owner_id);
+      const debrief = debriefFor({
+        log,
+        runner: runnerIndex,
+        horse,
+        run,
+        trackName: track.name,
+        going: setup.going,
+        rng: drng.fork("assistant"),
+      });
+      const ownerText =
+        owner?.role === "owner"
+          ? `\n\n${owner.first_name} ${owner.last_name}: "${ownerLine(owner, horse, run, drng.fork("owner"))}"`
+          : "";
+      messages.push({
+        id: `msg_${String(++msgNo).padStart(6, "0")}`,
+        stable_id: world.player_stable_id,
+        date,
+        kind: "race_debrief",
+        from_person: assistant?.id ?? null,
+        subject: `${horse.name}: ${run.position === 1 ? "won" : `${ordinalWord(run.position)} of ${run.runners}`} at ${track.name}`,
+        body: `${debrief}${ownerText}`,
+        race_id: race.id,
+        horse_id: horseId,
+        actions: [],
+        read_at: null,
+      });
     }
   }
 
@@ -191,6 +240,7 @@ export function runRace(world: World, race: Race, date: IsoDate): RunRaceResult 
       races: world.races.map((r) => (r.id === race.id ? { ...r, status: "run" as const } : r)),
       runs: [...world.runs, ...runs],
       race_logs: [...world.race_logs, { id: race.id, log }],
+      messages: [...world.messages, ...messages],
     },
     log,
     event: {
@@ -209,6 +259,13 @@ export function formFor(world: World, horseId: string): Run[] {
   return world.runs
     .filter((r) => r.horse_id === horseId)
     .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+}
+
+function ordinalWord(n: number): string {
+  const v = n % 100;
+  if (v >= 11 && v <= 13) return `${n}th`;
+  const s = n % 10;
+  return `${n}${s === 1 ? "st" : s === 2 ? "nd" : s === 3 ? "rd" : "th"}`;
 }
 
 function round1(x: number): number {

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { IdSchema, IsoDateSchema, MoneySchema, UnitSchema } from "./common";
 import { HorseSchema } from "./horse";
 import { JurisdictionSchema } from "./jurisdiction";
+import { MessageSchema } from "./message";
 import { PersonSchema } from "./person";
 import { EntrySchema, FixtureSchema, RaceSchema, RunSchema } from "./race";
 import { RaceLogRecordSchema } from "./racing";
@@ -53,5 +54,7 @@ export const WorldSchema = z.strictObject({
   runs: z.array(RunSchema),
   /** The engine log of every race run, for replay and the 1,000-run check. */
   race_logs: z.array(RaceLogRecordSchema),
+  /** The player's inbox. */
+  messages: z.array(MessageSchema),
 });
 export type World = z.infer<typeof WorldSchema>;

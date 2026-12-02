@@ -43,6 +43,13 @@
       "when": 1796233123525,
       "tag": "0005_entry_instructions",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796234249270,
+      "tag": "0006_messages",
+      "breakpoints": true
     }
   ]
 }

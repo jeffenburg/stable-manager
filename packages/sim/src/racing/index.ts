@@ -9,6 +9,7 @@ export {
   trainerAside,
 } from "./commentary";
 export { courseCharacterWords, drawBiasFor, effectiveStiffness } from "./course";
+export { debriefFor, ownerLine } from "./debrief";
 export { type Eligibility, type EligibilityContext, isEligible } from "./eligibility";
 export { ENGINE, LENGTH_F, parSpeed, simulateRace } from "./engine";
 export {
@@ -32,6 +33,7 @@ export {
   setInstructions,
   startRace,
 } from "./instructions";
+export { inbox, markMessageRead, nextMessageId, unreadCount } from "./messages";
 export { phraseFor } from "./phrases";
 export {
   FIT,

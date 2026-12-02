@@ -3,7 +3,7 @@
 // from world, so a save is one row to delete. See common.ts for conventions.
 export { horse } from "./horse";
 export { person } from "./person";
-export { entry, fixture, race, raceLog, run } from "./racing";
+export { entry, fixture, message, race, raceLog, run } from "./racing";
 export { stable } from "./stable";
 export { course, track } from "./track";
 export { world } from "./world";

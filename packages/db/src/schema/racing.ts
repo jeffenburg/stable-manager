@@ -3,6 +3,7 @@ import type {
   Fixture,
   Headgear,
   MeetingType,
+  MessageKind,
   PatternLevel,
   RaceCode,
   RaceConditions,
@@ -168,6 +169,7 @@ export const run = pgTable(
     weight_lb: doublePrecision("weight_lb").notNull(),
     phrase: text("phrase").notNull(),
     fatigue_added: doublePrecision("fatigue_added").notNull(),
+    fitness_change: doublePrecision("fitness_change").notNull(),
     staff_note: text("staff_note"),
   },
   (t) => [
@@ -185,6 +187,34 @@ export const run = pgTable(
     index("run_world_horse_idx").on(t.world_id, t.horse_id, t.date),
     index("run_world_race_idx").on(t.world_id, t.race_id),
     index("run_world_stable_idx").on(t.world_id, t.stable_id, t.date),
+  ],
+);
+
+/** DESIGN.md §16 `message`: the player's inbox. */
+export const message = pgTable(
+  "message",
+  {
+    world_id: worldId(),
+    id: text("id").notNull(),
+    stable_id: text("stable_id").notNull(),
+    date: date("date", { mode: "string" }).notNull(),
+    kind: text("kind").$type<MessageKind>().notNull(),
+    from_person: text("from_person"),
+    subject: text("subject").notNull(),
+    body: text("body").notNull(),
+    race_id: text("race_id"),
+    horse_id: text("horse_id"),
+    actions: jsonb("actions").$type<string[]>().notNull(),
+    read_at: date("read_at", { mode: "string" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.world_id, t.id] }),
+    foreignKey({
+      columns: [t.world_id, t.stable_id],
+      foreignColumns: [stable.world_id, stable.id],
+      name: "message_stable_fk",
+    }).onDelete("cascade"),
+    index("message_world_stable_idx").on(t.world_id, t.stable_id, t.date),
   ],
 );
 

@@ -43,6 +43,8 @@ export async function saveWorld(
     // Logs are large rows: smaller chunks keep each statement well under the parameter limit.
     for (const part of chunk(rows.race_logs, Math.max(1, Math.floor(chunkSize / 10))))
       await tx.insert(schema.raceLog).values(part);
+    for (const part of chunk(rows.messages, chunkSize))
+      await tx.insert(schema.message).values(part);
   });
 }
 
@@ -62,6 +64,7 @@ export async function loadWorld(db: Db, worldId: string): Promise<World | null> 
     entries: await db.select().from(schema.entry).where(eq(schema.entry.world_id, worldId)),
     runs: await db.select().from(schema.run).where(eq(schema.run.world_id, worldId)),
     race_logs: await db.select().from(schema.raceLog).where(eq(schema.raceLog.world_id, worldId)),
+    messages: await db.select().from(schema.message).where(eq(schema.message.world_id, worldId)),
   });
 }
 
@@ -89,6 +92,7 @@ export async function countWorldRows(db: Db, worldId: string): Promise<number> {
     schema.entry,
     schema.run,
     schema.raceLog,
+    schema.message,
   ]) {
     const found = await db.select({ id: table.id }).from(table).where(eq(table.world_id, worldId));
     total += found.length;

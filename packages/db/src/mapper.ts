@@ -15,6 +15,7 @@ import type {
   entry,
   fixture,
   horse,
+  message,
   person,
   race,
   raceLog,
@@ -46,6 +47,7 @@ export type RaceInsert = typeof race.$inferInsert;
 export type EntryInsert = typeof entry.$inferInsert;
 export type RunInsert = typeof run.$inferInsert;
 export type RaceLogInsert = typeof raceLog.$inferInsert;
+export type MessageInsert = typeof message.$inferInsert;
 
 export interface WorldRows {
   world: WorldInsert;
@@ -59,6 +61,7 @@ export interface WorldRows {
   entries: EntryInsert[];
   runs: RunInsert[];
   race_logs: RaceLogInsert[];
+  messages: MessageInsert[];
 }
 
 /** Insert order that satisfies every foreign key. Delete in reverse. */
@@ -73,6 +76,7 @@ export const TABLE_ORDER = [
   "entries",
   "runs",
   "race_logs",
+  "messages",
 ] as const satisfies ReadonlyArray<Exclude<keyof WorldRows, "world">>;
 
 export interface WorldMeta {
@@ -116,6 +120,7 @@ export function worldToRows(w: World, meta: WorldMeta): WorldRows {
     entries: w.entries.map((e) => ({ world_id, ...e })),
     runs: w.runs.map((r) => ({ world_id, ...r })),
     race_logs: w.race_logs.map((r) => ({ world_id, ...r })),
+    messages: w.messages.map((m) => ({ world_id, ...m })),
   };
 }
 
@@ -167,6 +172,7 @@ export interface WorldRowsInput {
   entries: readonly EntryInsert[];
   runs: readonly RunInsert[];
   race_logs: readonly RaceLogInsert[];
+  messages: readonly MessageInsert[];
 }
 
 export function rowsToWorld(rows: WorldRowsInput): World {
@@ -225,6 +231,15 @@ export function rowsToWorld(rows: WorldRowsInput): World {
       })),
     ),
     race_logs: sortById(rows.race_logs.map(({ world_id: _w, ...r }) => r)),
+    messages: sortById(
+      rows.messages.map(({ world_id: _w, ...m }) => ({
+        ...m,
+        from_person: m.from_person ?? null,
+        race_id: m.race_id ?? null,
+        horse_id: m.horse_id ?? null,
+        read_at: m.read_at ?? null,
+      })),
+    ),
   };
 }
 

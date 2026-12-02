@@ -197,6 +197,8 @@ export const RunSchema = z.strictObject({
   /** The form book's in-running comment. */
   phrase: z.string(),
   fatigue_added: z.number().min(0),
+  /** Fitness after the race minus before: a race sharpens a horse. */
+  fitness_change: z.number(),
   /** The holding yard's note after the race (what they learned). Null when nothing changed. */
   staff_note: z.string().nullable(),
 });

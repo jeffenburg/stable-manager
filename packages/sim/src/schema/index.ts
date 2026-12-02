@@ -4,6 +4,7 @@ export * from "./calendar";
 export * from "./common";
 export * from "./horse";
 export * from "./jurisdiction";
+export * from "./message";
 export * from "./ordering";
 export * from "./person";
 export * from "./race";

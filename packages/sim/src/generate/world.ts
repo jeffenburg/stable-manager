@@ -223,6 +223,7 @@ export function generateWorld(seed: string, options: WorldGenOptions = {}): Worl
     entries: [],
     runs: [],
     race_logs: [],
+    messages: [],
   };
 }
 

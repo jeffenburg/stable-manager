@@ -1,0 +1,29 @@
+import { z } from "zod";
+import { IdSchema, IsoDateSchema } from "./common";
+
+/**
+ * Inbox messages (DESIGN.md §14 "Home", §16 `message`): templated,
+ * deterministic text the tick writes for the player. The first kind is the
+ * race debrief; staff reports, owner messages and the rest come with Phase 2.
+ */
+
+export const MessageKindSchema = z.enum(["race_debrief"]);
+export type MessageKind = z.infer<typeof MessageKindSchema>;
+
+export const MessageSchema = z.strictObject({
+  id: IdSchema,
+  /** The stable the message is for (the player's). */
+  stable_id: IdSchema,
+  date: IsoDateSchema,
+  kind: MessageKindSchema,
+  /** Who it is from; null for the game itself. */
+  from_person: IdSchema.nullable(),
+  subject: z.string().min(1),
+  body: z.string().min(1),
+  race_id: IdSchema.nullable(),
+  horse_id: IdSchema.nullable(),
+  /** Replies the player can make; none yet. */
+  actions: z.array(z.string()),
+  read_at: IsoDateSchema.nullable(),
+});
+export type Message = z.infer<typeof MessageSchema>;
