@@ -1,6 +1,6 @@
 # Stable Manager — Game Design Document
 
-Exported 1 Dec 2026 (evening, after Session 2). Source of truth is the Claude doc; this export is kept in the repo for AI-assisted sessions.
+**This file is the source of truth for the design from 2 Dec 2026.** It began as a Claude doc on 1 Dec; from now on, design decisions are added here directly, in the section they belong to, before they are implemented.
 
 *A single-player racing-stable management game in the Championship Manager tradition. Working title.*
 
@@ -179,6 +179,10 @@ Training is a **weekly regime** per horse (with group presets so a 40-horse yard
 
 **Overtraining** is the intended trap: strong work on a horse with low `soundness` or high fatigue is how tendons go. The vet warns when risk is high; the player can ignore the vet.
 
+**Breaking and pre-training.** A horse cannot be entered until it is a racehorse: an unraced two-year-old (or any horse bought unbroken) must complete a pre-training phase of stalls work (the "away day" regime, which issues the stalls certificate) and a minimum number of gallops before the finder will accept an entry. Perception bands start wide and only narrow through this work.
+
+**In-yard trials.** Borrowed from Australian barrier trials: the player can run two or more of their own horses together on the gallops as a trial. It is `simulateRace` with no prize money, no public record and no fatigue beyond a work morning, and it returns sectionals and the work rider's read of each horse. It is the fastest honest way to learn which of three unraced two-year-olds is the good one, and it costs a gallop slot and a morning of staff time.
+
 ## 7. Entries, declarations and handicapping
 
 **Placing horses is the trainer's craft, so the race-finding tools must be excellent.** The race finder filters the coming four weeks by code, distance band, going forecast, class, rating band, age/sex, track, and prize money, and flags for each of the player's horses: eligible / not eligible (with the reason), likely weight, likely field strength (from entries so far) and travel cost. A "suggest races" button ranks by expected win probability per pound of cost, using only *perceived* attributes, so the suggestion is as good as the player's staff.
@@ -248,6 +252,8 @@ All people are generated (names from jurisdiction-specific name lists, with a mi
 
 Owners are the player's customers and the game's main source of horses. Each owner has **wealth** (how many horses, what they pay at sales), **patience** (how long before they move a horse), **ambition** (Saturday horses vs a bit of fun), **loyalty**, **interference** (wants a say in placing), and a **preferred code and type**. Owner types: hobby owner, small syndicate, businessman, farmer-breeder with homebreds, wealthy patron, overseas operation. Owners pay training fees monthly, pay their own entry and transport costs, and take 90% of prize money (the trainer's 10% and the jockey's share are deducted automatically). Keeping owners happy (winners, communication, honest expectations) brings more horses; losing them empties boxes. Owner messages are templated prose and the main narrative channel of the game.
 
+**Silks** are generated per owner as a spec, not an image: a body design, a sleeve design and a cap design from the registered sets (about 18, 10 and 9 respectively), each in one or two of the 18 registered colours, drawn from the owner's seed and checked for uniqueness within the world. The spec is a few bytes of JSON on the owner, renders on the client as one SVG component that knows the pattern shapes, and also generates the racecard text ("Royal blue, white sash, white cap"). Silks never use the game's accent colour, so an owner's colours are always distinguishable from the interface. A family of owners can inherit a body design with a different cap.
+
 ### Jockeys
 
 Attributes: `pace_judgement`, `strength`, `tactics`, `big_race_temperament`, `jumping` (NH), `riding_weight`, `claim` (7/5/3/0 lb), plus form and confidence. Jockeys have agents who accept or decline bookings based on the horse's perceived chance and the stable's standing. A stable can offer a **retainer** (salary for first call) once it can afford one. Jockeys get injured and suspended; a top jockey out for the Derby meeting is a world event.
@@ -308,6 +314,8 @@ The stable is a small business that loses money most months and makes it back in
 
 The player starts with about four months of runway if nothing goes right, 12 boxes with 3 filled, and a reputation that attracts one or two new small owners per month if results are respectable. The intended difficulty curve: months 1–6 are about survival and the first winner; months 6–18 about filling the yard with the right owners; years 2–4 about the first good horse and the first facility investment; year 5+ about the top table.
 
+**Owning horses yourself.** The player is a trainer first but may own horses outright: bought at the sales, claimed, or bred later. The player registers their own silks when the game starts (body, sleeves and cap from the silks generator) and those colours travel with every horse they own. Own horses keep 100% of prize money and sale proceeds, but the stable pays their training costs itself with no owner's fees coming in, so a yard full of the trainer's own horses is the classic way to go bust. That tension is intended.
+
 ### Horse valuation
 
 The market values a horse from its public record, age, perceived potential (for unraced stock), pedigree text, and soundness history, with noise. Because value is set from *public* information, the player who knows more than the market (through good staff and work mornings) can buy under-valued horses and sell over-valued ones. That asymmetry is the game's main economic skill expression and the reason the perceived-attribute system has to be rigorous.
@@ -339,6 +347,8 @@ The world must look alive from the player's seat and cost almost nothing to run.
 **World events** fire from the same simulation: a star jockey breaks a collarbone, a big yard has a virus (its runners under-perform for a month), a prominent owner moves all their horses, a rising young trainer's stable grows, a stallion's progeny start winning. These are emergent from attributes and state, with templated media copy on top; a small number are scripted (a jurisdiction-level rule change announced at season start).
 
 **Media layer.** A generated racing paper publishes previews of pattern races, a weekly column, a trainers' and jockeys' table, and mentions of the player when they do something notable. Copy is templated with variables, written to be re-readable; LLM-generated copy at runtime is explicitly out of scope for v1 (cost, latency, determinism), though an LLM is the right tool for writing the template library.
+
+**Staff and owner messages** are generated from a template library, not at runtime by a model: each message type (work report, vet note, owner reaction, race debrief, sales advice) has a set of sentence templates with slots, chosen deterministically from the seed and the situation so a replayed day reads the same. Each person has a voice (blunt, hedging, chatty, old-school) that selects among phrasing variants, so the assistant and the head lass do not sound alike. The library is written offline in bulk, which is a good use of a language model; `staffOpinion` in the sim is the first template set.
 
 **Performance budget.** A day = up to 40 races × 16 runners × \~12 segments, plus \~12,000 horse state updates and \~400 AI stable passes once a week. The whole day tick should stay under 500 ms of compute on the server. Weekly jobs (handicapper, AI planning, market) can batch and run on the first day of the week.
 
@@ -418,7 +428,7 @@ packages/db        Drizzle schema and migrations
 
 ## 16. Data model
 
-Two groups of tables: **reference data** shared by every world (tracks, jurisdictions, templates) and **world data** keyed by `world_id`. Hidden attributes live in a JSONB column so the schema does not churn during tuning; anything queried or sorted (ratings, dates, money) is a real column.
+Two groups of tables: **reference data** (tracks, jurisdictions, templates), kept in the repo as content and copied into each world at generation so a later content fix never alters an existing save, and **world data** keyed by `world_id`. Hidden attributes live in a JSONB column so the schema does not churn during tuning; anything queried or sorted (ratings, dates, money) is a real column.
 
 ### Reference tables
 
@@ -492,7 +502,7 @@ Balance is done in the harness, not in the app, against **measurable targets tak
 
 The plan is sized for one person working evenings and weekends with heavy AI assistance, roughly 8–12 focused hours a week. Each phase has an **exit gate**; nothing from the next phase starts until the gate is met, because every phase here is a place where a passion project historically dies by scope.
 
-> **Roadmap (diagram in the original doc):** P0 Foundations (wk 1–3, gate: deterministic world) → P1 Race engine (wk 4–8, gate: stats in band, <5 ms/race) → P2 World + economy (wk 9–14, gate: 5 seasons, no leaks) → P3 Web prototype (wk 15–20, gate: you play night two) → P4 Backend (wk 21–26, gate: month skip <10 s) → P5 Mobile app (wk 27–40, gate: day-7 return >50%) → P6 Full content (wk 41–52, gate: full year, 3 testers) → P7 Soft launch.
+> **Roadmap (diagram in the original doc):** P0 Foundations (gate: deterministic world) → P1 Race engine (gate: stats in band, <5 ms/race) → P2 World + economy (gate: 5 seasons, no leaks) → P3 Web prototype (gate: you play night two) → P4 Backend (gate: month skip <10 s) → P5 Mobile app (gate: day-7 return >50%) → P6 Full content (gate: full year, 3 testers) → P7 Soft launch.
 
 Weeks are indicative; the gates are not.
 
@@ -560,31 +570,37 @@ Five short sessions. Session 1 is accounts and can be done alone in about 45 min
 
 **Session 3 — database and API on real infrastructure (with Claude, \~2 h)**
 
-- [ ] `packages/db`: Drizzle schema for `world`, `horse`, `track`, `race` (the subset Phase 0 needs), `drizzle-kit` migrations
-- [ ] Two connection strings in env: the Supavisor **transaction-mode pooler** (port 6543) for Vercel functions with `prepare: false`, and the **direct** connection (port 5432) for migrations only
-- [ ] Run the first migration against `stable-manager-dev`; confirm tables in the Supabase dashboard
-- [ ] `apps/api`: Vercel project (Node runtime, not Edge), `GET /api/health`, `POST /api/worlds` that calls `generateWorld` and writes it; env vars set in Vercel; first deploy from `main`
-- [ ] Supabase Auth wired on the API side only (verify the JWT, read `user_id`); the app never holds the service-role key
-- [ ] Row Level Security on every world table scoped to `user_id`, even though the API uses the service role, so a future direct client cannot leak saves
+- [x] `packages/db`: Drizzle schema for `world`, `horse`, `track`, `race` (the subset Phase 0 needs), `drizzle-kit` migrations
+- [x] Two connection strings in env: the Supavisor **transaction-mode pooler** (port 6543) for Vercel functions with `prepare: false`, and the **direct** connection (port 5432) for migrations only
+- [x] Run the first migration against `stable-manager-dev`; confirm tables in the Supabase dashboard
+- [x] `apps/api`: Vercel project (Node runtime, not Edge), `GET /api/health`, `POST /api/worlds` that calls `generateWorld` and writes it; env vars set in Vercel; first deploy from `main`
+- [x] Supabase Auth wired on the API side only (verify the JWT, read `user_id`); the app never holds the service-role key
+- [x] Row Level Security on every world table scoped to `user_id`, even though the API uses the service role, so a future direct client cannot leak saves
 
-**Session 4 — the harness and the first simulated race (with Claude, \~2 h)**
+**Session 4 — the app and the first screens (with Claude Code, \~3 h)**
 
-- [ ] `apps/harness`: `pnpm harness generate --seed 42` prints world stats; `pnpm harness race --seed 42` runs one race from the Phase 1 engine skeleton and prints the log
-- [ ] A `stats` command that runs 10,000 races and prints favourite strike rate, mean winning distance and front-runner share, so the Phase 1 tuning loop exists from day one
-- [ ] `apps/mobile`: `create-expo-app` with Expo Router and TypeScript, one screen that calls `/api/health`; it only needs to build, nothing more until Phase 5
-- [ ] Tag `v0.0.1`. Phase 0 starts here
+Re-planned on 1 Dec after Session 3: the sim is pure, so the app can render a generated world with no API and no race engine. Screens come before the engine so UI/UX work can start on a phone.
 
-**Session 5 — the peephole (with Claude, \~2 h)**
+- [x] `apps/mobile`: Expo with Expo Router and TypeScript, owner `jeffenburger`, running on an Android phone via Expo Go; Metro resolving `@stable/sim` and `@stable/content`
+- [x] A world loaded locally from `generateWorld(seed)` on launch, with a dev screen to change the seed; the player's stable is a small yard chosen from the world
+- [x] Design tokens and a handful of components, dark theme by default: list row, stat bar, pill, card, section header
+- [x] Five bottom tabs from §14; Home, Market and Office as placeholders
+- [x] Yard: the player's horses, sortable, with fitness, fatigue, mark, age and sex
+- [x] Horse profile built properly per §14: header, dynamic state bars, perceived attributes as description plus numeric band, a staff opinion sentence, trip and going profile, action buttons as stubs
+- [ ] Racing: the race finder over the generated calendar with distance, track and class filters, and a race detail screen showing conditions and eligibility for each of the player's horses
+- [x] A dev screen showing API health from `EXPO_PUBLIC_API_URL`; tag `v0.0.1`
 
-A throwaway web page so there is something to watch by week 5 rather than week 15. It is not the Phase 3 prototype and nothing in it is kept: no persistence, no yard, no styling beyond legibility.
+**Session 5 — race engine v0 and the live race screen (with Claude Code, \~3 h)**
 
-- [ ] `apps/harness/web`: a single Vite + React page that imports `@stable/sim` directly in the browser
-- [ ] Pick a seed and a race from the generated calendar; show the race card (runners, draw, weight, archetype as a stand-in for form)
-- [ ] A Start button that runs `simulateRace` and plays the log back: a 16-dot position strip per segment and the commentary scrolling in, with 1× / 4× / skip
-- [ ] Result, distances, sectionals, in-running comment per horse
-- [ ] A "run 1,000 of this race" button that shows win share per runner, so eyeballing a race and checking its distribution happen on the same screen
+The app is the peephole; there is no separate web page.
 
-The test for this session is the owner's eye: does a 5f race at Chester and a 1m4f race at York *read* like those races? Anything that does not goes straight into the Phase 1 tuning list.
+- [ ] `simulateRace(setup, seed)` per §8 in `@stable/sim`: effective ability, furlong segments, pace and energy, the finish, a compact log
+- [ ] `pnpm harness race --seed 42` prints a race log and commentary; `pnpm harness stats` runs 10,000 races against the §17 bands
+- [ ] Live race screen in the app: race card, Start, a position strip per segment, scrolling commentary, result with distances and sectionals
+- [ ] A "run this race 1,000 times" view showing win share per runner, so eyeballing and distribution checks share a screen
+- [ ] The owner's eye test: does 5f at Chester read like Chester, 1m4f at York like York? Everything that does not goes into TUNING.md
+
+After Session 5: wire save and load through the API once there is a game state worth saving, then Phase 1 tuning proper.
 
 **Supabase notes.** Keep one project per environment (`-dev` now, `-prod` at Phase 7) rather than schemas in one project. Use Supabase branching with Vercel preview deploys once migrations are routine, not before. Supabase Storage can hold exported saves and compressed race logs later; nothing in v1 needs Edge Functions or Realtime.
 
