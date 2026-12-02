@@ -1,8 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { useMemo } from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { formatMoneyCompact, formatShortDate, seasonWeek } from "../../lib/format";
+import { raceTitle, shortTrackName } from "../../lib/races";
+import { runnerStateWords, type UpcomingRunner, upcomingRunners } from "../../lib/runners";
 import { usePlayerHorses, usePlayerStable } from "../../state/selectors";
 import { useWorldStore } from "../../state/world-store";
 import {
@@ -11,6 +14,7 @@ import {
   colors,
   DisplayText,
   HeadlineStrip,
+  lines,
   Pane,
   Screen,
   SectionHeader,
@@ -20,9 +24,11 @@ import {
 
 /** Home: the in-game date, the stable, and the inbox (a placeholder until messages exist). */
 export default function HomeScreen() {
+  const router = useRouter();
   const world = useWorldStore((s) => s.world);
   const stable = usePlayerStable();
   const horses = usePlayerHorses();
+  const runners = useMemo(() => (world ? upcomingRunners(world) : []), [world]);
 
   const today = useMemo(() => {
     if (!world) return { meetings: 0, races: 0, open: 0 };
@@ -80,6 +86,31 @@ export default function HomeScreen() {
         </View>
       </Pane>
 
+      <SectionHeader
+        title="Our runners"
+        right={runners.length > 0 ? <Caption>{runners.length} entered</Caption> : undefined}
+      />
+      <Pane>
+        {runners.length === 0 ? (
+          <View style={styles.emptyRow}>
+            <BodyText color={colors.muted}>Nothing entered. Find a race under Racing.</BodyText>
+          </View>
+        ) : null}
+        {runners.slice(0, 8).map((r, i) => (
+          <RunnerRow
+            key={r.entry.id}
+            runner={r}
+            last={i === Math.min(runners.length, 8) - 1}
+            onPress={() => openRunner(router, r)}
+          />
+        ))}
+        {runners.length > 8 ? (
+          <Caption color={colors.faint} style={styles.more}>
+            and {runners.length - 8} more
+          </Caption>
+        ) : null}
+      </Pane>
+
       <SectionHeader title="Today's racing" />
       <Pane padding={14}>
         <BodyText color={colors.textSoft}>
@@ -90,6 +121,61 @@ export default function HomeScreen() {
         <Caption style={{ marginTop: 4 }}>Press Continue in the header to advance a day.</Caption>
       </Pane>
     </Screen>
+  );
+}
+
+function openRunner(router: ReturnType<typeof useRouter>, r: UpcomingRunner) {
+  const id = r.race.id;
+  if (r.state.kind === "result") {
+    router.push({ pathname: "/race/live/[id]", params: { id, mode: "result" } });
+  } else if (r.state.kind === "today") {
+    router.push({ pathname: "/race/prerace/[id]", params: { id } });
+  } else {
+    router.push({ pathname: "/race/[id]", params: { id } });
+  }
+}
+
+function RunnerRow({
+  runner,
+  last,
+  onPress,
+}: {
+  runner: UpcomingRunner;
+  last: boolean;
+  onPress: () => void;
+}) {
+  const { horse, race, track, date, state } = runner;
+  const tone =
+    state.kind === "today"
+      ? colors.accent
+      : state.kind === "result"
+        ? state.position === 1
+          ? colors.good
+          : colors.label
+        : state.kind === "balloted"
+          ? colors.faint
+          : colors.textSoft;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${horse.name}, ${raceTitle(race)}, ${runnerStateWords(state)}`}
+      onPress={onPress}
+      android_ripple={{ color: "rgba(255,255,255,0.08)" }}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed, last && styles.last]}
+    >
+      <View style={styles.rowText}>
+        <DisplayText size={type.numberMd} weight={700} numberOfLines={1}>
+          {horse.name}
+        </DisplayText>
+        <Caption numberOfLines={1}>
+          {formatShortDate(date)} · {race.off_time} · {shortTrackName(track.name)} ·{" "}
+          {raceTitle(race)}
+        </Caption>
+      </View>
+      <DisplayText size={type.numberSm} weight={700} color={tone} align="right">
+        {runnerStateWords(state)}
+      </DisplayText>
+    </Pressable>
   );
 }
 
@@ -105,4 +191,19 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   inboxText: { flex: 1, gap: 3 },
+  emptyRow: { padding: 14 },
+  more: { paddingHorizontal: 10, paddingVertical: 6 },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    minHeight: 44,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: lines.row,
+  },
+  rowText: { flex: 1, minWidth: 0 },
+  pressed: { backgroundColor: "rgba(255,255,255,0.04)" },
+  last: { borderBottomWidth: 0 },
 });
