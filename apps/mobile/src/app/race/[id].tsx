@@ -158,7 +158,8 @@ export default function RaceScreen() {
             </>
           ) : (
             <Button
-              label="Enter a horse"
+              label={ours.length > 0 ? `Entered ${ours.length} · enter another` : "Enter a horse"}
+              variant={ours.length > 0 ? "secondary" : "primary"}
               flex
               disabled={!open}
               onPress={() => setSheetOpen(true)}

@@ -7,6 +7,7 @@ import { ageSex, flatMark, typeCode } from "../../lib/horse";
 import type { RaceContext } from "../../lib/racecard";
 import { distanceLabel, raceTitle, shortTrackName } from "../../lib/races";
 import { usePlayerHorses, usePlayerStable } from "../../state/selectors";
+import { showToast } from "../../state/toast-store";
 import { useWorldStore } from "../../state/world-store";
 import {
   BodyText,
@@ -67,6 +68,10 @@ export function EntrySheet({ ctx, fee, entered, visible, onClose }: EntrySheetPr
     setPending(null);
     if (result.ok) {
       setMessage(null);
+      showToast(
+        `Entered · ${pending.name}`,
+        `${raceTitle(ctx.race)} · ${shortTrackName(ctx.track.name)} ${formatShortDate(ctx.fixture.date)} ${ctx.race.off_time} · fee ${formatMoney(fee)}`,
+      );
       onClose();
     } else {
       setMessage(`${pending.name}: ${result.reason}.`);

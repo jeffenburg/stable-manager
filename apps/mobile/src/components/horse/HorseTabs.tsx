@@ -21,6 +21,7 @@ import { goingShort } from "../../lib/racecard";
 import { shortTrackName } from "../../lib/races";
 import { placingWords } from "../../lib/tick-log";
 import { usePrefsStore } from "../../state/prefs-store";
+import { showToast } from "../../state/toast-store";
 import { useWorldStore } from "../../state/world-store";
 import {
   AttributeTable,
@@ -230,7 +231,10 @@ export function TrainingTab({ horse, world }: { horse: Horse; world: World }) {
         horseName={horse.name}
         current={regime}
         injured={injured}
-        onChange={(r) => setRegime(horse.id, r)}
+        onChange={(r) => {
+          setRegime(horse.id, r);
+          showToast(`Regime · ${REGIMES[r.kind].label}`, horse.name);
+        }}
         onClose={() => setSheet(false)}
       />
     </>

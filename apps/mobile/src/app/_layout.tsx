@@ -4,7 +4,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { DayTickOverlay } from "../components/DayTickOverlay";
 import { WorldGate } from "../components/WorldGate";
-import { colors, useAppFonts } from "../ui";
+import { colors, ToastHost, useAppFonts } from "../ui";
 
 // Keep the native splash up until the fonts are in, so nothing renders in a fallback face.
 void SplashScreen.preventAutoHideAsync();
@@ -35,6 +35,7 @@ export default function RootLayout() {
         </Stack>
         <DayTickOverlay />
       </WorldGate>
+      <ToastHost />
     </>
   );
 }
