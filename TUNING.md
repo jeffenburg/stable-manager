@@ -288,6 +288,13 @@ Harness: none yet; `start.test.ts` checks the bands, the ids and the resolution 
 how often the player is outbid at the estimate, and whether unraced lots are bargains or traps
 on average, both wanted as harness stats before the numbers move.
 
+## 2026-12-02 — Day one: what counts as local (Session 5 step 8g.8)
+Constant: `packages/sim/src/start/dayone.ts` DAY_ONE.localKm 150, days 7.
+Why: the welcome and Home's "Local this week" list meetings within reach of the yard. 150 km
+takes a Newmarket yard to Yarmouth, Lingfield and Kempton but not York; a Malton yard to York,
+Doncaster and Beverley. Travel cost proper comes with the economy in Phase 2.
+Harness: none; `dayone.test.ts` checks the band and the ordering.
+
 ## Phase 1 tuning items
 
 In priority order. Each needs a harness measurement before and after, like the entries above.
