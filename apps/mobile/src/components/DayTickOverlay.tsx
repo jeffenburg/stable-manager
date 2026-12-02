@@ -45,23 +45,23 @@ export function DayTickOverlay() {
     setOpenedAt(Date.now());
   }, [open]);
 
-  if (__DEV__) console.log(`[overlay] render open=${open} ticking=${ticking} shown=${shown}`);
-
   const total = log?.lines.length ?? 0;
   const done = shown >= total;
   const needsPlayer = (log?.ourRuns.length ?? 0) > 0;
 
+  // One timer per step: the next line while lines remain, then the close. `shown` is a
+  // dependency on purpose, so each line schedules the one after it.
   useEffect(() => {
-    if (!open || !log) return;
-    if (!done) {
-      const t = setTimeout(() => setShown((n) => n + 1), LINE_MS);
+    if (!open || !log || ticking) return;
+    if (shown < total) {
+      const t = setTimeout(() => setShown(shown + 1), LINE_MS);
       return () => clearTimeout(t);
     }
     if (needsPlayer) return;
     const elapsed = Date.now() - openedAt;
     const t = setTimeout(closeTick, Math.max(MIN_DISPLAY_MS - elapsed, LINGER_MS));
     return () => clearTimeout(t);
-  }, [open, log, done, needsPlayer, openedAt, closeTick]);
+  }, [open, log, ticking, shown, total, needsPlayer, openedAt, closeTick]);
 
   const goLive = (raceId: string, mode: "watch" | "result") => {
     closeTick();

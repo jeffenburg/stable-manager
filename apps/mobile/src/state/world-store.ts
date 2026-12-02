@@ -90,7 +90,6 @@ export const useWorldStore = create<WorldState>((set, get) => ({
     if (!world || ticking) return;
     // Show the overlay first, then do the work a frame later so the screen is never blank.
     set({ tickOpen: true, ticking: true, tickError: null, lastTick: null });
-    console.log(`[tick] start from ${world.current_date}`);
     setTimeout(() => {
       const t0 = performance.now();
       try {
@@ -103,7 +102,6 @@ export const useWorldStore = create<WorldState>((set, get) => ({
           lastTick: { date: tick.date, events: tick.events },
           ticking: false,
         });
-        console.log("[tick] state set");
       } catch (e) {
         const message = e instanceof Error ? (e.stack ?? e.message) : String(e);
         console.error(`[tick] failed: ${message}`);

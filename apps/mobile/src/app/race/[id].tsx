@@ -91,7 +91,6 @@ export default function RaceScreen() {
 
   const { ctx, rows } = data;
   const { race, fixture, track, course, jurisdiction } = ctx;
-  if (__DEV__) console.log(`[render] race ${race.id} ${race.status} rows=${rows.length}`);
   const declared = race.status === "declared" || race.status === "run";
   const ours = rows.filter((r) => r.ours);
   const prizes = prizeBreakdown(race.prize_fund, jurisdiction.rules.prize_distribution);
