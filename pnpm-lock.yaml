@@ -225,6 +225,9 @@ importers:
       '@vercel/node':
         specifier: 34.0.0
         version: 34.0.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(@vercel/build-utils@15.7.0)
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
       tsx:
         specifier: 4.23.15
         version: 4.23.15

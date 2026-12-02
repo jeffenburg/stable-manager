@@ -29,6 +29,8 @@ apps/mobile/android/
 
 # Vercel
 .vercel/
+# Bundled API functions (built by apps/api/scripts/build.ts)
+apps/api/api/
 
 # Test and coverage
 coverage/
