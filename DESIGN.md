@@ -63,7 +63,7 @@ V1 is one jurisdiction, one full season, playable end to end, with the data mode
 
 ### Time model
 
-The game clock is a date, advanced only by the player ("Continue" advances to the next event that needs them; "Advance to date" skips ahead). Each day tick runs, in order: staff and owner messages → entries/declarations closing → training effects → the day's race meetings (every race in the world, not just the player's) → results, prize money, handicap updates → injuries and recovery → finances → AI stable decisions → sales and market events. A whole day of world simulation must complete in under two seconds on the server so that skipping a week feels instant.
+The game clock is a date, advanced only by the player ("Continue" advances to the next event that needs them; "Advance to date" skips ahead). Each day tick runs, in order: staff and owner messages → entries/declarations closing → training effects → the day's race meetings (every race in the world, not just the player's) → results, prize money, handicap updates → injuries and recovery → finances → AI stable decisions → sales and market events. A tick stops for the player only when something needs them: a runner of theirs that day, a message that needs an answer, an injury, an owner decision. Otherwise the day closes on its own and the next day's inbox is on screen. A whole day of world simulation must complete in under two seconds on the server so that skipping a week feels instant; on the device a day must feel instant and a week take under a second (the overlay that shows the tick is described in §14).
 
 ### Calendar
 
@@ -380,6 +380,8 @@ The UI is dense, text-first and thumb-driven: tables, lists and a few small char
 
 **Live race** is a scrolling commentary with the position strip above it and a speed control (1×, 2×, skip). The player's horses are highlighted. After the line: result, SP, distances, sectionals, in-running comment, staff note, and the fatigue/injury outcome in plain words.
 
+**Day tick overlay.** Pressing Continue dims the screen and shows a modal with the date rolling forward and a short log of what the tick is doing, one line per step as it completes: "Entries close: 3 of ours entered", "Declarations, Kempton", "Racing: 31 races at 4 meetings", "Our runner: Velvet Ember, Newmarket 3:35", "Marks reassessed: Nereid 79 → 81", "Fees paid: £1,240". The log is generated from the events the sim already emits for the tick, never written separately. The overlay stops when something needs the player: a runner of ours today (with "Watch" / "Skip to result"), a message that needs an answer, an injury, an owner decision. Otherwise it closes on its own and the next day's inbox is on screen. "Advance to date" uses the same overlay, shows the days ticking past and stops at the same events. On the device it must feel instant for a day and take under a second per week; the sim is fast enough, so the overlay's minimum display time is set by readability (about 600 ms), not by work.
+
 **Information density rules:** every list row answers "do I need to do anything about this?" without opening it; every number the player compares across horses is in a sortable column; descriptions carry the uncertainty ("probably", "looks like") and numbers never claim precision they do not have.
 
 **Accessibility and reach:** minimum tap targets 44 pt, dynamic type supported, no colour-only meaning, full offline read access to the last synced state (actions queue until online).
@@ -627,6 +629,7 @@ After Session 5: wire save and load through the API once there is a game state w
 - [x] Saving: save at any time, as many careers as the player likes; Ironman (no reload) is an opt-in preset for players who want to be kept honest
 - [x] AI stables enter during the same entry window as the player, so final fields are whatever everyone entered; nothing is re-planned around the player's entries
 - [x] Domestic racing only in v1; no travel abroad
+- [x] Continue runs the day tick behind an overlay whose log comes from the sim's tick events and which stops only for things that need the player (§4, §14) (decided 2 Dec 2026)
 
 ### The small-upside path
 
