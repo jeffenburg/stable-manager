@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { PlayerHeader } from "../../components/PlayerHeader";
+import { EntriesCalendar } from "../../components/racing/EntriesCalendar";
 import { FilterSheet } from "../../components/racing/FilterSheet";
 import { RaceList } from "../../components/racing/RaceList";
 import {
@@ -15,7 +16,17 @@ import {
 } from "../../lib/races";
 import { usePlayerHorses } from "../../state/selectors";
 import { useWorldStore } from "../../state/world-store";
-import { Button, colors, DisplayText, NumberText, Screen, shadow, space, type } from "../../ui";
+import {
+  Button,
+  colors,
+  DisplayText,
+  NumberText,
+  Screen,
+  shadow,
+  space,
+  TabStrip,
+  type,
+} from "../../ui";
 
 /** Racing: the race finder. Four weeks ahead would be the real window; for now the whole season. */
 export default function RacingScreen() {
@@ -23,6 +34,7 @@ export default function RacingScreen() {
   const horses = usePlayerHorses();
   const [filters, setFilters] = useState<RaceFilters>(DEFAULT_FILTERS);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [view, setView] = useState<"races" | "entries">("races");
 
   const all = useMemo(
     () => (world ? upcomingRaces(world, world.current_date, horses) : []),
@@ -35,6 +47,11 @@ export default function RacingScreen() {
   if (!world) return null;
   const active = activeFilterCount(filters);
   const goingTerms = world.jurisdictions[0]?.going_terms ?? { turf: [], aw: [] };
+
+  const views = [
+    { key: "races", label: "Races" },
+    { key: "entries", label: "My entries" },
+  ] as const;
 
   const header = (
     <View style={styles.header}>
@@ -55,27 +72,37 @@ export default function RacingScreen() {
               {" races"}
             </DisplayText>
           </View>
-          <Button
-            label={active > 0 ? `Filter · ${active}` : "Filter"}
-            variant={active > 0 ? "primary" : "secondary"}
-            height={40}
-            icon={
-              <Ionicons
-                name="options-outline"
-                size={18}
-                color={active > 0 ? colors.onAccent : colors.text}
-              />
-            }
-            onPress={() => setSheetOpen(true)}
-          />
+          {view === "races" ? (
+            <Button
+              label={active > 0 ? `Filter · ${active}` : "Filter"}
+              variant={active > 0 ? "primary" : "secondary"}
+              height={40}
+              icon={
+                <Ionicons
+                  name="options-outline"
+                  size={18}
+                  color={active > 0 ? colors.onAccent : colors.text}
+                />
+              }
+              onPress={() => setSheetOpen(true)}
+            />
+          ) : null}
         </View>
       </View>
+      <TabStrip items={views} value={view} onChange={setView} />
     </View>
   );
 
   return (
     <Screen header={<PlayerHeader />} topInset={false} scroll={false}>
-      <RaceList groups={groups} header={header} goingTerms={goingTerms} />
+      {view === "races" ? (
+        <RaceList groups={groups} header={header} goingTerms={goingTerms} />
+      ) : (
+        <View style={styles.calendar}>
+          {header}
+          <EntriesCalendar world={world} onOpenDay={() => setView("races")} />
+        </View>
+      )}
       <FilterSheet
         visible={sheetOpen}
         filters={filters}
@@ -88,7 +115,8 @@ export default function RacingScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { paddingBottom: space[1] },
+  header: { paddingBottom: space[1], gap: space[3] },
+  calendar: { flex: 1, gap: space[3] },
   titleRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
   right: { alignItems: "flex-end", gap: 6 },
   count: { flexDirection: "row", alignItems: "baseline" },

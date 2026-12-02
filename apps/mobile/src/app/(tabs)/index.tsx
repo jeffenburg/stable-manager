@@ -4,14 +4,14 @@ import { useRouter } from "expo-router";
 import { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { PlayerHeader } from "../../components/PlayerHeader";
+import { RunnerRow } from "../../components/racing/RunnerRow";
 import {
   formatMoneyCompact,
   formatPersonShort,
   formatShortDate,
   seasonWeek,
 } from "../../lib/format";
-import { raceTitle, shortTrackName } from "../../lib/races";
-import { runnerStateWords, type UpcomingRunner, upcomingRunners } from "../../lib/runners";
+import { upcomingRunners } from "../../lib/runners";
 import { usePlayerHorses, usePlayerStable } from "../../state/selectors";
 import { useWorldStore } from "../../state/world-store";
 import {
@@ -113,12 +113,7 @@ export default function HomeScreen() {
           </View>
         ) : null}
         {todays.map((r, i) => (
-          <RunnerRow
-            key={r.entry.id}
-            runner={r}
-            last={i === todays.length - 1}
-            onPress={() => openRunner(router, r)}
-          />
+          <RunnerRow key={r.entry.id} runner={r} last={i === todays.length - 1} />
         ))}
       </Pane>
 
@@ -135,12 +130,7 @@ export default function HomeScreen() {
               </View>
             ) : null}
             {thisWeek.map((r, i) => (
-              <RunnerRow
-                key={r.entry.id}
-                runner={r}
-                last={i === thisWeek.length - 1}
-                onPress={() => openRunner(router, r)}
-              />
+              <RunnerRow key={r.entry.id} runner={r} last={i === thisWeek.length - 1} />
             ))}
           </Pane>
         </>
@@ -184,61 +174,6 @@ export default function HomeScreen() {
         {today.open} races still open for entries · press Continue in the header to advance a day
       </Caption>
     </Screen>
-  );
-}
-
-function openRunner(router: ReturnType<typeof useRouter>, r: UpcomingRunner) {
-  const id = r.race.id;
-  if (r.state.kind === "result") {
-    router.push({ pathname: "/race/live/[id]", params: { id, mode: "result" } });
-  } else if (r.state.kind === "today") {
-    router.push({ pathname: "/race/prerace/[id]", params: { id } });
-  } else {
-    router.push({ pathname: "/race/[id]", params: { id } });
-  }
-}
-
-function RunnerRow({
-  runner,
-  last,
-  onPress,
-}: {
-  runner: UpcomingRunner;
-  last: boolean;
-  onPress: () => void;
-}) {
-  const { horse, race, track, date, state } = runner;
-  const tone =
-    state.kind === "today"
-      ? colors.accent
-      : state.kind === "result"
-        ? state.position === 1
-          ? colors.good
-          : colors.label
-        : state.kind === "balloted"
-          ? colors.faint
-          : colors.textSoft;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${horse.name}, ${raceTitle(race)}, ${runnerStateWords(state)}`}
-      onPress={onPress}
-      android_ripple={{ color: "rgba(255,255,255,0.08)" }}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed, last && styles.last]}
-    >
-      <View style={styles.rowText}>
-        <DisplayText size={type.numberMd} weight={700} numberOfLines={1}>
-          {horse.name}
-        </DisplayText>
-        <Caption numberOfLines={1}>
-          {state.kind === "today" || state.kind === "result" ? "" : `${formatShortDate(date)} · `}
-          {shortTrackName(track.name)} {race.off_time} · {raceTitle(race)}
-        </Caption>
-      </View>
-      <DisplayText size={type.numberSm} weight={700} color={tone} align="right">
-        {runnerStateWords(state)}
-      </DisplayText>
-    </Pressable>
   );
 }
 
