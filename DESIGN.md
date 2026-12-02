@@ -398,6 +398,8 @@ The UI is dense, text-first and thumb-driven: tables, lists and a few small char
 
 **Day tick overlay.** Pressing Continue dims the screen and shows a modal with the date rolling forward and a short log of what the tick is doing, one line per step as it completes: "Entries close: 3 of ours entered", "Declarations, Kempton", "Racing: 31 races at 4 meetings", "Our runner: Velvet Ember, Newmarket 3:35", "Marks reassessed: Nereid 79 → 81", "Fees paid: £1,240". The log is generated from the events the sim already emits for the tick, never written separately. The overlay stops when something needs the player: a runner of ours today (with "Watch" / "Skip to result"), a message that needs an answer, an injury, an owner decision. Otherwise it closes on its own and the next day's inbox is on screen. "Advance to date" uses the same overlay, shows the days ticking past and stops at the same events. On the device it must feel instant for a day and take under a second per week; the sim is fast enough, so the overlay's minimum display time is set by readability (about 600 ms), not by work.
 
+**Careers screen** (decided 2 Dec 2026). The app opens on a Careers screen, never straight into a world. Each saved career is a row: stable name, the in-game date, horses in training, balance and when it was last played; Continue opens it. New career asks for a stable name; the seed is random and shown, editable under an Advanced toggle so a known world (seed 42 for testing) can be recreated; the game then starts on the generated world, on that world's first day, with the player's two horses. Deleting a career asks once. A career saved by an older version of the game stays in the list, marked as such, and opening it offers a new career instead of failing. Office → Careers returns to the list, and the dev screen's Regenerate becomes "New career from this seed".
+
 **Information density rules:** every list row answers "do I need to do anything about this?" without opening it; every number the player compares across horses is in a sortable column; descriptions carry the uncertainty ("probably", "looks like") and numbers never claim precision they do not have.
 
 **Accessibility and reach:** minimum tap targets 44 pt, dynamic type supported, no colour-only meaning, full offline read access to the last synced state (actions queue until online).
@@ -428,6 +430,8 @@ The app and the harness never talk to the database; only the API does, and all t
 ### Save model
 
 A save is one **world** row plus its entity tables, keyed by `world_id`. All world tables carry `world_id` so a save can be exported, copied (for debugging a player's bug report) and deleted in one go. Advancing time is a single transactional request: `POST /worlds/{id}/advance {toDate}` runs the ticks, writes the new state, and returns the events and the player's race logs. For long skips the server advances in chunks and streams progress. A save is also fully reproducible from its seed plus its action log, which is both a cheat-proofing mechanism and the best bug report format imaginable.
+
+**Local saves (v1 on the device)** (decided 2 Dec 2026). Until cloud saves exist the device runs the tick and careers live on the device in SQLite (expo-sqlite): one `career` row per save carrying id, name, seed, in-game date, created and updated timestamps, the sim schema version it was written with, and the World serialised as JSON in the sim's own Zod shape, so loading is `WorldSchema.parse` and nothing else. Race logs are kept out of the World blob in their own table keyed by career and race, written once when the race runs and loaded on demand for a replay, so the main blob stays the size of the world rather than of the season; the World in memory carries only the logs of the current session. The app saves on its own: after every tick and after any player action that changes the world (an entry, instructions, a regime, a message read), coalesced to at most one write a second, and at once when the app goes to the background; never while a tick is running. Integrity: a save whose schema version differs from the running sim is offered a new career, never parsed blind and never deleted; a failed parse never deletes anything. Cloud sync through the API comes later and reuses the same World serialisation.
 
 ### Cost envelope
 
@@ -647,6 +651,7 @@ After Session 5: wire save and load through the API once there is a game state w
 - [x] Domestic racing only in v1; no travel abroad
 - [x] The player starts with two horses in a 12-box yard, not three (decided 2 Dec 2026)
 - [x] Public horse profiles: every horse shows stats; rivals' are the press's estimate from form, the player's are their yard's (§5) (decided 2 Dec 2026)
+- [x] Saves are local first: SQLite on the device, one row per career, the World as JSON in its Zod shape, race logs in their own table; the app opens on a Careers screen; cloud sync later reuses the serialisation (§14, §15) (decided 2 Dec 2026)
 - [x] Continue runs the day tick behind an overlay whose log comes from the sim's tick events and which stops only for things that need the player (§4, §14) (decided 2 Dec 2026)
 
 ### The small-upside path
