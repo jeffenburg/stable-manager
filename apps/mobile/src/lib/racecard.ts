@@ -19,6 +19,9 @@ import {
 } from "@stable/sim";
 import { formatDayMonth } from "./format";
 import { flatMark } from "./horse";
+import { acceptsEntries } from "./races";
+
+export { acceptsEntries };
 
 /**
  * The race card and the entry sheet, as pure data (DESIGN.md §7, §14). Reads
@@ -124,18 +127,6 @@ export function raceStatusLine(race: Race, rows: readonly RacecardRow[]): string
   }
   const entered = rows.length > 0 ? `${rows.length} entered${oursText} · ` : "";
   return `${entered}entries close ${formatDayMonth(race.entries_close_at)}`;
-}
-
-/** Whether the race still takes an entry today: open, or a pattern race before declarations. */
-export function acceptsEntries(race: Race, today: string): boolean {
-  if (race.status === "scheduled" || race.status === "entries_open") {
-    return (
-      today <= race.entries_close_at || (race.pattern_level !== null && today < race.decs_close_at)
-    );
-  }
-  if (race.status === "entries_closed")
-    return race.pattern_level !== null && today < race.decs_close_at;
-  return false;
 }
 
 /** The fee an entry made today would cost: supplementary after an early close. */

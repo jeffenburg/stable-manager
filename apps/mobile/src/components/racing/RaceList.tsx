@@ -2,22 +2,36 @@ import { useRouter } from "expo-router";
 import type { ReactElement } from "react";
 import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { formatMoneyCompact, formatShortDate } from "../../lib/format";
+import { goingShort } from "../../lib/racecard";
 import {
   type DateGroup,
   distanceLabel,
+  type MeetingGroup,
   raceTitle,
-  shortTrackName,
   type UpcomingRace,
 } from "../../lib/races";
-import { BodyText, Caption, colors, DisplayText, Label, lines, Pane, space, type } from "../../ui";
+import {
+  BodyText,
+  Caption,
+  colors,
+  DisplayText,
+  GroupHeader,
+  lines,
+  Pane,
+  SubHeader,
+  space,
+  type,
+} from "../../ui";
 
 interface RaceListProps {
   groups: readonly DateGroup[];
   header?: ReactElement;
+  /** Going terms by surface family, for the meeting sub-header. */
+  goingTerms: { turf: readonly string[]; aw: readonly string[] };
 }
 
-/** Upcoming races grouped by date: one panel per day, 44px rows. */
-export function RaceList({ groups, header }: RaceListProps) {
+/** Upcoming races: a prominent date header, a sub-header per meeting, 44px rows. */
+export function RaceList({ groups, header, goingTerms }: RaceListProps) {
   const router = useRouter();
   return (
     <FlatList
@@ -30,24 +44,58 @@ export function RaceList({ groups, header }: RaceListProps) {
         </Pane>
       }
       contentContainerStyle={styles.content}
-      initialNumToRender={6}
+      initialNumToRender={4}
       windowSize={7}
-      renderItem={({ item }) => (
-        <View style={styles.group}>
-          <Label style={styles.dateLabel}>{formatShortDate(item.date)}</Label>
-          <Pane>
-            {item.races.map((r, i) => (
-              <RaceRow
-                key={r.race.id}
-                item={r}
-                last={i === item.races.length - 1}
-                onPress={() => router.push({ pathname: "/race/[id]", params: { id: r.race.id } })}
-              />
-            ))}
-          </Pane>
+      renderItem={({ item, index }) => (
+        <View style={styles.day}>
+          <GroupHeader
+            title={formatShortDate(item.date)}
+            subtitle={`${item.meetings.length} ${item.meetings.length === 1 ? "meeting" : "meetings"} · ${item.meetings.reduce((n, m) => n + m.races.length, 0)} races`}
+            first={index === 0}
+          />
+          {item.meetings.map((meeting) => (
+            <Meeting
+              key={meeting.track.id}
+              meeting={meeting}
+              goingTerms={goingTerms}
+              onPress={(id) => router.push({ pathname: "/race/[id]", params: { id } })}
+            />
+          ))}
         </View>
       )}
     />
+  );
+}
+
+function Meeting({
+  meeting,
+  goingTerms,
+  onPress,
+}: {
+  meeting: MeetingGroup;
+  goingTerms: RaceListProps["goingTerms"];
+  onPress: (raceId: string) => void;
+}) {
+  const surface = meeting.track.courses[0]?.surface === "turf" ? "turf" : "aw";
+  const going =
+    meeting.going === null ? null : goingShort(goingTerms[surface][meeting.going - 1] ?? "Good");
+  return (
+    <View style={styles.meeting}>
+      <SubHeader
+        title={meeting.track.name}
+        right={going ? <Caption color={colors.good}>Going {going}</Caption> : undefined}
+      />
+      <Pane>
+        {meeting.races.map((r, i) => (
+          <RaceRow
+            key={r.race.id}
+            item={r}
+            last={i === meeting.races.length - 1}
+            onPress={() => onPress(r.race.id)}
+          />
+        ))}
+      </Pane>
+    </View>
   );
 }
 
@@ -60,9 +108,20 @@ function RaceRow({
   last: boolean;
   onPress: () => void;
 }) {
-  const { race, track, eligible, entered, ours } = item;
-  const status =
-    race.status === "declared" ? `${entered} declared` : entered > 0 ? `${entered} entered` : null;
+  const { race, track, eligible, entered, ours, open } = item;
+  const declared = race.status === "declared" || race.status === "run";
+  const right =
+    ours > 0
+      ? { text: ours === 1 ? "Ours runs" : `${ours} of ours`, color: colors.accent }
+      : race.status === "run"
+        ? { text: "Result", color: colors.label }
+        : declared
+          ? { text: `${entered} declared`, color: colors.label }
+          : !open
+            ? { text: "No entry", color: colors.faint }
+            : eligible > 0
+              ? { text: `${eligible} eligible`, color: colors.accent }
+              : { text: entered > 0 ? `${entered} entered` : "", color: colors.muted };
   return (
     <Pressable
       accessibilityRole="button"
@@ -71,6 +130,9 @@ function RaceRow({
       android_ripple={{ color: "rgba(255,255,255,0.08)" }}
       style={({ pressed }) => [styles.row, pressed && styles.pressed, last && styles.last]}
     >
+      <DisplayText size={type.numberSm} weight={700} color={colors.label} style={styles.time}>
+        {race.off_time}
+      </DisplayText>
       <View style={styles.text}>
         <DisplayText
           size={type.numberMd}
@@ -81,45 +143,34 @@ function RaceRow({
           {raceTitle(race)}
         </DisplayText>
         <Caption numberOfLines={1}>
-          {shortTrackName(track.name)} · {distanceLabel(race)} · Cl {race.class} ·{" "}
-          {formatMoneyCompact(race.prize_fund)}
-          {status ? ` · ${status}` : ""}
+          {distanceLabel(race)} · Cl {race.class} · {formatMoneyCompact(race.prize_fund)}
+          {!declared && entered > 0 && (open || eligible === 0) ? ` · ${entered} entered` : ""}
         </Caption>
       </View>
-      <View style={styles.right}>
-        <DisplayText size={type.numberSm} weight={700} color={colors.label} align="right">
-          {race.off_time}
-        </DisplayText>
-        {ours > 0 ? (
-          <Caption color={colors.accent} align="right">
-            {ours === 1 ? "Ours runs" : `${ours} of ours`}
-          </Caption>
-        ) : eligible > 0 && race.status !== "declared" ? (
-          <Caption color={colors.accent} align="right">
-            {eligible} eligible
-          </Caption>
-        ) : null}
-      </View>
+      <Caption color={right.color} align="right" style={styles.right}>
+        {right.text}
+      </Caption>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingBottom: space[6], gap: space[3] },
-  group: { gap: space[1] },
-  dateLabel: { paddingHorizontal: space[1] },
+  content: { paddingBottom: space[6] },
+  day: { gap: space[3] },
+  meeting: { gap: space[2] },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 10,
     minHeight: 44,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderBottomWidth: 1,
     borderBottomColor: lines.row,
   },
+  time: { width: 40 },
   text: { flex: 1, minWidth: 0 },
-  right: { alignItems: "flex-end" },
+  right: { width: 72 },
   pressed: { backgroundColor: "rgba(255,255,255,0.04)" },
   last: { borderBottomWidth: 0 },
 });

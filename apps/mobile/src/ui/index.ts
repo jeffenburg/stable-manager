@@ -3,6 +3,7 @@
 export { type AttributeItem, AttributeTable } from "./AttributeTable";
 export { Button } from "./Button";
 export { useAppFonts } from "./fonts";
+export { GroupHeader, SubHeader } from "./GroupHeader";
 export { type HeadlineItem, HeadlineStrip } from "./HeadlineStrip";
 export { ListRow } from "./ListRow";
 export { Pane } from "./Pane";

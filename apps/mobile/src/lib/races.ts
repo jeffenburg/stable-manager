@@ -32,9 +32,26 @@ export interface RaceFilters {
   classBand: ClassBand;
   /** Null means every track. */
   trackId: string | null;
+  /** Only races that still take an entry today. */
+  openOnly: boolean;
 }
 
-export const DEFAULT_FILTERS: RaceFilters = { distance: "all", classBand: "all", trackId: null };
+export const DEFAULT_FILTERS: RaceFilters = {
+  distance: "all",
+  classBand: "all",
+  trackId: null,
+  openOnly: false,
+};
+
+/** How many filters differ from the default, for the Filter button's badge. */
+export function activeFilterCount(f: RaceFilters): number {
+  let n = 0;
+  if (f.distance !== "all") n++;
+  if (f.classBand !== "all") n++;
+  if (f.trackId !== null) n++;
+  if (f.openOnly) n++;
+  return n;
+}
 
 export interface UpcomingRace {
   race: Race;
@@ -46,6 +63,21 @@ export interface UpcomingRace {
   entered: number;
   /** The player's live entries in the race. */
   ours: number;
+  /** The race still takes an entry on `from` (the day the list was built for). */
+  open: boolean;
+}
+
+/** Whether a race takes an entry on `today`: open, or a pattern race before declarations. */
+export function acceptsEntries(race: Race, today: IsoDate): boolean {
+  if (race.status === "scheduled" || race.status === "entries_open") {
+    return (
+      today <= race.entries_close_at || (race.pattern_level !== null && today < race.decs_close_at)
+    );
+  }
+  if (race.status === "entries_closed") {
+    return race.pattern_level !== null && today < race.decs_close_at;
+  }
+  return false;
 }
 
 /** Races on or after `from`, in date and off-time order, with eligibility counts for `horses`. */
@@ -73,7 +105,15 @@ export function upcomingRaces(
       (h) => isEligible(h, race, { raceDate: fixture.date }).eligible,
     ).length;
     const count = entered.get(race.id) ?? { all: 0, ours: 0 };
-    out.push({ race, date: fixture.date, track, eligible, entered: count.all, ours: count.ours });
+    out.push({
+      race,
+      date: fixture.date,
+      track,
+      eligible,
+      entered: count.all,
+      ours: count.ours,
+      open: acceptsEntries(race, from),
+    });
   }
   return out.sort(
     (a, b) =>
@@ -87,26 +127,48 @@ export function filterRaces(list: readonly UpcomingRace[], f: RaceFilters): Upco
   const d = DISTANCE_BANDS.find((b) => b.key === f.distance) ?? DISTANCE_BANDS[0];
   const c = CLASS_BANDS.find((b) => b.key === f.classBand) ?? CLASS_BANDS[0];
   return list.filter(
-    ({ race }) =>
+    ({ race, open }) =>
       race.distance_f >= d.min &&
       race.distance_f <= d.max &&
       race.class >= c.min &&
       race.class <= c.max &&
-      (f.trackId === null || race.track_id === f.trackId),
+      (f.trackId === null || race.track_id === f.trackId) &&
+      (!f.openOnly || open),
   );
+}
+
+export interface MeetingGroup {
+  track: Track;
+  /** The fixture's going once announced, else null. */
+  going: number | null;
+  races: UpcomingRace[];
 }
 
 export interface DateGroup {
   date: IsoDate;
-  races: UpcomingRace[];
+  meetings: MeetingGroup[];
 }
 
-export function groupByDate(list: readonly UpcomingRace[]): DateGroup[] {
+/** Races by date, then by meeting within the date, in the list's order. */
+export function groupByDate(list: readonly UpcomingRace[], world?: World): DateGroup[] {
+  const goingByFixture = new Map(world?.fixtures.map((f) => [f.id, f.going]) ?? []);
   const groups: DateGroup[] = [];
   for (const item of list) {
-    const last = groups[groups.length - 1];
-    if (last && last.date === item.date) last.races.push(item);
-    else groups.push({ date: item.date, races: [item] });
+    let day = groups[groups.length - 1];
+    if (!day || day.date !== item.date) {
+      day = { date: item.date, meetings: [] };
+      groups.push(day);
+    }
+    let meeting = day.meetings.find((m) => m.track.id === item.track.id);
+    if (!meeting) {
+      meeting = {
+        track: item.track,
+        going: goingByFixture.get(item.race.fixture_id) ?? null,
+        races: [],
+      };
+      day.meetings.push(meeting);
+    }
+    meeting.races.push(item);
   }
   return groups;
 }

@@ -1,6 +1,7 @@
 import { choosePlayerStable, generateWorld } from "@stable/sim";
 import { describe, expect, it } from "vitest";
 import {
+  activeFilterCount,
   conditionsLine,
   DEFAULT_FILTERS,
   filterRaces,
@@ -53,10 +54,30 @@ describe("filters and grouping", () => {
     expect(filterRaces(all, DEFAULT_FILTERS)).toHaveLength(all.length);
   });
 
-  it("groups consecutive races by date without losing any", () => {
-    const groups = groupByDate(all);
-    expect(groups.reduce((n, g) => n + g.races.length, 0)).toBe(all.length);
+  it("groups races by date, then by meeting, without losing any", () => {
+    const groups = groupByDate(all, world);
+    const total = groups.reduce(
+      (n, g) => n + g.meetings.reduce((m, mt) => m + mt.races.length, 0),
+      0,
+    );
+    expect(total).toBe(all.length);
     expect(new Set(groups.map((g) => g.date)).size).toBe(groups.length);
+    for (const g of groups) {
+      expect(new Set(g.meetings.map((m) => m.track.id)).size).toBe(g.meetings.length);
+      for (const m of g.meetings)
+        expect(m.races.every((r) => r.track.id === m.track.id)).toBe(true);
+    }
+    expect(groups.some((g) => g.meetings.length > 1)).toBe(true);
+  });
+
+  it("knows which races still take an entry and can filter to them", () => {
+    expect(all.some((r) => r.open)).toBe(true);
+    expect(all.some((r) => !r.open)).toBe(true);
+    const open = filterRaces(all, { ...DEFAULT_FILTERS, openOnly: true });
+    expect(open.every((r) => r.open)).toBe(true);
+    expect(open.length).toBeLessThan(all.length);
+    expect(activeFilterCount(DEFAULT_FILTERS)).toBe(0);
+    expect(activeFilterCount({ ...DEFAULT_FILTERS, openOnly: true, distance: "mile" })).toBe(2);
   });
 
   it("lists the twelve tracks", () => {
