@@ -1,14 +1,28 @@
 import { Ionicons } from "@expo/vector-icons";
-import { formatLengths, orderAt, runnerStatus, segmentCommentary, trainerAside } from "@stable/sim";
+import {
+  formatLengths,
+  ownerSilks,
+  runnerStatus,
+  segmentCommentary,
+  trainerAside,
+} from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../../components/PlayerHeader";
-import { PositionStrip } from "../../../components/racing/PositionStrip";
+import { RaceView, type RaceViewHandle } from "../../../components/racing/RaceView";
 import { formatPersonShort } from "../../../lib/format";
 import { raceContext } from "../../../lib/racecard";
 import { distanceLabel, raceTitle, shortTrackName } from "../../../lib/races";
+import {
+  furlongsLeftAt,
+  orderAtTime,
+  replayModel,
+  SURFACE_COLOUR,
+  VIEW,
+} from "../../../lib/replay";
 import { placingWords } from "../../../lib/tick-log";
 import { usePlayerStable } from "../../../state/selectors";
 import { useWorldStore } from "../../../state/world-store";
@@ -28,14 +42,19 @@ import {
   type,
 } from "../../../ui";
 
-type Speed = 1 | 4;
+type Speed = 1 | 2 | 4;
+type Phase = "running" | "frozen" | "result";
+
+/** Commentary lines kept on screen; older ones have faded out. */
+const COMMENTARY_LINES = 4;
+/** Running order rows before "tap to expand". */
+const ORDER_COLLAPSED = 5;
 
 /**
- * The live race (DESIGN.md §14): the stored log played back segment by
- * segment at real time or 4×, the position strip, the running order with
- * lengths behind, commentary newest first, the assistant's aside, then the
- * result with margins, sectionals and each runner's comment. Nothing is
- * simulated here: the tick ran the race, and the log is replayed.
+ * The live race (DESIGN.md §8 "Presentation", §14): the rolling race view
+ * over the commentary, the running order, the assistant on the rail, then
+ * the frozen finish and the result. Nothing is simulated here: the tick ran
+ * the race, and the stored log is replayed in continuous motion.
  */
 export default function LiveRaceScreen() {
   const { id, mode } = useLocalSearchParams<{ id: string; mode?: string }>();
@@ -44,6 +63,7 @@ export default function LiveRaceScreen() {
   const world = useWorldStore((s) => s.world);
   const playerStableId = useWorldStore((s) => s.playerStableId);
   const stable = usePlayerStable();
+  const view = useRef<RaceViewHandle>(null);
 
   const data = useMemo(() => {
     if (!world || !id) return null;
@@ -57,26 +77,43 @@ export default function LiveRaceScreen() {
       if (h && h.stable_id === playerStableId) ours.add(i);
     });
     const runs = world.runs.filter((r) => r.race_id === id);
-    const jockeys = runs.map((r) => world.people.find((p) => p.id === r.jockey_person));
+    const jockeys = log.runners.map((hid) => {
+      const run = runs.find((r) => r.horse_id === hid);
+      const j = run ? world.people.find((p) => p.id === run.jockey_person) : undefined;
+      return j ? formatPersonShort(j.first_name, j.last_name) : "";
+    });
     const commentary = log.segments.map((_, k) => segmentCommentary(log, k, names));
-    return { ctx, log, horses, names, ours, runs, jockeys, commentary };
+    const model = replayModel(log);
+    const viewRunners = horses.map((h, i) => ({
+      number: i + 1,
+      name: names[i] ?? "",
+      colour: h ? ownerSilks(h.owner_id).body : colors.label,
+      ours: ours.has(i),
+    }));
+    return { ctx, log, horses, names, ours, runs, jockeys, commentary, model, viewRunners };
   }, [world, id, playerStableId]);
 
   const S = data?.log.segments.length ?? 1;
-  const [k, setK] = useState(mode === "result" ? S - 1 : 0);
+  const [phase, setPhase] = useState<Phase>(mode === "result" ? "result" : "running");
   const [speed, setSpeed] = useState<Speed>(1);
-  const [playing, setPlaying] = useState(mode !== "result");
+  const [passed, setPassed] = useState(mode === "result" ? S : 0);
+  const [tenths, setTenths] = useState(
+    mode === "result" && data ? Math.floor(data.model.total * 10) : 0,
+  );
+  const [expanded, setExpanded] = useState(false);
 
+  const onBoundary = useCallback((n: number) => setPassed(n), []);
+  const onClock = useCallback((n: number) => setTenths(n), []);
+  const onLine = useCallback(() => setPhase((p) => (p === "running" ? "frozen" : p)), []);
+
+  // The frozen finish: a long look at a tight one, a glance at the rest.
   useEffect(() => {
-    if (!data || !playing) return;
-    if (k >= S - 1) {
-      setPlaying(false);
-      return;
-    }
-    const seconds = data.log.result.sectionals_s[k + 1] ?? 12;
-    const t = setTimeout(() => setK((n) => Math.min(S - 1, n + 1)), (seconds * 1000) / speed);
+    if (phase !== "frozen" || !data) return;
+    const margin = data.log.result.lengths_behind[1] ?? 0;
+    const hold = margin <= VIEW.tightLengths ? VIEW.holdTightMs : VIEW.holdMs;
+    const t = setTimeout(() => setPhase("result"), hold);
     return () => clearTimeout(t);
-  }, [data, playing, k, S, speed]);
+  }, [phase, data]);
 
   if (!world || !data) {
     return (
@@ -88,16 +125,17 @@ export default function LiveRaceScreen() {
     );
   }
 
-  const { ctx, log, names, ours, runs, horses, commentary } = data;
-  const { race, track } = ctx;
-  const finished = k >= S - 1;
-  const furlongsLeft = log.distance_f - (log.segments[k] ?? log.distance_f);
-  const order = orderAt(log, k);
-  const elapsed = log.result.sectionals_s.slice(0, k + 1).reduce((a, b) => a + b, 0);
+  const { ctx, log, names, ours, runs, horses, commentary, model, viewRunners } = data;
+  const { race, track, course } = ctx;
+  const finished = phase === "result";
+  const time = Math.min(model.total, tenths / 10);
+  const furlongsLeft = finished || phase === "frozen" ? 0 : furlongsLeftAt(model, time);
+  const segment = Math.min(S - 1, passed);
+  const order = orderAtTime(model, time);
   const ourIndex = [...ours][0];
   const ourHorse = ourIndex === undefined ? undefined : horses[ourIndex];
   const she = ourHorse?.sex === "filly" || ourHorse?.sex === "mare";
-  const aside = ourIndex === undefined ? "" : trainerAside(log, ourIndex, k, she);
+  const aside = ourIndex === undefined ? "" : trainerAside(log, ourIndex, segment, she);
   const assistant = world.people.find(
     (p) =>
       p.role === "staff" &&
@@ -105,6 +143,19 @@ export default function LiveRaceScreen() {
       p.attributes.staff_role === "assistant_trainer",
   );
   const asideName = assistant ? assistant.first_name : "the yard";
+
+  // Commentary: line k appears when the leader passes boundary k (line 0 at the off).
+  const shownLines = Math.min(S, passed + 1);
+  const recent = Array.from({ length: shownLines }, (_, j) => shownLines - 1 - j).slice(
+    0,
+    COMMENTARY_LINES,
+  );
+
+  // Running order: the first five, with our horse pinned as a sixth line when outside them.
+  const collapsed = order.slice(0, ORDER_COLLAPSED);
+  const ourRow = ourIndex === undefined ? undefined : order.find((o) => o.runner === ourIndex);
+  if (ourRow && !collapsed.includes(ourRow)) collapsed.push(ourRow);
+  const orderRows = expanded ? order : collapsed;
 
   return (
     <Screen
@@ -146,52 +197,104 @@ export default function LiveRaceScreen() {
             {shortTrackName(track.name)} · {distanceLabel(race)} · {raceTitle(race)}
           </DisplayText>
           <View style={styles.liveRow}>
-            {!finished ? <View style={styles.liveDot} /> : null}
+            {phase === "running" ? <View style={styles.liveDot} /> : null}
             <DisplayText size={type.screenTitleLong} weight={800} uppercase style={shadow.text}>
               {finished
                 ? "Result"
-                : furlongsLeft <= 0.5
-                  ? "Final furlong"
-                  : `${trimF(furlongsLeft)}f to run`}
+                : phase === "frozen"
+                  ? "At the line"
+                  : furlongsLeft <= 0.5
+                    ? "Final furlong"
+                    : `${trimF(Math.ceil(furlongsLeft * 2) / 2)}f to run`}
             </DisplayText>
           </View>
         </View>
-        {!finished ? (
-          <View style={styles.controls}>
-            <Button
-              label="1×"
-              height={40}
-              variant={speed === 1 ? "primary" : "secondary"}
-              onPress={() => setSpeed(1)}
-            />
-            <Button
-              label="4×"
-              height={40}
-              variant={speed === 4 ? "primary" : "secondary"}
-              onPress={() => setSpeed(4)}
-            />
-            <Button
-              label="Skip"
-              height={40}
-              variant="secondary"
-              onPress={() => {
-                setPlaying(false);
-                setK(S - 1);
-              }}
-            />
-          </View>
-        ) : null}
+        <View style={styles.clockBlock}>
+          <DisplayText size={type.numberLg} weight={800} style={shadow.text}>
+            {formatClock(time)}
+          </DisplayText>
+          <Label align="right">{finished ? "Winner's time" : "Race time"}</Label>
+        </View>
       </View>
 
-      <Pane paddingVertical={10} paddingHorizontal={12}>
-        <PositionStrip log={log} segment={k} ours={ours} />
-        <View style={styles.stripFooter}>
-          <Caption>Stands' side at top{ourHorse ? ` · orange = ${ourHorse.name}` : ""}</Caption>
-          <DisplayText size={14} weight={700}>
-            {formatClock(elapsed)}
-          </DisplayText>
+      {!finished ? (
+        <View style={styles.controls}>
+          {([1, 2, 4] as const).map((s) => (
+            <Button
+              key={s}
+              label={`${s}×`}
+              height={36}
+              variant={speed === s ? "primary" : "secondary"}
+              onPress={() => setSpeed(s)}
+            />
+          ))}
+          <View style={styles.flex} />
+          <Button
+            label="Skip"
+            height={36}
+            variant="secondary"
+            disabled={phase !== "running"}
+            onPress={() => view.current?.skip()}
+          />
+        </View>
+      ) : null}
+
+      <Pane paddingVertical={8} paddingHorizontal={8}>
+        <RaceView
+          ref={view}
+          model={model}
+          runners={viewRunners}
+          surfaceColour={SURFACE_COLOUR[course.surface]}
+          playing={phase === "running"}
+          speed={speed}
+          startAtLine={mode === "result"}
+          onBoundary={onBoundary}
+          onClock={onClock}
+          onLine={onLine}
+        />
+        <View style={styles.bandFooter}>
+          <Caption>
+            {ourHorse ? `Orange ring = ${ourHorse.name}` : "Numbers as on the card"}
+          </Caption>
+          <Caption>{course.name}</Caption>
         </View>
       </Pane>
+
+      {!finished ? (
+        <Pane paddingVertical={10} paddingHorizontal={14} contentStyle={styles.commentary}>
+          {recent.map((seg, age) => {
+            const left = log.distance_f - (log.segments[seg] ?? 0);
+            const label = seg === 0 ? "Off" : left <= 0 ? "Line" : `${trimF(left)}f`;
+            const tone =
+              age === 0
+                ? colors.text
+                : age === 1
+                  ? colors.textSoft
+                  : age === 2
+                    ? colors.muted
+                    : colors.faint;
+            return (
+              <Animated.View
+                key={seg}
+                entering={FadeIn.duration(350)}
+                layout={LinearTransition.duration(350)}
+              >
+                <BodyText size={type.row} color={tone}>
+                  <DisplayText
+                    size={14}
+                    weight={700}
+                    color={age === 0 ? colors.accent : colors.faint}
+                  >
+                    {label.toUpperCase()}
+                    {"  "}
+                  </DisplayText>
+                  {commentary[seg]}
+                </BodyText>
+              </Animated.View>
+            );
+          })}
+        </Pane>
+      ) : null}
 
       {finished ? (
         <ResultPanel
@@ -202,88 +305,70 @@ export default function LiveRaceScreen() {
           phrases={log.phrases}
           time={log.result.time_s}
           sectionals={log.result.sectionals_s}
-          jockeys={data.jockeys.map((j) => (j ? formatPersonShort(j.first_name, j.last_name) : ""))}
+          jockeys={data.jockeys}
           runsByHorse={new Map(runs.map((r) => [r.horse_id, r]))}
           horseIds={log.runners}
         />
       ) : (
-        <Pane paddingVertical={2}>
-          {order.map((o, i) => {
-            const mine = ours.has(o.runner);
-            const status = runnerStatus(log, o.runner, k);
-            return (
-              <View
-                key={o.runner}
-                style={[
-                  styles.orderRow,
-                  mine && styles.ourRow,
-                  i === order.length - 1 && styles.last,
-                ]}
-              >
-                <DisplayText
-                  size={type.numberSm}
-                  weight={700}
-                  color={mine ? colors.accent : colors.muted}
-                  style={styles.rank}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={expanded ? "Collapse running order" : "Expand running order"}
+          onPress={() => setExpanded((e) => !e)}
+        >
+          <Pane paddingVertical={2}>
+            {orderRows.map((o, i) => {
+              const mine = ours.has(o.runner);
+              const rank = order.indexOf(o) + 1;
+              const status = runnerStatus(log, o.runner, segment);
+              return (
+                <View
+                  key={o.runner}
+                  style={[
+                    styles.orderRow,
+                    mine && styles.ourRow,
+                    i === orderRows.length - 1 && styles.last,
+                  ]}
                 >
-                  {String(i + 1)}
-                </DisplayText>
-                <DisplayText
-                  size={type.numberMd}
-                  weight={700}
-                  color={mine ? colors.accent : colors.text}
-                  numberOfLines={1}
-                  style={styles.flex}
-                >
-                  {names[o.runner]}
-                </DisplayText>
-                <Caption color={mine ? colors.accent : colors.muted}>{status}</Caption>
-                <DisplayText
-                  size={type.numberSm}
-                  weight={700}
-                  color={colors.label}
-                  align="right"
-                  style={styles.behind}
-                >
-                  {i === 0 ? "—" : formatLengths(o.behind)}
-                </DisplayText>
-              </View>
-            );
-          })}
-        </Pane>
+                  <DisplayText
+                    size={type.numberSm}
+                    weight={700}
+                    color={mine ? colors.accent : colors.muted}
+                    style={styles.rank}
+                  >
+                    {String(rank)}
+                  </DisplayText>
+                  <DisplayText
+                    size={type.numberMd}
+                    weight={700}
+                    color={mine ? colors.accent : colors.text}
+                    numberOfLines={1}
+                    style={styles.flex}
+                  >
+                    {names[o.runner]}
+                  </DisplayText>
+                  <Caption color={mine ? colors.accent : colors.muted}>{status}</Caption>
+                  <DisplayText
+                    size={type.numberSm}
+                    weight={700}
+                    color={colors.label}
+                    align="right"
+                    style={styles.behind}
+                  >
+                    {rank === 1 ? "—" : formatLengths(o.behind)}
+                  </DisplayText>
+                </View>
+              );
+            })}
+            {order.length > ORDER_COLLAPSED ? (
+              <Caption color={colors.faint} style={styles.expandHint}>
+                {expanded ? "Tap to show the first five" : `Tap for all ${order.length} runners`}
+              </Caption>
+            ) : null}
+          </Pane>
+        </Pressable>
       )}
 
-      {!finished ? (
-        <Pane paddingVertical={10} paddingHorizontal={14} contentStyle={styles.commentary}>
-          {Array.from({ length: k + 1 }, (_, j) => k - j).map((seg, age) => {
-            const left = log.distance_f - (log.segments[seg] ?? 0);
-            const label = left <= 0 ? "Line" : `${trimF(left)}f`;
-            const tone =
-              age === 0
-                ? colors.text
-                : age === 1
-                  ? colors.textSoft
-                  : age === 2
-                    ? colors.muted
-                    : colors.faint;
-            return (
-              <BodyText key={seg} size={type.row} color={tone}>
-                <DisplayText
-                  size={14}
-                  weight={700}
-                  color={age === 0 ? colors.accent : colors.faint}
-                >
-                  {label.toUpperCase()}
-                  {"  "}
-                </DisplayText>
-                {commentary[seg]}
-              </BodyText>
-            );
-          })}
-        </Pane>
-      ) : null}
-
-      {aside ? (
+      {aside && !finished ? (
         <Pane paddingVertical={9} paddingHorizontal={12} leftBorder={colors.accent}>
           <BodyText size={type.row} italic>
             "{aside}"{" "}
@@ -431,18 +516,20 @@ const styles = StyleSheet.create({
   titleText: { flex: 1, minWidth: 0 },
   liveRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 },
   liveDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.bad },
-  controls: { flexDirection: "row", gap: 6, marginTop: 4 },
-  stripFooter: {
+  clockBlock: { alignItems: "flex-end", paddingTop: 4 },
+  controls: { flexDirection: "row", gap: 6, alignItems: "center" },
+  bandFooter: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginTop: 4,
+    marginTop: 6,
+    paddingHorizontal: 4,
   },
   orderRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    minHeight: 36,
+    minHeight: 34,
     paddingHorizontal: 10,
     borderBottomWidth: 1,
     borderBottomColor: lines.row,
@@ -462,6 +549,7 @@ const styles = StyleSheet.create({
   rank: { width: 18 },
   flex: { flex: 1, minWidth: 0 },
   behind: { width: 34 },
+  expandHint: { paddingHorizontal: 10, paddingVertical: 6 },
   commentary: { gap: 8 },
   timeRow: { flexDirection: "row", gap: 16, alignItems: "center" },
   footer: { flexDirection: "row", gap: 8, paddingHorizontal: space[4], paddingTop: space[2] },
