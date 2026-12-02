@@ -106,3 +106,13 @@ is a fact, a ticked placeholder stays here only if it is still a guess.
 - [ ] **Rating bands** for handicaps (0-55 to 0-110) and Class 2 heritage
       handicaps are guesses at the class structure.
 - [ ] Off times are 13:50 / 16:00 / 17:30 first race with 35-minute gaps.
+
+## COURSE-NOTES.md (owner's ratings, authoritative)
+
+- [ ] `COURSE-NOTES.md` holds the owner's course-character ratings for the 12
+      tracks: `stiffness`, `tightness`, `pace_bias`, `traffic_risk`,
+      `ground_sensitivity`, and a richer `draw_bias` (distance ranges,
+      `pace_side`, a `soft` condition). None of these fields exist on the
+      `Track` / `Course` Zod schemas yet. Add them in Phase 1 alongside the
+      race engine that consumes them, and then reconcile `tracks.json`
+      (topography tags, draw bias) with the notes, which take precedence.
