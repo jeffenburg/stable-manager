@@ -62,13 +62,3 @@ export const useWorldStore = create<WorldState>((set, get) => ({
     set({ world: { ...world, current_date: addDays(world.current_date, 1) } });
   },
 }));
-
-/** The player's stable, or null until the world is ready. */
-export function selectPlayerStable(s: WorldState) {
-  return s.world?.stables.find((st) => st.id === s.playerStableId) ?? null;
-}
-
-/** The player's horses in world order (sorted by id). */
-export function selectPlayerHorses(s: WorldState) {
-  return s.world?.horses.filter((h) => h.stable_id === s.playerStableId) ?? [];
-}

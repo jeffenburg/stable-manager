@@ -1,7 +1,8 @@
 import { Link } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { selectPlayerHorses, selectPlayerStable, useWorldStore } from "../state/world-store";
+import { usePlayerHorses, usePlayerStable } from "../state/selectors";
+import { useWorldStore } from "../state/world-store";
 
 /**
  * Step 2 placeholder: proves the world is in memory and names the player's
@@ -12,8 +13,8 @@ export default function Index() {
   const world = useWorldStore((s) => s.world);
   const seed = useWorldStore((s) => s.seed);
   const generationMs = useWorldStore((s) => s.generationMs);
-  const stable = useWorldStore(selectPlayerStable);
-  const horses = useWorldStore(selectPlayerHorses);
+  const stable = usePlayerStable();
+  const horses = usePlayerHorses();
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 24, paddingBottom: insets.bottom }]}>
