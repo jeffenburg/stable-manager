@@ -90,7 +90,7 @@ export const RaceLogSchema = z
     segments: z.array(z.number().positive()).min(1),
     /** Horse ids in runner-index order (the racecard order). */
     runners: z.array(IdSchema).min(2),
-    /** runner × segment, row-major: furlongs covered at the end of the segment (2 dp). */
+    /** runner × segment, row-major: furlongs covered at the end of the segment (3 dp). */
     position: z.array(z.number().min(0)),
     /** runner × segment: lateral slot 0..15, 0 is the stands' side. */
     slot: z.array(

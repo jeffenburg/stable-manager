@@ -1,0 +1,446 @@
+import { createRng, type Rng } from "../rng";
+import {
+  LATERAL_SLOTS,
+  RACE_EVENT,
+  type RaceLog,
+  type RaceSetup,
+  type RunnerSetup,
+  segmentBoundaries,
+} from "../schema";
+import { drawBiasFor, effectiveStiffness } from "./course";
+import { phraseFor } from "./phrases";
+import { effectiveRating, RATING } from "./rating";
+
+/**
+ * simulateRace(setup, seed) → RaceLog (DESIGN.md §8).
+ *
+ * Deterministic and pure: every random draw comes from forks of the race
+ * seed, one fork per runner and per concern, so adding a draw to one place
+ * never shuffles another. Positions are integrated segment by segment
+ * (whole furlongs, then halves over the last two); the log is the only
+ * output, and commentary, sectionals and replay are rendered from it.
+ *
+ * Units: furlongs, seconds, lb. One length is LENGTH_F furlongs. A lb is
+ * worth ENGINE.lbSpeed of speed, which makes 1 lb ≈ distance/12 lengths over
+ * the race, as §20 asks.
+ */
+
+/** Furlongs per length (8 ft over a 660 ft furlong). */
+export const LENGTH_F = 8 / 660;
+
+export const ENGINE = {
+  /** Speed fraction per lb of rating; 10 lb ≈ 1 % speed ≈ d/12 lengths × 10. */
+  lbSpeed: LENGTH_F / 12,
+  /** The rating that runs at par pace. */
+  parRating: 70,
+  /** Par seconds per furlong at 5f on good ground, and how it lengthens with distance. */
+  parSecondsPerFurlong: 11.6,
+  parPerFurlongBeyond5: 0.08,
+  /** Going: seconds per furlong added per index above 4 (slower) and removed below 4. */
+  goingSlowPerIndex: 0.12,
+  goingFastPerIndex: 0.06,
+
+  /** Energy: 100 at the start; an even-paced horse at its cruising speed keeps this much. */
+  evenPaceReserve: 0.25,
+  /** Cost grows with (speed / cruising speed)^beta: 1 % above cruising costs ~8 % more. */
+  energyBeta: 8,
+  /** ±5 % energy cost at stamina 100 / 0 (trip suitability is already in the rating). */
+  staminaCostScale: 0.001,
+  /**
+   * Finish speed per 10 energy points above or below the even-pace par at that
+   * point. This is what makes early speed cost something: a horse that burned
+   * its reserve early finishes slower than one that waited.
+   */
+  energyKick: 0.03,
+  /** Cruising speed sits this fraction above race speed per 50 points of `cruising`. */
+  cruisingScale: 0.015,
+  /** Horses covered up (not in the first two) spend this fraction of the energy early. */
+  draftingCost: 0.93,
+  /** How far above its cruising speed a horse can hold the gallop before dropping away. */
+  maxOverCruise: 0.06,
+
+  /** Pace pressure above cruising for a lone leader, and per extra horse that wants the lead. */
+  pressureBase: 0.012,
+  pressurePerExtraLeader: 0.008,
+  /** Share of the pressure each style runs at early; hold-ups go slower than par. */
+  styleIntent: { front_runner: 1, prominent: 0.6, mid_division: 0, hold_up: -0.5, unknown: 0.2 },
+  /** Jockey pace error: σ of the leader's pressure as a fraction, at pace_judgement 0. */
+  paceErrorAtZero: 0.012,
+
+  /** Finish-phase cost per stiffness point above 3; soft-ground cost per index above 4, × sensitivity/3. */
+  stiffnessCostPerPoint: 0.06,
+  softCostPerIndex: 0.04,
+  /** Wide trips on turning tracks: cost per tightness point for the outer half of the field. */
+  wideCostPerTightness: 0.012,
+  /** Leaders' energy cost × (1 − paceBiasCost × pace_bias): front-runners are cheaper where the course favours them. */
+  paceBiasCost: 0.08,
+
+  /** Speed falls away as energy runs out below this, up to weakenMaxDrop at zero. */
+  weakenBelow: 20,
+  weakenMaxDrop: 0.06,
+  /** The kick: acceleration in the first kick segment, speed thereafter, both as speed fractions at 100. */
+  kickAccel: 0.012,
+  kickSpeed: 0.008,
+  /** Jockeys below this (average of strength and pace_judgement) go for home three furlongs out. */
+  jockeyEarlyKickBelow: 45,
+  /** Jockey strength bonus in the last two segments, per 50 points. */
+  jockeyStrength: 0.005,
+  /** Courage: speed bonus (or penalty) when within a length of another horse in the last two furlongs. */
+  courageScale: 0.004,
+
+  /** Gate: head start in lengths per 50 points of `gate`, and the slow-start roll. */
+  gateLengthsPer50: 0.3,
+  slowStartDivisor: 400,
+  slowStartLengths: 1.5,
+  /** Draw bias: lb per strength point (§17 wants 1–3 lb at biased tracks). */
+  drawLbPerStrength: 1,
+  /** Traffic in the last three segments for horses in the back half. */
+  blockBase: 0.05,
+  blockLengths: 0.6,
+  blockPaceBiasExtra: 0.5,
+  switchLengths: 0.2,
+  /** Per-segment jitter, lb. */
+  segmentJitterLb: 0.4,
+  /** σ of the speed drift while holding station in the middle of the race. */
+  midDrift: 0.003,
+} as const;
+
+interface RunnerState {
+  setup: RunnerSetup;
+  rating: number;
+  /** Race speed in furlongs per second at an even pace. */
+  v: number;
+  vCruise: number;
+  intent: number;
+  energy: number;
+  time: number;
+  slot: number;
+  blockedCount: number;
+  lastSpeed: number;
+  jitter: Rng;
+  traffic: Rng;
+  kickStartAt: number;
+}
+
+export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
+  const rng = createRng(`${seed}/race:${setup.race.id}`);
+  const d = setup.race.distance_f;
+  const segments = segmentBoundaries(d);
+  const S = segments.length;
+  const n = setup.runners.length;
+  const course = setup.course;
+  const going = setup.going;
+  const stiffness = effectiveStiffness(course, going);
+
+  const vPar = parSpeed(d, going);
+  const runners: RunnerState[] = setup.runners.map((r) => {
+    const horse = rng.fork(`runner:${r.horse_id}`);
+    const day = horse.fork("day").normal(0, 1);
+    const breakdown = effectiveRating(r, course, going, d, day);
+    const v = vPar * (1 + ENGINE.lbSpeed * (breakdown.rating - ENGINE.parRating));
+    const a = r.true_attributes;
+    const jockeyQuality = (r.jockey.strength + r.jockey.pace_judgement) / 2;
+    return {
+      setup: r,
+      rating: breakdown.rating,
+      v,
+      vCruise: v * (1 + (ENGINE.cruisingScale * (a.cruising - 50)) / 50),
+      intent: intentFor(r),
+      energy: 100,
+      time: 0,
+      slot: slotFromDraw(r.draw, n),
+      blockedCount: 0,
+      lastSpeed: v,
+      jitter: horse.fork("jitter"),
+      traffic: horse.fork("traffic"),
+      kickStartAt: jockeyQuality < ENGINE.jockeyEarlyKickBelow ? 3 : 2,
+    };
+  });
+
+  // Pace: who wants the lead, and how hard the leader's jockey goes.
+  const leaders = runners.filter((r) => r.intent >= 1);
+  const nFront = leaders.length;
+  const paceRng = rng.fork("pace");
+  const leaderJockey = (leaders[0] ?? runners[0])?.setup.jockey.pace_judgement ?? 50;
+  const paceError = paceRng.normal(0, ENGINE.paceErrorAtZero * ((100 - leaderJockey) / 100));
+  const pressure =
+    nFront === 0
+      ? ENGINE.pressureBase * 0.5
+      : ENGINE.pressureBase + ENGINE.pressurePerExtraLeader * (nFront - 1) + paceError;
+
+  // Starts: gate head starts, slow starts, and the draw.
+  const bias = drawBiasFor(course, d, going);
+  const paceSide = averageSide(leaders.length > 0 ? leaders : runners, n);
+  for (const r of runners) {
+    const a = r.setup.true_attributes;
+    let headLengths = (ENGINE.gateLengthsPer50 * (a.gate - 50)) / 50;
+    const start = r.jitter.fork("start");
+    if (start.next() < (100 - a.gate) / ENGINE.slowStartDivisor) {
+      headLengths -= ENGINE.slowStartLengths;
+      r.blockedCount = -1; // marks a slow start for the first segment's event
+    }
+    if (bias && bias.strength > 0) {
+      const side = normalisedDraw(r.setup.draw, n);
+      const factor =
+        bias.favoured === "low"
+          ? 1 - 2 * side
+          : bias.favoured === "high"
+            ? 2 * side - 1
+            : 1 - 2 * Math.abs(side - paceSide);
+      const lb = ENGINE.drawLbPerStrength * bias.strength * factor;
+      headLengths += (lb * d) / 12;
+    }
+    r.time = (-headLengths * LENGTH_F) / r.v;
+  }
+
+  // The gallop: the fastest early intent sets the pace the pack holds through the middle.
+  const paceSpeed = Math.max(...runners.map((r) => r.v * (1 + pressure * r.intent)));
+  const baseCostPerFurlong = (100 * (1 - ENGINE.evenPaceReserve)) / d;
+  const softMult =
+    1 + ENGINE.softCostPerIndex * Math.max(0, going - 4) * (course.ground_sensitivity / 3);
+
+  const position = new Array<number>(n * S).fill(0);
+  const slot = new Array<number>(n * S).fill(0);
+  const energy = new Array<number>(n * S).fill(0);
+  const event = new Array<number>(n * S).fill(RACE_EVENT.none);
+  const leaderTime = new Array<number>(S).fill(0);
+  const ranks = new Array<number>(n).fill(0);
+
+  let prevBoundary = 0;
+  for (let k = 0; k < S; k++) {
+    const boundary = segments[k] ?? d;
+    const segLen = boundary - prevBoundary;
+    const furlongsLeft = d - prevBoundary;
+    const phase: "early" | "mid" | "finish" =
+      furlongsLeft <= 3 ? "finish" : k < 2 ? "early" : "mid";
+    rankByTime(runners, ranks);
+    const timesAtStart = runners.map((r) => r.time);
+
+    for (let i = 0; i < n; i++) {
+      const r = runners[i] as RunnerState;
+      const a = r.setup.true_attributes;
+      const rank = ranks[i] ?? 0;
+      let mult = 1 + ENGINE.lbSpeed * r.jitter.normal(0, ENGINE.segmentJitterLb);
+      let tag: number = RACE_EVENT.none;
+      let penaltyLengths = 0;
+
+      if (phase === "early") {
+        mult *= 1 + pressure * r.intent;
+        if (k === 0 && r.blockedCount === -1) {
+          tag = RACE_EVENT.slow_start;
+          r.blockedCount = 0;
+        }
+      } else if (phase === "mid") {
+        // Hold station at the gallop, unless the horse cannot live with it.
+        const target = Math.min(paceSpeed, r.vCruise * (1 + ENGINE.maxOverCruise));
+        // Station-keeping is not exact: a little drift either way each furlong.
+        mult *= (target / r.v) * (1 + r.jitter.normal(0, ENGINE.midDrift));
+        if (target < paceSpeed - 1e-9) tag = RACE_EVENT.outpaced;
+      } else {
+        // Energy relative to the even-pace par at this point decides the finish.
+        const ePar = 100 - 100 * (1 - ENGINE.evenPaceReserve) * (prevBoundary / d);
+        mult *= 1 + (ENGINE.energyKick * (r.energy - ePar)) / 10;
+        const kicking = furlongsLeft <= r.kickStartAt + 1e-9;
+        if (kicking) {
+          const firstKick = furlongsLeft > r.kickStartAt - segLen + 1e-9;
+          mult *= 1 + ((ENGINE.kickAccel * a.acceleration) / 100) * (firstKick ? 1 : 0.4);
+          mult *= 1 + (ENGINE.kickSpeed * a.speed) / 100;
+          if (firstKick && rank > 0) tag = RACE_EVENT.kicked;
+        }
+        if (furlongsLeft <= 2 + 1e-9) {
+          mult *= 1 + (ENGINE.jockeyStrength * (r.setup.jockey.strength - 50)) / 50;
+          if (nearAnother(i, timesAtStart, runners)) {
+            mult *= 1 + (ENGINE.courageScale * (a.courage - 50)) / 50;
+            if (tag === RACE_EVENT.none) tag = RACE_EVENT.challenged;
+          }
+        }
+        // Traffic for the back half of the field over the last three segments.
+        if (k >= S - 3 && rank >= n / 2 && r.blockedCount < 2) {
+          const p =
+            ENGINE.blockBase *
+            (n / 12) *
+            (course.traffic_risk / 3) *
+            (1 - r.setup.jockey.tactics / 200);
+          if (r.traffic.next() < p) {
+            penaltyLengths +=
+              ENGINE.blockLengths *
+              (1 + ENGINE.blockPaceBiasExtra * Math.max(0, -course.pace_bias));
+            r.blockedCount++;
+            tag = RACE_EVENT.blocked;
+          } else if (r.blockedCount > 0 && r.traffic.next() < 0.5) {
+            penaltyLengths += ENGINE.switchLengths;
+            r.slot = Math.min(LATERAL_SLOTS - 1, r.slot + 3);
+            r.blockedCount = 2; // one switch is enough
+            tag = RACE_EVENT.switched;
+          }
+        }
+      }
+
+      // Fading as the tank empties.
+      if (r.energy < ENGINE.weakenBelow) {
+        mult *= 1 - ENGINE.weakenMaxDrop * ((ENGINE.weakenBelow - r.energy) / ENGINE.weakenBelow);
+        if (tag === RACE_EVENT.none) tag = RACE_EVENT.weakened;
+      }
+
+      const speed = r.v * mult;
+      const segTime = segLen / speed + (penaltyLengths * LENGTH_F) / speed;
+      r.time += segTime;
+      r.lastSpeed = speed;
+
+      // Energy.
+      const ratio = speed / r.vCruise;
+      let cost = baseCostPerFurlong * segLen * ratio ** ENGINE.energyBeta;
+      cost *= 1 - ENGINE.staminaCostScale * (a.stamina - 50);
+      cost *= softMult;
+      if (phase === "finish") cost *= 1 + ENGINE.stiffnessCostPerPoint * (stiffness - 3);
+      if (phase !== "finish") {
+        if (rank >= 2) cost *= ENGINE.draftingCost;
+        else cost *= 1 - ENGINE.paceBiasCost * course.pace_bias;
+        if (course.tightness >= 3 && r.slot >= LATERAL_SLOTS / 2) {
+          cost *= 1 + ENGINE.wideCostPerTightness * course.tightness;
+        }
+      }
+      r.energy = Math.max(0, r.energy - cost);
+
+      // Lateral drift toward the pack after the first two furlongs.
+      if (k >= 2 && tag !== RACE_EVENT.blocked) {
+        const drift = Math.round((LATERAL_SLOTS / 2 - 0.5 - r.slot) * 0.25);
+        const wobble = r.jitter.int(-1, 1);
+        r.slot = Math.max(0, Math.min(LATERAL_SLOTS - 1, r.slot + drift + wobble));
+      }
+
+      event[i * S + k] = tag;
+      energy[i * S + k] = Math.round(r.energy);
+      slot[i * S + k] = r.slot;
+    }
+
+    // Positions relative to the leader at this boundary.
+    let tMin = Number.POSITIVE_INFINITY;
+    for (const r of runners) tMin = Math.min(tMin, r.time);
+    leaderTime[k] = tMin;
+    for (let i = 0; i < n; i++) {
+      const r = runners[i] as RunnerState;
+      const behind = (r.time - tMin) * r.lastSpeed;
+      const prev = k > 0 ? (position[i * S + k - 1] ?? 0) : 0;
+      position[i * S + k] = round3(Math.max(prev, Math.min(boundary, boundary - behind)));
+      if (r.time === tMin && event[i * S + k] === RACE_EVENT.none)
+        event[i * S + k] = RACE_EVENT.led;
+    }
+    prevBoundary = boundary;
+  }
+
+  // Result.
+  const order = runners
+    .map((_, i) => i)
+    .sort((x, y) => {
+      const a = runners[x] as RunnerState;
+      const b = runners[y] as RunnerState;
+      return a.time - b.time || x - y;
+    });
+  const winner = runners[order[0] ?? 0] as RunnerState;
+  const lengths_behind = order.map((i) =>
+    round2((((runners[i] as RunnerState).time - winner.time) * winner.lastSpeed) / LENGTH_F),
+  );
+  const sectionals_s = leaderTime.map((t, k) => round2(t - (k > 0 ? (leaderTime[k - 1] ?? 0) : 0)));
+  const time_s = round2(sectionals_s.reduce((a, b) => a + b, 0));
+
+  const log: RaceLog = {
+    version: 1,
+    race_id: setup.race.id,
+    seed,
+    distance_f: d,
+    segments,
+    runners: setup.runners.map((r) => r.horse_id),
+    position,
+    slot,
+    energy,
+    event,
+    result: { order, lengths_behind, time_s, sectionals_s },
+    phrases: [],
+  };
+  log.phrases = setup.runners.map((_, i) => phraseFor(log, i));
+  return log;
+}
+
+// ---------------------------------------------------------------------------
+
+/** Par speed in furlongs per second for the distance and going. */
+export function parSpeed(distance_f: number, going: number): number {
+  let secondsPerFurlong =
+    ENGINE.parSecondsPerFurlong + ENGINE.parPerFurlongBeyond5 * Math.max(0, distance_f - 5);
+  secondsPerFurlong +=
+    going > 4 ? ENGINE.goingSlowPerIndex * (going - 4) : -ENGINE.goingFastPerIndex * (4 - going);
+  return 1 / secondsPerFurlong;
+}
+
+function intentFor(r: RunnerSetup): number {
+  switch (r.instructions) {
+    case "front_run":
+    case "make_all":
+      return 1;
+    case "prominent":
+      return 0.6;
+    case "mid_division":
+      return 0;
+    case "hold_up":
+      return -0.5;
+    case "ride_for_luck":
+      return -0.3;
+    default:
+      return ENGINE.styleIntent[r.running_style];
+  }
+}
+
+function slotFromDraw(draw: number, n: number): number {
+  return Math.round(normalisedDraw(draw, n) * (LATERAL_SLOTS - 1));
+}
+
+/** 0 for the lowest stall, 1 for the highest. */
+function normalisedDraw(draw: number, n: number): number {
+  return n <= 1 ? 0.5 : Math.max(0, Math.min(1, (draw - 1) / (n - 1)));
+}
+
+function averageSide(rs: readonly RunnerState[], n: number): number {
+  if (rs.length === 0) return 0.5;
+  return rs.reduce((s, r) => s + normalisedDraw(r.setup.draw, n), 0) / rs.length;
+}
+
+function rankByTime(runners: readonly RunnerState[], out: number[]): void {
+  const idx = runners
+    .map((_, i) => i)
+    .sort((x, y) => {
+      const a = runners[x] as RunnerState;
+      const b = runners[y] as RunnerState;
+      return a.time - b.time || x - y;
+    });
+  idx.forEach((i, rank) => {
+    out[i] = rank;
+  });
+}
+
+function nearAnother(
+  i: number,
+  times: readonly number[],
+  runners: readonly RunnerState[],
+): boolean {
+  const r = runners[i] as RunnerState;
+  const window = LENGTH_F / r.v; // one length, in seconds
+  const t = times[i] ?? 0;
+  for (let j = 0; j < times.length; j++) {
+    if (j !== i && Math.abs((times[j] ?? 0) - t) <= window) return true;
+  }
+  return false;
+}
+
+function round2(x: number): number {
+  const r = Math.round(x * 100) / 100;
+  return r === 0 ? 0 : r;
+}
+
+/** Positions keep three decimals of a furlong (about a twelfth of a length). */
+function round3(x: number): number {
+  const r = Math.round(x * 1000) / 1000;
+  return r === 0 ? 0 : r;
+}
+
+export { RATING };

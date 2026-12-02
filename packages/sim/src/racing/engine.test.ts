@@ -1,0 +1,198 @@
+import { describe, expect, it } from "vitest";
+import { generateWorld } from "../generate/world";
+import { createRng } from "../rng";
+import { type RaceLog, RaceLogSchema, type RaceSetup, type RunnerSetup } from "../schema";
+import { LENGTH_F, simulateRace } from "./engine";
+import { syntheticField } from "./field";
+
+const world = generateWorld("42");
+
+function fieldFor(distance_f: number, size: number, seed = "field"): RaceSetup {
+  const race = world.races.find((r) => r.distance_f === distance_f && r.race_type !== "handicap");
+  if (!race) throw new Error(`no ${distance_f}f race`);
+  const setup = syntheticField(world, race, createRng(seed), { size, going: 4, tripWindow: 6 });
+  if (!setup) throw new Error("no field");
+  return setup;
+}
+
+/** Clone a runner with attribute overrides, keeping the rest of the setup. */
+function withAttributes(
+  r: RunnerSetup,
+  over: Partial<RunnerSetup["true_attributes"]>,
+  id = r.horse_id,
+): RunnerSetup {
+  return {
+    ...r,
+    horse_id: id,
+    true_attributes: { ...r.true_attributes, ...over },
+    state: { ...r.state, fitness: 80, fatigue: 10, form_cycle: 0 },
+  };
+}
+
+/** An even field: every runner the same attributes except where overridden. */
+function evenField(
+  base: RaceSetup,
+  n: number,
+  overrides: Array<Partial<RunnerSetup["true_attributes"]>>,
+): RaceSetup {
+  const template = base.runners[0];
+  if (!template) throw new Error("template");
+  const flat = {
+    ...template.true_attributes,
+    speed: 55,
+    stamina: 55,
+    acceleration: 55,
+    cruising: 55,
+    gate: 55,
+    balance: 55,
+    temperament: 70,
+    courage: 55,
+    optimal_trip: base.race.distance_f,
+    trip_tolerance: 60,
+    going_pref: 4,
+    going_tolerance: 60,
+    surface_pref: { turf: 0.9, aw: 0.9, dirt: 0.5 },
+    handedness_pref: 0,
+  };
+  const runners: RunnerSetup[] = [];
+  for (let i = 0; i < n; i++) {
+    runners.push({
+      ...withAttributes(template, { ...flat, ...(overrides[i] ?? {}) }, `h${i}`),
+      number: i + 1,
+      draw: i + 1,
+      weight_lb: 126,
+      running_style:
+        i % 4 === 0
+          ? "front_runner"
+          : i % 4 === 1
+            ? "prominent"
+            : i % 4 === 2
+              ? "mid_division"
+              : "hold_up",
+      instructions: null,
+      jockey: { ...template.jockey, strength: 55, pace_judgement: 55, tactics: 55, claim: 0 },
+    });
+  }
+  // A neutral course, so the test measures the pace model rather than the venue.
+  const course = {
+    ...base.course,
+    pace_bias: 0,
+    traffic_risk: 1,
+    tightness: 1,
+    stiffness: 3,
+    draw_bias: [],
+  };
+  return { ...base, course, runners };
+}
+
+function winShare(setup: RaceSetup, runnerIndex: number, runs: number): number {
+  let wins = 0;
+  for (let i = 0; i < runs; i++) {
+    const log = simulateRace(setup, `run-${i}`);
+    if (log.result.order[0] === runnerIndex) wins++;
+  }
+  return wins / runs;
+}
+
+describe("simulateRace", () => {
+  const setup = fieldFor(7, 12);
+
+  it("is deterministic: same setup and seed, same log", () => {
+    const a = simulateRace(setup, "s1");
+    const b = simulateRace(setup, "s1");
+    expect(a).toEqual(b);
+    const c = simulateRace(setup, "s2");
+    expect(c).not.toEqual(a);
+  });
+
+  it("produces a valid, compact log with every runner placed", () => {
+    const log = simulateRace(setup, "s1");
+    expect(() => RaceLogSchema.parse(log)).not.toThrow();
+    expect(log.result.order).toHaveLength(12);
+    expect(new Set(log.result.order).size).toBe(12);
+    expect(log.phrases.every((p) => p.length > 0)).toBe(true);
+    expect(JSON.stringify(log).length).toBeLessThan(8 * 1024);
+  });
+
+  it("distances and sectionals add up", () => {
+    const log = simulateRace(setup, "s3");
+    const lengths = log.result.lengths_behind;
+    expect(lengths[0]).toBe(0);
+    for (let i = 1; i < lengths.length; i++) {
+      expect((lengths[i] ?? 0) >= (lengths[i - 1] ?? 0)).toBe(true);
+    }
+    expect(lengths[lengths.length - 1]).toBeLessThan(60);
+    const sum = log.result.sectionals_s.reduce((a, b) => a + b, 0);
+    expect(Math.abs(sum - log.result.time_s)).toBeLessThan(0.02);
+    // A 7f race on good ground takes about 80–90 seconds.
+    expect(log.result.time_s).toBeGreaterThan(75);
+    expect(log.result.time_s).toBeLessThan(95);
+    // Positions never go backwards and end at the distance for the winner.
+    const S = log.segments.length;
+    const w = log.result.order[0] ?? 0;
+    expect(log.position[w * S + S - 1]).toBe(7);
+    for (let r = 0; r < 12; r++) {
+      for (let k = 1; k < S; k++) {
+        expect((log.position[r * S + k] ?? 0) >= (log.position[r * S + k - 1] ?? 0)).toBe(true);
+      }
+    }
+  });
+
+  it("a horse 20 lb better wins the vast majority of 1,000 runs", () => {
+    // 20 lb ≈ 22 ability points at the 0.9 slope.
+    const field = evenField(setup, 8, [
+      {},
+      { speed: 77, stamina: 77, acceleration: 77, cruising: 77 },
+    ]);
+    expect(winShare(field, 1, 1000)).toBeGreaterThan(0.85);
+  });
+
+  it("a 5f specialist does not win a 1m4f race against equal-ability stayers", () => {
+    const base = fieldFor(12, 8);
+    const field = evenField(base, 8, [{ optimal_trip: 5.5, trip_tolerance: 35 }]);
+    expect(winShare(field, 0, 300)).toBeLessThan(0.02);
+  });
+
+  it("even horses share the wins roughly evenly on a neutral course", () => {
+    const field = evenField(setup, 8, []);
+    const shares = field.runners.map((_, i) => winShare(field, i, 400));
+    for (const s of shares) {
+      expect(s).toBeGreaterThan(0.04);
+      expect(s).toBeLessThan(0.25);
+    }
+  });
+
+  it("a course that favours front-runners favours them, and one that does not, does not", () => {
+    const field = evenField(setup, 8, []);
+    const frontRunners = field.runners
+      .map((r, i) => (r.running_style === "front_runner" ? i : -1))
+      .filter((i) => i >= 0);
+    const share = (paceBias: number) => {
+      const s = { ...field, course: { ...field.course, pace_bias: paceBias } };
+      let wins = 0;
+      for (let i = 0; i < 300; i++)
+        if (frontRunners.includes(simulateRace(s, `pb-${i}`).result.order[0] ?? -1)) wins++;
+      return wins / 300;
+    };
+    expect(share(2)).toBeGreaterThan(share(-2) + 0.3);
+  });
+
+  it("runs a 16-runner race fast", () => {
+    const field = fieldFor(7, 16, "speed");
+    for (let i = 0; i < 20; i++) simulateRace(field, `warm-${i}`); // warm up
+    // Date.now() because the sim lib has no performance API; 200 runs make the ms resolution fine.
+    const t0 = Date.now();
+    const runs = 200;
+    for (let i = 0; i < runs; i++) simulateRace(field, `perf-${i}`);
+    const perRace = (Date.now() - t0) / runs;
+    expect(perRace).toBeLessThan(5);
+  });
+
+  it("lengths are consistent with the time gaps", () => {
+    const log: RaceLog = simulateRace(setup, "s4");
+    const second = log.result.lengths_behind[1] ?? 0;
+    // Roughly 0.14 s per length at 7f pace; just check the scale is sane.
+    expect(second).toBeLessThan(15);
+    expect(LENGTH_F).toBeCloseTo(0.01212, 4);
+  });
+});
