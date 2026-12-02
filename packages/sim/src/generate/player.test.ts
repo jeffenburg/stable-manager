@@ -39,7 +39,7 @@ describe("startPlayerStable", () => {
   const started = startPlayerStable(world);
   const count = (w: World, id: string) => w.horses.filter((h) => h.stable_id === id).length;
 
-  it("leaves the player two horses in twelve boxes and moves the rest, keeping every horse", () => {
+  it("empties the yard into twelve boxes and moves the horses on, keeping every horse", () => {
     const id = started.player_stable_id;
     if (!id) throw new Error("no player");
     expect(count(started, id)).toBe(PLAYER_START.horses);
@@ -54,14 +54,15 @@ describe("startPlayerStable", () => {
     expect(new Set(moved.map((h) => h.stable_id)).size).toBe(1);
   });
 
-  it("keeps the cheapest horses and is deterministic", () => {
-    const id = started.player_stable_id ?? "";
-    const kept = started.horses.filter((h) => h.stable_id === id).map((h) => h.value);
+  it("keeps the cheapest horses when asked to keep some, and is deterministic", () => {
+    const two = startPlayerStable(world, 2);
+    const id = two.player_stable_id ?? "";
+    const kept = two.horses.filter((h) => h.stable_id === id).map((h) => h.value);
     const all = world.horses
       .filter((h) => h.stable_id === id)
       .map((h) => h.value)
       .sort((a, b) => a - b);
-    expect([...kept].sort((a, b) => a - b)).toEqual(all.slice(0, PLAYER_START.horses));
+    expect([...kept].sort((a, b) => a - b)).toEqual(all.slice(0, 2));
     expect(startPlayerStable(generateWorld("42"))).toEqual(started);
   });
 });

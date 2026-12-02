@@ -28,19 +28,22 @@ export function choosePlayerStable(world: World, minHorses = 3): Stable {
 }
 
 export const PLAYER_START = {
-  /** Horses the player begins with (DESIGN.md §2, §10): a super-small yard. */
-  horses: 2,
+  /** Horses left in the yard before the start choice (DESIGN.md §14 "How you start") fills it. */
+  horses: 0,
   boxes: 12,
+  /** The yard taken over still has to have been a going concern. */
+  minYardHorses: 2,
 } as const;
 
 /**
  * Take over a generated stable as the player: the smallest viable yard, cut
- * down to `horses` horses (the cheapest stay, as a new trainer's string
- * would), the rest moved to the next-smallest AI yard so the world keeps its
- * horses, the box count set, and `player_stable_id` filled in.
+ * down to `horses` horses (none by default: the start choice fills the yard;
+ * the cheapest stay when some are kept), the rest moved to the next-smallest
+ * AI yard so the world keeps its horses, the box count set, and
+ * `player_stable_id` filled in.
  */
-export function startPlayerStable(world: World, horses = PLAYER_START.horses): World {
-  const player = choosePlayerStable(world, horses);
+export function startPlayerStable(world: World, horses: number = PLAYER_START.horses): World {
+  const player = choosePlayerStable(world, Math.max(horses, PLAYER_START.minYardHorses));
   const mine = world.horses
     .filter((h) => h.stable_id === player.id)
     .sort((a, b) => a.value - b.value || compareIds(a.id, b.id));
