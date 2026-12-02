@@ -33,7 +33,8 @@ A world is one save game / career; all world tables cascade from it.
 - Monorepo: pnpm workspaces + Turborepo, hoisted node linker (`nodeLinker: hoisted`
   in `pnpm-workspace.yaml`; Expo and Metro need a flat `node_modules`). pnpm 12 reads
   its settings from `pnpm-workspace.yaml`, not `.npmrc`.
-  - `apps/mobile` — Expo (Expo Router, TypeScript). Expo owner is `jeffenburger`.
+  - `apps/mobile` — Expo SDK 58 (Expo Router, TypeScript). Expo owner is `jeffenburger`.
+    Runs in Expo Go only for now: no dev client, no native module Expo Go lacks.
   - `apps/api` — Vercel serverless functions, Node runtime (never Edge).
   - `apps/harness` — Node CLI for generating worlds, running races, tuning stats.
   - `packages/sim` — `@stable/sim`, pure game logic.
@@ -59,6 +60,22 @@ A world is one save game / career; all world tables cascade from it.
   Env values go to Vercel with `vercel env add`, piped from `.env.local`, and are
   never printed.
 - Tests: Vitest. Lint/format: Biome.
+- App design system: `apps/mobile/src/ui/tokens.ts` transcribes `docs/design/DESIGN-NOTES.md`
+  (one accent, warm off-white text, glass panels over the racecourse photo, Barlow
+  Condensed + Inter). Screens compose `apps/mobile/src/ui` components and never restyle
+  them inline. The notes win over the session prompt where they differ.
+- The app shows perceived attributes only. `apps/mobile/src/lib/no-true-attributes.test.ts`
+  fails the build if any app source mentions the hidden attribute field, even in a
+  comment. Type codes (SP/SM/M/MD/ST/AW/?), trip and going words and staff opinions
+  come from `packages/sim/src/perception`, never from the archetype.
+- Metro (`apps/mobile/metro.config.js`) watches the workspace root and resolves from the
+  hoisted root `node_modules`; workspace packages expose TypeScript source through
+  `main`/`exports` and Metro compiles it directly. The app typecheck excludes `.expo/`
+  because Expo's generated typed-routes file is stale locally and absent in CI, so
+  hrefs are plain strings.
+- Zustand selectors return stable references; derived lists go through memoised hooks
+  in `apps/mobile/src/state/selectors.ts`. Continue advances `current_date` by one day
+  and nothing else until the day tick exists.
 - Tracks and courses are copied into each world (world-scoped tables keyed by
   `(world_id, id)`), not shared reference data as DESIGN.md §16 has it. A later
   content update must never alter an existing save. Every world table carries
@@ -77,6 +94,9 @@ A world is one save game / career; all world tables cascade from it.
   compare, delete. Needs a database, so it is not part of `pnpm check`.
 - `pnpm --filter @stable/api run build` then `vercel dev` — run the API locally;
   `pnpm --filter @stable/api run smoke [url]` — end-to-end test (see `apps/api/README.md`).
+- `pnpm mobile` — start the Expo dev server; scan the QR code with Expo Go (see
+  `apps/mobile/README.md`). Stop it before `pnpm add` in the workspace: Metro's watcher
+  holds new `node_modules` directories open on Windows and the install fails.
 
 ## How to work
 
