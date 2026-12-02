@@ -131,6 +131,8 @@ An **overall rating** is a derived number (not stored): the engine's expected pe
 
 Each true attribute has a perceived value and a confidence (standard deviation). On arrival at the yard the confidence is wide (±15). It narrows with: days in the yard, work mornings (especially against a known yardstick), races run, and the quality of the head lad and work rider. Perception can be **wrong**, not just vague: a biased assistant systematically over-rates stamina, a bad work rider cannot read a horse's attitude. The player sees perceived values as five-point descriptions ("appears to have plenty of speed", "stamina unproven") with a star rating that firms up over time; the numeric band (e.g. "Speed 64–78") is shown beside the description by default, with a setting to hide numbers for players who want the pure Champ Man fog.
 
+**Public estimates.** Every horse in the world has a profile the player can open, and every profile shows stats. For the player's own horses the stats are the yard's perceived attributes. For every other horse they are the **press estimate**: a second perceived layer built only from the public record (marks, form, distances and going of runs, sectionals, pedigree text for unraced stock), with confidence that starts very wide and narrows with runs. The press estimate is what the market, the media and the player see of a rival; the rival's own yard sees its own perception, which the player never does. Nothing shows a true attribute.
+
 ### Dynamic state
 
 | State | Range | Behaviour |
@@ -629,6 +631,7 @@ After Session 5: wire save and load through the API once there is a game state w
 - [x] Saving: save at any time, as many careers as the player likes; Ironman (no reload) is an opt-in preset for players who want to be kept honest
 - [x] AI stables enter during the same entry window as the player, so final fields are whatever everyone entered; nothing is re-planned around the player's entries
 - [x] Domestic racing only in v1; no travel abroad
+- [x] Public horse profiles: every horse shows stats; rivals' are the press's estimate from form, the player's are their yard's (§5) (decided 2 Dec 2026)
 - [x] Continue runs the day tick behind an overlay whose log comes from the sim's tick events and which stops only for things that need the player (§4, §14) (decided 2 Dec 2026)
 
 ### The small-upside path
