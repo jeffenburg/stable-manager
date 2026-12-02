@@ -22,20 +22,26 @@ by the authenticated user's id explicitly.
 ## Layout
 
 ```
-functions/   TypeScript source of each function (one file = one route)
-api/         bundled output, one self-contained .js per function (gitignored)
-src/         shared helpers: env (Zod), auth, db handle, http routing/errors
-scripts/     build.mts (esbuild bundler), smoke.ts (end-to-end test)
-public/      required output directory; holds only robots.txt
-vercel.json  install + build commands, maxDuration 60 for every function
+functions/       TypeScript source of each function (one file = one route)
+api/             bundled .mjs per function, served by `vercel dev` (gitignored)
+.vercel/output/  Build Output API tree that production deploys (gitignored)
+src/             shared helpers: env (Zod), auth, db handle, http routing/errors
+scripts/         build.mts (esbuild bundler), smoke.ts (end-to-end test)
+public/          static files (robots.txt), copied into the output tree
+vercel.json      install and build commands
 ```
 
 Functions import workspace packages (`@stable/sim`, `@stable/db`,
-`@stable/content`) only through the bundle: Vercel's Node builder compiles the
-project's own TypeScript but traces `node_modules` as JavaScript, and our
-packages ship as `.ts` source. `scripts/build.mts` inlines workspace code and
-JSON into each `api/*.js` and leaves npm dependencies external for Vercel to
-trace. Do not put source files under `api/`.
+`@stable/content`) only through the bundle. Two Vercel behaviours force this:
+its Node builder compiles the project's own TypeScript but traces
+`node_modules` as JavaScript (our packages ship as `.ts` source), and it picks
+the builders to run from the deployment's original file list, so anything
+produced during the build is invisible to it. `scripts/build.mts` therefore
+bundles every function with all dependencies inlined and writes the Build
+Output API tree (`.vercel/output/`: one `.func` folder per function with its
+runtime `nodejs26.x` and `maxDuration` 60, plus `static/`). Vercel deploys that
+tree as-is. The same bundles land in `api/*.mjs` for `vercel dev`. Do not put
+source files under `api/`.
 
 ## Running locally
 
@@ -71,7 +77,9 @@ authored by the GitHub account linked to the Vercel user (set per repo with
 Project settings that live in the Vercel dashboard, not in the repo: Root
 Directory `apps/api` with "Include source files outside of the Root Directory"
 on, Framework Preset "Other", Node.js 26. `vercel.json` carries the install
-command (`cd ../.. && pnpm install --frozen-lockfile`) and the build command.
+command (`cd ../.. && pnpm install --frozen-lockfile`) and the build command
+(`pnpm run build`, which is `scripts/build.mts`). `maxDuration` is set per
+function in the generated `.vc-config.json`, not in `vercel.json`.
 
 ## Environment variables (names only)
 

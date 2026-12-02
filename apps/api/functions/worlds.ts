@@ -18,6 +18,9 @@ import { jsonBody, route } from "../src/http";
  * user id from the token is applied explicitly on every query.
  */
 
+/** Vercel function settings. A 1,500-horse world writes in ~1.5 s; 60 s is headroom. */
+export const config = { maxDuration: 60 };
+
 const CreateWorldBody = z.strictObject({
   seed: z.string().min(1).max(64).optional(),
   name: z.string().min(1).max(80).optional(),

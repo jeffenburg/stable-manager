@@ -2,6 +2,7 @@
   "name": "@stable/api",
   "version": "0.0.0",
   "private": true,
+  "packageManager": "pnpm@12.25.1",
   "description": "Vercel serverless functions (Node runtime, never Edge). Health and worlds endpoints.",
   "dependencies": {
     "@stable/db": "workspace:*",

@@ -52,10 +52,12 @@ A world is one save game / career; all world tables cascade from it.
   the database unchanged.
 - Vercel: run `vercel` from the repo root (the project is linked there; Root Directory
   is `apps/api`). Functions live in `apps/api/functions` and are bundled by
-  `apps/api/scripts/build.mts` into `apps/api/api/*.js`; they import workspace code
-  only through that bundle, because Vercel does not compile TypeScript in
-  `node_modules`. Env values go to Vercel with `vercel env add`, piped from
-  `.env.local`, and are never printed.
+  `apps/api/scripts/build.mts`, which writes the Build Output API tree
+  (`apps/api/.vercel/output`) for production and `apps/api/api/*.mjs` for `vercel dev`;
+  they import workspace code only through that bundle, because Vercel neither
+  compiles TypeScript in `node_modules` nor sees files created during the build.
+  Env values go to Vercel with `vercel env add`, piped from `.env.local`, and are
+  never printed.
 - Tests: Vitest. Lint/format: Biome.
 - Tracks and courses are copied into each world (world-scoped tables keyed by
   `(world_id, id)`), not shared reference data as DESIGN.md §16 has it. A later

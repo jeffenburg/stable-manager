@@ -1,6 +1,9 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { route } from "../src/http";
 
+/** Vercel function settings (Node runtime by default; never set runtime: "edge"). */
+export const config = { maxDuration: 60 };
+
 export const API_VERSION = "0.0.1";
 
 /** GET /api/health → { ok, version, time }. No auth, no database. */
