@@ -62,7 +62,7 @@ export default function DevScreen() {
       style={styles.screen}
       contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }}
     >
-      <Link href="/" style={styles.back}>
+      <Link href="/(tabs)/office" style={styles.back}>
         <Text style={styles.backLabel}>‹ Back</Text>
       </Link>
       <Text style={styles.title}>DEV</Text>

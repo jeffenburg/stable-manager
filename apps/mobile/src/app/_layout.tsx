@@ -8,7 +8,7 @@ import { colors, useAppFonts } from "../ui";
 // Keep the native splash up until the fonts are in, so nothing renders in a fallback face.
 void SplashScreen.preventAutoHideAsync();
 
-/** Root layout. Dark everywhere; fonts first, then the world, then the app. */
+/** Root layout: fonts, then the world, then the tabs with dev and gallery screens above them. */
 export default function RootLayout() {
   const fontsReady = useAppFonts();
 
@@ -27,7 +27,11 @@ export default function RootLayout() {
             headerShown: false,
             contentStyle: { backgroundColor: colors.bg },
           }}
-        />
+        >
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="dev" options={{ presentation: "card" }} />
+          <Stack.Screen name="ui" options={{ presentation: "card" }} />
+        </Stack>
       </WorldGate>
     </>
   );
