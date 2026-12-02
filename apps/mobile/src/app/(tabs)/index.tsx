@@ -78,7 +78,7 @@ export default function HomeScreen() {
             {formatShortDate(date)}
           </DisplayText>
           <BodyText size={type.row} color={colors.textSoft} style={shadow.text}>
-            Week {seasonWeek(world)} of the season · {stable.name}
+            Week {seasonWeek(world)} of the season
           </BodyText>
         </View>
       </View>
