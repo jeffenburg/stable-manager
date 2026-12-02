@@ -138,8 +138,23 @@ export default function RaceScreen() {
             </>
           ) : declared ? (
             <>
-              <Button label="Instructions" variant="secondary" flex disabled />
-              <Button label="Go racing" flex disabled />
+              <Button
+                label="Instructions"
+                variant="secondary"
+                flex
+                disabled={ours.length === 0}
+                onPress={() =>
+                  router.push({ pathname: "/race/prerace/[id]", params: { id: race.id } })
+                }
+              />
+              <Button
+                label="Go racing"
+                flex
+                disabled={ours.length === 0 || !raceDay}
+                onPress={() =>
+                  router.push({ pathname: "/race/prerace/[id]", params: { id: race.id } })
+                }
+              />
             </>
           ) : (
             <Button

@@ -7,6 +7,7 @@ import {
   entryFee,
   type Fixture,
   forecastGoing,
+  formatDistance,
   type GoingIndex,
   goingFactor,
   type Horse,
@@ -15,6 +16,7 @@ import {
   type Race,
   staffOpinion,
   type Track,
+  tripFactor,
   type World,
 } from "@stable/sim";
 import { formatDayMonth } from "./format";
@@ -164,6 +166,25 @@ export function goingTerm(ctx: RaceContext): string {
 }
 
 export type GoingVerdict = { label: string; tone: "good" | "warn" | "muted" };
+
+export interface TripVerdict {
+  label: string;
+  /** The trip the yard thinks is right, as text. */
+  short: string;
+  tone: "good" | "warn" | "muted";
+}
+
+/** Whether the yard thinks the race's trip is right for one of ours, from the perceived trip curve. */
+export function tripVerdict(horse: Horse, distance_f: number): TripVerdict {
+  const p = horse.perceived_attributes;
+  const best = formatDistance(Math.round(p.optimal_trip.mean * 2) / 2);
+  if (p.optimal_trip.sd >= 1.3) return { label: "Trip unknown", short: best, tone: "muted" };
+  const f = tripFactor(distance_f, p.optimal_trip.mean, p.trip_tolerance.mean);
+  if (f >= 0.93) return { label: "Right trip", short: best, tone: "good" };
+  const short = distance_f < p.optimal_trip.mean;
+  if (f >= 0.8) return { label: short ? "A bit sharp" : "A bit far", short: best, tone: "muted" };
+  return { label: short ? "Too sharp" : "Too far", short: best, tone: "warn" };
+}
 
 /** How the staff think the ground will suit one of ours, from the perceived preference. */
 export function goingVerdict(horse: Horse, going: GoingIndex): GoingVerdict {

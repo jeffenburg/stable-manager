@@ -2,7 +2,10 @@ import {
   choosePlayerStable,
   type DayEvent,
   generateWorld,
+  type InstructionPatch,
   enterHorse as simEnterHorse,
+  setInstructions as simSetInstructions,
+  startRace as simStartRace,
   tickDay,
   type World,
 } from "@stable/sim";
@@ -47,6 +50,10 @@ export interface WorldState {
   closeTick: () => void;
   /** Enter one of the player's horses in a race; the sim checks eligibility and the fee. */
   enterHorse: (horseId: string, raceId: string) => { ok: true } | { ok: false; reason: string };
+  /** Tactics, effort and position on one of our entries. */
+  setInstructions: (entryId: string, patch: InstructionPatch) => void;
+  /** Start a pending race now: the same result the tick would have produced. */
+  startRace: (raceId: string) => { ok: boolean };
 }
 
 export const useWorldStore = create<WorldState>((set, get) => ({
@@ -111,6 +118,21 @@ export const useWorldStore = create<WorldState>((set, get) => ({
   },
 
   closeTick: () => set({ tickOpen: false, tickError: null }),
+
+  setInstructions: (entryId, patch) => {
+    const { world } = get();
+    if (!world) return;
+    set({ world: simSetInstructions(world, entryId, patch) });
+  },
+
+  startRace: (raceId) => {
+    const { world } = get();
+    if (!world) return { ok: false };
+    const result = simStartRace(world, raceId);
+    if (!result) return { ok: false };
+    set({ world: result.world });
+    return { ok: true };
+  },
 
   enterHorse: (horseId, raceId) => {
     const { world } = get();

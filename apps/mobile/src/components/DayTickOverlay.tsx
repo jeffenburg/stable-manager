@@ -67,6 +67,10 @@ export function DayTickOverlay() {
     closeTick();
     router.push({ pathname: "/race/live/[id]", params: { id: raceId, mode } });
   };
+  const goPreRace = (raceId: string) => {
+    closeTick();
+    router.push({ pathname: "/race/prerace/[id]", params: { id: raceId } });
+  };
 
   if (!open) return null;
 
@@ -121,21 +125,29 @@ export function DayTickOverlay() {
                   <Caption>
                     {run.horse_names.join(" and ")} · {run.track} {run.off_time}
                   </Caption>
-                  <View style={styles.buttons}>
+                  {run.pending ? (
                     <Button
-                      label="Watch"
-                      flex
+                      label="Go to the race"
                       height={44}
-                      onPress={() => goLive(run.race_id, "watch")}
+                      onPress={() => goPreRace(run.race_id)}
                     />
-                    <Button
-                      label="Skip to result"
-                      variant="secondary"
-                      flex
-                      height={44}
-                      onPress={() => goLive(run.race_id, "result")}
-                    />
-                  </View>
+                  ) : (
+                    <View style={styles.buttons}>
+                      <Button
+                        label="Watch"
+                        flex
+                        height={44}
+                        onPress={() => goLive(run.race_id, "watch")}
+                      />
+                      <Button
+                        label="Skip to result"
+                        variant="secondary"
+                        flex
+                        height={44}
+                        onPress={() => goLive(run.race_id, "result")}
+                      />
+                    </View>
+                  )}
                 </View>
               ))}
               <Button label="Carry on" variant="secondary" height={40} onPress={closeTick} />

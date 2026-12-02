@@ -44,11 +44,14 @@ export function EntrySheet({ ctx, fee, entered, visible, onClose }: EntrySheetPr
   const enterHorse = useWorldStore((s) => s.enterHorse);
   const [message, setMessage] = useState<string | null>(null);
 
-  const rows = horses.map((horse) => ({
-    horse,
-    entered: entered.has(horse.id),
-    result: isEligible(horse, ctx.race, { raceDate: ctx.fixture.date }),
-  }));
+  // Only horses that can run, plus any already in: the sheet is for choosing, not auditing.
+  const rows = horses
+    .map((horse) => ({
+      horse,
+      entered: entered.has(horse.id),
+      result: isEligible(horse, ctx.race, { raceDate: ctx.fixture.date }),
+    }))
+    .filter((r) => r.result.eligible || r.entered);
 
   const onPick = (horse: Horse) => {
     const result = enterHorse(horse.id, ctx.race.id);
@@ -79,6 +82,11 @@ export function EntrySheet({ ctx, fee, entered, visible, onClose }: EntrySheetPr
             </Caption>
           </View>
           <ScrollView style={styles.list} bounces={false}>
+            {rows.length === 0 ? (
+              <BodyText color={colors.muted} style={styles.empty}>
+                None of your horses can run in this race.
+              </BodyText>
+            ) : null}
             {rows.map(({ horse, entered: already, result }, i) => {
               const can = result.eligible && !already;
               return (
@@ -154,4 +162,5 @@ const styles = StyleSheet.create({
   status: { width: 56 },
   pressed: { backgroundColor: "rgba(255,255,255,0.04)" },
   last: { borderBottomWidth: 0 },
+  empty: { paddingVertical: 12 },
 });

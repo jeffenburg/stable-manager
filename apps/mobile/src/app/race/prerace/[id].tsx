@@ -1,0 +1,403 @@
+import { Ionicons } from "@expo/vector-icons";
+import {
+  courseCharacterWords,
+  type Effort,
+  formatWeight,
+  ownerSilks,
+  type RidePosition,
+  type RunningInstruction,
+} from "@stable/sim";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useMemo } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { PlayerHeader } from "../../../components/PlayerHeader";
+import { formatPersonShort, formatShortDate } from "../../../lib/format";
+import { flatMark } from "../../../lib/horse";
+import {
+  defaultPosition,
+  defaultTactic,
+  EFFORTS,
+  instructionReading,
+  POSITIONS,
+  TACTICS,
+} from "../../../lib/instructions";
+import {
+  goingShort,
+  goingTerm,
+  goingVerdict,
+  type RacecardRow,
+  raceContext,
+  racecardRows,
+  tripVerdict,
+} from "../../../lib/racecard";
+import { distanceLabel, raceTitle, shortTrackName } from "../../../lib/races";
+import { useWorldStore } from "../../../state/world-store";
+import {
+  BodyText,
+  Button,
+  Caption,
+  colors,
+  DisplayText,
+  HeadlineStrip,
+  Label,
+  Pane,
+  Pill,
+  Screen,
+  SectionHeader,
+  shadow,
+  space,
+  type,
+} from "../../../ui";
+
+/**
+ * The pre-race screen (DESIGN.md §14): the field, the declared going, the
+ * course note, our runner's headline and jockey, the instruction blocks, and
+ * Start race. Before race day it is the instructions editor; after the race
+ * it hands over to the replay.
+ */
+export default function PreRaceScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const world = useWorldStore((s) => s.world);
+  const playerStableId = useWorldStore((s) => s.playerStableId);
+  const setInstructions = useWorldStore((s) => s.setInstructions);
+  const startRace = useWorldStore((s) => s.startRace);
+
+  const data = useMemo(() => {
+    if (!world || !id) return null;
+    const ctx = raceContext(world, id);
+    if (!ctx) return null;
+    const rows = racecardRows(world, ctx.race, playerStableId);
+    return { ctx, rows, ours: rows.filter((r) => r.ours) };
+  }, [world, id, playerStableId]);
+
+  if (!world || !data) {
+    return (
+      <Screen header={<PlayerHeader />} topInset={false}>
+        <Pane padding={14}>
+          <BodyText>Race not found.</BodyText>
+        </Pane>
+      </Screen>
+    );
+  }
+
+  const { ctx, rows, ours } = data;
+  const { race, fixture, track, course } = ctx;
+  const raceDay = fixture.date <= world.current_date;
+  const declared = race.status === "declared";
+  const run = race.status === "run";
+  const courseNote = `${describeCourse(course.handedness, course.straight_length_f)} ${courseCharacterWords(course, race.distance_f, ctx.going)}`;
+
+  const go = (mode: "watch" | "result") => {
+    const result = startRace(race.id);
+    if (!result.ok) return;
+    router.replace({ pathname: "/race/live/[id]", params: { id: race.id, mode } });
+  };
+
+  return (
+    <Screen
+      header={<PlayerHeader />}
+      topInset={false}
+      footer={
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+          {run ? (
+            <>
+              <Button
+                label="Result"
+                variant="secondary"
+                flex
+                onPress={() =>
+                  router.replace({
+                    pathname: "/race/live/[id]",
+                    params: { id: race.id, mode: "result" },
+                  })
+                }
+              />
+              <Button
+                label="Replay"
+                flex
+                onPress={() =>
+                  router.replace({
+                    pathname: "/race/live/[id]",
+                    params: { id: race.id, mode: "watch" },
+                  })
+                }
+              />
+            </>
+          ) : declared && raceDay ? (
+            <>
+              <Button
+                label="Skip to result"
+                variant="secondary"
+                flex
+                onPress={() => go("result")}
+              />
+              <Button label="Start race" flex height={52} onPress={() => go("watch")} />
+            </>
+          ) : (
+            <Button label="Done" variant="secondary" flex onPress={() => router.back()} />
+          )}
+        </View>
+      }
+    >
+      <View style={styles.titleRow}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          onPress={() => router.back()}
+          style={styles.back}
+        >
+          <Ionicons name="chevron-back" size={24} color={colors.label} />
+        </Pressable>
+        <View style={styles.titleText}>
+          <DisplayText
+            size={15}
+            weight={700}
+            uppercase
+            tracking={0.06}
+            color={colors.textSoft}
+            style={shadow.text}
+          >
+            {formatShortDate(fixture.date)} · {race.off_time} · {shortTrackName(track.name)}
+          </DisplayText>
+          <DisplayText size={type.screenTitleLong} weight={800} uppercase style={shadow.text}>
+            {raceTitle(race)}
+          </DisplayText>
+          <BodyText size={type.row} color={colors.textSoft} style={[shadow.text, styles.subtitle]}>
+            {distanceLabel(race)} · {rows.length} runners · going {goingShort(goingTerm(ctx))}
+            {ctx.goingAnnounced ? " (declared)" : " (forecast)"}
+            {!raceDay && declared ? ` · runs ${formatShortDate(fixture.date)}` : ""}
+          </BodyText>
+        </View>
+      </View>
+
+      <Pane paddingVertical={10} paddingHorizontal={10}>
+        <Label style={styles.fieldLabel}>The field</Label>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.field}
+        >
+          {rows.map((row) => (
+            <Disc key={row.entry.id} row={row} />
+          ))}
+        </ScrollView>
+      </Pane>
+
+      <Pane paddingVertical={9} paddingHorizontal={12} leftBorder={colors.good}>
+        <BodyText size={12} color={colors.textSoft}>
+          <DisplayText size={13} weight={700} uppercase tracking={0.05}>
+            Course{" "}
+          </DisplayText>
+          {courseNote}
+        </BodyText>
+      </Pane>
+
+      {ours.map((row) => {
+        const tactic = row.entry.instructions ?? defaultTactic(row.horse.running_style);
+        const effort = row.entry.effort;
+        const position = row.entry.position ?? defaultPosition(row.draw, rows.length);
+        const going = goingVerdict(row.horse, ctx.going);
+        const trip = tripVerdict(row.horse, race.distance_f);
+        const editable = declared;
+        const set = (patch: {
+          instructions?: RunningInstruction;
+          effort?: Effort;
+          position?: RidePosition;
+        }) => {
+          if (editable) setInstructions(row.entry.id, patch);
+        };
+        return (
+          <View key={row.entry.id} style={styles.block}>
+            <SectionHeader
+              title={ours.length > 1 ? `Our runner · No ${row.number}` : "Our runner"}
+              right={
+                <Label>
+                  {row.jockey
+                    ? `${formatPersonShort(row.jockey.first_name, row.jockey.last_name)}${row.claim > 0 ? ` (${row.claim})` : ""}`
+                    : "No jockey"}
+                </Label>
+              }
+            />
+            <Pane paddingVertical={8} paddingHorizontal={12}>
+              <DisplayText
+                size={type.numberLg}
+                weight={800}
+                color={colors.accent}
+                numberOfLines={1}
+              >
+                {row.horse.name}
+              </DisplayText>
+              <Caption>
+                Draw {row.draw ?? "—"} ·{" "}
+                {row.weight_lb === null ? "" : `${formatWeight(row.weight_lb)} · `}
+                {tripVerdictLabel(trip)} · {going.label.toLowerCase()}
+              </Caption>
+            </Pane>
+            <HeadlineStrip
+              items={[
+                {
+                  value: flatMark(row.horse) === null ? "—" : String(flatMark(row.horse)),
+                  label: "Mark",
+                  color: colors.accent,
+                },
+                { value: String(Math.round(row.horse.state.fitness)), label: "Fitness" },
+                { value: trip.short, label: "Trip", color: verdictColour(trip.tone) },
+                {
+                  value: goingShort(goingTerm(ctx)),
+                  label: going.label,
+                  color: verdictColour(going.tone),
+                },
+              ]}
+            />
+
+            <Pane paddingVertical={10} paddingHorizontal={12} contentStyle={styles.controls}>
+              <Label>Tactics</Label>
+              <View style={styles.chips}>
+                {TACTICS.map((t) => (
+                  <Chip
+                    key={t.key}
+                    label={t.label}
+                    selected={tactic === t.key}
+                    onPress={() => set({ instructions: t.key })}
+                  />
+                ))}
+              </View>
+              <Label>Effort</Label>
+              <View style={styles.chips}>
+                {EFFORTS.map((e) => (
+                  <Chip
+                    key={e.key}
+                    label={e.label}
+                    selected={effort === e.key}
+                    onPress={() => set({ effort: e.key })}
+                  />
+                ))}
+              </View>
+              <Caption>{EFFORTS.find((e) => e.key === effort)?.hint}</Caption>
+              <Label>Position</Label>
+              <View style={styles.chips}>
+                {POSITIONS.map((p) => (
+                  <Chip
+                    key={p.key}
+                    label={p.label}
+                    selected={position === p.key}
+                    onPress={() => set({ position: p.key })}
+                  />
+                ))}
+              </View>
+              <BodyText size={12} italic color={colors.textSoft}>
+                {instructionReading(
+                  course,
+                  shortTrackName(track.name),
+                  tactic,
+                  position,
+                  row.horse.running_style,
+                )}
+              </BodyText>
+              {!editable ? (
+                <Caption color={colors.faint}>
+                  Instructions are fixed once the race has run.
+                </Caption>
+              ) : null}
+            </Pane>
+          </View>
+        );
+      })}
+      {ours.length === 0 ? (
+        <Pane padding={14}>
+          <BodyText color={colors.muted}>None of ours runs here.</BodyText>
+        </Pane>
+      ) : null}
+      <View style={{ height: space[2] }} />
+    </Screen>
+  );
+}
+
+function Disc({ row }: { row: RacecardRow }) {
+  const colour = ownerSilks(row.horse.owner_id).body;
+  const size = row.ours ? 34 : 28;
+  return (
+    <View style={styles.discWrap}>
+      <View
+        style={[
+          styles.disc,
+          {
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            backgroundColor: colour,
+            borderWidth: row.ours ? 2.5 : 1,
+            borderColor: row.ours ? colors.accent : "rgba(0,0,0,0.45)",
+          },
+        ]}
+      >
+        <DisplayText size={row.ours ? 14 : 12} weight={800} color="#ffffff" tracking={0}>
+          {String(row.number)}
+        </DisplayText>
+      </View>
+      <Caption
+        numberOfLines={1}
+        style={styles.discName}
+        color={row.ours ? colors.accent : colors.muted}
+      >
+        {row.horse.name.split(" ")[0]}
+      </Caption>
+    </View>
+  );
+}
+
+function Chip({
+  label,
+  selected,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={styles.chip}
+    >
+      <Pill label={label} variant={selected ? "accent" : "glass"} />
+    </Pressable>
+  );
+}
+
+function tripVerdictLabel(v: { label: string }): string {
+  return v.label;
+}
+
+function verdictColour(tone: "good" | "warn" | "muted"): string | undefined {
+  return tone === "good" ? colors.good : tone === "warn" ? colors.warn : undefined;
+}
+
+/** "Left-handed, 4.5f home straight." */
+function describeCourse(handedness: "left" | "right" | "straight", straightF: number): string {
+  if (handedness === "straight") return "Straight course.";
+  const hand = handedness === "left" ? "Left" : "Right";
+  return `${hand}-handed, ${straightF % 1 === 0 ? straightF : straightF.toFixed(1)}f home straight.`;
+}
+
+const styles = StyleSheet.create({
+  titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  back: { width: 44, height: 44, marginLeft: -12, alignItems: "center", justifyContent: "center" },
+  titleText: { flex: 1, minWidth: 0 },
+  subtitle: { marginTop: 4 },
+  fieldLabel: { paddingHorizontal: 4, marginBottom: 6 },
+  field: { gap: 10, paddingHorizontal: 2 },
+  discWrap: { alignItems: "center", width: 44, gap: 2 },
+  disc: { alignItems: "center", justifyContent: "center" },
+  discName: { fontSize: 10 },
+  block: { gap: space[3] },
+  controls: { gap: 8 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  chip: { minHeight: 32, justifyContent: "center" },
+  footer: { flexDirection: "row", gap: 8, paddingHorizontal: space[4], paddingTop: space[2] },
+});

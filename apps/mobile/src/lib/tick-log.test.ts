@@ -46,13 +46,20 @@ describe("tickLogLines", () => {
     for (let i = 0; i < 30; i++) {
       const t = tickDay(world);
       world = t.world;
-      const ours = t.events.find((e) => e.type === "race_run" && e.race_id === race.id);
-      if (ours) {
+      const pending = t.events.find((e) => e.type === "race_pending" && e.race_id === race.id);
+      if (pending) {
         const log = tickLogLines(world, t.events);
         const line = log.lines.find((l) => l.startsWith("Our runner: "));
         expect(line).toContain(horse.name);
         expect(log.ourRuns).toHaveLength(1);
-        expect(log.ourRuns[0]?.positions[0]).toBeGreaterThanOrEqual(1);
+        expect(log.ourRuns[0]?.pending).toBe(true);
+        // Left unstarted, it runs at the next Continue and the log says how it went.
+        const next = tickDay(world);
+        const after = tickLogLines(next.world, next.events);
+        const ran = after.ourRuns.find((r) => r.race_id === race.id);
+        expect(ran?.pending).toBe(false);
+        expect(ran?.positions[0]).toBeGreaterThanOrEqual(1);
+        expect(after.lines.find((l) => l.startsWith("Our runner: "))).toMatch(/won|of \d+/);
         return;
       }
     }

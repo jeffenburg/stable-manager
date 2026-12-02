@@ -13,9 +13,11 @@ export interface OurRun {
   horse_names: string[];
   track: string;
   off_time: string;
-  /** Finishing positions of our horses, in the same order. */
+  /** Finishing positions of our horses, in the same order; empty while the race is pending. */
   positions: number[];
   runners: number;
+  /** Waiting for the player to start it (the pre-race screen). */
+  pending: boolean;
 }
 
 export interface TickLog {
@@ -64,6 +66,24 @@ export function tickLogLines(world: World, events: readonly DayEvent[]): TickLog
   }
 
   const ourRuns: OurRun[] = [];
+  for (const e of events) {
+    if (e.type !== "race_pending") continue;
+    const race = races.get(e.race_id);
+    const track = tracks.get(race?.track_id ?? "") ?? "?";
+    const names = e.our_horse_ids.map((id) => horses.get(id) ?? id);
+    ourRuns.push({
+      race_id: e.race_id,
+      horse_names: names,
+      track,
+      off_time: race?.off_time ?? "",
+      positions: [],
+      runners: world.entries.filter(
+        (x) => x.race_id === e.race_id && x.declared && x.withdrawn_reason === null,
+      ).length,
+      pending: true,
+    });
+    lines.push(`Our runner: ${names.join(" and ")}, ${track} ${race?.off_time ?? ""}`);
+  }
   for (const e of run) {
     if (e.our_horse_ids.length === 0) continue;
     const race = races.get(e.race_id);
@@ -79,8 +99,11 @@ export function tickLogLines(world: World, events: readonly DayEvent[]): TickLog
       off_time: race?.off_time ?? "",
       positions,
       runners: e.runners,
+      pending: false,
     });
-    lines.push(`Our runner: ${names.join(" and ")}, ${track} ${race?.off_time ?? ""}`);
+    lines.push(
+      `Our runner: ${names.join(" and ")}, ${track} ${race?.off_time ?? ""} — ${positions.map((p) => placingWords(p, e.runners)).join(", ")}`,
+    );
   }
 
   if (lines.length === 0) lines.push("A quiet day in the yard");
