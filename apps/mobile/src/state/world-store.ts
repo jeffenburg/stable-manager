@@ -1,5 +1,6 @@
 import {
   choosePlayerStable,
+  type DayEvent,
   generateWorld,
   enterHorse as simEnterHorse,
   tickDay,
@@ -28,12 +29,18 @@ export interface WorldState {
   generationMs: number | null;
   error: string | null;
   loadWorld: (seed: string) => void;
+  /** The last tick's date and events, for the overlay's log. */
+  lastTick: { date: string; events: DayEvent[] } | null;
+  /** The day tick overlay is up. */
+  tickOpen: boolean;
   /**
-   * Continue: the day tick. Advances current_date by one day and runs the entries
-   * that close and the declarations that fall due (sim tick/day.ts). No training,
-   * money beyond entry fees or AI races yet.
+   * Continue: the day tick. Advances current_date by one day, runs the entries that
+   * close, the declarations that fall due and every race on the day's card, and
+   * writes the results back (sim tick/day.ts). No training, money beyond entry fees
+   * or handicapper yet.
    */
   advanceDay: () => void;
+  closeTick: () => void;
   /** Enter one of the player's horses in a race; the sim checks eligibility and the fee. */
   enterHorse: (horseId: string, raceId: string) => { ok: true } | { ok: false; reason: string };
 }
@@ -45,6 +52,8 @@ export const useWorldStore = create<WorldState>((set, get) => ({
   playerStableId: null,
   generationMs: null,
   error: null,
+  lastTick: null,
+  tickOpen: false,
 
   loadWorld: (seed) => {
     const trimmed = seed.trim();
@@ -73,8 +82,11 @@ export const useWorldStore = create<WorldState>((set, get) => ({
   advanceDay: () => {
     const { world } = get();
     if (!world) return;
-    set({ world: tickDay(world).world });
+    const tick = tickDay(world);
+    set({ world: tick.world, lastTick: { date: tick.date, events: tick.events }, tickOpen: true });
   },
+
+  closeTick: () => set({ tickOpen: false }),
 
   enterHorse: (horseId, raceId) => {
     const { world } = get();

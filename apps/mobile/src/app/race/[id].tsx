@@ -59,7 +59,8 @@ import {
 /**
  * The race: conditions, course and prize money before the field forms; the
  * entries so far once anyone is in; the racecard once declared (DESIGN.md §14).
- * "Enter a horse" works while the race takes entries; "Go racing" on race day.
+ * "Enter a horse" works while the race takes entries. The tick runs the race on its
+ * day, so "Go racing" replays the stored log and "Result" jumps to the finish.
  */
 export default function RaceScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -111,17 +112,34 @@ export default function RaceScreen() {
       topInset={false}
       footer={
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-          {declared ? (
+          {race.status === "run" ? (
             <>
-              <Button label="Instructions" variant="secondary" flex disabled />
               <Button
-                label="Go racing"
+                label="Result"
+                variant="secondary"
                 flex
-                disabled={!raceDay}
                 onPress={() =>
-                  console.log(`[race] go racing ${race.id} (live race arrives in step 8)`)
+                  router.push({
+                    pathname: "/race/live/[id]",
+                    params: { id: race.id, mode: "result" },
+                  })
                 }
               />
+              <Button
+                label={raceDay ? "Go racing" : "Replay"}
+                flex
+                onPress={() =>
+                  router.push({
+                    pathname: "/race/live/[id]",
+                    params: { id: race.id, mode: "watch" },
+                  })
+                }
+              />
+            </>
+          ) : declared ? (
+            <>
+              <Button label="Instructions" variant="secondary" flex disabled />
+              <Button label="Go racing" flex disabled />
             </>
           ) : (
             <Button
@@ -228,10 +246,8 @@ export default function RaceScreen() {
                 weight={row.weight_lb === null ? "" : formatWeight(row.weight_lb)}
                 draw={row.draw}
                 ours={row.ours}
-                onPress={
-                  row.ours
-                    ? () => router.push({ pathname: "/horse/[id]", params: { id: row.horse.id } })
-                    : undefined
+                onPress={() =>
+                  router.push({ pathname: "/horse/[id]", params: { id: row.horse.id } })
                 }
                 last={i === rows.length - 1}
               />

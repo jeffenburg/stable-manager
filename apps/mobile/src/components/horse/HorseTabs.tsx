@@ -2,14 +2,21 @@ import {
   confidenceDots,
   describeGoing,
   describeTrip,
+  formatDistance,
+  formFor,
   type Horse,
+  type PerceivedAttributes,
+  type Run,
   type Stable,
   staffOpinion,
   type World,
 } from "@stable/sim";
 import { StyleSheet, View } from "react-native";
-import { formatMoney } from "../../lib/format";
+import { formatDayMonth, formatMoney } from "../../lib/format";
 import { attributeRows, describeSurfaces, rangeText, STYLE_LABEL } from "../../lib/perceived";
+import { goingShort } from "../../lib/racecard";
+import { shortTrackName } from "../../lib/races";
+import { placingWords } from "../../lib/tick-log";
 import { usePrefsStore } from "../../state/prefs-store";
 import {
   AttributeTable,
@@ -26,10 +33,22 @@ import {
 } from "../../ui";
 import { ConfidenceDots } from "./ConfidenceDots";
 
-/** PROFILE: perceived attributes, confidence, and trip / going / surface / style in words. */
-export function ProfileTab({ horse }: { horse: Horse }) {
+/**
+ * PROFILE: the estimate's attributes, confidence, and trip / going / surface /
+ * style in words. For our horses the estimate is the yard's; for everyone
+ * else's it is the press estimate (DESIGN.md §5 "Public estimates").
+ */
+export function ProfileTab({
+  attributes,
+  style,
+  press,
+}: {
+  attributes: PerceivedAttributes;
+  style: Horse["running_style"];
+  press: boolean;
+}) {
   const showRanges = usePrefsStore((s) => s.showRanges);
-  const p = horse.perceived_attributes;
+  const p = attributes;
   return (
     <>
       <AttributeTable
@@ -39,40 +58,93 @@ export function ProfileTab({ horse }: { horse: Horse }) {
           range: showRanges ? rangeText(row.estimate) : undefined,
         }))}
       />
-      <ConfidenceDots value={confidenceDots(p)} />
+      {press ? (
+        <Caption style={styles.pressNote}>
+          The press's estimate from the public record. The yard that trains the horse knows more.
+        </Caption>
+      ) : (
+        <ConfidenceDots value={confidenceDots(p)} />
+      )}
       <Pane paddingVertical={10} paddingHorizontal={14} contentStyle={styles.grid}>
         <Fact label="Trip" value={describeTrip(p)} />
         <Fact label="Going" value={describeGoing(p)} />
         <Fact label="Surface" value={describeSurfaces(p)} />
-        <Fact label="Style" value={STYLE_LABEL[horse.running_style]} />
+        <Fact label="Style" value={STYLE_LABEL[style]} />
       </Pane>
     </>
   );
 }
 
-/** FORM: no runs yet; the row layout is in place for results. */
-export function FormTab() {
+/** FORM: the public form lines, latest first, with the yard's note under our own runs. */
+export function FormTab({ horse, world, ours }: { horse: Horse; world: World; ours: boolean }) {
+  const runs = formFor(world, horse.id);
+  const tracks = new Map(world.tracks.map((t) => [t.id, t]));
+  const jurisdiction = world.jurisdictions[0];
+  const goingWord = (run: Run) => {
+    const terms =
+      run.surface === "turf" ? jurisdiction?.going_terms.turf : jurisdiction?.going_terms.aw;
+    return goingShort(terms?.[run.going - 1] ?? "Good");
+  };
+  const best = runs.reduce<Run | null>(
+    (b, r) => (b === null || r.position < b.position ? r : b),
+    null,
+  );
   return (
     <>
       <Pane paddingVertical={4} paddingHorizontal={12}>
-        <View style={styles.formRow}>
-          <View style={styles.placing}>
-            <DisplayText size={type.numberMd} weight={800} color={colors.faint}>
-              —
-            </DisplayText>
+        {runs.length === 0 ? (
+          <View style={styles.formRow}>
+            <View style={styles.placing}>
+              <DisplayText size={type.numberMd} weight={800} color={colors.faint}>
+                —
+              </DisplayText>
+            </View>
+            <View style={styles.flex}>
+              <BodyText size={type.row} weight={600} color={colors.muted}>
+                No runs yet
+              </BodyText>
+              <Caption>
+                Date · track · going · distance beaten and comment will appear here.
+              </Caption>
+            </View>
           </View>
-          <View style={styles.flex}>
-            <BodyText size={type.row} weight={600} color={colors.muted}>
-              No runs yet
-            </BodyText>
-            <Caption>Date · going · price · distance beaten and comment will appear here.</Caption>
+        ) : null}
+        {runs.map((run, i) => (
+          <View key={run.id} style={[styles.formRow, i < runs.length - 1 && styles.formDivider]}>
+            <View style={[styles.placing, run.position === 1 && styles.placingWon]}>
+              <DisplayText
+                size={type.numberMd}
+                weight={800}
+                color={run.position === 1 ? colors.onAccent : colors.text}
+              >
+                {String(run.position)}
+              </DisplayText>
+            </View>
+            <View style={styles.flex}>
+              <BodyText size={type.row} weight={600} numberOfLines={1}>
+                {formatDayMonth(run.date)} · {shortTrackName(tracks.get(run.track_id)?.name ?? "")}{" "}
+                {formatDistance(run.distance_f)} · {goingWord(run)} · Cl {run.class}
+              </BodyText>
+              <Caption numberOfLines={2}>
+                {placingWords(run.position, run.runners)}
+                {run.position > 1 ? `, ${run.lengths_behind.toFixed(1)}L` : ""} · {run.phrase}
+              </Caption>
+              {ours && run.staff_note ? (
+                <Caption color={colors.textSoft} style={styles.note}>
+                  {run.staff_note}
+                </Caption>
+              ) : null}
+            </View>
           </View>
-        </View>
+        ))}
       </Pane>
       <Pane paddingVertical={10} paddingHorizontal={14} contentStyle={styles.spread}>
-        <Fact label="Best" value="—" />
-        <Fact label="Mark trend" value="—" />
-        <Fact label="Next" value="—" />
+        <Fact
+          label="Best"
+          value={best ? `${placingWords(best.position, best.runners)} Cl ${best.class}` : "—"}
+        />
+        <Fact label="Runs" value={String(runs.length)} />
+        <Fact label="Last" value={runs[0] ? formatDayMonth(runs[0].date) : "—"} />
       </Pane>
     </>
   );
@@ -137,6 +209,34 @@ export function StaffTab({ horse, world, stable }: { horse: Horse; world: World;
         accent
       />
       <Quote text={opinion.headLad} who={`${name(headLad, "Head lad")}, head lad`} />
+    </>
+  );
+}
+
+/** PRESS: what the paper says about someone else's horse, and who trains it. */
+export function PressTab({
+  horse,
+  world,
+  press,
+}: {
+  horse: Horse;
+  world: World;
+  press: PerceivedAttributes;
+}) {
+  const opinion = staffOpinion(press, horse.sex);
+  const stable = world.stables.find((s) => s.id === horse.stable_id);
+  const trainer = world.people.find((p) => p.id === stable?.trainer_person);
+  return (
+    <>
+      <Quote text={opinion.assistant} who="The form book" />
+      <Pane paddingVertical={6} paddingHorizontal={14}>
+        <KeyValue
+          label="Trained by"
+          value={trainer ? `${trainer.first_name} ${trainer.last_name}` : "—"}
+          divider
+        />
+        <KeyValue label="Stable" value={stable?.name ?? "—"} />
+      </Pane>
     </>
   );
 }
@@ -216,7 +316,9 @@ const styles = StyleSheet.create({
   spread: { flexDirection: "row", justifyContent: "space-between" },
   bars: { flexDirection: "row", flexWrap: "wrap", rowGap: 12, columnGap: 18 },
   barCell: { width: "45%" },
-  formRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 9 },
+  pressNote: { paddingHorizontal: 4 },
+  formRow: { flexDirection: "row", alignItems: "flex-start", gap: 10, paddingVertical: 9 },
+  formDivider: { borderBottomWidth: 1, borderBottomColor: lines.row },
   placing: {
     width: 30,
     height: 30,
@@ -225,6 +327,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  placingWon: { backgroundColor: colors.accent },
+  note: { marginTop: 3, fontStyle: "italic" },
   flex: { flex: 1, minWidth: 0 },
   kv: {
     flexDirection: "row",

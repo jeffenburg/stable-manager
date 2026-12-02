@@ -1,5 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
-import { coatColour, ownerSilks, racingAge, TYPE_CODE_LABEL } from "@stable/sim";
+import {
+  coatColour,
+  horseTypeCode,
+  ownerSilks,
+  pressEstimate,
+  racingAge,
+  TYPE_CODE_LABEL,
+} from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -7,6 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   FinanceTab,
   FormTab,
+  PressTab,
   ProfileTab,
   StaffTab,
   TrainingTab,
@@ -14,7 +22,7 @@ import {
 import { Silks } from "../../components/horse/Silks";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { formatMoneyCompact } from "../../lib/format";
-import { flatMark, ownerName, typeCode } from "../../lib/horse";
+import { flatMark, ownerName } from "../../lib/horse";
 import { STATUS_LABEL } from "../../lib/perceived";
 import { usePlayerStable } from "../../state/selectors";
 import { useWorldStore } from "../../state/world-store";
@@ -33,26 +41,46 @@ import {
   type,
 } from "../../ui";
 
-const TABS = [
+const OUR_TABS = [
   { key: "profile", label: "Profile" },
   { key: "form", label: "Form" },
   { key: "training", label: "Training" },
   { key: "staff", label: "Staff" },
   { key: "finance", label: "Finance" },
 ] as const;
-type Tab = (typeof TABS)[number]["key"];
+const PUBLIC_TABS = [
+  { key: "profile", label: "Profile" },
+  { key: "form", label: "Form" },
+  { key: "press", label: "Press" },
+] as const;
+type Tab = (typeof OUR_TABS)[number]["key"] | (typeof PUBLIC_TABS)[number]["key"];
 
-/** The horse profile: the most-used screen in the game (DESIGN.md §14). */
+/**
+ * The horse profile: the most-used screen in the game (DESIGN.md §14). Every
+ * horse in the world opens here. Ours shows the yard's view; anyone else's
+ * shows the press estimate from the public record (§5 "Public estimates").
+ */
 export default function HorseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const world = useWorldStore((s) => s.world);
+  const playerStableId = useWorldStore((s) => s.playerStableId);
   const stable = usePlayerStable();
   const horse = useMemo(() => world?.horses.find((h) => h.id === id) ?? null, [world, id]);
+  const ours = horse !== null && horse.stable_id === playerStableId;
+  const attributes = useMemo(
+    () =>
+      horse === null || !world
+        ? null
+        : ours
+          ? horse.perceived_attributes
+          : pressEstimate(horse, world.runs),
+    [horse, world, ours],
+  );
   const [tab, setTab] = useState<Tab>("profile");
 
-  if (!world || !stable || !horse) {
+  if (!world || !stable || !horse || !attributes) {
     return (
       <Screen header={<PlayerHeader />} topInset={false}>
         <Pane padding={14}>
@@ -63,28 +91,32 @@ export default function HorseScreen() {
   }
 
   const age = racingAge(horse.dob, world.current_date);
-  const code = typeCode(horse);
+  const code = horseTypeCode(attributes);
   const mark = flatMark(horse);
   const record = horse.state.handicap_marks.find(
     (m) => m.jurisdiction === "GB" && m.code === "flat",
   );
   const silks = ownerSilks(horse.owner_id);
+  const trainerStable = world.stables.find((s) => s.id === horse.stable_id);
+  const activeTab: Tab = ours || tab === "profile" || tab === "form" ? tab : "press";
 
   return (
     <Screen
       header={<PlayerHeader />}
       topInset={false}
       footer={
-        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-          <Button label="Find a race" flex onPress={() => router.push("/(tabs)/racing")} />
-          <Button label="Vet check" variant="secondary" flex disabled />
-        </View>
+        ours ? (
+          <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+            <Button label="Find a race" flex onPress={() => router.push("/(tabs)/racing")} />
+            <Button label="Vet check" variant="secondary" flex disabled />
+          </View>
+        ) : undefined
       }
     >
       <View style={styles.titleRow}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Back to yard"
+          accessibilityLabel="Back"
           onPress={() => router.back()}
           style={styles.back}
         >
@@ -103,10 +135,11 @@ export default function HorseScreen() {
           <BodyText size={type.row} color={colors.textSoft} style={[shadow.text, styles.subtitle]}>
             {age}yo {coatColour(horse.id)} {horse.sex} · {horse.sire_text} × {horse.dam_text} ·{" "}
             {ownerName(world, horse)}
+            {!ours && trainerStable ? ` · ${trainerStable.name}` : ""}
           </BodyText>
           <View style={styles.pills}>
             <Pill label={TYPE_CODE_LABEL[code]} variant="accent" />
-            <Pill label={STATUS_LABEL[horse.status]} variant="glass" />
+            <Pill label={ours ? STATUS_LABEL[horse.status] : "Press view"} variant="glass" />
             {horse.headgear.length > 0 ? (
               <Pill label={horse.headgear.join(" · ")} variant="dark" />
             ) : null}
@@ -118,20 +151,25 @@ export default function HorseScreen() {
       <HeadlineStrip
         items={[
           { value: mark === null ? "—" : String(mark), label: "Mark", color: colors.accent },
-          { value: String(Math.round(horse.state.fitness)), label: "Fitness" },
+          ours
+            ? { value: String(Math.round(horse.state.fitness)), label: "Fitness" }
+            : { value: String(age), label: "Age" },
           { value: `${record?.runs_count ?? 0} · ${record?.wins ?? 0}`, label: "Runs · Wins" },
           { value: formatMoneyCompact(0), label: "Won" },
           { value: formatMoneyCompact(horse.value), label: "Value" },
         ]}
       />
 
-      <TabStrip items={TABS} value={tab} onChange={setTab} />
+      <TabStrip items={ours ? OUR_TABS : PUBLIC_TABS} value={activeTab} onChange={setTab} />
 
-      {tab === "profile" ? <ProfileTab horse={horse} /> : null}
-      {tab === "form" ? <FormTab /> : null}
-      {tab === "training" ? <TrainingTab horse={horse} /> : null}
-      {tab === "staff" ? <StaffTab horse={horse} world={world} stable={stable} /> : null}
-      {tab === "finance" ? <FinanceTab horse={horse} stable={stable} /> : null}
+      {activeTab === "profile" ? (
+        <ProfileTab attributes={attributes} style={horse.running_style} press={!ours} />
+      ) : null}
+      {activeTab === "form" ? <FormTab horse={horse} world={world} ours={ours} /> : null}
+      {activeTab === "training" ? <TrainingTab horse={horse} /> : null}
+      {activeTab === "staff" ? <StaffTab horse={horse} world={world} stable={stable} /> : null}
+      {activeTab === "finance" ? <FinanceTab horse={horse} stable={stable} /> : null}
+      {activeTab === "press" ? <PressTab horse={horse} world={world} press={attributes} /> : null}
       <View style={{ height: space[2] }} />
     </Screen>
   );

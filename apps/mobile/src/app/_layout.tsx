@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
+import { DayTickOverlay } from "../components/DayTickOverlay";
 import { WorldGate } from "../components/WorldGate";
 import { colors, useAppFonts } from "../ui";
 
@@ -32,6 +33,7 @@ export default function RootLayout() {
           <Stack.Screen name="dev" options={{ presentation: "card" }} />
           <Stack.Screen name="ui" options={{ presentation: "card" }} />
         </Stack>
+        <DayTickOverlay />
       </WorldGate>
     </>
   );

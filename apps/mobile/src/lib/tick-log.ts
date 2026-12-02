@@ -1,0 +1,109 @@
+import type { DayEvent, World } from "@stable/sim";
+import { shortTrackName } from "./races";
+
+/**
+ * The day tick overlay's log (DESIGN.md §14 "Day tick overlay"): one line per
+ * step, generated from the events the sim emitted, never written separately.
+ * Pure, so the lines can be tested without a screen.
+ */
+
+export interface OurRun {
+  race_id: string;
+  /** Our horses in the race, in finishing order. */
+  horse_names: string[];
+  track: string;
+  off_time: string;
+  /** Finishing positions of our horses, in the same order. */
+  positions: number[];
+  runners: number;
+}
+
+export interface TickLog {
+  lines: string[];
+  ourRuns: OurRun[];
+}
+
+export function tickLogLines(world: World, events: readonly DayEvent[]): TickLog {
+  const races = new Map(world.races.map((r) => [r.id, r]));
+  const tracks = new Map(world.tracks.map((t) => [t.id, shortTrackName(t.name)]));
+  const horses = new Map(world.horses.map((h) => [h.id, h.name]));
+  const playerId = world.player_stable_id;
+  const lines: string[] = [];
+
+  const closed = events.filter((e) => e.type === "entries_closed");
+  if (closed.length > 0) {
+    const ours = closed.reduce((n, e) => {
+      const mine = world.entries.filter(
+        (x) => x.race_id === e.race_id && x.stable_id === playerId && x.withdrawn_reason === null,
+      ).length;
+      return n + mine;
+    }, 0);
+    lines.push(
+      `Entries close: ${closed.length} ${closed.length === 1 ? "race" : "races"}${
+        ours > 0 ? `, ${ours} of ours entered` : ""
+      }`,
+    );
+  }
+
+  const declared = events.filter((e) => e.type === "declared");
+  if (declared.length > 0) {
+    const names = [
+      ...new Set(declared.map((e) => tracks.get(races.get(e.race_id)?.track_id ?? "") ?? "?")),
+    ];
+    lines.push(`Declarations: ${names.join(", ")}`);
+  }
+
+  const run = events.flatMap((e) => (e.type === "race_run" ? [e] : []));
+  if (run.length > 0) {
+    const meetings = new Set(run.map((e) => races.get(e.race_id)?.fixture_id));
+    lines.push(
+      `Racing: ${run.length} ${run.length === 1 ? "race" : "races"} at ${meetings.size} ${
+        meetings.size === 1 ? "meeting" : "meetings"
+      }`,
+    );
+  }
+
+  const ourRuns: OurRun[] = [];
+  for (const e of run) {
+    if (e.our_horse_ids.length === 0) continue;
+    const race = races.get(e.race_id);
+    const track = tracks.get(race?.track_id ?? "") ?? "?";
+    const positions = e.our_horse_ids.map(
+      (id) => world.runs.find((r) => r.race_id === e.race_id && r.horse_id === id)?.position ?? 0,
+    );
+    const names = e.our_horse_ids.map((id) => horses.get(id) ?? id);
+    ourRuns.push({
+      race_id: e.race_id,
+      horse_names: names,
+      track,
+      off_time: race?.off_time ?? "",
+      positions,
+      runners: e.runners,
+    });
+    lines.push(`Our runner: ${names.join(" and ")}, ${track} ${race?.off_time ?? ""}`);
+  }
+
+  if (lines.length === 0) lines.push("A quiet day in the yard");
+  return { lines, ourRuns };
+}
+
+/** "won", "2nd of 11", "7th of 11". */
+export function placingWords(position: number, runners: number): string {
+  if (position === 1) return "won";
+  return `${ordinal(position)} of ${runners}`;
+}
+
+export function ordinal(n: number): string {
+  const v = n % 100;
+  if (v >= 11 && v <= 13) return `${n}th`;
+  switch (n % 10) {
+    case 1:
+      return `${n}st`;
+    case 2:
+      return `${n}nd`;
+    case 3:
+      return `${n}rd`;
+    default:
+      return `${n}th`;
+  }
+}

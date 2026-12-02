@@ -1,0 +1,133 @@
+import { useRouter } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
+import { Modal, StyleSheet, View } from "react-native";
+import { formatShortDate } from "../lib/format";
+import { placingWords, tickLogLines } from "../lib/tick-log";
+import { useWorldStore } from "../state/world-store";
+import { BodyText, Button, Caption, colors, DisplayText, Label, Pane, space, type } from "../ui";
+
+/** Minimum time the overlay stays up, set by readability, not by work (DESIGN.md §14). */
+const MIN_DISPLAY_MS = 600;
+/** Delay between log lines appearing. */
+const LINE_MS = 160;
+/** How long a day with nothing for the player lingers after its last line. */
+const LINGER_MS = 350;
+
+/**
+ * The day tick overlay. Continue runs the tick in the store; this shows the
+ * date rolling on and the log of what happened, one line at a time, then
+ * closes itself unless one of our horses ran, in which case it waits for
+ * Watch or Skip to result.
+ */
+export function DayTickOverlay() {
+  const router = useRouter();
+  const world = useWorldStore((s) => s.world);
+  const lastTick = useWorldStore((s) => s.lastTick);
+  const open = useWorldStore((s) => s.tickOpen);
+  const closeTick = useWorldStore((s) => s.closeTick);
+  const [shown, setShown] = useState(0);
+  const [openedAt, setOpenedAt] = useState(0);
+
+  const log = useMemo(
+    () => (world && lastTick ? tickLogLines(world, lastTick.events) : null),
+    [world, lastTick],
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    setShown(0);
+    setOpenedAt(Date.now());
+  }, [open]);
+
+  const total = log?.lines.length ?? 0;
+  const done = shown >= total;
+  const needsPlayer = (log?.ourRuns.length ?? 0) > 0;
+
+  useEffect(() => {
+    if (!open || !log) return;
+    if (!done) {
+      const t = setTimeout(() => setShown((n) => n + 1), LINE_MS);
+      return () => clearTimeout(t);
+    }
+    if (needsPlayer) return;
+    const elapsed = Date.now() - openedAt;
+    const t = setTimeout(closeTick, Math.max(MIN_DISPLAY_MS - elapsed, LINGER_MS));
+    return () => clearTimeout(t);
+  }, [open, log, done, needsPlayer, openedAt, closeTick]);
+
+  if (!open || !log || !lastTick) return null;
+
+  const goLive = (raceId: string, mode: "watch" | "result") => {
+    closeTick();
+    router.push({ pathname: "/race/live/[id]", params: { id: raceId, mode } });
+  };
+
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={() => undefined}>
+      <View style={styles.backdrop}>
+        <Pane padding={16} contentStyle={styles.content}>
+          <Label>{needsPlayer && done ? "Today" : "Advancing"}</Label>
+          <DisplayText size={type.screenTitle} weight={800} uppercase tracking={0.01}>
+            {formatShortDate(lastTick.date)}
+          </DisplayText>
+          <View style={styles.lines}>
+            {log.lines.slice(0, shown).map((line, i) => (
+              <BodyText
+                key={line}
+                size={type.row}
+                color={i === shown - 1 ? colors.text : colors.textSoft}
+              >
+                {line}
+              </BodyText>
+            ))}
+          </View>
+          {done && needsPlayer ? (
+            <View style={styles.actions}>
+              {log.ourRuns.map((run) => (
+                <View key={run.race_id} style={styles.runBlock}>
+                  <Caption>
+                    {run.horse_names.join(" and ")} · {run.track} {run.off_time}
+                  </Caption>
+                  <View style={styles.buttons}>
+                    <Button
+                      label="Watch"
+                      flex
+                      height={44}
+                      onPress={() => goLive(run.race_id, "watch")}
+                    />
+                    <Button
+                      label="Skip to result"
+                      variant="secondary"
+                      flex
+                      height={44}
+                      onPress={() => goLive(run.race_id, "result")}
+                    />
+                  </View>
+                </View>
+              ))}
+              <Button label="Carry on" variant="secondary" height={40} onPress={closeTick} />
+            </View>
+          ) : null}
+          {done && needsPlayer && log.ourRuns.every((r) => r.positions.length > 0) ? null : null}
+        </Pane>
+      </View>
+    </Modal>
+  );
+}
+
+/** "won" / "3rd of 11", for the inbox later; exported so the words live in one place. */
+export { placingWords };
+
+const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    backgroundColor: "rgba(5,8,6,0.78)",
+    justifyContent: "center",
+    paddingHorizontal: space[5],
+  },
+  content: { gap: space[2] },
+  lines: { minHeight: 60, gap: 4, marginTop: space[1] },
+  actions: { gap: space[3], marginTop: space[2] },
+  runBlock: { gap: 6 },
+  buttons: { flexDirection: "row", gap: 8 },
+});
