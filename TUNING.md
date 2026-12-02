@@ -275,7 +275,8 @@ tenth or less), and whether fitness ceilings leave AI runners too fit or too unf
 
 ## 2026-12-02 — Starting positions: the sale and the first owner (Session 5 step 8g.2)
 Constant: `packages/sim/src/start/sales.ts` START — salesBudget 30,000; lots 10; maxBought 3;
-bidStep 500; keepPerMonth 1,100; lot value band 5,000–24,000; estimate log-sd 0.30 unraced /
+bidStep 500; keepPerMonth 1,100; lot value band 5,000–24,000; in-training lots capped at OR 70
+(lotMaxMark, so a 6yo rated 87 does not sit in a £10k band); estimate log-sd 0.30 unraced /
 0.12 raced; estimate band 0.85–1.20 of the mid, reserve 0.85 of the low; bidder private sd
 10 − 0.1 × eye on the ability scale (agent eye 88 → 1.2, owners 45 → 5.5; money is exponential
 in ability, so sd 5 is already a 1.6× swing); own-estimate weight 0.6; want factor
