@@ -48,6 +48,8 @@ describe("startingSales", () => {
       expect(lot.vendor.name.length).toBeGreaterThan(3);
       expect(lotLine(lot, world)).toMatch(/^\d+yo [cfghm] · (unraced|OR \d+) · est \d+k–\d+k$/);
       expect(hiddenMark(lot)).toBeGreaterThan(0);
+      const mark = lot.horse.state.handicap_marks[0]?.mark ?? null;
+      if (mark !== null) expect(mark).toBeLessThanOrEqual(START.lotMaxMark);
     }
     expect(sale.lots.map((l) => l.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect(lotInRing(sale)?.number).toBe(1);

@@ -93,7 +93,10 @@ is a fact, a ticked placeholder stays here only if it is still a guess.
       at 18 characters (Weatherbys). `horse-single-words.json` has 882 entries
       (owner-supplied); on a collision the world generator redraws in the same
       pattern so the mix holds. "X The Y" reads best when X is a noun (Sea The
-      Stars), so a noun-only prefix list for that shape is worth adding. The
+      Stars) or a verb (Catch The Wind, Cross The Bar); the current prefix list
+      is adjectives, which gives "Winter The Horizon" and "Gentle The Falcon"
+      (seed 42, 2 Dec 2026). Add a verb list and a noun-only prefix list for
+      that shape, and draw "X The Y" from those only. The
       prefix, noun and playful lists are still 30 entries each. Uniqueness per world is handled in the world
       generator. Check the playful list stays clean and avoids trademarks.
 

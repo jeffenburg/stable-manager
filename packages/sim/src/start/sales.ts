@@ -28,6 +28,8 @@ export const START = {
   /** The lot generator keeps values inside this band so every lot is a plausible buy. */
   lotValueMin: 5_000,
   lotValueMax: 24_000,
+  /** In-training lots carry a mark no higher than this, so the band's prices stay honest. */
+  lotMaxMark: 70,
   /** Public estimate noise (log sd): unraced is anyone's guess, form is public. */
   estimateSdUnraced: 0.3,
   estimateSdRaced: 0.12,
@@ -154,7 +156,8 @@ function generateLotHorse(
     });
     if (horse.value < START.lotValueMin || horse.value > START.lotValueMax) continue;
     if (kind === "unraced") return unraced(horse);
-    if (horse.state.handicap_marks[0]?.mark === null) continue;
+    const mark = horse.state.handicap_marks[0]?.mark ?? null;
+    if (mark === null || mark > START.lotMaxMark) continue;
     return { ...horse, status: "for_sale" };
   }
   // Band missed 24 times: take the last draw as it is rather than loop forever.
