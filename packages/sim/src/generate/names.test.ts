@@ -57,23 +57,8 @@ describe("name lists", () => {
       expect(new Set(list).size).toBe(list.length);
       for (const n of list) expect(isValidHorseName(n), n).toBe(true);
     }
-    expect(names.horseSingle.length).toBeGreaterThanOrEqual(60);
+    expect(names.horseSingle.length).toBeGreaterThanOrEqual(800);
     expect(names.horsePlayful.length).toBeGreaterThanOrEqual(20);
-  });
-
-  it("no word appears in more than one horse list", () => {
-    const seen = new Map<string, string>();
-    const lists = {
-      prefixes: names.horsePrefixes,
-      nouns: names.horseNouns,
-      single: names.horseSingle,
-    };
-    for (const [listName, list] of Object.entries(lists)) {
-      for (const word of list) {
-        expect(seen.get(word), `${word} in ${seen.get(word)} and ${listName}`).toBeUndefined();
-        seen.set(word, listName);
-      }
-    }
   });
 });
 

@@ -18,7 +18,7 @@ import { addDays } from "../time/date";
 import { ARCHETYPE_WEIGHTS } from "./archetypes";
 import { generateCalendar } from "./calendar";
 import { generateHorse } from "./horse";
-import { generateHorseName, MAX_HORSE_NAME_LENGTH } from "./names";
+import { classifyHorseName, generateHorseName, MAX_HORSE_NAME_LENGTH } from "./names";
 import { generatePerson } from "./person";
 import { generateStable } from "./stable";
 import { weightedPick } from "./util";
@@ -270,8 +270,15 @@ export function staffPlan(boxes: number, horses: number): StaffRole[] {
  */
 function uniqueName(name: string, used: Set<string>, rng: Rng): string {
   let candidate = name;
+  // Redraw in the same pattern first so the pattern mix survives collisions,
+  // then fall back to any pattern.
+  const pattern = classifyHorseName(name, defaultNames);
   for (let attempt = 0; used.has(candidate) && attempt < 40; attempt++) {
-    candidate = generateHorseName(rng.fork(`retry:${attempt}`), defaultNames);
+    candidate = generateHorseName(
+      rng.fork(`retry:${attempt}`),
+      defaultNames,
+      attempt < 12 ? pattern : undefined,
+    );
   }
   const numerals = ["II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
   for (let k = 0; used.has(candidate); k++) {

@@ -18,6 +18,7 @@ export {
 } from "./calendar";
 export { generateHorse, type HorseGenContext, initialPerceptionSd } from "./horse";
 export {
+  classifyHorseName,
   generateHorseName,
   HORSE_NAME_PATTERN_WEIGHTS,
   type HorseNamePattern,

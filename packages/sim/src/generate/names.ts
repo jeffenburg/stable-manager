@@ -22,8 +22,12 @@ export const HORSE_NAME_PATTERN_WEIGHTS: ReadonlyArray<readonly [HorseNamePatter
 
 const MAX_ATTEMPTS = 24;
 
-export function generateHorseName(rng: Rng, names: NameLists): string {
-  const pattern = weightedPick(rng, HORSE_NAME_PATTERN_WEIGHTS);
+export function generateHorseName(
+  rng: Rng,
+  names: NameLists,
+  fixedPattern?: HorseNamePattern,
+): string {
+  const pattern = fixedPattern ?? weightedPick(rng, HORSE_NAME_PATTERN_WEIGHTS);
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const candidate = draw(rng, pattern, names);
     if (isValidHorseName(candidate)) return candidate;
@@ -54,4 +58,11 @@ export function isValidHorseName(name: string): boolean {
   return (
     name.length > 0 && name.length <= MAX_HORSE_NAME_LENGTH && /^[A-Za-z]+( [A-Za-z]+)*$/.test(name)
   );
+}
+
+/** Best guess at the pattern a name came from, so a collision can be redrawn in kind. */
+export function classifyHorseName(name: string, names: NameLists): HorseNamePattern {
+  if (names.horsePlayful.includes(name)) return "playful";
+  const words = name.split(" ").length;
+  return words === 1 ? "single" : words >= 3 ? "three_words" : "two_words";
 }

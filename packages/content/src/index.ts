@@ -9,13 +9,14 @@ import firstNames from "./names/first-names.json";
 import horseNouns from "./names/horse-nouns.json";
 import horsePlayful from "./names/horse-playful.json";
 import horsePrefixes from "./names/horse-prefixes.json";
-import horseSingle from "./names/horse-single.json";
+import horseSingle from "./names/horse-single-words.json";
 import lastNames from "./names/last-names.json";
 import placeNames from "./names/place-names.json";
 import tracks from "./tracks.json";
 
 /**
- * Placeholder name lists (20–30 entries each). Expanded later; see TODO.md.
+ * Name lists. Most are placeholders of 20–30 entries (see TODO.md); the single-word
+ * horse list has 882 entries.
  * Horse names come from weighted patterns over the single, prefix, noun and
  * playful lists (see @stable/sim generate/names.ts); yards are `${place} ${suffix}`.
  */

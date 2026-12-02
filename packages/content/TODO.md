@@ -90,12 +90,11 @@ is a fact, a ticked placeholder stays here only if it is still a guess.
 - [ ] Horse names come from weighted patterns (single 35%, two words 45%,
       three-word phrase 15%, playful 5%) over `horse-single.json`,
       `horse-prefixes.json`, `horse-nouns.json` and `horse-playful.json`, capped
-      at 18 characters (Weatherbys). **The single-word list has 72 entries, so a
-      1,500-horse world can only have 72 one-word names (5%) instead of the
-      intended 35%; the rest fall through to longer patterns.** Roughly 600
-      single words are needed for the mix to hold; it also feeds the "X Of Y"
-      phrases. "X The Y" reads best when X is a noun (Sea The Stars), so a
-      noun-only prefix list for that shape is worth adding. Uniqueness per world is handled in the world
+      at 18 characters (Weatherbys). `horse-single-words.json` has 882 entries
+      (owner-supplied); on a collision the world generator redraws in the same
+      pattern so the mix holds. "X The Y" reads best when X is a noun (Sea The
+      Stars), so a noun-only prefix list for that shape is worth adding. The
+      prefix, noun and playful lists are still 30 entries each. Uniqueness per world is handled in the world
       generator. Check the playful list stays clean and avoids trademarks.
 
 ## fixtures/summer-16.json
