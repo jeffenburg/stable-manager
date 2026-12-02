@@ -1,4 +1,4 @@
-import type { Contract, Person, Role } from "@stable/sim";
+import type { Contract, Person, Role, SilksSpec } from "@stable/sim";
 import {
   date,
   doublePrecision,
@@ -34,6 +34,8 @@ export const person = pgTable(
     attributes: jsonb("attributes").$type<Person["attributes"]>().notNull(),
     morale: doublePrecision("morale"),
     ambition: doublePrecision("ambition"),
+    /** Owners only (DESIGN.md §9 "Silks"). */
+    silks: jsonb("silks").$type<SilksSpec>(),
   },
   (t) => [
     primaryKey({ columns: [t.world_id, t.id] }),

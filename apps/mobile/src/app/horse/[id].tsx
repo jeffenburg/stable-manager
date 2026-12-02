@@ -4,9 +4,9 @@ import {
   daysBetween,
   formFor,
   horseTypeCode,
-  ownerSilks,
   pressEstimate,
   racingAge,
+  silksFor,
   TYPE_CODE_LABEL,
 } from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -21,8 +21,8 @@ import {
   StaffTab,
   TrainingTab,
 } from "../../components/horse/HorseTabs";
-import { Silks } from "../../components/horse/Silks";
 import { PlayerHeader } from "../../components/PlayerHeader";
+import { Silks } from "../../components/Silks";
 import { formatMoneyCompact } from "../../lib/format";
 import { flatMark, ownerName } from "../../lib/horse";
 import { STATUS_LABEL } from "../../lib/perceived";
@@ -99,7 +99,7 @@ export default function HorseScreen() {
   const record = horse.state.handicap_marks.find(
     (m) => m.jurisdiction === "GB" && m.code === "flat",
   );
-  const silks = ownerSilks(horse.owner_id);
+  const silks = silksFor(world, horse);
   const trainerStable = world.stables.find((s) => s.id === horse.stable_id);
   const lastRun = formFor(world, horse.id)[0];
   const recentChange =
@@ -155,7 +155,7 @@ export default function HorseScreen() {
             ) : null}
           </View>
         </View>
-        <Silks silks={silks} />
+        {silks ? <Silks spec={silks} label="Owner's silks" /> : null}
       </View>
 
       <HeadlineStrip

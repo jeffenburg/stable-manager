@@ -20,6 +20,7 @@ import { generateCalendar } from "./calendar";
 import { generateHorse } from "./horse";
 import { classifyHorseName, generateHorseName, MAX_HORSE_NAME_LENGTH } from "./names";
 import { generatePerson } from "./person";
+import { generateSilks } from "./silks";
 import { generateStable } from "./stable";
 import { weightedPick } from "./util";
 
@@ -133,8 +134,9 @@ export function generateWorld(seed: string, options: WorldGenOptions = {}): Worl
     if (n > stable.box_count) stable.box_count = n + rng.fork(`boxes:${i}`).int(0, 3);
   }
 
-  // 3. Owners, horses and staff for each stable.
+  // 3. Owners, horses and staff for each stable. Silks are unique across the world.
   const usedNames = new Set<string>();
+  const usedSilks = new Set<string>();
   for (const [i, stable] of stables.entries()) {
     const horseCount = allocation[i] ?? 0;
     const stableRng = rng.fork(`yard:${i}`);
@@ -147,6 +149,7 @@ export function generateWorld(seed: string, options: WorldGenOptions = {}): Worl
         season_year: seasonYear,
         stable_id: stable.id,
       }) as Owner;
+      owner.silks = generateSilks(stableRng.fork(`silks:${o}`), usedSilks);
       owners.push(owner);
       people.push(owner);
     }
@@ -213,6 +216,7 @@ export function generateWorld(seed: string, options: WorldGenOptions = {}): Worl
     current_date: opts.season_start,
     difficulty: opts.difficulty,
     player_stable_id: null,
+    player: null,
     jurisdictions: [jurisdiction],
     tracks,
     stables,

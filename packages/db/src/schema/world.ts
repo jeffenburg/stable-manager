@@ -1,4 +1,4 @@
-import type { Difficulty, Jurisdiction } from "@stable/sim";
+import type { Difficulty, Jurisdiction, Player } from "@stable/sim";
 import { date, index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 /**
@@ -19,6 +19,8 @@ export const world = pgTable(
     current_date: date("current_date", { mode: "string" }).notNull(),
     difficulty: jsonb("difficulty").$type<Difficulty>().notNull(),
     player_stable_id: text("player_stable_id"),
+    /** The player's registration (DESIGN.md §14 "New career flow"). */
+    player: jsonb("player").$type<Player>(),
     jurisdictions: jsonb("jurisdictions").$type<Jurisdiction[]>().notNull(),
     created_at: timestamp("created_at", { withTimezone: true, mode: "string" })
       .notNull()

@@ -3,9 +3,11 @@ import {
   courseCharacterWords,
   type Effort,
   formatWeight,
-  ownerSilks,
   type RidePosition,
   type RunningInstruction,
+  silksFor,
+  silksHex,
+  type World,
 } from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo } from "react";
@@ -181,7 +183,7 @@ export default function PreRaceScreen() {
           contentContainerStyle={styles.field}
         >
           {rows.map((row) => (
-            <Disc key={row.entry.id} row={row} />
+            <Disc key={row.entry.id} row={row} world={world} />
           ))}
         </ScrollView>
       </Pane>
@@ -316,8 +318,9 @@ export default function PreRaceScreen() {
   );
 }
 
-function Disc({ row }: { row: RacecardRow }) {
-  const colour = ownerSilks(row.horse.owner_id).body;
+function Disc({ row, world }: { row: RacecardRow; world: World }) {
+  const spec = silksFor(world, row.horse);
+  const colour = spec ? silksHex(spec.body_colour) : colors.label;
   const size = row.ours ? 34 : 28;
   return (
     <View style={styles.discWrap}>

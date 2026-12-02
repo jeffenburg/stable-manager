@@ -246,6 +246,15 @@ const owner: Person = {
     owner_type: "hobby",
     preferences: { code: "flat", horse_type: "handicapper" },
   },
+  silks: {
+    body: "sash",
+    body_colour: "royal blue",
+    body_colour_2: "white",
+    sleeves: "plain",
+    sleeve_colour: "royal blue",
+    cap: "plain",
+    cap_colour: "white",
+  },
 };
 
 const workRider: Person = {
@@ -360,6 +369,7 @@ const world: World = {
     allow_reload: true,
   },
   player_stable_id: null,
+  player: null,
   jurisdictions: [gb],
   tracks: [chester],
   stables: [stable],

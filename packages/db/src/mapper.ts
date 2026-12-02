@@ -106,6 +106,7 @@ export function worldToRows(w: World, meta: WorldMeta): WorldRows {
       current_date: w.current_date,
       difficulty: w.difficulty,
       player_stable_id: w.player_stable_id,
+      player: w.player,
       jurisdictions: w.jurisdictions,
     },
     tracks: w.tracks.map(({ courses: _courses, ...t }) => ({ world_id, ...t })),
@@ -145,9 +146,9 @@ function personToRow(world_id: string, p: Person): PersonInsert {
     contract: p.contract,
     attributes: p.attributes,
   };
-  return p.role === "staff"
-    ? { ...base, morale: p.morale, ambition: p.ambition }
-    : { ...base, morale: null, ambition: null };
+  if (p.role === "staff") return { ...base, morale: p.morale, ambition: p.ambition, silks: null };
+  if (p.role === "owner") return { ...base, morale: null, ambition: null, silks: p.silks };
+  return { ...base, morale: null, ambition: null, silks: null };
 }
 
 // ---------------------------------------------------------------------------
@@ -160,7 +161,7 @@ function personToRow(world_id: string, p: Person): PersonInsert {
 export interface WorldRowsInput {
   world: Pick<
     WorldInsert,
-    "id" | "seed" | "current_date" | "difficulty" | "player_stable_id" | "jurisdictions"
+    "id" | "seed" | "current_date" | "difficulty" | "player_stable_id" | "player" | "jurisdictions"
   >;
   tracks: readonly TrackInsert[];
   courses: readonly CourseInsert[];
@@ -190,6 +191,7 @@ export function rowsToWorld(rows: WorldRowsInput): World {
     current_date: rows.world.current_date,
     difficulty: rows.world.difficulty,
     player_stable_id: rows.world.player_stable_id ?? null,
+    player: rows.world.player ?? null,
     jurisdictions: [...rows.world.jurisdictions].sort((a, b) => compareIds(a.code, b.code)),
     tracks: sortById(
       rows.tracks.map(({ world_id: _w, ...t }) => ({
@@ -260,8 +262,15 @@ function rowToPerson(row: PersonInsert): Person {
       return { ...base, role: "trainer", attributes: row.attributes as Trainer["attributes"] };
     case "jockey":
       return { ...base, role: "jockey", attributes: row.attributes as Jockey["attributes"] };
-    case "owner":
-      return { ...base, role: "owner", attributes: row.attributes as Owner["attributes"] };
+    case "owner": {
+      if (!row.silks) throw new Error(`rowsToWorld: owner ${row.id} is missing silks`);
+      return {
+        ...base,
+        role: "owner",
+        attributes: row.attributes as Owner["attributes"],
+        silks: row.silks,
+      };
+    }
     case "staff": {
       if (row.morale == null || row.ambition == null) {
         throw new Error(`rowsToWorld: staff ${row.id} is missing morale or ambition`);

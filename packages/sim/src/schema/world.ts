@@ -4,6 +4,7 @@ import { HorseSchema } from "./horse";
 import { JurisdictionSchema } from "./jurisdiction";
 import { MessageSchema } from "./message";
 import { PersonSchema } from "./person";
+import { PlayerSchema } from "./player";
 import { EntrySchema, FixtureSchema, RaceSchema, RunSchema } from "./race";
 import { RaceLogRecordSchema } from "./racing";
 import { StableSchema } from "./stable";
@@ -42,6 +43,8 @@ export const WorldSchema = z.strictObject({
   difficulty: DifficultySchema,
   /** Null in harness worlds where every stable is AI. */
   player_stable_id: IdSchema.nullable(),
+  /** The player's registration; null until the new career flow has run (DESIGN.md §14). */
+  player: PlayerSchema.nullable(),
   jurisdictions: z.array(JurisdictionSchema).min(1),
   tracks: z.array(TrackSchema),
   stables: z.array(StableSchema),

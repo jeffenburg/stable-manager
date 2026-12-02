@@ -17,16 +17,7 @@ export {
   penaltiesFor,
   pickCourse,
 } from "./calendar";
-export {
-  COAT_COLOURS,
-  type CoatColour,
-  coatColour,
-  ownerSilks,
-  SILK_PALETTE,
-  SILK_PATTERNS,
-  type SilkPattern,
-  type Silks,
-} from "./cosmetic";
+export { COAT_COLOURS, type CoatColour, coatColour } from "./cosmetic";
 export { generateHorse, type HorseGenContext, initialPerceptionSd } from "./horse";
 export {
   classifyHorseName,
@@ -38,6 +29,7 @@ export {
 } from "./names";
 export { generatePerson, type PersonGenContext } from "./person";
 export { choosePlayerStable, PLAYER_START, startPlayerStable } from "./player";
+export { drawSilks, generateSilks, silksFor } from "./silks";
 export { generateStable, type StableGenContext } from "./stable";
 export {
   allocateProportionally,

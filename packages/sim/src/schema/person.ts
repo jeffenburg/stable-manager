@@ -7,6 +7,7 @@ import {
   PercentSchema,
   RaceCodeSchema,
 } from "./common";
+import { SilksSpecSchema } from "./silks";
 
 /**
  * All people are generated and persistent (DESIGN.md §9). Every person has a
@@ -122,6 +123,8 @@ export const OwnerAttributesSchema = z.strictObject({
 export const OwnerSchema = PersonBaseSchema.extend({
   role: z.literal("owner"),
   attributes: OwnerAttributesSchema,
+  /** Registered colours, unique within the world (DESIGN.md §9 "Silks"). */
+  silks: SilksSpecSchema,
 });
 export type Owner = z.infer<typeof OwnerSchema>;
 

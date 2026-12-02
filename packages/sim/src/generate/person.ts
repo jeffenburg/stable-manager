@@ -13,6 +13,7 @@ import type {
   Trainer,
   TrainerPersonality,
 } from "../schema";
+import { drawSilks } from "./silks";
 import { clamp, normalClamped, randomDate, weightedPick } from "./util";
 
 export interface PersonGenContext {
@@ -164,6 +165,8 @@ export function generatePerson(rng: Rng, role: Role, ctx: PersonGenContext): Per
         dob: randomDate(idRng, seasonYear - age),
         reputation: normalClamped(attrRng, 40, 15, 1, 100),
         contract: null,
+        // Sound on its own; generateWorld swaps in world-unique silks.
+        silks: drawSilks(rng.fork("silks")),
         attributes: {
           wealth: normalClamped(attrRng, wealthMean, wealthSd, 1, 100),
           patience: normalClamped(attrRng, 50, 18, 1, 100),

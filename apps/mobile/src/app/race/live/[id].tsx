@@ -1,9 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import {
   formatLengths,
-  ownerSilks,
   runnerStatus,
+  type SilksSpec,
   segmentCommentary,
+  silksFor,
+  silksHex,
   trainerAside,
 } from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -57,6 +59,10 @@ const ORDER_COLLAPSED = 5;
  * the frozen finish and the result. Nothing is simulated here: the tick ran
  * the race, and the stored log is replayed in continuous motion.
  */
+function silksColour(spec: SilksSpec | null): string {
+  return spec ? silksHex(spec.body_colour) : colors.label;
+}
+
 export default function LiveRaceScreen() {
   const { id, mode } = useLocalSearchParams<{ id: string; mode?: string }>();
   const router = useRouter();
@@ -89,7 +95,7 @@ export default function LiveRaceScreen() {
     const viewRunners = horses.map((h, i) => ({
       number: i + 1,
       name: names[i] ?? "",
-      colour: h ? ownerSilks(h.owner_id).body : colors.label,
+      colour: silksColour(h ? silksFor(world, h) : null),
       ours: ours.has(i),
     }));
     return { ctx, log, horses, names, ours, runs, jockeys, commentary, model, viewRunners };
