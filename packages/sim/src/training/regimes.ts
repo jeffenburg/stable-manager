@@ -1,0 +1,587 @@
+import { updateEstimate } from "../perception/learn";
+import type { Rng } from "../rng";
+import type {
+  Horse,
+  Injury,
+  IsoDate,
+  Message,
+  Regime,
+  RegimeKind,
+  Staff,
+  WorkGallop,
+  World,
+} from "../schema";
+import { daysBetween, isoWeekday } from "../time/date";
+
+/**
+ * Training regimes, minimal (DESIGN.md §6, §20). One regime per horse; the
+ * day tick applies it: fitness moves toward the regime's ceiling at the
+ * table's weekly rate, fatigue recovers by constitution less the regime's
+ * load, freshness answers rest and overwork, and an injury is rolled against
+ * soundness and fatigue with the regime's multiplier. Work mornings narrow
+ * the yard's bands a little and, once a week, the work rider reports. No
+ * facilities, group presets or long-term attribute pull yet (Phase 2).
+ */
+
+export interface RegimeSpec {
+  code: string;
+  label: string;
+  /** One line for the regime sheet. */
+  effect: string;
+  /** Fitness the regime builds toward, and the weekly rate up to it and down to it. */
+  ceiling: number;
+  upPerWeek: number;
+  downPerWeek: number;
+  /** Fatigue added per day, and how much faster than normal the horse recovers. */
+  loadPerDay: number;
+  recoveryMult: number;
+  freshnessPerDay: number;
+  injuryMult: number;
+  /** Gallop mornings: the regime counts as work for reports and perception. */
+  work: boolean;
+}
+
+export const REGIMES: Record<RegimeKind, RegimeSpec> = {
+  box_rest: {
+    code: "BR",
+    label: "Box rest",
+    effect: "Loses fitness fast; recovers fatigue fastest; no risk. For injuries.",
+    ceiling: 40,
+    upPerWeek: 0,
+    downPerWeek: 6,
+    loadPerDay: 0,
+    recoveryMult: 1.5,
+    freshnessPerDay: 2,
+    injuryMult: 0,
+    work: false,
+  },
+  easy: {
+    code: "EA",
+    label: "Easy",
+    effect: "Hack and walker. Lets a horse down gently; the week after a race.",
+    ceiling: 55,
+    upPerWeek: 0,
+    downPerWeek: 3,
+    loadPerDay: 0,
+    recoveryMult: 1.25,
+    freshnessPerDay: 1.5,
+    injuryMult: 0.3,
+    work: false,
+  },
+  routine: {
+    code: "RC",
+    label: "Routine canters",
+    effect: "Ticks over. Holds fitness around three-quarters; low risk.",
+    ceiling: 75,
+    upPerWeek: 3,
+    downPerWeek: 1,
+    loadPerDay: 1,
+    recoveryMult: 1,
+    freshnessPerDay: 0.5,
+    injuryMult: 0.5,
+    work: false,
+  },
+  work: {
+    code: "WK",
+    label: "Work",
+    effect: "One gallop a week. Builds to a run; some wear.",
+    ceiling: 90,
+    upPerWeek: 6,
+    downPerWeek: 0.5,
+    loadPerDay: 2.5,
+    recoveryMult: 1,
+    freshnessPerDay: -0.5,
+    injuryMult: 1,
+    work: true,
+  },
+  strong_work: {
+    code: "SW",
+    label: "Strong work",
+    effect: "Two gallops a week. Gets a horse fit fast; hard on legs.",
+    ceiling: 100,
+    upPerWeek: 8,
+    downPerWeek: 0,
+    loadPerDay: 4.5,
+    recoveryMult: 1,
+    freshnessPerDay: -1.5,
+    injuryMult: 2.2,
+    work: true,
+  },
+  swimming: {
+    code: "SM",
+    label: "Swimming",
+    effect: "Fitness without the pounding. Slow, very safe; for legs.",
+    ceiling: 85,
+    upPerWeek: 4,
+    downPerWeek: 0.5,
+    loadPerDay: 1,
+    recoveryMult: 1.1,
+    freshnessPerDay: 0.5,
+    injuryMult: 0.15,
+    work: false,
+  },
+  away_day: {
+    code: "AD",
+    label: "Away day",
+    effect: "Stalls and travel practice. Educates a green horse; some fitness.",
+    ceiling: 85,
+    upPerWeek: 4,
+    downPerWeek: 0.5,
+    loadPerDay: 2.5,
+    recoveryMult: 1,
+    freshnessPerDay: -1,
+    injuryMult: 1,
+    work: true,
+  },
+};
+
+export const TRAINING = {
+  /** Daily injury probability at multiplier 1, soundness 60, no fatigue: about 1.2 % a week (§20). */
+  baseDailyInjury: 0.0017,
+  /** Fatigue multipliers on the roll: above 40, and above 70 (doubles, §20). */
+  fatigueMultHigh: 1.3,
+  fatigueMultVeryHigh: 2,
+  /** The vet writes when the week's risk is above this. */
+  warnWeeklyRiskAbove: 0.05,
+  /** Freshness drains when fatigue sits above this. */
+  overworkFatigue: 60,
+  /** Observation σ of a work morning: a race is 8, a gallop tells far less. */
+  workObsSd: 25,
+  /** Days between work reports and vet warnings per horse. */
+  reportEveryDays: 7,
+} as const;
+
+export const DEFAULT_REGIME: Regime = { kind: "routine", gallop: null };
+
+export function regimeOf(horse: Horse): Regime {
+  return horse.state.regime ?? DEFAULT_REGIME;
+}
+
+/** Set a horse's regime; a work regime without a gallop type gets a sustained one. */
+export function setRegime(world: World, horseId: string, regime: Regime): World {
+  const gallop: WorkGallop | null =
+    regime.kind === "work" || regime.kind === "strong_work" ? (regime.gallop ?? "sustained") : null;
+  return {
+    ...world,
+    horses: world.horses.map((h) =>
+      h.id === horseId ? { ...h, state: { ...h.state, regime: { kind: regime.kind, gallop } } } : h,
+    ),
+  };
+}
+
+/** Daily fatigue recovery before the regime's load (§20). */
+export function recoveryPerDay(constitution: number): number {
+  return 2 + constitution / 25;
+}
+
+/** The day's injury probability for a horse on a regime. */
+export function dailyInjuryRisk(horse: Horse, regime: Regime): number {
+  const spec = REGIMES[regime.kind];
+  const soundness = horse.true_attributes.soundness;
+  const fatigue = horse.state.fatigue;
+  const fatigueMult =
+    fatigue > 70 ? TRAINING.fatigueMultVeryHigh : fatigue > 40 ? TRAINING.fatigueMultHigh : 1;
+  return TRAINING.baseDailyInjury * spec.injuryMult * (1.6 - soundness / 100) * fatigueMult;
+}
+
+export function weeklyRisk(daily: number): number {
+  return 1 - (1 - daily) ** 7;
+}
+
+/**
+ * What the AI yards do, and what the player's horses do until told otherwise:
+ * box rest when injured, easy for five days after a run, work when a run is
+ * within a fortnight, routine the rest of the time.
+ */
+export function aiRegime(horse: Horse, world: World, date: IsoDate): Regime {
+  if (horse.status === "injured") return { kind: "box_rest", gallop: null };
+  const lastRun = world.runs
+    .filter((r) => r.horse_id === horse.id)
+    .reduce<string | null>(
+      (latest, r) => (latest === null || r.date > latest ? r.date : latest),
+      null,
+    );
+  if (lastRun && daysBetween(lastRun, date) <= 5) return { kind: "easy", gallop: null };
+  const fixtureDate = new Map(world.fixtures.map((f) => [f.id, f.date]));
+  const raceDate = new Map(world.races.map((r) => [r.id, fixtureDate.get(r.fixture_id) ?? ""]));
+  const soon = world.entries.some((e) => {
+    if (e.horse_id !== horse.id || e.withdrawn_reason !== null) return false;
+    const d = raceDate.get(e.race_id) ?? "";
+    return d >= date && daysBetween(date, d) <= 14;
+  });
+  return soon ? { kind: "work", gallop: "sustained" } : DEFAULT_REGIME;
+}
+
+export interface TrainingDay {
+  horse: Horse;
+  /** A new injury today, if the roll went against the horse. */
+  injury: Injury | null;
+  /** The week's injury risk on this regime, for the vet. */
+  weekly_risk: number;
+  /** The horse worked a gallop morning today (for reports and perception). */
+  worked: boolean;
+}
+
+/** One day of a regime on one horse. Healing runs here too. */
+export function trainHorse(horse: Horse, regime: Regime, date: IsoDate, rng: Rng): TrainingDay {
+  const spec = REGIMES[regime.kind];
+  const a = horse.true_attributes;
+  const s = horse.state;
+
+  // Fitness toward the ceiling.
+  let fitness = s.fitness;
+  if (fitness < spec.ceiling) fitness = Math.min(spec.ceiling, fitness + spec.upPerWeek / 7);
+  else if (fitness > spec.ceiling) fitness = Math.max(spec.ceiling, fitness - spec.downPerWeek / 7);
+
+  const fatigue = clamp(
+    s.fatigue - recoveryPerDay(a.constitution) * spec.recoveryMult + spec.loadPerDay,
+    0,
+    100,
+  );
+  const overwork = s.fatigue > TRAINING.overworkFatigue ? -1 : 0;
+  const freshness = clamp(s.freshness + spec.freshnessPerDay + overwork, 0, 100);
+
+  // Healing: a day off every injury; the horse comes back when the last one is gone.
+  const injuries = s.injuries
+    .map((i) => ({ ...i, days_out: Math.max(0, i.days_out - 1) }))
+    .filter((i) => i.days_out > 0);
+  let status = horse.status;
+  if (status === "injured" && injuries.length === 0) status = "in_training";
+
+  // The roll.
+  const daily = dailyInjuryRisk(horse, regime);
+  let injury: Injury | null = null;
+  if (status === "in_training" && daily > 0 && rng.fork("injury").next() < daily) {
+    injury = rollInjury(rng.fork("kind"), date, regime);
+    injuries.push(injury);
+    status = "injured";
+  }
+
+  return {
+    horse: {
+      ...horse,
+      status,
+      state: {
+        ...s,
+        fitness: round1(fitness),
+        fatigue: round1(fatigue),
+        freshness: round1(freshness),
+        injuries,
+        regime: injury ? { kind: "box_rest", gallop: null } : (s.regime ?? regime),
+      },
+    },
+    injury,
+    weekly_risk: weeklyRisk(daily),
+    worked: spec.work && status !== "injured",
+  };
+}
+
+const INJURY_KINDS: ReadonlyArray<[Injury["type"], number, number, number]> = [
+  // type, weight, min severity, max severity
+  ["knock", 30, 1, 2],
+  ["muscle", 25, 1, 2],
+  ["joint", 15, 1, 3],
+  ["foot", 10, 1, 2],
+  ["tendon", 10, 3, 4],
+  ["ligament", 5, 2, 3],
+  ["respiratory", 5, 1, 2],
+];
+const DAYS_OUT: Record<number, [number, number]> = {
+  1: [7, 14],
+  2: [14, 35],
+  3: [60, 120],
+  4: [150, 240],
+  5: [240, 365],
+};
+
+function rollInjury(rng: Rng, date: IsoDate, regime: Regime): Injury {
+  const total = INJURY_KINDS.reduce((n, k) => n + k[1], 0);
+  let r = rng.next() * total;
+  let picked = INJURY_KINDS[0] as (typeof INJURY_KINDS)[number];
+  for (const k of INJURY_KINDS) {
+    r -= k[1];
+    if (r < 0) {
+      picked = k;
+      break;
+    }
+  }
+  const [type, , lo, hi] = picked;
+  // Strong work pushes severities up a notch.
+  const severity = Math.min(
+    5,
+    rng.int(lo, hi) + (regime.kind === "strong_work" && rng.next() < 0.3 ? 1 : 0),
+  );
+  const [dMin, dMax] = DAYS_OUT[severity] ?? [14, 35];
+  return {
+    type,
+    severity,
+    started: date,
+    days_out: rng.int(dMin, dMax),
+    recurrence_risk: Math.min(0.6, 0.1 * severity),
+    permanent_effects: {},
+  };
+}
+
+/** Whether today is this horse's work-report day: once a week, spread across the week by id. */
+export function isReportDay(horse: Horse, date: IsoDate): boolean {
+  const last = horse.state.last_work_report;
+  if (last && daysBetween(last, date) < TRAINING.reportEveryDays) return false;
+  return (hash(horse.id) % 7) + 1 === isoWeekday(date);
+}
+
+/** A gallop morning narrows the yard's bands a little; the gallop type decides what it shows. */
+export function learnFromWork(horse: Horse, regime: Regime, rng: Rng): Horse {
+  const t = horse.true_attributes;
+  const p = horse.perceived_attributes;
+  const sd = TRAINING.workObsSd;
+  const next = { ...p };
+  const keys: Array<"speed" | "stamina" | "cruising" | "gate" | "acceleration"> =
+    regime.kind === "away_day"
+      ? ["gate", "cruising"]
+      : regime.gallop === "sprint"
+        ? ["speed", "acceleration", "cruising"]
+        : regime.gallop === "uphill"
+          ? ["stamina", "cruising"]
+          : ["stamina", "cruising", "speed"];
+  for (const key of keys) {
+    next[key] = updateEstimate(p[key], t[key], sd, rng.fork(key), 3, 1, 100);
+  }
+  return { ...horse, perceived_attributes: next };
+}
+
+/** The work rider's report, in the §12 template style, from the horse's state and the yard's beliefs. */
+export function workReport(
+  horse: Horse,
+  regime: Regime,
+  rider: Staff | undefined,
+  rng: Rng,
+): string {
+  const she = horse.sex === "filly" || horse.sex === "mare";
+  const he = she ? "she" : "he";
+  const him = she ? "her" : "him";
+  const p = horse.perceived_attributes;
+  const s = horse.state;
+  const pick = <T>(xs: readonly T[]): T => xs[rng.int(0, xs.length - 1)] as T;
+  const gallop =
+    regime.kind === "away_day"
+      ? "went through the stalls and had a canter on the racecourse"
+      : regime.gallop === "sprint"
+        ? "did a sharp piece over five"
+        : regime.gallop === "uphill"
+          ? "went up the hill"
+          : "did a steady seven furlongs";
+  const lines: string[] = [`${horse.name} ${gallop} this morning.`];
+
+  // How it went: fitness and fatigue, with the regime's trend.
+  const rising = s.yesterday ? s.fitness > s.yesterday.fitness : true;
+  if (s.fatigue > 65)
+    lines.push(
+      pick([
+        `${cap(he)} was flat; ${he}'s feeling the work.`,
+        `Blew hard after and took a while to come back. ${cap(he)} needs an easier week.`,
+      ]),
+    );
+  else if (s.fitness < 60)
+    lines.push(
+      pick([
+        `${cap(he)} blew hard after; a long way off fit yet.`,
+        `Honest enough but ${he} tired. Plenty more to come.`,
+      ]),
+    );
+  else if (s.fitness >= 85)
+    lines.push(
+      pick([
+        `${cap(he)} did it on the bridle and hardly blew. Ready to run.`,
+        `Sharp as a tack. ${cap(he)}'s as fit as I can get ${him}.`,
+      ]),
+    );
+  else if (rising)
+    lines.push(
+      pick([
+        `${cap(he)}'s coming on nicely for it.`,
+        `Better than last week; ${he} finished the work well.`,
+      ]),
+    );
+  else lines.push(pick([`${cap(he)} did what was asked, nothing more.`, `A routine morning.`]));
+
+  // What the yard thinks it saw.
+  if (p.speed.sd < 10 && p.speed.mean >= 70)
+    lines.push(pick([`There's plenty of toe there.`, `${cap(he)} quickened when asked.`]));
+  else if (p.stamina.sd < 10 && p.stamina.mean >= 65 && regime.gallop !== "sprint")
+    lines.push(`${cap(he)} kept galloping to the end; ${he}'ll stay further.`);
+  else if (p.speed.sd >= 12 || p.stamina.sd >= 12)
+    lines.push(
+      pick([
+        `Hard to read yet. Give me another couple of weeks.`,
+        `Can't tell you much more until ${he} works upsides something decent.`,
+      ]),
+    );
+  if (p.temperament.sd < 10 && p.temperament.mean < 45) lines.push(`Pulled hard early, as usual.`);
+  if (regime.kind === "away_day" && p.gate.sd < 12)
+    lines.push(p.gate.mean >= 60 ? `Good as gold in the stalls.` : `Still not keen on the stalls.`);
+
+  const who = rider ? `${rider.first_name}` : "the work rider";
+  return `${lines.join(" ")} — ${who}`;
+}
+
+/** The vet's warning, from what drives the risk. */
+export function vetWarning(horse: Horse, regime: Regime, weekly: number): string {
+  const she = horse.sex === "filly" || horse.sex === "mare";
+  const his = she ? "her" : "his";
+  const reasons: string[] = [];
+  if (horse.state.fatigue > 70) reasons.push(`fatigue is up at ${Math.round(horse.state.fatigue)}`);
+  else if (horse.state.fatigue > 40) reasons.push(`${she ? "she" : "he"}'s carrying fatigue`);
+  if (horse.perceived_attributes.soundness.mean < 50)
+    reasons.push(`${his} legs have never been the strongest`);
+  const regimeText = REGIMES[regime.kind].label.toLowerCase();
+  const why = reasons.length > 0 ? ` ${cap(reasons.join(" and "))}.` : "";
+  return `I'm not happy with ${horse.name} on ${regimeText}.${why} I'd put the risk of breaking down this week at about ${Math.max(1, Math.round(weekly * 100))} in a hundred. Your call, but I've said it.`;
+}
+
+export function injuryWords(horse: Horse, injury: Injury): string {
+  const she = horse.sex === "filly" || horse.sex === "mare";
+  const he = she ? "she" : "he";
+  const what: Record<Injury["type"], string> = {
+    tendon: "heat in a tendon",
+    ligament: "a strained suspensory",
+    fracture: "a fracture",
+    muscle: "a pulled muscle",
+    joint: "a sore joint",
+    foot: "a bruised foot",
+    respiratory: "a bit of a cough",
+    knock: "a knock",
+    illness: "a temperature",
+    other: "a problem",
+  };
+  const weeks = Math.max(1, Math.round(injury.days_out / 7));
+  const back =
+    weeks <= 2
+      ? `${weeks === 1 ? "A week" : "A fortnight"} in the box and ${he}'ll be fine.`
+      : `${cap(he)}'s off for ${weeks} weeks. Box rest from today.`;
+  return `${horse.name} came in with ${what[injury.type]}. ${back}`;
+}
+
+export type TrainingEvent = {
+  type: "training";
+  date: IsoDate;
+  /** The player's horses that worked a gallop today. */
+  worked: number;
+  /** The player's horses hurt today. */
+  injured_horse_ids: string[];
+};
+
+/**
+ * The tick's training step: every horse not racing today does its regime's
+ * day; the player's horses get messages for injuries, vet warnings and the
+ * weekly work report.
+ */
+export function applyTraining(
+  world: World,
+  date: IsoDate,
+  rng: Rng,
+  racingToday: ReadonlySet<string>,
+): { world: World; event: TrainingEvent } {
+  const playerId = world.player_stable_id;
+  const staff = world.people.filter(
+    (p): p is Staff => p.role === "staff" && p.stable_id === playerId,
+  );
+  const rider = staff.find((p) => p.attributes.staff_role === "work_rider");
+  const headLad = staff.find((p) => p.attributes.staff_role === "head_lad");
+  const messages: Message[] = [];
+  let msgNo = world.messages.length;
+  const injured: string[] = [];
+  let worked = 0;
+
+  const horses = world.horses.map((horse) => {
+    if (horse.stable_id === null || horse.status === "retired" || racingToday.has(horse.id))
+      return horse;
+    const ours = horse.stable_id === playerId;
+    const regime = ours ? regimeOf(horse) : aiRegime(horse, world, date);
+    const hrng = rng.fork(horse.id);
+    const day = trainHorse(horse, regime, date, hrng);
+    let next = day.horse;
+
+    if (day.worked && isReportDay(horse, date)) {
+      next = learnFromWork(next, regime, hrng.fork("work"));
+      next = { ...next, state: { ...next.state, last_work_report: date } };
+      if (ours) {
+        messages.push({
+          id: `msg_${String(++msgNo).padStart(6, "0")}`,
+          stable_id: playerId as string,
+          date,
+          kind: "work_report",
+          from_person: rider?.id ?? headLad?.id ?? null,
+          subject: `${horse.name}: work report`,
+          body: workReport(next, regime, rider, hrng.fork("report")),
+          race_id: null,
+          horse_id: horse.id,
+          actions: [],
+          read_at: null,
+        });
+      }
+    }
+    if (ours && day.worked) worked++;
+
+    if (ours && day.injury) {
+      injured.push(horse.id);
+      messages.push({
+        id: `msg_${String(++msgNo).padStart(6, "0")}`,
+        stable_id: playerId as string,
+        date,
+        kind: "injury",
+        from_person: headLad?.id ?? null,
+        subject: `${horse.name}: ${injuryWords(horse, day.injury).split(" came in with ")[1]?.split(".")[0] ?? "injured"}`,
+        body: injuryWords(horse, day.injury),
+        race_id: null,
+        horse_id: horse.id,
+        actions: [],
+        read_at: null,
+      });
+    } else if (ours && day.weekly_risk > TRAINING.warnWeeklyRiskAbove) {
+      const last = horse.state.last_vet_warning;
+      if (!last || daysBetween(last, date) >= TRAINING.reportEveryDays) {
+        next = { ...next, state: { ...next.state, last_vet_warning: date } };
+        messages.push({
+          id: `msg_${String(++msgNo).padStart(6, "0")}`,
+          stable_id: playerId as string,
+          date,
+          kind: "vet_warning",
+          from_person: null,
+          subject: `The vet on ${horse.name}`,
+          body: vetWarning(horse, regime, day.weekly_risk),
+          race_id: null,
+          horse_id: horse.id,
+          actions: [],
+          read_at: null,
+        });
+      }
+    }
+    return next;
+  });
+
+  return {
+    world: { ...world, horses, messages: [...world.messages, ...messages] },
+    event: { type: "training", date, worked, injured_horse_ids: injured },
+  };
+}
+
+function clamp(x: number, lo: number, hi: number): number {
+  return Math.min(hi, Math.max(lo, x));
+}
+
+function round1(x: number): number {
+  return Math.round(x * 10) / 10;
+}
+
+function hash(s: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+function cap(s: string): string {
+  return `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
+}

@@ -53,6 +53,28 @@ export const HeadgearSchema = z.enum(["blinkers", "visor", "cheekpieces", "hood"
 export type Headgear = z.infer<typeof HeadgearSchema>;
 
 export const HorseStatusSchema = z.enum(["in_training", "injured", "retired", "for_sale"]);
+
+/** Training regimes (DESIGN.md §6). National Hunt schooling and the holiday wait for Phase 2. */
+export const RegimeKindSchema = z.enum([
+  "box_rest",
+  "easy",
+  "routine",
+  "work",
+  "strong_work",
+  "swimming",
+  "away_day",
+]);
+export type RegimeKind = z.infer<typeof RegimeKindSchema>;
+
+export const WorkGallopSchema = z.enum(["sprint", "sustained", "uphill"]);
+export type WorkGallop = z.infer<typeof WorkGallopSchema>;
+
+export const RegimeSchema = z.strictObject({
+  kind: RegimeKindSchema,
+  /** Work regimes only: which attribute the gallop leans on. */
+  gallop: WorkGallopSchema.nullable(),
+});
+export type Regime = z.infer<typeof RegimeSchema>;
 export type HorseStatus = z.infer<typeof HorseStatusSchema>;
 
 /**
@@ -204,6 +226,11 @@ export const HorseStateSchema = z.strictObject({
   /** Slow random walk, −5 to +5, modelling a horse "coming to itself". */
   form_cycle: z.number().min(-5).max(5),
   handicap_marks: z.array(HandicapMarkSchema),
+  /** The regime the yard has the horse on; routine canters when unset. */
+  regime: RegimeSchema.optional(),
+  /** When the work rider last reported, and when the vet last warned. */
+  last_work_report: IsoDateSchema.optional(),
+  last_vet_warning: IsoDateSchema.optional(),
   /** The four dynamic states as they stood when the day began, for day-on-day arrows. */
   yesterday: z
     .strictObject({

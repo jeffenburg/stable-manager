@@ -1,0 +1,215 @@
+import { describe, expect, it } from "vitest";
+import { generateWorld } from "../generate/world";
+import { createRng } from "../rng";
+import type { Horse, World } from "../schema";
+import { tickDay } from "../tick/day";
+import {
+  aiRegime,
+  dailyInjuryRisk,
+  REGIMES,
+  regimeOf,
+  setRegime,
+  TRAINING,
+  trainHorse,
+  weeklyRisk,
+} from "./regimes";
+
+const generated = generateWorld("42");
+const player = generated.stables[0];
+if (!player) throw new Error("no stables");
+const playerId = player.id;
+const start: World = { ...generated, player_stable_id: playerId };
+const ours = start.horses.filter((h) => h.stable_id === playerId);
+const horse0 = ours[0] as Horse;
+
+const withState = (h: Horse, state: Partial<Horse["state"]>): Horse => ({
+  ...h,
+  state: { ...h.state, ...state },
+});
+
+describe("one day of a regime", () => {
+  it("moves fitness toward the regime's ceiling at the weekly rate", () => {
+    const unfit = withState(horse0, { fitness: 50, fatigue: 10 });
+    const worked = trainHorse(
+      unfit,
+      { kind: "strong_work", gallop: "sustained" },
+      "2026-05-01",
+      createRng("a"),
+    );
+    expect(worked.horse.state.fitness).toBeCloseTo(50 + REGIMES.strong_work.upPerWeek / 7, 1);
+    const fit = withState(horse0, { fitness: 95, fatigue: 10 });
+    const rested = trainHorse(
+      fit,
+      { kind: "box_rest", gallop: null },
+      "2026-05-01",
+      createRng("a"),
+    );
+    expect(rested.horse.state.fitness).toBeCloseTo(95 - REGIMES.box_rest.downPerWeek / 7, 1);
+    const routine = trainHorse(
+      fit,
+      { kind: "routine", gallop: null },
+      "2026-05-01",
+      createRng("a"),
+    );
+    expect(routine.horse.state.fitness).toBeLessThan(95);
+    expect(routine.horse.state.fitness).toBeGreaterThan(94);
+  });
+
+  it("recovers fatigue by constitution, less the regime's load, and freshness answers rest", () => {
+    const tired = withState(horse0, { fatigue: 50, freshness: 50 });
+    const box = trainHorse(tired, { kind: "box_rest", gallop: null }, "2026-05-01", createRng("a"));
+    const strong = trainHorse(
+      tired,
+      { kind: "strong_work", gallop: "sprint" },
+      "2026-05-01",
+      createRng("a"),
+    );
+    expect(box.horse.state.fatigue).toBeLessThan(strong.horse.state.fatigue);
+    expect(box.horse.state.freshness).toBeGreaterThan(strong.horse.state.freshness);
+    expect(box.horse.state.fatigue).toBeLessThan(50);
+  });
+
+  it("scales the injury roll by regime, soundness and fatigue, and never hurts a horse in its box", () => {
+    const sound = { ...horse0, true_attributes: { ...horse0.true_attributes, soundness: 90 } };
+    const fragile = { ...horse0, true_attributes: { ...horse0.true_attributes, soundness: 30 } };
+    const work = { kind: "work" as const, gallop: "sustained" as const };
+    expect(dailyInjuryRisk(fragile, work)).toBeGreaterThan(dailyInjuryRisk(sound, work));
+    expect(dailyInjuryRisk(withState(fragile, { fatigue: 80 }), work)).toBeGreaterThan(
+      dailyInjuryRisk(withState(fragile, { fatigue: 10 }), work),
+    );
+    expect(dailyInjuryRisk(fragile, { kind: "box_rest", gallop: null })).toBe(0);
+    const weekly = weeklyRisk(
+      dailyInjuryRisk(withState(fragile, { fatigue: 80 }), {
+        kind: "strong_work",
+        gallop: "sprint",
+      }),
+    );
+    expect(weekly).toBeGreaterThan(TRAINING.warnWeeklyRiskAbove);
+  });
+
+  it("injures a horse when the roll says so, boxes it, and heals it day by day", () => {
+    const fragile = withState(
+      { ...horse0, true_attributes: { ...horse0.true_attributes, soundness: 5 } },
+      { fatigue: 95 },
+    );
+    // Find a seed that rolls an injury within a few tries: the probability is a few per cent a day.
+    let injured: ReturnType<typeof trainHorse> | null = null;
+    for (let i = 0; i < 400 && !injured; i++) {
+      const day = trainHorse(
+        fragile,
+        { kind: "strong_work", gallop: "sprint" },
+        "2026-05-01",
+        createRng(`r${i}`),
+      );
+      if (day.injury) injured = day;
+    }
+    if (!injured?.injury) throw new Error("no injury in 400 rolls");
+    expect(injured.horse.status).toBe("injured");
+    expect(injured.horse.state.regime).toEqual({ kind: "box_rest", gallop: null });
+    expect(injured.horse.state.injuries).toHaveLength(1);
+    const daysOut = injured.injury.days_out;
+    let h = injured.horse;
+    for (let d = 0; d < daysOut; d++) {
+      h = trainHorse(h, { kind: "box_rest", gallop: null }, "2026-05-02", createRng("heal")).horse;
+    }
+    expect(h.state.injuries).toHaveLength(0);
+    expect(h.status).toBe("in_training");
+  });
+});
+
+describe("regimes in the world", () => {
+  it("defaults to routine and can be set, with a work regime taking a gallop type", () => {
+    expect(regimeOf(horse0)).toEqual({ kind: "routine", gallop: null });
+    const w = setRegime(start, horse0.id, { kind: "work", gallop: null });
+    expect(regimeOf(w.horses.find((h) => h.id === horse0.id) as Horse)).toEqual({
+      kind: "work",
+      gallop: "sustained",
+    });
+    const w2 = setRegime(w, horse0.id, { kind: "swimming", gallop: "sprint" });
+    expect(regimeOf(w2.horses.find((h) => h.id === horse0.id) as Horse).gallop).toBeNull();
+  });
+
+  it("AI yards work a horse that has a run inside a fortnight", () => {
+    let w = start;
+    for (let i = 0; i < 3; i++) w = tickDay(w).world;
+    const fixtures = new Map(w.fixtures.map((f) => [f.id, f.date]));
+    const raceDate = new Map(w.races.map((r) => [r.id, fixtures.get(r.fixture_id) ?? ""]));
+    const ranLately = new Set(w.runs.map((r) => r.horse_id));
+    const entered = w.entries.find((e) => {
+      const d = raceDate.get(e.race_id) ?? "";
+      const h = w.horses.find((x) => x.id === e.horse_id);
+      return (
+        e.stable_id !== playerId &&
+        e.withdrawn_reason === null &&
+        d > w.current_date &&
+        !ranLately.has(e.horse_id) &&
+        h?.status === "in_training"
+      );
+    });
+    const horse = w.horses.find((h) => h.id === entered?.horse_id);
+    if (!horse) throw new Error("no AI entry");
+    expect(aiRegime(horse, w, w.current_date).kind).toBe("work");
+    const idle = w.horses.find(
+      (h) =>
+        h.stable_id !== playerId &&
+        !w.entries.some((e) => e.horse_id === h.id) &&
+        h.status === "in_training",
+    );
+    if (idle) expect(aiRegime(idle, w, w.current_date).kind).toBe("routine");
+  });
+
+  it("the tick trains every horse, reports on work once a week and is deterministic", () => {
+    const w0 = setRegime(start, horse0.id, { kind: "work", gallop: "uphill" });
+    let w = w0;
+    let reports = 0;
+    for (let i = 0; i < 14; i++) {
+      const t = tickDay(w);
+      w = t.world;
+      reports += w.messages.filter(
+        (m) => m.kind === "work_report" && m.horse_id === horse0.id,
+      ).length;
+      expect(t.events.some((e) => e.type === "training")).toBe(true);
+    }
+    const trained = w.horses.find((h) => h.id === horse0.id) as Horse;
+    const sdBefore = horse0.perceived_attributes.stamina.sd;
+    expect(trained.perceived_attributes.stamina.sd).toBeLessThanOrEqual(sdBefore);
+    const mine = w.messages.filter((m) => m.kind === "work_report" && m.horse_id === horse0.id);
+    expect(mine.length).toBeGreaterThanOrEqual(1);
+    expect(mine.length).toBeLessThanOrEqual(3);
+    expect(mine[0]?.body).toContain(horse0.name);
+    expect(reports).toBeGreaterThan(0);
+    // Fitness went up toward 90 unless the horse was already above it.
+    if (horse0.state.fitness < 85)
+      expect(trained.state.fitness).toBeGreaterThan(horse0.state.fitness);
+    // Determinism.
+    let again = w0;
+    for (let i = 0; i < 14; i++) again = tickDay(again).world;
+    expect(again).toEqual(w);
+  });
+
+  it("the vet warns about strong work on a sore, tired horse, once a week", () => {
+    const sore: Horse = withState(
+      {
+        ...horse0,
+        true_attributes: { ...horse0.true_attributes, soundness: 25 },
+        perceived_attributes: {
+          ...horse0.perceived_attributes,
+          soundness: { mean: 30, sd: 5 },
+        },
+      },
+      { fatigue: 80 },
+    );
+    const w0: World = {
+      ...start,
+      horses: start.horses.map((h) => (h.id === sore.id ? sore : h)),
+    };
+    const w1 = setRegime(w0, sore.id, { kind: "strong_work", gallop: "sprint" });
+    let w = w1;
+    for (let i = 0; i < 3; i++) w = tickDay(w).world;
+    const warnings = w.messages.filter((m) => m.kind === "vet_warning" && m.horse_id === sore.id);
+    const injuries = w.messages.filter((m) => m.kind === "injury" && m.horse_id === sore.id);
+    expect(warnings.length + injuries.length).toBeGreaterThanOrEqual(1);
+    expect(warnings.length).toBeLessThanOrEqual(1);
+    if (warnings[0]) expect(warnings[0].body).toMatch(/in a hundred/);
+  });
+});

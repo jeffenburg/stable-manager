@@ -255,6 +255,24 @@ Instructions left unset keep the horse's known style at normal effort.
 Open: no harness measurement of how often each tactic wins yet; add a `stats` breakdown by
 instruction once the AI stables set instructions too (they run to style today).
 
+## 2026-12-02 — Training regimes, first values (Session 5 step 8e)
+
+`packages/sim/src/training/regimes.ts` (`REGIMES`, `TRAINING`), not yet tuned. Fitness ceilings and
+weekly rates: box rest 40 (down 6), easy 55 (down 3), routine 75 (up 3, down 1), work 90 (up 6,
+down 0.5), strong work 100 (up 8), swimming and away day 85 (up 4, down 0.5). Fatigue: recovery
+`2 + constitution/25` a day × 1.5 (box rest), 1.25 (easy), 1.1 (swimming), 1 otherwise; load per
+day 0 / 0 / 1 / 2.5 / 4.5 / 1 / 2.5, so an average horse on work nets −1.5 a day and on strong
+work 0.5. Freshness per day +2 / +1.5 / +0.5 / −0.5 / −1.5 / +0.5 / −1, and −1 more when fatigue
+is above 60. Injury: daily p = 0.0017 × regime (0 / 0.3 / 0.5 / 1 / 2.2 / 0.15 / 1) × (1.6 −
+soundness/100) × fatigue (1.3 above 40, 2 above 70), so a week of work at soundness 60 is about
+1.2 % and strong work on a sore, tired horse about 6 %; the vet writes above 5 %. Work mornings
+observe with σ 25 (a race is 8). Injuries: knock 30, muscle 25, joint 15, foot 10, tendon 10,
+ligament 5, respiratory 5 by weight; days out 7–14 / 14–35 / 60–120 / 150–240 by severity.
+
+Open: measure how many of a 40-horse AI yard are injured at any time over a season (target a
+tenth or less), and whether fitness ceilings leave AI runners too fit or too unfit against the
+§17 bands.
+
 ## Phase 1 tuning items
 
 In priority order. Each needs a harness measurement before and after, like the entries above.

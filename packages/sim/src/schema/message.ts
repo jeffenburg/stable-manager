@@ -7,7 +7,7 @@ import { IdSchema, IsoDateSchema } from "./common";
  * race debrief; staff reports, owner messages and the rest come with Phase 2.
  */
 
-export const MessageKindSchema = z.enum(["race_debrief"]);
+export const MessageKindSchema = z.enum(["race_debrief", "work_report", "vet_warning", "injury"]);
 export type MessageKind = z.infer<typeof MessageKindSchema>;
 
 export const MessageSchema = z.strictObject({

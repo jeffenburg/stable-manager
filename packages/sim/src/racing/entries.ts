@@ -16,6 +16,7 @@ import type {
   World,
 } from "../schema";
 import { daysBetween } from "../time/date";
+import type { TrainingEvent } from "../training/regimes";
 import { isEligible } from "./eligibility";
 import { shuffle, typicalFieldSize } from "./field";
 import { forecastGoing } from "./going";
@@ -53,7 +54,8 @@ export type DayEvent =
     }
   | { type: "declared"; race_id: string; date: IsoDate; runners: number }
   | RaceRunEvent
-  | RacePendingEvent;
+  | RacePendingEvent
+  | TrainingEvent;
 
 export type EnterResult = { ok: true; world: World; entry: Entry } | { ok: false; reason: string };
 

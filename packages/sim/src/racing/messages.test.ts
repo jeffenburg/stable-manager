@@ -50,9 +50,10 @@ describe("the race debrief", () => {
   const after = started.world;
 
   it("lands one message from the assistant per runner of ours, unread, with the owner's line", () => {
-    expect(world.messages).toEqual([]);
-    expect(after.messages).toHaveLength(1);
-    const m = after.messages[0];
+    const debriefs = (w: World) => w.messages.filter((x) => x.kind === "race_debrief");
+    expect(debriefs(world)).toEqual([]);
+    expect(debriefs(after)).toHaveLength(1);
+    const m = debriefs(after)[0];
     if (!m) throw new Error("message");
     expect(m.kind).toBe("race_debrief");
     expect(m.horse_id).toBe(horseId);
@@ -71,7 +72,7 @@ describe("the race debrief", () => {
     expect(m.body.length).toBeGreaterThan(40);
     const owner = after.people.find((p) => p.id === horse?.owner_id);
     expect(m.body).toContain(`${owner?.first_name} ${owner?.last_name}:`);
-    expect(unreadCount(after)).toBe(1);
+    expect(unreadCount(after)).toBe(unreadCount(world) + 1);
   });
 
   it("reads the same whichever way the race is run", () => {
@@ -80,21 +81,22 @@ describe("the race debrief", () => {
   });
 
   it("can be marked read once, and the inbox puts unread first", () => {
-    const m = after.messages[0];
+    const m = after.messages.find((x) => x.kind === "race_debrief");
     if (!m) throw new Error("message");
     const read = markMessageRead(after, m.id);
-    expect(read.messages[0]?.read_at).toBe(after.current_date);
-    expect(unreadCount(read)).toBe(0);
-    expect(markMessageRead(read, m.id, "2099-01-01").messages[0]?.read_at).toBe(after.current_date);
+    const find = (w: World) => w.messages.find((x) => x.id === m.id);
+    expect(find(read)?.read_at).toBe(after.current_date);
+    expect(unreadCount(read)).toBe(unreadCount(after) - 1);
+    expect(find(markMessageRead(read, m.id, "2099-01-01"))?.read_at).toBe(after.current_date);
     const two: World = {
       ...read,
       messages: [
-        ...read.messages,
-        { ...m, id: "msg_000002", read_at: null, subject: "Later, unread" },
-        { ...m, id: "msg_000003", read_at: after.current_date, subject: "Later, read" },
+        { ...m, read_at: after.current_date },
+        { ...m, id: "msg_999998", read_at: null, subject: "Later, unread" },
+        { ...m, id: "msg_999999", read_at: after.current_date, subject: "Later, read" },
       ],
     };
-    expect(inbox(two).map((x) => x.id)).toEqual(["msg_000002", "msg_000003", m.id]);
+    expect(inbox(two).map((x) => x.id)).toEqual(["msg_999998", "msg_999999", m.id]);
   });
 
   it("explains the run from the log and ends with what comes next", () => {
