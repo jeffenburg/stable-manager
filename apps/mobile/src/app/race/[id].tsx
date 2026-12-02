@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { courseCharacterWords, formatWeight, type Horse } from "@stable/sim";
+import { courseCharacterWords, formatWeight, type Horse, isEligible } from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -34,7 +34,7 @@ import {
   raceTitle,
   shortTrackName,
 } from "../../lib/races";
-import { usePlayerStable } from "../../state/selectors";
+import { usePlayerHorses, usePlayerStable } from "../../state/selectors";
 import { useWorldStore } from "../../state/world-store";
 import {
   BodyText,
@@ -69,6 +69,7 @@ export default function RaceScreen() {
   const world = useWorldStore((s) => s.world);
   const playerStableId = useWorldStore((s) => s.playerStableId);
   const stable = usePlayerStable();
+  const myHorses = usePlayerHorses();
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const data = useMemo(() => {
@@ -98,6 +99,13 @@ export default function RaceScreen() {
   const raceDay = fixture.date === world.current_date;
   const open = acceptsEntries(race, world.current_date);
   const fee = feeToday(ctx, world.current_date);
+  // Something left to enter: one of ours that is eligible and not already in.
+  const inRace = new Set(rows.map((r) => r.horse.id));
+  const canEnter =
+    open &&
+    myHorses.some(
+      (h) => !inRace.has(h.id) && isEligible(h, race, { raceDate: fixture.date }).eligible,
+    );
   const assistant = world.people.find(
     (p) =>
       p.role === "staff" &&
@@ -158,10 +166,16 @@ export default function RaceScreen() {
             </>
           ) : (
             <Button
-              label={ours.length > 0 ? `Entered ${ours.length} · enter another` : "Enter a horse"}
+              label={
+                ours.length > 0
+                  ? canEnter
+                    ? `Entered ${ours.length} · enter another`
+                    : `Entered ${ours.length}`
+                  : "Enter a horse"
+              }
               variant={ours.length > 0 ? "secondary" : "primary"}
               flex
-              disabled={!open}
+              disabled={!canEnter}
               onPress={() => setSheetOpen(true)}
             />
           )}
