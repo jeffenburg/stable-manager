@@ -82,7 +82,11 @@ export const useWorldStore = create<WorldState>((set, get) => ({
   advanceDay: () => {
     const { world } = get();
     if (!world) return;
+    const t0 = performance.now();
     const tick = tickDay(world);
+    console.log(
+      `[tick] ${tick.date}: ${tick.events.length} events in ${Math.round(performance.now() - t0)} ms`,
+    );
     set({ world: tick.world, lastTick: { date: tick.date, events: tick.events }, tickOpen: true });
   },
 

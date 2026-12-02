@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Modal, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { formatShortDate } from "../lib/format";
 import { tickLogLines } from "../lib/tick-log";
 import { useWorldStore } from "../state/world-store";
@@ -19,8 +19,9 @@ const LINGER_MS = 350;
  * closes itself unless one of our horses ran, in which case it waits for
  * Watch or Skip to result.
  *
- * The Modal stays mounted and is driven by `visible`: on the new architecture
- * a Modal that is unmounted while shown can leave its native window up.
+ * A plain View over the whole app, not a Modal: native modals proved unreliable
+ * to dismiss in Expo Go on the new architecture, and this sits outside the
+ * navigator anyway, so nothing needs a separate window.
  */
 export function DayTickOverlay() {
   const router = useRouter();
@@ -63,69 +64,63 @@ export function DayTickOverlay() {
     router.push({ pathname: "/race/live/[id]", params: { id: raceId, mode } });
   };
 
+  if (!open || !log || !lastTick) return null;
+
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={closeTick}>
-      {log && lastTick ? (
-        <View style={styles.backdrop}>
-          <Pane padding={16} contentStyle={styles.content}>
-            <Label>{needsPlayer && done ? "Today" : "Advancing"}</Label>
-            <DisplayText size={type.screenTitle} weight={800} uppercase tracking={0.01}>
-              {formatShortDate(lastTick.date)}
-            </DisplayText>
-            <View style={styles.lines}>
-              {log.lines.slice(0, shown).map((line, i) => (
-                <BodyText
-                  key={line}
-                  size={type.row}
-                  color={i === shown - 1 ? colors.text : colors.textSoft}
-                >
-                  {line}
-                </BodyText>
-              ))}
-            </View>
-            {done ? (
-              <View style={styles.actions}>
-                {log.ourRuns.map((run) => (
-                  <View key={run.race_id} style={styles.runBlock}>
-                    <Caption>
-                      {run.horse_names.join(" and ")} · {run.track} {run.off_time}
-                    </Caption>
-                    <View style={styles.buttons}>
-                      <Button
-                        label="Watch"
-                        flex
-                        height={44}
-                        onPress={() => goLive(run.race_id, "watch")}
-                      />
-                      <Button
-                        label="Skip to result"
-                        variant="secondary"
-                        flex
-                        height={44}
-                        onPress={() => goLive(run.race_id, "result")}
-                      />
-                    </View>
+    <View style={[StyleSheet.absoluteFill, styles.backdrop]} accessibilityViewIsModal>
+      <View style={styles.centre}>
+        <Pane padding={16} contentStyle={styles.content}>
+          <Label>{needsPlayer && done ? "Today" : "Advancing"}</Label>
+          <DisplayText size={type.screenTitle} weight={800} uppercase tracking={0.01}>
+            {formatShortDate(lastTick.date)}
+          </DisplayText>
+          <View style={styles.lines}>
+            {log.lines.slice(0, shown).map((line, i) => (
+              <BodyText
+                key={line}
+                size={type.row}
+                color={i === shown - 1 ? colors.text : colors.textSoft}
+              >
+                {line}
+              </BodyText>
+            ))}
+          </View>
+          {done ? (
+            <View style={styles.actions}>
+              {log.ourRuns.map((run) => (
+                <View key={run.race_id} style={styles.runBlock}>
+                  <Caption>
+                    {run.horse_names.join(" and ")} · {run.track} {run.off_time}
+                  </Caption>
+                  <View style={styles.buttons}>
+                    <Button
+                      label="Watch"
+                      flex
+                      height={44}
+                      onPress={() => goLive(run.race_id, "watch")}
+                    />
+                    <Button
+                      label="Skip to result"
+                      variant="secondary"
+                      flex
+                      height={44}
+                      onPress={() => goLive(run.race_id, "result")}
+                    />
                   </View>
-                ))}
-                <Button label="Carry on" variant="secondary" height={40} onPress={closeTick} />
-              </View>
-            ) : null}
-          </Pane>
-        </View>
-      ) : (
-        <View style={styles.backdrop} />
-      )}
-    </Modal>
+                </View>
+              ))}
+              <Button label="Carry on" variant="secondary" height={40} onPress={closeTick} />
+            </View>
+          ) : null}
+        </Pane>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: "rgba(5,8,6,0.78)",
-    justifyContent: "center",
-    paddingHorizontal: space[5],
-  },
+  backdrop: { backgroundColor: "rgba(5,8,6,0.78)", zIndex: 100, elevation: 100 },
+  centre: { flex: 1, justifyContent: "center", paddingHorizontal: space[5] },
   content: { gap: space[2] },
   lines: { minHeight: 60, gap: 4, marginTop: space[1] },
   actions: { gap: space[3], marginTop: space[2] },
