@@ -1,5 +1,4 @@
 import {
-  choosePlayerStable,
   type DayEvent,
   generateWorld,
   type InstructionPatch,
@@ -9,6 +8,7 @@ import {
   setInstructions as simSetInstructions,
   setRegime as simSetRegime,
   startRace as simStartRace,
+  startPlayerStable,
   tickDay,
   type World,
 } from "@stable/sim";
@@ -83,14 +83,14 @@ export const useWorldStore = create<WorldState>((set, get) => ({
       try {
         const t0 = performance.now();
         const generated = generateWorld(trimmed);
-        const player = choosePlayerStable(generated);
-        // The sim reads player_stable_id so AI stables never enter the player's horses.
-        const world: World = { ...generated, player_stable_id: player.id };
+        // Two horses in twelve boxes; the sim reads player_stable_id from here on.
+        const world: World = startPlayerStable(generated);
+        const playerId = world.player_stable_id ?? "";
         const generationMs = Math.round(performance.now() - t0);
         console.log(
-          `[world] generated seed "${trimmed}" in ${generationMs} ms; player stable ${player.id}`,
+          `[world] generated seed "${trimmed}" in ${generationMs} ms; player stable ${playerId}`,
         );
-        set({ status: "ready", world, seed: trimmed, playerStableId: player.id, generationMs });
+        set({ status: "ready", world, seed: trimmed, playerStableId: playerId, generationMs });
       } catch (e) {
         const message = e instanceof Error ? e.message : String(e);
         console.error(`[world] generation failed: ${message}`);
