@@ -1,9 +1,12 @@
+import { silksFor } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import { formatShortDate } from "../../lib/format";
 import { raceTitle, shortTrackName } from "../../lib/races";
 import { runnerStateWords, type UpcomingRunner } from "../../lib/runners";
+import { useWorldStore } from "../../state/world-store";
 import { Caption, colors, DisplayText, lines, type } from "../../ui";
+import { Silks } from "../Silks";
 
 /** Where a runner row leads: the result once run, the pre-race screen today, else the card. */
 export function openRunner(router: ReturnType<typeof useRouter>, r: UpcomingRunner) {
@@ -28,7 +31,9 @@ export function RunnerRow({
   showDate?: boolean;
 }) {
   const router = useRouter();
+  const world = useWorldStore((s) => s.world);
   const { horse, race, track, date, state } = runner;
+  const silks = world ? silksFor(world, horse) : null;
   const tone =
     state.kind === "today"
       ? colors.accent
@@ -48,6 +53,7 @@ export function RunnerRow({
       android_ripple={{ color: "rgba(255,255,255,0.08)" }}
       style={({ pressed }) => [styles.row, pressed && styles.pressed, last && styles.last]}
     >
+      {silks ? <Silks spec={silks} size={28} framed={false} /> : null}
       <View style={styles.rowText}>
         <DisplayText size={type.numberMd} weight={700} numberOfLines={1}>
           {horse.name}
