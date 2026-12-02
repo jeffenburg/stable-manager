@@ -1,13 +1,26 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { Label } from "./Text";
-import { space } from "./tokens";
+import { DisplayText } from "./Text";
+import { colors, shadow, space } from "./tokens";
 
-/** A 10px uppercase label with an optional right-hand slot, used between panels. */
+/**
+ * The heading between panels ("Entries so far", "Prize money", "Inbox"): 13px
+ * condensed caps in the soft text colour, with an optional right-hand slot.
+ * Heavier than the 10px field label so it reads as a heading on the photo.
+ */
 export function SectionHeader({ title, right }: { title: string; right?: ReactNode }) {
   return (
     <View style={styles.row}>
-      <Label>{title}</Label>
+      <DisplayText
+        size={13}
+        weight={700}
+        uppercase
+        tracking={0.08}
+        color={colors.textSoft}
+        style={shadow.text}
+      >
+        {title}
+      </DisplayText>
       {right}
     </View>
   );

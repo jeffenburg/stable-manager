@@ -116,6 +116,9 @@ Secondary button (glass):
 - **Group header**: the date (or any section) as a prominent divider in the list: condensed
   uppercase 20px title with an optional right-hand slot, a hairline rule beneath, 16px above.
   Sub-headers within a group (a meeting under a date) are 10px uppercase labels.
+- **Section header** (between panels: "Entries so far", "Prize money", "Inbox"):
+  13px condensed caps, 700, soft text colour, 0.08em tracking, text shadow, with
+  an optional caption on the right. The 10px label is for fields and columns only.
 - **Headline strip**: 4–5 big numbers in one panel, separated by hairlines,
   label underneath in 10px uppercase.
 - **Attribute table**: two columns of `label … number`, 6px row padding,
