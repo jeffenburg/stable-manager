@@ -137,6 +137,16 @@ export function furlongsLeftAt(model: ReplayModel, t: number): number {
   return Math.max(0, model.distance_f - leaderAt(model.pos, model.times, t));
 }
 
+/** The surface as a word for a label. */
+export const SURFACE_LABEL: Record<"turf" | "tapeta" | "polytrack" | "fibresand" | "dirt", string> =
+  {
+    turf: "Turf",
+    tapeta: "Tapeta",
+    polytrack: "Polytrack",
+    fibresand: "Fibresand",
+    dirt: "Dirt",
+  };
+
 export const SURFACE_COLOUR: Record<
   "turf" | "tapeta" | "polytrack" | "fibresand" | "dirt",
   string

@@ -27,7 +27,9 @@ export function HeadlineStrip({ items }: { items: readonly HeadlineItem[] }) {
           <DisplayText size={type.headline} weight={800} color={item.color} align="center">
             {item.value}
           </DisplayText>
-          <Label align="center">{item.label}</Label>
+          <Label align="center" numberOfLines={1}>
+            {item.label}
+          </Label>
         </Pressable>
       ))}
     </Pane>

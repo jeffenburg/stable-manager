@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { courseCharacterWords, formatWeight, type Horse, isEligible } from "@stable/sim";
+import { courseCharacterWords, formatWeight, isEligible } from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -20,9 +20,7 @@ import {
   feeToday,
   goingShort,
   goingTerm,
-  goingVerdict,
   lastRunLabel,
-  type RaceContext,
   raceContext,
   racecardRows,
   raceStatusLine,
@@ -34,6 +32,7 @@ import {
   raceTitle,
   shortTrackName,
 } from "../../lib/races";
+import { SURFACE_COLOUR, SURFACE_LABEL } from "../../lib/replay";
 import { usePlayerHorses, usePlayerStable } from "../../state/selectors";
 import { useWorldStore } from "../../state/world-store";
 import {
@@ -42,7 +41,6 @@ import {
   Caption,
   colors,
   DisplayText,
-  type HeadlineItem,
   HeadlineStrip,
   Label,
   lines,
@@ -99,6 +97,7 @@ export default function RaceScreen() {
   const raceDay = fixture.date === world.current_date;
   const open = acceptsEntries(race, world.current_date);
   const fee = feeToday(ctx, world.current_date);
+  const supplementary = open && world.current_date > race.entries_close_at;
   // Something left to enter: one of ours that is eligible and not already in.
   const inRace = new Set(rows.map((r) => r.horse.id));
   const canEnter =
@@ -112,7 +111,6 @@ export default function RaceScreen() {
       p.stable_id === stable?.id &&
       p.attributes.staff_role === "assistant_trainer",
   );
-  const goingCell = goingHeadline(ctx, ours[0]?.horse);
 
   return (
     <Screen
@@ -219,9 +217,17 @@ export default function RaceScreen() {
 
       <HeadlineStrip
         items={[
-          { value: distanceLabel(race), label: course.name },
-          goingCell,
-          { value: formatMoneyCompact(prizes[0]?.amount ?? 0), label: "To the winner" },
+          {
+            value: distanceLabel(race),
+            label: SURFACE_LABEL[course.surface],
+            color: SURFACE_COLOUR[course.surface],
+          },
+          { value: goingShort(goingTerm(ctx)), label: ctx.goingAnnounced ? "Going" : "Forecast" },
+          { value: formatMoneyCompact(prizes[0]?.amount ?? 0), label: "Winner" },
+          {
+            value: open ? formatMoneyCompact(fee) : "—",
+            label: supplementary ? "Supp. fee" : "Entry fee",
+          },
           declared
             ? { value: String(rows.length), label: "Runners" }
             : {
@@ -235,7 +241,7 @@ export default function RaceScreen() {
       <Pane paddingVertical={9} paddingHorizontal={12} leftBorder={colors.good}>
         <BodyText size={12} color={colors.textSoft}>
           <DisplayText size={13} weight={700} uppercase tracking={0.05}>
-            Course{" "}
+            {course.name}{" "}
           </DisplayText>
           {courseNote}
         </BodyText>
@@ -332,16 +338,6 @@ export default function RaceScreen() {
       ) : null}
     </Screen>
   );
-}
-
-/** The going cell: the official or forecast going, and for our runner whether it suits. */
-function goingHeadline(ctx: RaceContext, ourHorse: Horse | undefined): HeadlineItem {
-  const value = goingShort(goingTerm(ctx));
-  if (!ourHorse) return { value, label: ctx.goingAnnounced ? "Going" : "Forecast" };
-  const verdict = goingVerdict(ourHorse, ctx.going);
-  const color =
-    verdict.tone === "good" ? colors.good : verdict.tone === "warn" ? colors.warn : undefined;
-  return color ? { value, label: verdict.label, color } : { value, label: verdict.label };
 }
 
 /** "Left-handed, 4.5f home straight." The ratings do the rest in courseCharacterWords. */
