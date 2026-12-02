@@ -1,5 +1,5 @@
 import { names as defaultNames } from "@stable/content";
-import { loadJurisdiction, loadSummerSeason, loadTracks } from "../content";
+import { loadJurisdiction, loadSummerSeason, loadTracks, loadWfa } from "../content";
 import { createRng, type Rng } from "../rng";
 import type {
   Archetype,
@@ -204,6 +204,7 @@ export function generateWorld(seed: string, options: WorldGenOptions = {}): Worl
     season_start: opts.season_start,
     rules: jurisdiction.rules,
     tracks,
+    default_penalties: loadWfa().pattern_penalties_lb,
   });
 
   return {

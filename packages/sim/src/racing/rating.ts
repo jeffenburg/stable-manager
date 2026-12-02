@@ -1,6 +1,14 @@
 import type { Course, GoingIndex, RunnerSetup, SurfaceFamily } from "../schema";
 
 /**
+ * What the rating needs from a runner. The engine passes the RunnerSetup with the
+ * horse's true attributes; the AI stables and the race finder pass a point
+ * estimate built from perceived attributes (perception/estimate.ts), so the same
+ * arithmetic serves both without either seeing the other's numbers.
+ */
+export type RatingInput = Pick<RunnerSetup, "true_attributes" | "state" | "weight_lb">;
+
+/**
  * Step 1 of the engine (DESIGN.md §8, §20): a runner's effective rating for
  * this race, in lb on the handicap scale. Every factor is listed so the
  * harness can print why a horse ran to the number it did.
@@ -97,7 +105,7 @@ export function abilityAtTrip(a: RunnerSetup["true_attributes"], distance_f: num
  * caller (from the race seed), so this function stays pure.
  */
 export function effectiveRating(
-  runner: RunnerSetup,
+  runner: RatingInput,
   course: Course,
   going: GoingIndex,
   distance_f: number,

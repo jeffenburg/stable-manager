@@ -18,6 +18,8 @@ export const JurisdictionRulesSchema = z.strictObject({
   declaration_close_hours: z.number().int().min(0),
   /** Entry fee as a fraction of the prize fund (~0.01 in GB). */
   entry_fee_pct_of_prize: UnitSchema,
+  /** Supplementary entry (after an early close, pattern and Listed races) as a fraction of the prize fund. */
+  supplementary_entry_fee_pct_of_prize: UnitSchema,
   /** Share of the prize fund by finishing position, first to last paid place. */
   prize_distribution: z.array(UnitSchema).min(1),
   /** Trainer's share of an owner's prize money. */

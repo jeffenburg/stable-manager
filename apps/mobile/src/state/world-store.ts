@@ -1,4 +1,4 @@
-import { addDays, choosePlayerStable, generateWorld, type World } from "@stable/sim";
+import { choosePlayerStable, generateWorld, tickDay, type World } from "@stable/sim";
 import { create } from "zustand";
 
 /**
@@ -22,7 +22,11 @@ export interface WorldState {
   generationMs: number | null;
   error: string | null;
   loadWorld: (seed: string) => void;
-  /** Continue: advance current_date by one day. No other effects yet. */
+  /**
+   * Continue: the day tick. Advances current_date by one day and runs the entries
+   * that close and the declarations that fall due (sim tick/day.ts). No training,
+   * money beyond entry fees or AI races yet.
+   */
   advanceDay: () => void;
 }
 
@@ -41,8 +45,10 @@ export const useWorldStore = create<WorldState>((set, get) => ({
     setTimeout(() => {
       try {
         const t0 = performance.now();
-        const world = generateWorld(trimmed);
-        const player = choosePlayerStable(world);
+        const generated = generateWorld(trimmed);
+        const player = choosePlayerStable(generated);
+        // The sim reads player_stable_id so AI stables never enter the player's horses.
+        const world: World = { ...generated, player_stable_id: player.id };
         const generationMs = Math.round(performance.now() - t0);
         console.log(
           `[world] generated seed "${trimmed}" in ${generationMs} ms; player stable ${player.id}`,
@@ -59,6 +65,6 @@ export const useWorldStore = create<WorldState>((set, get) => ({
   advanceDay: () => {
     const { world } = get();
     if (!world) return;
-    set({ world: { ...world, current_date: addDays(world.current_date, 1) } });
+    set({ world: tickDay(world).world });
   },
 }));

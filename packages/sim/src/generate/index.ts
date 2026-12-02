@@ -14,6 +14,7 @@ export {
   formatDistance,
   generateCalendar,
   genericRaceName,
+  penaltiesFor,
   pickCourse,
 } from "./calendar";
 export {

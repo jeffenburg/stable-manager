@@ -5,6 +5,7 @@ import type {
   IsoDate,
   JurisdictionRules,
   MeetingType,
+  PatternPenalties,
   Race,
   RaceTemplate,
   SeasonTemplate,
@@ -24,6 +25,27 @@ export interface CalendarOptions {
   season_start: IsoDate;
   rules: JurisdictionRules;
   tracks: readonly Track[];
+  /** Default penalty table for races that carry penalties (content wfa.json). */
+  default_penalties: PatternPenalties;
+}
+
+/** Race types that carry the default penalty table when the template does not say otherwise. */
+const PENALISED_TYPES = new Set<RaceTemplate["race_type"]>(["conditions", "listed", "group"]);
+
+/** The penalties a race instantiated from this template carries. Group 1s never do. */
+export function penaltiesFor(
+  slot: RaceTemplate,
+  defaults: PatternPenalties,
+): PatternPenalties | null {
+  if (slot.penalties !== undefined) return slot.penalties;
+  if (slot.pattern_level === "group1") return null;
+  if (!PENALISED_TYPES.has(slot.race_type)) return null;
+  // Copy the three figures only: the content table may carry a $comment.
+  return {
+    group1_win: defaults.group1_win,
+    group2_win: defaults.group2_win,
+    group3_or_listed_win: defaults.group3_or_listed_win,
+  };
 }
 
 export interface Calendar {
@@ -103,9 +125,15 @@ export function generateCalendar(
           rating_band: slot.rating_band,
           novice_max_wins: slot.novice_max_wins,
           claiming_price: slot.claiming_price,
+          base_weight_lb: slot.base_weight_lb ?? null,
+          top_weight_lb: slot.top_weight_lb ?? null,
+          penalties: penaltiesFor(slot, opts.default_penalties),
         },
         off_time: formatOffTime(offMinutes),
-        entries_close_at: addDays(date, -opts.rules.entry_close_days),
+        entries_close_at: addDays(
+          date,
+          slot.entries_close_weeks ? -7 * slot.entries_close_weeks : -opts.rules.entry_close_days,
+        ),
         decs_close_at: addDays(date, -decDays),
         status: "scheduled",
       });

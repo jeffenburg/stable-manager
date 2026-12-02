@@ -4,6 +4,7 @@ import {
   AgeConditionSchema,
   MeetingTypeSchema,
   PatternLevelSchema,
+  PatternPenaltiesSchema,
   RaceTypeSchema,
   SexConditionSchema,
 } from "./race";
@@ -29,6 +30,20 @@ export const RaceTemplateSchema = z.strictObject({
   base_prize: MoneySchema.min(0),
   /** Pattern races only: the fictional name that recurs every season. */
   fixed_name: z.string().min(1).nullable(),
+  /**
+   * Early-closing races: entries close this many weeks before the race instead of the
+   * jurisdiction's ordinary close. Omitted or null = ordinary close.
+   */
+  entries_close_weeks: z.number().int().min(1).max(52).nullable().optional(),
+  /** Level-weight base weight in lb; omitted = default for the age condition. */
+  base_weight_lb: z.number().int().min(100).max(160).nullable().optional(),
+  /** Handicap top weight in lb; omitted = 9-7. */
+  top_weight_lb: z.number().int().min(100).max(160).nullable().optional(),
+  /**
+   * Penalty table override. Omitted = the content default (packages/content/wfa.json)
+   * for conditions, Listed, Group 3 and Group 2 races; null = no penalties.
+   */
+  penalties: PatternPenaltiesSchema.nullable().optional(),
 });
 export type RaceTemplate = z.infer<typeof RaceTemplateSchema>;
 

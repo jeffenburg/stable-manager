@@ -20,7 +20,7 @@ import {
 /**
  * The player header on every screen: crest, stable name, trainer and horses
  * in training, balance, week and date, inbox, and the Continue control.
- * Continue advances the in-game date by one day; nothing else happens yet.
+ * Continue runs the day tick: one day on, entries close and runners are declared.
  */
 export function PlayerHeader() {
   const insets = useSafeAreaInsets();

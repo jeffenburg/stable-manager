@@ -6,4 +6,5 @@ export * from "./perception";
 export * from "./racing";
 export * from "./rng";
 export * from "./schema";
+export * from "./tick";
 export * from "./time/date";

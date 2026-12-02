@@ -17,6 +17,7 @@
       "entry_close_days": 6,
       "declaration_close_hours": 48,
       "entry_fee_pct_of_prize": 0.01,
+      "supplementary_entry_fee_pct_of_prize": 0.05,
       "prize_distribution": [0.6, 0.2, 0.1, 0.05, 0.03, 0.02],
       "trainer_pct": 0.1,
       "jockey_win_pct": 0.07,

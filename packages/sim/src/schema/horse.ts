@@ -184,6 +184,13 @@ export const HandicapMarkSchema = z.strictObject({
   runs_count: z.number().int().min(0),
   /** Wins under this jurisdiction and code; maiden and novice eligibility read it. */
   wins: z.number().int().min(0),
+  /** Wins at each pattern level; penalties in conditions and pattern races read it. */
+  pattern_wins: z.strictObject({
+    group1: z.number().int().min(0),
+    group2: z.number().int().min(0),
+    group3: z.number().int().min(0),
+    listed: z.number().int().min(0),
+  }),
   last_assessed: IsoDateSchema.nullable(),
 });
 export type HandicapMark = z.infer<typeof HandicapMarkSchema>;

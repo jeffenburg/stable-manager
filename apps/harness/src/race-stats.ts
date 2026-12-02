@@ -4,9 +4,9 @@ import {
   isEligible,
   type Race,
   type RaceSetup,
-  type Rng,
   simulateRace,
   syntheticField,
+  typicalFieldSize,
   type World,
 } from "@stable/sim";
 
@@ -70,24 +70,6 @@ export const SOFTMAX_LB = 4;
 export const GATE_TOTAL_MS = 30_000;
 export const GATE_PER_16_MS = 5;
 
-/** Realistic field size by class and distance. */
-export function fieldSizeFor(race: Race, rng: Rng): number {
-  let lo = 8;
-  let hi = 14;
-  if (race.class <= 1) {
-    lo = 6;
-    hi = 12;
-  } else if (race.class <= 3) {
-    lo = 8;
-    hi = 13;
-  } else if (race.class <= 5) {
-    lo = 9;
-    hi = 16;
-  }
-  if (race.distance_f <= 6) hi = Math.min(16, hi + 2);
-  return rng.int(lo, hi);
-}
-
 export function runStats(world: World, options: StatsOptions): StatsReport {
   const rng = createRng(`stats/${options.seed}`);
   const fixtures = new Map(world.fixtures.map((f) => [f.id, f]));
@@ -138,7 +120,7 @@ export function runStats(world: World, options: StatsOptions): StatsReport {
     const race = rng.pick(races);
     const candidates = candidatesFor(race);
     if (candidates.length < 4) continue;
-    const size = Math.min(fieldSizeFor(race, rng.fork(`size:${i}`)), candidates.length);
+    const size = Math.min(typicalFieldSize(race, rng.fork(`size:${i}`)), candidates.length);
     const setup = syntheticField({ ...world, horses: candidates }, race, rng.fork(`field:${i}`), {
       size,
       tripWindow: 99,

@@ -1,16 +1,48 @@
-// Racing rules that read the public record: eligibility now, weights and
-// balloting with Phase 2, the engine itself in Phase 1.
+// Racing rules that read the public record: eligibility, weights, entries and
+// declarations, and the engine itself.
 export { courseCharacterWords, drawBiasFor, effectiveStiffness } from "./course";
 export { type Eligibility, type EligibilityContext, isEligible } from "./eligibility";
 export { ENGINE, LENGTH_F, parSpeed, simulateRace } from "./engine";
-export { ALLOWANCES, allotWeight, type FieldOptions, syntheticField } from "./field";
+export {
+  activeEntries,
+  ballotOut,
+  closeEntries,
+  type DayEvent,
+  declareRunners,
+  ENTRIES,
+  type EnterResult,
+  enterHorse,
+  entryFee,
+  setupFromEntries,
+} from "./entries";
+export { type FieldOptions, flatMark, syntheticField, typicalFieldSize } from "./field";
+export { forecastGoing, type GoingStep } from "./going";
 export { phraseFor } from "./phrases";
+export {
+  FIT,
+  perceivedMark,
+  type RaceFit,
+  raceFit,
+  raceStandard,
+  standardQuantile,
+} from "./placing";
 export {
   abilityAtTrip,
   effectiveRating,
   goingFactor,
   RATING,
   type RatingBreakdown,
+  type RatingInput,
   surfaceFamily,
   tripFactor,
 } from "./rating";
+export {
+  allotWeights,
+  baseWeight,
+  claimsApply,
+  markFor,
+  penaltyFor,
+  WEIGHTS,
+  type WeightInput,
+  weightForAge,
+} from "./weights";

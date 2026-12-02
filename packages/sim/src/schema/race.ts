@@ -61,6 +61,18 @@ export const SexConditionSchema = z.enum([
 ]);
 export type SexCondition = z.infer<typeof SexConditionSchema>;
 
+/**
+ * Penalties in lb for previous pattern wins, carried by conditions, Listed,
+ * Group 3 and Group 2 races (Group 1s carry none). A horse takes the single
+ * penalty for the highest level it has won at above this race's own level.
+ */
+export const PatternPenaltiesSchema = z.strictObject({
+  group1_win: z.number().int().min(0),
+  group2_win: z.number().int().min(0),
+  group3_or_listed_win: z.number().int().min(0),
+});
+export type PatternPenalties = z.infer<typeof PatternPenaltiesSchema>;
+
 export const RaceConditionsSchema = z.strictObject({
   age: AgeConditionSchema,
   sex: SexConditionSchema,
@@ -70,6 +82,12 @@ export const RaceConditionsSchema = z.strictObject({
   novice_max_wins: z.number().int().min(0).nullable(),
   /** Claiming and selling races: the fixed claim price. */
   claiming_price: MoneySchema.min(0).nullable(),
+  /** Level-weight races: the weight every horse starts from before allowances. Null = the default for the age condition. */
+  base_weight_lb: z.number().int().min(100).max(160).nullable(),
+  /** Handicaps: the top weight (9-7 = 133 by default). Null = default. */
+  top_weight_lb: z.number().int().min(100).max(160).nullable(),
+  /** Penalty table for previous pattern wins. Null = no penalties in this race. */
+  penalties: PatternPenaltiesSchema.nullable(),
 });
 export type RaceConditions = z.infer<typeof RaceConditionsSchema>;
 
@@ -133,5 +151,9 @@ export const EntrySchema = z.strictObject({
   headgear: z.array(HeadgearSchema),
   instructions: RunningInstructionSchema.nullable(),
   withdrawn_reason: z.string().nullable(),
+  /** Entered after the early closing date at the supplementary fee (pattern and Listed races). */
+  supplementary: z.boolean(),
+  /** Fee charged to the stable when the entry was made; refunded if balloted out. */
+  fee: MoneySchema.min(0),
 });
 export type Entry = z.infer<typeof EntrySchema>;

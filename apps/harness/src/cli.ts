@@ -1,8 +1,18 @@
 import { parseArgs } from "node:util";
-import { createRng, generateWorld, simulateRace, syntheticField } from "@stable/sim";
+import {
+  activeEntries,
+  createRng,
+  type DayEvent,
+  generateWorld,
+  setupFromEntries,
+  simulateRace,
+  syntheticField,
+  tickDay,
+  type World,
+} from "@stable/sim";
 import { dbRoundtrip } from "./db-roundtrip";
 import { loadEnv, requireEnv } from "./env";
-import { formatRoundtrip, formatStats, formatWorldStats } from "./format";
+import { formatRoundtrip, formatStats, formatWorldStats, table } from "./format";
 import { formatRaceCard, formatResult, formatRunningOrder } from "./race-print";
 import { runStats } from "./race-stats";
 import { worldStats } from "./stats";
@@ -13,6 +23,7 @@ import { worldStats } from "./stats";
  *   pnpm harness generate --seed 42
  *   pnpm harness race --seed 42 --race race_00001
  *   pnpm harness stats --races 10000
+ *   pnpm harness tick --days 7
  *   pnpm harness db:roundtrip --seed 42
  */
 
@@ -22,6 +33,7 @@ Commands:
   generate        Generate a world and print summary statistics
   race            Run one race: card, per-furlong running order, result and phrases
   stats           Run many races and report against the DESIGN.md §17 bands
+  tick            Run the day tick for N days: entries close, fields form, runners declared
   db:roundtrip    Write a world to Postgres, read it back, compare, delete
 
 Options:
@@ -33,6 +45,8 @@ Options:
   --going <1-7>   Going index (default: track typical)       [race]
   --race-seed <s> Seed for the race itself (default: the world seed) [race]
   --races <n>     Races to run (default: 10000)              [stats]
+  --days <n>      Days to advance (default: 7)               [tick]
+  --race <id>     Declared race whose card to print (default: the first) [tick]
   --direct        Use DIRECT_DATABASE_URL instead of the pooler [db:roundtrip]
   --chunk <n>     Rows per INSERT (default: 500)             [db:roundtrip]
   --json          Print results as JSON instead of tables
@@ -48,6 +62,7 @@ interface Values {
   going?: string;
   "race-seed"?: string;
   races?: string;
+  days?: string;
   direct?: boolean;
   chunk?: string;
   json?: boolean;
@@ -67,6 +82,7 @@ async function main(argv: string[]): Promise<number> {
       going: { type: "string" },
       "race-seed": { type: "string" },
       races: { type: "string" },
+      days: { type: "string" },
       direct: { type: "boolean", default: false },
       chunk: { type: "string" },
       json: { type: "boolean", default: false },
@@ -87,6 +103,8 @@ async function main(argv: string[]): Promise<number> {
       return race(values);
     case "stats":
       return stats(values);
+    case "tick":
+      return tick(values);
     case "db:roundtrip":
       return roundtrip(values);
     default:
@@ -164,6 +182,84 @@ function stats(values: Values): number {
     process.stdout.write(`${formatStats(report)}\n`);
   }
   return report.gate_total_ok && report.gate_per_race_ok ? 0 : 2;
+}
+
+function tick(values: Values): number {
+  const seed = values.seed ?? "42";
+  const days = values.days !== undefined ? parseCount(values.days, "--days") : 7;
+  let world: World = generateWorld(seed);
+  const fixtures = new Map(world.fixtures.map((f) => [f.id, f.date]));
+  const t0 = performance.now();
+  const dayLines: string[] = [];
+  const allEvents: DayEvent[] = [];
+  for (let i = 0; i < days; i++) {
+    const t = tickDay(world);
+    world = t.world;
+    allEvents.push(...t.events);
+    const closed = t.events.filter((e) => e.type === "entries_closed");
+    const declared = t.events.filter((e) => e.type === "declared");
+    const entries = closed.reduce((n, e) => n + (e.type === "entries_closed" ? e.entries : 0), 0);
+    const balloted = closed.reduce(
+      (n, e) => n + (e.type === "entries_closed" ? e.balloted_out : 0),
+      0,
+    );
+    dayLines.push(
+      `${t.date}  ${String(closed.length).padStart(3)} closed (${entries} entries, ${balloted} balloted out)  ${String(declared.length).padStart(3)} declared`,
+    );
+  }
+  const elapsed = Math.round(performance.now() - t0);
+
+  const declaredRaces = world.races.filter((r) => r.status === "declared");
+  if (values.json) {
+    const declared = declaredRaces.map((r) => ({
+      id: r.id,
+      runners: activeEntries(world, r.id).length,
+    }));
+    const report = { days, elapsed_ms: elapsed, events: allEvents, declared };
+    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+    return 0;
+  }
+
+  const byType = new Map<string, { races: number; runners: number }>();
+  const rows = declaredRaces.map((r) => {
+    const n = activeEntries(world, r.id).length;
+    const acc = byType.get(r.race_type) ?? { races: 0, runners: 0 };
+    byType.set(r.race_type, { races: acc.races + 1, runners: acc.runners + n });
+    const balloted = world.entries.filter(
+      (e) => e.race_id === r.id && e.withdrawn_reason === "balloted out",
+    ).length;
+    return [
+      fixtures.get(r.fixture_id) ?? "?",
+      r.id,
+      r.race_type,
+      r.class,
+      r.distance_f,
+      n,
+      balloted,
+    ];
+  });
+  const typeRows = [...byType.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([type, acc]) => [type, acc.races, (acc.runners / acc.races).toFixed(1)]);
+
+  const out = [
+    `Day tick × ${days} from ${seed} in ${elapsed} ms`,
+    ...dayLines,
+    "",
+    table(["Date", "Race", "Type", "Cl", "Dist", "Runners", "Balloted"], rows),
+    "",
+    table(["Type", "Declared races", "Mean field"], typeRows),
+  ];
+
+  const pick = values.race
+    ? declaredRaces.find((r) => r.id === values.race)
+    : declaredRaces.find((r) => activeEntries(world, r.id).length >= 8);
+  if (pick) {
+    const setup = setupFromEntries(world, pick);
+    if (setup) out.push("", formatRaceCard(world, setup));
+  }
+  process.stdout.write(`${out.join("\n")}\n`);
+  return 0;
 }
 
 async function roundtrip(values: Values): Promise<number> {

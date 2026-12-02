@@ -722,7 +722,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 90000,
-          "fixed_name": "Rowley Sprint"
+          "fixed_name": "Rowley Sprint",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_newmarket_rowley_spring_sat_r4",
@@ -737,7 +738,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 500000,
-          "fixed_name": "Spring Mile Classic"
+          "fixed_name": "Spring Mile Classic",
+          "entries_close_weeks": 6
         },
         {
           "id": "ft_newmarket_rowley_spring_sat_r5",
@@ -752,7 +754,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 40000,
-          "fixed_name": "Heath Trial Stakes"
+          "fixed_name": "Heath Trial Stakes",
+          "entries_close_weeks": 2
         },
         {
           "id": "ft_newmarket_rowley_spring_sat_r6",
@@ -827,7 +830,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 60000,
-          "fixed_name": "Rowley Stakes"
+          "fixed_name": "Rowley Stakes",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_newmarket_rowley_spring_sun_r4",
@@ -842,7 +846,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 500000,
-          "fixed_name": "Spring Fillies' Classic"
+          "fixed_name": "Spring Fillies' Classic",
+          "entries_close_weeks": 6
         },
         {
           "id": "ft_newmarket_rowley_spring_sun_r5",
@@ -917,7 +922,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 40000,
-          "fixed_name": "Roodee Trial"
+          "fixed_name": "Roodee Trial",
+          "entries_close_weeks": 2
         },
         {
           "id": "ft_chester_may_wed_r3",
@@ -1028,7 +1034,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 70000,
-          "fixed_name": "Cheshire Spring Trophy"
+          "fixed_name": "Cheshire Spring Trophy",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_chester_may_thu_r3",
@@ -1043,7 +1050,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 40000,
-          "fixed_name": "Dee Fillies' Stakes"
+          "fixed_name": "Dee Fillies' Stakes",
+          "entries_close_weeks": 2
         },
         {
           "id": "ft_chester_may_thu_r4",
@@ -1136,7 +1144,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 70000,
-          "fixed_name": "Roodee Stayers' Stakes"
+          "fixed_name": "Roodee Stayers' Stakes",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_chester_may_fri_r3",
@@ -1151,7 +1160,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 40000,
-          "fixed_name": "Dee Fillies' Trial"
+          "fixed_name": "Dee Fillies' Trial",
+          "entries_close_weeks": 2
         },
         {
           "id": "ft_chester_may_fri_r4",
@@ -1244,7 +1254,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 120000,
-          "fixed_name": "Knavesmire Trophy"
+          "fixed_name": "Knavesmire Trophy",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_york_spring_sat_r3",
@@ -1259,7 +1270,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 40000,
-          "fixed_name": "Yorkshire Spring Stakes"
+          "fixed_name": "Yorkshire Spring Stakes",
+          "entries_close_weeks": 2
         },
         {
           "id": "ft_york_spring_sat_r4",
@@ -1352,7 +1364,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 40000,
-          "fixed_name": "Downs Spring Mile"
+          "fixed_name": "Downs Spring Mile",
+          "entries_close_weeks": 2
         },
         {
           "id": "ft_goodwood_may_sat_r3",
@@ -1448,7 +1461,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 600000,
-          "fixed_name": "Royal Mile"
+          "fixed_name": "Royal Mile",
+          "entries_close_weeks": 6
         },
         {
           "id": "ft_ascot_royal_tue_r2",
@@ -1463,7 +1477,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 100000,
-          "fixed_name": "Royal Juvenile Sprint"
+          "fixed_name": "Royal Juvenile Sprint",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_ascot_royal_tue_r3",
@@ -1478,7 +1493,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 150000,
-          "fixed_name": "Royal Summer Trophy"
+          "fixed_name": "Royal Summer Trophy",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_ascot_royal_tue_r4",
@@ -1529,7 +1545,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 60000,
-          "fixed_name": "Royal Stayers' Trial"
+          "fixed_name": "Royal Stayers' Trial",
+          "entries_close_weeks": 2
         }
       ]
     },
@@ -1553,7 +1570,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 600000,
-          "fixed_name": "Royal Summer Stakes"
+          "fixed_name": "Royal Summer Stakes",
+          "entries_close_weeks": 6
         },
         {
           "id": "ft_ascot_royal_wed_r2",
@@ -1568,7 +1586,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 100000,
-          "fixed_name": "Royal Juvenile Stakes"
+          "fixed_name": "Royal Juvenile Stakes",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_ascot_royal_wed_r3",
@@ -1583,7 +1602,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 150000,
-          "fixed_name": "Royal Vase"
+          "fixed_name": "Royal Vase",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_ascot_royal_wed_r4",
@@ -1661,7 +1681,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 500000,
-          "fixed_name": "Ascot Stayers' Crown"
+          "fixed_name": "Ascot Stayers' Crown",
+          "entries_close_weeks": 6
         },
         {
           "id": "ft_ascot_royal_thu_r2",
@@ -1676,7 +1697,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 150000,
-          "fixed_name": "Royal Fillies' Mile"
+          "fixed_name": "Royal Fillies' Mile",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_ascot_royal_thu_r3",
@@ -1691,7 +1713,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 80000,
-          "fixed_name": "Royal Juvenile Mile Trial"
+          "fixed_name": "Royal Juvenile Mile Trial",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_ascot_royal_thu_r4",
@@ -1769,7 +1792,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 600000,
-          "fixed_name": "Royal Three-Year-Old Mile"
+          "fixed_name": "Royal Three-Year-Old Mile",
+          "entries_close_weeks": 6
         },
         {
           "id": "ft_ascot_royal_fri_r2",
@@ -1784,7 +1808,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 500000,
-          "fixed_name": "Royal Fillies' and Mares' Mile"
+          "fixed_name": "Royal Fillies' and Mares' Mile",
+          "entries_close_weeks": 6
         },
         {
           "id": "ft_ascot_royal_fri_r3",
@@ -1799,7 +1824,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 100000,
-          "fixed_name": "Royal Juvenile Trophy"
+          "fixed_name": "Royal Juvenile Trophy",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_ascot_royal_fri_r4",
@@ -1850,7 +1876,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 60000,
-          "fixed_name": "Royal Summer Stakes II"
+          "fixed_name": "Royal Summer Stakes II",
+          "entries_close_weeks": 2
         }
       ]
     },
@@ -1874,7 +1901,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 600000,
-          "fixed_name": "Royal Sprint"
+          "fixed_name": "Royal Sprint",
+          "entries_close_weeks": 6
         },
         {
           "id": "ft_ascot_royal_sat_r2",
@@ -1889,7 +1917,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 200000,
-          "fixed_name": "Royal Hardwicke Stakes"
+          "fixed_name": "Royal Hardwicke Stakes",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_ascot_royal_sat_r3",
@@ -1904,7 +1933,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 80000,
-          "fixed_name": "Royal Chesham Trial"
+          "fixed_name": "Royal Chesham Trial",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_ascot_royal_sat_r4",
@@ -1997,7 +2027,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 60000,
-          "fixed_name": "Esher Sprint"
+          "fixed_name": "Esher Sprint",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_sandown_summer_sat_r3",
@@ -2012,7 +2043,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 600000,
-          "fixed_name": "Esher Summer Classic"
+          "fixed_name": "Esher Summer Classic",
+          "entries_close_weeks": 6
         },
         {
           "id": "ft_sandown_summer_sat_r4",
@@ -2027,7 +2059,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 40000,
-          "fixed_name": "Esher Mile"
+          "fixed_name": "Esher Mile",
+          "entries_close_weeks": 2
         },
         {
           "id": "ft_sandown_summer_sat_r5",
@@ -2102,7 +2135,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 120000,
-          "fixed_name": "July Princess Stakes"
+          "fixed_name": "July Princess Stakes",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_newmarket_july_thu_r3",
@@ -2117,7 +2151,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 80000,
-          "fixed_name": "July Juvenile Stakes"
+          "fixed_name": "July Juvenile Stakes",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_newmarket_july_thu_r4",
@@ -2132,7 +2167,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 40000,
-          "fixed_name": "Bunbury Stakes"
+          "fixed_name": "Bunbury Stakes",
+          "entries_close_weeks": 2
         },
         {
           "id": "ft_newmarket_july_thu_r5",
@@ -2207,7 +2243,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 400000,
-          "fixed_name": "July Fillies' Mile"
+          "fixed_name": "July Fillies' Mile",
+          "entries_close_weeks": 6
         },
         {
           "id": "ft_newmarket_july_fri_r3",
@@ -2222,7 +2259,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 120000,
-          "fixed_name": "July Sprint Stakes"
+          "fixed_name": "July Sprint Stakes",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_newmarket_july_fri_r4",
@@ -2237,7 +2275,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 40000,
-          "fixed_name": "Bunbury Fillies' Stakes"
+          "fixed_name": "Bunbury Fillies' Stakes",
+          "entries_close_weeks": 2
         },
         {
           "id": "ft_newmarket_july_fri_r5",
@@ -2312,7 +2351,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 600000,
-          "fixed_name": "July Sprint Classic"
+          "fixed_name": "July Sprint Classic",
+          "entries_close_weeks": 6
         },
         {
           "id": "ft_newmarket_july_sat_r3",
@@ -2327,7 +2367,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 100000,
-          "fixed_name": "July Juvenile Sprint"
+          "fixed_name": "July Juvenile Sprint",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_newmarket_july_sat_r4",
@@ -2342,7 +2383,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 60000,
-          "fixed_name": "Bunbury Summer Stakes"
+          "fixed_name": "Bunbury Summer Stakes",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_newmarket_july_sat_r5",
@@ -2417,7 +2459,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 1000000,
-          "fixed_name": "Summer Crown"
+          "fixed_name": "Summer Crown",
+          "entries_close_weeks": 6
         },
         {
           "id": "ft_ascot_summer_sat_r3",
@@ -2432,7 +2475,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 60000,
-          "fixed_name": "Ascot Summer Mile Trial"
+          "fixed_name": "Ascot Summer Mile Trial",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_ascot_summer_sat_r4",
@@ -2447,7 +2491,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 100000,
-          "fixed_name": "Ascot Juvenile Sprint"
+          "fixed_name": "Ascot Juvenile Sprint",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_ascot_summer_sat_r5",
@@ -2522,7 +2567,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 400000,
-          "fixed_name": "Lancashire Sprint Trophy"
+          "fixed_name": "Lancashire Sprint Trophy",
+          "entries_close_weeks": 6
         },
         {
           "id": "ft_haydock_sprint_sat_r3",
@@ -2537,7 +2583,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 60000,
-          "fixed_name": "Haydock Summer Stakes"
+          "fixed_name": "Haydock Summer Stakes",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_haydock_sprint_sat_r4",
@@ -2552,7 +2599,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 40000,
-          "fixed_name": "Newton Stakes"
+          "fixed_name": "Newton Stakes",
+          "entries_close_weeks": 2
         },
         {
           "id": "ft_haydock_sprint_sat_r5",
@@ -2627,7 +2675,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 100000,
-          "fixed_name": "Downs Juvenile Stakes"
+          "fixed_name": "Downs Juvenile Stakes",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_goodwood_festival_tue_r3",
@@ -2642,7 +2691,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 60000,
-          "fixed_name": "Downs Summer Stakes"
+          "fixed_name": "Downs Summer Stakes",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_goodwood_festival_tue_r4",
@@ -2735,7 +2785,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 1000000,
-          "fixed_name": "Downs Mile"
+          "fixed_name": "Downs Mile",
+          "entries_close_weeks": 6
         },
         {
           "id": "ft_goodwood_festival_wed_r3",
@@ -2750,7 +2801,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 120000,
-          "fixed_name": "Downs Stayers' Cup"
+          "fixed_name": "Downs Stayers' Cup",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_goodwood_festival_wed_r4",
@@ -2765,7 +2817,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 40000,
-          "fixed_name": "Downs Juvenile Fillies' Stakes"
+          "fixed_name": "Downs Juvenile Fillies' Stakes",
+          "entries_close_weeks": 2
         },
         {
           "id": "ft_goodwood_festival_wed_r5",
@@ -2840,7 +2893,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 600000,
-          "fixed_name": "Downs Fillies' Trophy"
+          "fixed_name": "Downs Fillies' Trophy",
+          "entries_close_weeks": 6
         },
         {
           "id": "ft_goodwood_festival_thu_r3",
@@ -2855,7 +2909,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 60000,
-          "fixed_name": "Downs Gordon Stakes"
+          "fixed_name": "Downs Gordon Stakes",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_goodwood_festival_thu_r4",
@@ -2870,7 +2925,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 40000,
-          "fixed_name": "Downs Juvenile Mile Trial"
+          "fixed_name": "Downs Juvenile Mile Trial",
+          "entries_close_weeks": 2
         },
         {
           "id": "ft_goodwood_festival_thu_r5",
@@ -2945,7 +3001,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 120000,
-          "fixed_name": "Downs Lennox Stakes"
+          "fixed_name": "Downs Lennox Stakes",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_goodwood_festival_fri_r3",
@@ -2960,7 +3017,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 60000,
-          "fixed_name": "Downs Juvenile Sprint"
+          "fixed_name": "Downs Juvenile Sprint",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_goodwood_festival_fri_r4",
@@ -2975,7 +3033,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 40000,
-          "fixed_name": "Downs Thoroughbred Stakes"
+          "fixed_name": "Downs Thoroughbred Stakes",
+          "entries_close_weeks": 2
         },
         {
           "id": "ft_goodwood_festival_fri_r5",
@@ -3050,7 +3109,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 400000,
-          "fixed_name": "Downs Sprint Trophy"
+          "fixed_name": "Downs Sprint Trophy",
+          "entries_close_weeks": 6
         },
         {
           "id": "ft_goodwood_festival_sat_r3",
@@ -3065,7 +3125,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 100000,
-          "fixed_name": "Downs Stayers' Trial"
+          "fixed_name": "Downs Stayers' Trial",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_goodwood_festival_sat_r4",
@@ -3080,7 +3141,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 40000,
-          "fixed_name": "Downs Golden Mile Consolation"
+          "fixed_name": "Downs Golden Mile Consolation",
+          "entries_close_weeks": 2
         },
         {
           "id": "ft_goodwood_festival_sat_r5",
@@ -3155,7 +3217,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 1000000,
-          "fixed_name": "Knavesmire International"
+          "fixed_name": "Knavesmire International",
+          "entries_close_weeks": 6
         },
         {
           "id": "ft_york_festival_wed_r3",
@@ -3170,7 +3233,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 120000,
-          "fixed_name": "Knavesmire Stayers' Stakes"
+          "fixed_name": "Knavesmire Stayers' Stakes",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_york_festival_wed_r4",
@@ -3185,7 +3249,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 60000,
-          "fixed_name": "Knavesmire Three-Year-Old Stakes"
+          "fixed_name": "Knavesmire Three-Year-Old Stakes",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_york_festival_wed_r5",
@@ -3260,7 +3325,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 500000,
-          "fixed_name": "Knavesmire Fillies' Crown"
+          "fixed_name": "Knavesmire Fillies' Crown",
+          "entries_close_weeks": 6
         },
         {
           "id": "ft_york_festival_thu_r3",
@@ -3275,7 +3341,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 100000,
-          "fixed_name": "Knavesmire Juvenile Stakes"
+          "fixed_name": "Knavesmire Juvenile Stakes",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_york_festival_thu_r4",
@@ -3290,7 +3357,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 60000,
-          "fixed_name": "Knavesmire Stayers' Trial"
+          "fixed_name": "Knavesmire Stayers' Trial",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_york_festival_thu_r5",
@@ -3365,7 +3433,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 400000,
-          "fixed_name": "Knavesmire Flyer"
+          "fixed_name": "Knavesmire Flyer",
+          "entries_close_weeks": 6
         },
         {
           "id": "ft_york_festival_fri_r3",
@@ -3380,7 +3449,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 100000,
-          "fixed_name": "Knavesmire Juvenile Mile Trial"
+          "fixed_name": "Knavesmire Juvenile Mile Trial",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_york_festival_fri_r4",
@@ -3395,7 +3465,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 60000,
-          "fixed_name": "Knavesmire Summer Stakes"
+          "fixed_name": "Knavesmire Summer Stakes",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_york_festival_fri_r5",
@@ -3470,7 +3541,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 150000,
-          "fixed_name": "Knavesmire Mile"
+          "fixed_name": "Knavesmire Mile",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_york_festival_sat_r3",
@@ -3485,7 +3557,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 100000,
-          "fixed_name": "Knavesmire Juvenile Sprint"
+          "fixed_name": "Knavesmire Juvenile Sprint",
+          "entries_close_weeks": 3
         },
         {
           "id": "ft_york_festival_sat_r4",
@@ -3500,7 +3573,8 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 40000,
-          "fixed_name": "Knavesmire Melrose Trial"
+          "fixed_name": "Knavesmire Melrose Trial",
+          "entries_close_weeks": 2
         },
         {
           "id": "ft_york_festival_sat_r5",

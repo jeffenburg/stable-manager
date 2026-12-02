@@ -1,4 +1,4 @@
-import { jurisdictionsJson, summerSeasonJson, tracksJson } from "@stable/content";
+import { jurisdictionsJson, summerSeasonJson, tracksJson, wfaJson } from "@stable/content";
 import { z } from "zod";
 import {
   type Jurisdiction,
@@ -7,6 +7,8 @@ import {
   SeasonTemplateSchema,
   type Track,
   TrackSchema,
+  WfaSchema,
+  type WfaTable,
 } from "../schema";
 
 /**
@@ -17,6 +19,7 @@ import {
 let tracksCache: readonly Track[] | undefined;
 let jurisdictionsCache: readonly Jurisdiction[] | undefined;
 let summerCache: SeasonTemplate | undefined;
+let wfaCache: WfaTable | undefined;
 
 export function loadTracks(): readonly Track[] {
   tracksCache ??= z.array(TrackSchema).parse(tracksJson);
@@ -37,4 +40,9 @@ export function loadJurisdiction(code: string): Jurisdiction {
 export function loadSummerSeason(): SeasonTemplate {
   summerCache ??= SeasonTemplateSchema.parse(summerSeasonJson);
   return summerCache;
+}
+
+export function loadWfa(): WfaTable {
+  wfaCache ??= WfaSchema.parse(wfaJson);
+  return wfaCache;
 }

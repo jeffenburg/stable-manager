@@ -110,6 +110,8 @@ export const entry = pgTable(
     headgear: jsonb("headgear").$type<Headgear[]>().notNull(),
     instructions: text("instructions").$type<RunningInstruction>(),
     withdrawn_reason: text("withdrawn_reason"),
+    supplementary: boolean("supplementary").notNull(),
+    fee: doublePrecision("fee").notNull(),
   },
   (t) => [
     primaryKey({ columns: [t.world_id, t.id] }),

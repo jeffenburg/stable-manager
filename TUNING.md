@@ -196,6 +196,26 @@ distance; drafting and the mid phase add the rest over 1m+. A bigger `energyKick
 style balance but amplifies class, so the fix is probably a finish bonus that depends on
 energy *relative to the field* rather than to par. Not needed for the step 6–8 screens.
 
+## 2026-12-02 — Entries and declarations constants (Session 5 step 6)
+
+First values, not yet tuned, in `packages/sim/src/racing/placing.ts` (`FIT`) and
+`entries.ts` (`ENTRIES`): a race suits a horse when the perceived trip factor ≥ 0.85, going
+factor ≥ 0.8 and surface preference ≥ 0.35; pattern and conditions races take AI entries within
+10 lb of the standard (the 99th / 97th / 94th / 90th percentile of perceived marks among the
+horses eligible for the race for Group 1 / 2 / 3 / Listed; conditions races by class); below six
+willing horses the filters stretch (trip and going ≥ 0.6, surface ≥ 0.2, window 20 lb); a horse
+with an entry within ±4 days is not entered; at most two per stable per race; pattern races are
+over-entered by 1.25 and the lowest rated eliminated above the safety limit. Field targets are
+`typicalFieldSize` (valuable handicaps 16–26 entries so the ballot bites at 20).
+
+`pnpm harness tick --days 8 --seed 42`: 60 races declared, mean field 12.4 (handicaps), 11.6
+(Group), 11.0 (Listed), 11.9 (maidens), 11.6 (novices); 48 races close on the first tick (catch-up
+for entries that closed before the save began), 14 balloted out that day; 133 ms for the eight days.
+
+Open: the class 6 staying handicaps (13f–2m, bands 0–55/0–60) draw one to eight runners because the
+generated stayers are rated above the band (the `overallAbility` stayer skew above). Fix the
+population or the template bands, not the entry logic.
+
 ## Phase 1 tuning items
 
 In priority order. Each needs a harness measurement before and after, like the entries above.

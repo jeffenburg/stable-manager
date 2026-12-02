@@ -37,6 +37,7 @@ function horse(over: HorseOverrides = {}): Horse {
           mark: mark === undefined ? 70 : mark,
           runs_count: runs ?? 8,
           wins: wins ?? 1,
+          pattern_wins: { group1: 0, group2: 0, group3: 0, listed: 0 },
           last_assessed: null,
         },
       ],

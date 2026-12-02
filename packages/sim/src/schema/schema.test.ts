@@ -51,6 +51,7 @@ const gb: Jurisdiction = {
     entry_close_days: 5,
     declaration_close_hours: 48,
     entry_fee_pct_of_prize: 0.01,
+    supplementary_entry_fee_pct_of_prize: 0.05,
     prize_distribution: [0.6, 0.2, 0.1, 0.05, 0.03, 0.02],
     trainer_pct: 0.1,
     jockey_win_pct: 0.07,
@@ -171,6 +172,7 @@ const oldReliable: Horse = {
         mark: 81,
         runs_count: 23,
         wins: 4,
+        pattern_wins: { group1: 0, group2: 0, group3: 1, listed: 0 },
         last_assessed: "2026-05-05",
       },
     ],
@@ -317,6 +319,9 @@ const race: Race = {
     rating_band: { min: 0, max: 85 },
     novice_max_wins: null,
     claiming_price: null,
+    base_weight_lb: null,
+    top_weight_lb: null,
+    penalties: null,
   },
   off_time: "14:30",
   entries_close_at: "2026-06-08",
@@ -337,6 +342,8 @@ const entry: Entry = {
   headgear: ["cheekpieces"],
   instructions: "prominent",
   withdrawn_reason: null,
+  supplementary: false,
+  fee: 120,
 };
 
 const world: World = {

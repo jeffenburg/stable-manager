@@ -285,6 +285,16 @@ function generateState(rng: Rng, age: number, ability: number): HorseState {
   const winChance = clamp(0.06 + (ability - 40) / 250, 0.02, 0.3);
   let wins = 0;
   for (let i = 0; i < runs_count; i++) if (rng.next() < winChance) wins++;
+  // Pattern wins: only the best horses have any, and the level follows the mark.
+  const pattern_wins = { group1: 0, group2: 0, group3: 0, listed: 0 };
+  const markForWins = mark ?? 0;
+  for (let i = 0; i < wins; i++) {
+    const r = rng.next();
+    if (markForWins >= 115 && r < 0.4) pattern_wins.group1++;
+    else if (markForWins >= 108 && r < 0.5) pattern_wins.group2++;
+    else if (markForWins >= 102 && r < 0.6) pattern_wins.group3++;
+    else if (markForWins >= 96 && r < 0.7) pattern_wins.listed++;
+  }
 
   return {
     fitness: normalClamped(rng, 60, 15, 20, 95),
@@ -294,7 +304,15 @@ function generateState(rng: Rng, age: number, ability: number): HorseState {
     injuries: [],
     form_cycle: normalClamped(rng, 0, 1.5, -5, 5),
     handicap_marks: [
-      { jurisdiction: "GB", code: "flat", mark, runs_count, wins, last_assessed: null },
+      {
+        jurisdiction: "GB",
+        code: "flat",
+        mark,
+        runs_count,
+        wins,
+        pattern_wins,
+        last_assessed: null,
+      },
     ],
   };
 }
