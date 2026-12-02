@@ -18,6 +18,7 @@ import { addDays } from "../time/date";
 import { ARCHETYPE_WEIGHTS } from "./archetypes";
 import { generateCalendar } from "./calendar";
 import { generateHorse } from "./horse";
+import { generateHorseName, MAX_HORSE_NAME_LENGTH } from "./names";
 import { generatePerson } from "./person";
 import { generateStable } from "./stable";
 import { weightedPick } from "./util";
@@ -263,15 +264,20 @@ export function staffPlan(boxes: number, horses: number): StaffRole[] {
   return plan;
 }
 
-/** Keep horse names unique: retry from the name lists, then suffix a numeral. */
+/**
+ * Keep horse names unique within the world: redraw from the pattern generator,
+ * then as a last resort suffix a numeral (still within 18 characters).
+ */
 function uniqueName(name: string, used: Set<string>, rng: Rng): string {
   let candidate = name;
-  for (let attempt = 0; used.has(candidate) && attempt < 12; attempt++) {
-    candidate = `${rng.pick(defaultNames.horsePrefixes)} ${rng.pick(defaultNames.horseNouns)}`;
+  for (let attempt = 0; used.has(candidate) && attempt < 40; attempt++) {
+    candidate = generateHorseName(rng.fork(`retry:${attempt}`), defaultNames);
   }
   const numerals = ["II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
   for (let k = 0; used.has(candidate); k++) {
-    candidate = `${name} ${numerals[k] ?? `(${k + 2})`}`;
+    const suffix = numerals[k] ?? String(k + 2);
+    const base = name.slice(0, MAX_HORSE_NAME_LENGTH - suffix.length - 1).trimEnd();
+    candidate = `${base} ${suffix}`;
   }
   used.add(candidate);
   return candidate;

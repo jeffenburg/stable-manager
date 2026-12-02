@@ -87,8 +87,12 @@ is a fact, a ticked placeholder stays here only if it is still a guess.
 - [ ] All five name lists are 25–30 placeholder entries. Expand to several
       hundred each and add nationality-specific lists (IRE, FR) before the
       full world (DESIGN.md §9).
-- [ ] Horse names are `${prefix} ${noun}`: 900 combinations, so a 1,500-horse
-      world needs a uniqueness strategy (handled in the world generator).
+- [ ] Horse names come from weighted patterns (single 35%, two words 45%,
+      three-word phrase 15%, playful 5%) over `horse-single.json`,
+      `horse-prefixes.json`, `horse-nouns.json` and `horse-playful.json`, capped
+      at 18 characters (Weatherbys). Expand the single-word list most; it also
+      feeds the "X Of Y" phrases. Uniqueness per world is handled in the world
+      generator. Check the playful list stays clean and avoids trademarks.
 
 ## fixtures/summer-16.json
 

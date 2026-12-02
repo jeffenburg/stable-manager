@@ -17,6 +17,13 @@ export {
   pickCourse,
 } from "./calendar";
 export { generateHorse, type HorseGenContext, initialPerceptionSd } from "./horse";
+export {
+  generateHorseName,
+  HORSE_NAME_PATTERN_WEIGHTS,
+  type HorseNamePattern,
+  isValidHorseName,
+  MAX_HORSE_NAME_LENGTH,
+} from "./names";
 export { generatePerson, type PersonGenContext } from "./person";
 export { generateStable, type StableGenContext } from "./stable";
 export {

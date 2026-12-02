@@ -7,20 +7,25 @@ import summer16 from "./fixtures/summer-16.json";
 import jurisdictions from "./jurisdictions.json";
 import firstNames from "./names/first-names.json";
 import horseNouns from "./names/horse-nouns.json";
+import horsePlayful from "./names/horse-playful.json";
 import horsePrefixes from "./names/horse-prefixes.json";
+import horseSingle from "./names/horse-single.json";
 import lastNames from "./names/last-names.json";
 import placeNames from "./names/place-names.json";
 import tracks from "./tracks.json";
 
 /**
  * Placeholder name lists (20–30 entries each). Expanded later; see TODO.md.
- * Horse names are built as `${prefix} ${noun}`; yards as `${place} ${suffix}`.
+ * Horse names come from weighted patterns over the single, prefix, noun and
+ * playful lists (see @stable/sim generate/names.ts); yards are `${place} ${suffix}`.
  */
 export const names = {
   first: firstNames as readonly string[],
   last: lastNames as readonly string[],
   horsePrefixes: horsePrefixes as readonly string[],
   horseNouns: horseNouns as readonly string[],
+  horseSingle: horseSingle as readonly string[],
+  horsePlayful: horsePlayful as readonly string[],
   places: placeNames as readonly string[],
 } as const;
 
@@ -29,6 +34,8 @@ export type NameLists = {
   readonly last: readonly string[];
   readonly horsePrefixes: readonly string[];
   readonly horseNouns: readonly string[];
+  readonly horseSingle: readonly string[];
+  readonly horsePlayful: readonly string[];
   readonly places: readonly string[];
 };
 

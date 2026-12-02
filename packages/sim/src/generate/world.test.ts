@@ -9,6 +9,7 @@ import {
 } from "../schema";
 import { daysBetween, isoWeekday } from "../time/date";
 import { overallAbility } from "./ability";
+import { isValidHorseName } from "./names";
 import { allocateProportionally, DEFAULT_WORLD_OPTIONS, generateWorld, staffPlan } from "./world";
 
 /** FNV-1a 32-bit over the JSON form: a compact fingerprint of a whole world. */
@@ -79,6 +80,7 @@ describe("generateWorld counts", () => {
     expect(new Set(ids).size).toBe(ids.length);
     const names = world.horses.map((h) => h.name);
     expect(new Set(names).size).toBe(names.length);
+    for (const n of names) expect(isValidHorseName(n), n).toBe(true);
   });
 });
 

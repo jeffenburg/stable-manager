@@ -21,6 +21,7 @@ import {
   maturityAt,
   PERFORMANCE_KEYS,
 } from "./archetypes";
+import { generateHorseName } from "./names";
 import { clamp, isoDate, normalClamped, round, weightedPick } from "./util";
 
 export interface HorseGenContext {
@@ -91,7 +92,7 @@ const PEDIGREE_SUFFIXES: ReadonlyArray<readonly [string, number]> = [
 ];
 
 function generateIdentity(rng: Rng, age: number, seasonYear: number, names: NameLists) {
-  const name = `${rng.pick(names.horsePrefixes)} ${rng.pick(names.horseNouns)}`;
+  const name = generateHorseName(rng.fork("name"), names);
   const sire = `${rng.pick(names.horsePrefixes)} ${rng.pick(names.horseNouns)}`;
   const dam = `${rng.pick(names.horsePrefixes)} ${rng.pick(names.horseNouns)}`;
   const sire_text = `${sire} (${weightedPick(rng, PEDIGREE_SUFFIXES)})`;
