@@ -106,10 +106,11 @@ export function formatResult(world: World, setup: RaceSetup, log: RaceLog): stri
 }
 
 function formatMargin(lengths: number): string {
-  if (lengths < 0.1) return "dh";
-  if (lengths < 0.25) return "nse";
-  if (lengths < 0.5) return "hd";
-  if (lengths < 0.75) return "nk";
+  if (lengths < 0.02) return "dh";
+  if (lengths < 0.1) return "nse";
+  if (lengths < 0.2) return "shd";
+  if (lengths < 0.4) return "hd";
+  if (lengths < 0.7) return "nk";
   if (lengths < 1) return "½";
   const whole = Math.floor(lengths);
   const frac = lengths - whole;

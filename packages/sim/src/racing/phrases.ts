@@ -44,6 +44,8 @@ export function phraseFor(log: RaceLog, runner: number): string {
     parts.push(midRank <= 1 ? "weakened final furlong" : "weakened");
   } else if (finish < 3) {
     parts.push(earlyRank > midRank || midRank > finish ? "kept on" : "kept on, not pace of winner");
+  } else if (earlyRank >= n * 0.65 && lengths > 4) {
+    parts.push(lengths > 8 ? "never got into it" : "never a factor");
   } else if (lengths > 8) {
     parts.push(midRank > finish ? "never dangerous" : "faded");
   } else if (midRank > finish) {

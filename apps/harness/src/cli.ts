@@ -1,31 +1,38 @@
 import { parseArgs } from "node:util";
-import { generateWorld } from "@stable/sim";
+import { createRng, generateWorld, simulateRace, syntheticField } from "@stable/sim";
 import { dbRoundtrip } from "./db-roundtrip";
 import { loadEnv, requireEnv } from "./env";
-import { formatRoundtrip, formatWorldStats } from "./format";
+import { formatRoundtrip, formatStats, formatWorldStats } from "./format";
+import { formatRaceCard, formatResult, formatRunningOrder } from "./race-print";
+import { runStats } from "./race-stats";
 import { worldStats } from "./stats";
 
 /**
  * Tuning harness CLI (DESIGN.md §17). Run from the repo root:
  *
  *   pnpm harness generate --seed 42
- *   pnpm harness generate --seed 42 --json
+ *   pnpm harness race --seed 42 --race race_00001
+ *   pnpm harness stats --races 10000
  *   pnpm harness db:roundtrip --seed 42
- *
- * Commands are added as the engine grows (race, stats, seasons).
  */
 
 const USAGE = `Usage: pnpm harness <command> [options]
 
 Commands:
   generate        Generate a world and print summary statistics
-  db:roundtrip    Generate a world, write it to Postgres, read it back,
-                  compare, and delete it (needs DATABASE_URL in .env.local)
+  race            Run one race: card, per-furlong running order, result and phrases
+  stats           Run many races and report against the DESIGN.md §17 bands
+  db:roundtrip    Write a world to Postgres, read it back, compare, delete
 
 Options:
   --seed <s>      World seed (default: 42)
   --stables <n>   Number of AI stables (default: 40)         [generate]
   --horses <n>    Number of horses (default: 1500)           [generate]
+  --race <id>     Race id, e.g. race_00007 (default: first 7f race)  [race]
+  --runners <n>   Field size (default: 12)                   [race]
+  --going <1-7>   Going index (default: track typical)       [race]
+  --race-seed <s> Seed for the race itself (default: the world seed) [race]
+  --races <n>     Races to run (default: 10000)              [stats]
   --direct        Use DIRECT_DATABASE_URL instead of the pooler [db:roundtrip]
   --chunk <n>     Rows per INSERT (default: 500)             [db:roundtrip]
   --json          Print results as JSON instead of tables
@@ -36,6 +43,11 @@ interface Values {
   seed?: string;
   stables?: string;
   horses?: string;
+  race?: string;
+  runners?: string;
+  going?: string;
+  "race-seed"?: string;
+  races?: string;
   direct?: boolean;
   chunk?: string;
   json?: boolean;
@@ -50,6 +62,11 @@ async function main(argv: string[]): Promise<number> {
       seed: { type: "string", default: "42" },
       stables: { type: "string" },
       horses: { type: "string" },
+      race: { type: "string" },
+      runners: { type: "string" },
+      going: { type: "string" },
+      "race-seed": { type: "string" },
+      races: { type: "string" },
       direct: { type: "boolean", default: false },
       chunk: { type: "string" },
       json: { type: "boolean", default: false },
@@ -66,6 +83,10 @@ async function main(argv: string[]): Promise<number> {
   switch (command) {
     case "generate":
       return generate(values);
+    case "race":
+      return race(values);
+    case "stats":
+      return stats(values);
     case "db:roundtrip":
       return roundtrip(values);
     default:
@@ -92,6 +113,57 @@ function generate(values: Values): number {
     process.stdout.write(`${formatWorldStats(stats, elapsedMs)}\n`);
   }
   return 0;
+}
+
+function race(values: Values): number {
+  const seed = values.seed ?? "42";
+  const world = generateWorld(seed);
+  const fixtures = new Map(world.fixtures.map((f) => [f.id, f.date]));
+  const raceRow = values.race
+    ? world.races.find((r) => r.id === values.race)
+    : [...world.races]
+        .filter((r) => r.distance_f === 7)
+        .sort((a, b) =>
+          (fixtures.get(a.fixture_id) ?? "").localeCompare(fixtures.get(b.fixture_id) ?? ""),
+        )[0];
+  if (!raceRow) {
+    process.stderr.write(`No race ${values.race ?? "(7f)"} in world ${seed}\n`);
+    return 1;
+  }
+  const setup = syntheticField(world, raceRow, createRng(`${seed}/field:${raceRow.id}`), {
+    size: values.runners !== undefined ? parseCount(values.runners, "--runners") : 12,
+    ...(values.going !== undefined ? { going: parseCount(values.going, "--going") } : {}),
+  });
+  if (!setup) {
+    process.stderr.write(`Could not build a field for ${raceRow.id}\n`);
+    return 1;
+  }
+  const log = simulateRace(setup, values["race-seed"] ?? seed);
+  if (values.json) {
+    process.stdout.write(`${JSON.stringify({ setup, log }, null, 2)}\n`);
+    return 0;
+  }
+  process.stdout.write(
+    `${[formatRaceCard(world, setup), "", formatRunningOrder(world, log), "", formatResult(world, setup, log)].join("\n")}\n`,
+  );
+  return 0;
+}
+
+function stats(values: Values): number {
+  const seed = values.seed ?? "42";
+  const races = values.races !== undefined ? parseCount(values.races, "--races") : 10_000;
+  const world = generateWorld(seed);
+  const report = runStats(world, {
+    races,
+    seed,
+    onProgress: values.json ? undefined : (done) => process.stderr.write(`  ${done} races…\n`),
+  });
+  if (values.json) {
+    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+  } else {
+    process.stdout.write(`${formatStats(report)}\n`);
+  }
+  return report.gate_total_ok && report.gate_per_race_ok ? 0 : 2;
 }
 
 async function roundtrip(values: Values): Promise<number> {

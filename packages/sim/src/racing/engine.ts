@@ -9,7 +9,7 @@ import {
 } from "../schema";
 import { drawBiasFor, effectiveStiffness } from "./course";
 import { phraseFor } from "./phrases";
-import { effectiveRating, RATING } from "./rating";
+import { effectiveRating, RATING, surfaceFamily } from "./rating";
 
 /**
  * simulateRace(setup, seed) → RaceLog (DESIGN.md §8).
@@ -33,9 +33,20 @@ export const ENGINE = {
   lbSpeed: LENGTH_F / 12,
   /** The rating that runs at par pace. */
   parRating: 70,
-  /** Par seconds per furlong at 5f on good ground, and how it lengthens with distance. */
-  parSecondsPerFurlong: 11.6,
-  parPerFurlongBeyond5: 0.08,
+  /**
+   * Par cruising seconds per furlong at 5f on good turf, and how it lengthens
+   * with distance. With the standing start and the final-furlong fade this gives
+   * course-standard times: 5f ~59.5 s, 7f ~84 s turf / ~87.5 s all-weather, 1m ~97 s,
+   * 1m4f ~2:29, 2m ~3:25.
+   */
+  parSecondsPerFurlong: 11.5,
+  parPerFurlongBeyond5: 0.1,
+  /** All-weather and dirt surfaces are slower than turf, in seconds per furlong. */
+  surfaceSecondsPerFurlong: { turf: 0, aw: 0.4, dirt: 0.2 },
+  /** Standing start: the first furlong is run at this fraction of race speed. */
+  startFactor: 0.85,
+  /** The final furlong is run at this fraction: horses decelerate to the line. */
+  finalFurlongFactor: 0.975,
   /** Going: seconds per furlong added per index above 4 (slower) and removed below 4. */
   goingSlowPerIndex: 0.12,
   goingFastPerIndex: 0.06,
@@ -132,7 +143,7 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
   const going = setup.going;
   const stiffness = effectiveStiffness(course, going);
 
-  const vPar = parSpeed(d, going);
+  const vPar = parSpeed(d, going, surfaceFamily(course));
   const runners: RunnerState[] = setup.runners.map((r) => {
     const horse = rng.fork(`runner:${r.horse_id}`);
     const day = horse.fork("day").normal(0, 1);
@@ -221,6 +232,8 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
       const a = r.setup.true_attributes;
       const rank = ranks[i] ?? 0;
       let mult = 1 + ENGINE.lbSpeed * r.jitter.normal(0, ENGINE.segmentJitterLb);
+      if (k === 0) mult *= ENGINE.startFactor;
+      if (furlongsLeft <= 1 + 1e-9) mult *= ENGINE.finalFurlongFactor;
       let tag: number = RACE_EVENT.none;
       let penaltyLengths = 0;
 
@@ -364,10 +377,16 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
 
 // ---------------------------------------------------------------------------
 
-/** Par speed in furlongs per second for the distance and going. */
-export function parSpeed(distance_f: number, going: number): number {
+/** Par cruising speed in furlongs per second for the distance, going and surface. */
+export function parSpeed(
+  distance_f: number,
+  going: number,
+  surface: "turf" | "aw" | "dirt" = "turf",
+): number {
   let secondsPerFurlong =
-    ENGINE.parSecondsPerFurlong + ENGINE.parPerFurlongBeyond5 * Math.max(0, distance_f - 5);
+    ENGINE.parSecondsPerFurlong +
+    ENGINE.parPerFurlongBeyond5 * Math.max(0, distance_f - 5) +
+    ENGINE.surfaceSecondsPerFurlong[surface];
   secondsPerFurlong +=
     going > 4 ? ENGINE.goingSlowPerIndex * (going - 4) : -ENGINE.goingFastPerIndex * (4 - going);
   return 1 / secondsPerFurlong;

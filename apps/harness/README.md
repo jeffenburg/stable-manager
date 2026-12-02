@@ -23,20 +23,22 @@ and works from PowerShell.
 | Command | What it does |
 | --- | --- |
 | `generate` | Generate a world from a seed and print counts, horses per stable, mean true ability and potential by age, and the archetype mix. `--json` emits the same statistics as JSON for other tools. |
+| `race` | Run one race from the generated world with a synthetic field and print the card (with each runner's effective rating and day σ), the per-furlong running order with event marks, the result with margins and the phrases. `--race <id>`, `--runners`, `--going`, `--race-seed`. |
+| `stats` | Run N races (default 10,000) with realistic synthetic fields and report favourite strike rate, 20/1-equivalent winners, winning distances by band, front-runner shares at 5f and 1m4f, the Chester draw effect and the speed gate (10,000 races < 30 s, < 5 ms per 16-runner race). Exit code 2 if the gate fails. |
 | `db:roundtrip` | Generate a world, write it to Postgres in chunked multi-row inserts (500 rows each) inside one transaction, read it back, deep-compare with the original, report timings, and delete it. Needs `DATABASE_URL` in the root `.env.local`; `--direct` uses `DIRECT_DATABASE_URL`. Not part of `pnpm check` because CI has no database. |
 
-Planned (DESIGN.md §18, Session 4 and Phase 1):
+Planned (DESIGN.md §17, Phase 2):
 
 | Command | What it will do |
 | --- | --- |
-| `race` | Run one race from the engine and print the log |
-| `stats` | Run 10,000 races and print favourite strike rate, mean winning distance and front-runner share against the §17 bands |
 | `seasons` | Run N seasons with scripted AI policies in the player's seat and write per-season stats |
 
 ## Layout
 
 - `src/cli.ts` argument parsing (Node's built-in `parseArgs`) and command dispatch
 - `src/stats.ts` pure statistics over a `World`; what tests and future dashboards consume
+- `src/race-print.ts` text rendering of a race: card, running order, result
+- `src/race-stats.ts` the §17 statistics run and the speed gate
 - `src/db-roundtrip.ts` the database round trip (write, read, compare, delete)
 - `src/env.ts` loads the root `.env.local` with Node's built-in loader; values are never printed
 - `src/format.ts` dependency-free text tables
