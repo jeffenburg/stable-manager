@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { YardList } from "../../components/yard/YardList";
-import { ownerName } from "../../lib/horse";
+import { nextRunSortKey, ownerName } from "../../lib/horse";
 import { sortHorses, YARD_SORTS, type YardSort } from "../../lib/yard-sort";
 import { usePlayerHorses, usePlayerStable } from "../../state/selectors";
 import { useWorldStore } from "../../state/world-store";
@@ -20,6 +20,7 @@ export default function YardScreen() {
     return sortHorses(horses, sort, {
       currentDate: world.current_date,
       ownerName: (h) => ownerName(world, h),
+      nextRunKey: (h) => nextRunSortKey(h, world),
     });
   }, [horses, sort, world]);
 

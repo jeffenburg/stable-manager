@@ -3,6 +3,7 @@ import {
   type DayEvent,
   generateWorld,
   type InstructionPatch,
+  markMessageRead,
   enterHorse as simEnterHorse,
   setInstructions as simSetInstructions,
   startRace as simStartRace,
@@ -54,6 +55,8 @@ export interface WorldState {
   setInstructions: (entryId: string, patch: InstructionPatch) => void;
   /** Start a pending race now: the same result the tick would have produced. */
   startRace: (raceId: string) => { ok: boolean };
+  /** Opening a message marks it read. */
+  markRead: (messageId: string) => void;
 }
 
 export const useWorldStore = create<WorldState>((set, get) => ({
@@ -123,6 +126,12 @@ export const useWorldStore = create<WorldState>((set, get) => ({
     const { world } = get();
     if (!world) return;
     set({ world: simSetInstructions(world, entryId, patch) });
+  },
+
+  markRead: (messageId) => {
+    const { world } = get();
+    if (!world) return;
+    set({ world: markMessageRead(world, messageId) });
   },
 
   startRace: (raceId) => {

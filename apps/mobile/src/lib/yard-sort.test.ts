@@ -1,6 +1,6 @@
 import { choosePlayerStable, generateWorld } from "@stable/sim";
 import { describe, expect, it } from "vitest";
-import { ageSex, flatMark, nextRunLabel, typeCode } from "./horse";
+import { ageSex, flatMark, nextRun, typeCode } from "./horse";
 import { sortHorses, YARD_SORTS } from "./yard-sort";
 
 const world = generateWorld("42");
@@ -44,7 +44,10 @@ describe("horse display helpers", () => {
     const h = horses[0];
     if (!h) throw new Error("fixture");
     expect(ageSex(h, world.current_date)).toMatch(/^\d{1,2} [cfghm]$/);
-    expect(nextRunLabel(h)).toEqual({ text: "—", tone: "muted" });
+    expect(nextRun(h, { ...world, player_stable_id: player.id })).toEqual({
+      kind: "none",
+      text: "—",
+    });
     expect(["SP", "SM", "M", "MD", "ST", "AW", "?"]).toContain(typeCode(h));
   });
 });

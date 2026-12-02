@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatMoney, formatPersonShort, formatShortDate, seasonWeek } from "../lib/format";
-import { usePlayerHorses, usePlayerStable } from "../state/selectors";
+import { usePlayerHorses, usePlayerStable, useUnreadCount } from "../state/selectors";
 import { useWorldStore } from "../state/world-store";
 import {
   Button,
@@ -29,7 +30,8 @@ export function PlayerHeader() {
   const stable = usePlayerStable();
   const horses = usePlayerHorses();
   const trainer = world?.people.find((p) => p.id === stable?.trainer_person);
-  const unread = 0; // Inbox arrives with messages in Phase 2.
+  const unread = useUnreadCount();
+  const router = useRouter();
 
   return (
     <View style={[styles.outer, shadow.header]}>
@@ -70,7 +72,7 @@ export function PlayerHeader() {
           accessibilityRole="button"
           accessibilityLabel={unread > 0 ? `Inbox, ${unread} unread` : "Inbox"}
           style={styles.inbox}
-          onPress={() => undefined}
+          onPress={() => router.push("/(tabs)")}
         >
           <Ionicons name="mail-outline" size={20} color={colors.label} />
           {unread > 0 ? (

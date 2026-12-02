@@ -1,4 +1,4 @@
-import type { Horse, Stable } from "@stable/sim";
+import { type Horse, type Stable, unreadCount } from "@stable/sim";
 import { useMemo } from "react";
 import { useWorldStore } from "./world-store";
 
@@ -15,6 +15,11 @@ export function usePlayerStable(): Stable | null {
     () => world?.stables.find((st) => st.id === playerStableId) ?? null,
     [world, playerStableId],
   );
+}
+
+/** Unread messages, for the header badge. A number, so the selector is stable. */
+export function useUnreadCount(): number {
+  return useWorldStore((s) => (s.world ? unreadCount(s.world) : 0));
 }
 
 /** The player's horses in world order (sorted by id). */

@@ -1,7 +1,7 @@
 import type { Horse, World } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
-import { ageSex, flatMark, nextRunLabel, typeCode } from "../../lib/horse";
+import { ageSex, flatMark, nextRun, typeCode } from "../../lib/horse";
 import {
   BodyText,
   bandColor,
@@ -15,7 +15,7 @@ import {
   type,
 } from "../../ui";
 
-const COL = { age: 30, type: 30, mark: 30, fit: 30, next: 56 } as const;
+const COL = { age: 28, type: 28, mark: 28, fit: 28, ftg: 28, next: 62 } as const;
 
 /** The Yard table: header row plus one 40px row per horse, all in one panel. */
 export function YardList({ horses, world }: { horses: readonly Horse[]; world: World }) {
@@ -36,6 +36,9 @@ export function YardList({ horses, world }: { horses: readonly Horse[]; world: W
         <Label style={{ width: COL.fit }} align="right">
           Fit
         </Label>
+        <Label style={{ width: COL.ftg }} align="right">
+          Ftg
+        </Label>
         <Label style={{ width: COL.next }} align="right">
           Next
         </Label>
@@ -44,7 +47,7 @@ export function YardList({ horses, world }: { horses: readonly Horse[]; world: W
         <YardRow
           key={horse.id}
           horse={horse}
-          currentDate={world.current_date}
+          world={world}
           last={i === horses.length - 1}
           onPress={() => router.push({ pathname: "/horse/[id]", params: { id: horse.id } })}
         />
@@ -60,20 +63,28 @@ export function YardList({ horses, world }: { horses: readonly Horse[]; world: W
 
 function YardRow({
   horse,
-  currentDate,
+  world,
   last,
   onPress,
 }: {
   horse: Horse;
-  currentDate: string;
+  world: World;
   last: boolean;
   onPress: () => void;
 }) {
+  const currentDate = world.current_date;
   const mark = flatMark(horse);
   const fitness = Math.round(horse.state.fitness);
-  const next = nextRunLabel(horse);
+  const fatigue = Math.round(horse.state.fatigue);
+  const next = nextRun(horse, world);
   const nextColor =
-    next.tone === "accent" ? colors.accent : next.tone === "bad" ? colors.bad : colors.label;
+    next.kind === "today"
+      ? colors.accent
+      : next.kind === "injured"
+        ? colors.bad
+        : next.kind === "ran"
+          ? colors.muted
+          : colors.label;
   return (
     <Pressable
       accessibilityRole="button"
@@ -98,8 +109,14 @@ function YardRow({
         color={bandColor(fitness)}
         style={{ width: COL.fit }}
       />
+      <NumberText
+        value={fatigue}
+        size={type.numberMd}
+        color={fatigue >= 70 ? colors.bad : fatigue >= 40 ? colors.warn : colors.good}
+        style={{ width: COL.ftg }}
+      />
       <DisplayText
-        size={type.body}
+        size={next.kind === "ran" ? type.row : type.body}
         weight={700}
         color={nextColor}
         align="right"

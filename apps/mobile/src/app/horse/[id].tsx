@@ -1,6 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import {
   coatColour,
+  daysBetween,
+  formFor,
   horseTypeCode,
   ownerSilks,
   pressEstimate,
@@ -98,6 +100,13 @@ export default function HorseScreen() {
   );
   const silks = ownerSilks(horse.owner_id);
   const trainerStable = world.stables.find((s) => s.id === horse.stable_id);
+  const lastRun = formFor(world, horse.id)[0];
+  const recentChange =
+    lastRun && daysBetween(lastRun.date, world.current_date) <= 2 ? lastRun.fitness_change : null;
+  const fitnessText =
+    recentChange === null || Math.round(recentChange) === 0
+      ? String(Math.round(horse.state.fitness))
+      : `${Math.round(horse.state.fitness)} ${recentChange > 0 ? "▲" : "▼"}${Math.abs(Math.round(recentChange))}`;
   const activeTab: Tab = ours || tab === "profile" || tab === "form" ? tab : "press";
 
   return (
@@ -152,7 +161,11 @@ export default function HorseScreen() {
         items={[
           { value: mark === null ? "—" : String(mark), label: "Mark", color: colors.accent },
           ours
-            ? { value: String(Math.round(horse.state.fitness)), label: "Fitness" }
+            ? {
+                value: fitnessText,
+                label: recentChange === null ? "Fitness" : "Fitness · after the run",
+                ...(recentChange !== null && recentChange > 0 ? { color: colors.good } : {}),
+              }
             : { value: String(age), label: "Age" },
           { value: `${record?.runs_count ?? 0} · ${record?.wins ?? 0}`, label: "Runs · Wins" },
           { value: formatMoneyCompact(0), label: "Won" },

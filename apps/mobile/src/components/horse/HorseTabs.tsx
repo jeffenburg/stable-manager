@@ -191,9 +191,12 @@ export function TrainingTab({ horse }: { horse: Horse }) {
   );
 }
 
-/** STAFF: the assistant trainer's and head lad's opinions, from perceived attributes only. */
+/** STAFF: the latest debrief, then the assistant trainer's and head lad's opinions, from perceived attributes only. */
 export function StaffTab({ horse, world, stable }: { horse: Horse; world: World; stable: Stable }) {
   const opinion = staffOpinion(horse.perceived_attributes, horse.sex);
+  const debrief = [...world.messages]
+    .filter((m) => m.kind === "race_debrief" && m.horse_id === horse.id)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))[0];
   const staff = world.people.filter((p) => p.role === "staff" && p.stable_id === stable.id);
   const assistant = staff.find(
     (p) => p.role === "staff" && p.attributes.staff_role === "assistant_trainer",
@@ -203,6 +206,13 @@ export function StaffTab({ horse, world, stable }: { horse: Horse; world: World;
     person ? `${person.first_name} ${person.last_name}` : fallback;
   return (
     <>
+      {debrief ? (
+        <Quote
+          text={debrief.body.split("\n\n")[0] ?? debrief.body}
+          who={`${name(assistant, "The yard")}, after the race on ${formatDayMonth(debrief.date)}`}
+          accent
+        />
+      ) : null}
       <Quote
         text={opinion.assistant}
         who={`${name(assistant, "No assistant trainer")}${assistant ? ", assistant trainer" : " — the trainer's own view"}`}

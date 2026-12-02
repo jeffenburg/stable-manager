@@ -1,9 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
+import { addDays, inbox, type Message } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { PlayerHeader } from "../../components/PlayerHeader";
-import { formatMoneyCompact, formatShortDate, seasonWeek } from "../../lib/format";
+import {
+  formatMoneyCompact,
+  formatPersonShort,
+  formatShortDate,
+  seasonWeek,
+} from "../../lib/format";
 import { raceTitle, shortTrackName } from "../../lib/races";
 import { runnerStateWords, type UpcomingRunner, upcomingRunners } from "../../lib/runners";
 import { usePlayerHorses, usePlayerStable } from "../../state/selectors";
@@ -22,13 +28,19 @@ import {
   type,
 } from "../../ui";
 
-/** Home: the in-game date, the stable, and the inbox (a placeholder until messages exist). */
+const INBOX_ROWS = 6;
+
+/**
+ * Home: the day's front page (DESIGN.md §14). Today's runners with their
+ * results, this week's upcoming runners, then the inbox.
+ */
 export default function HomeScreen() {
   const router = useRouter();
   const world = useWorldStore((s) => s.world);
   const stable = usePlayerStable();
   const horses = usePlayerHorses();
   const runners = useMemo(() => (world ? upcomingRunners(world) : []), [world]);
+  const messages = useMemo(() => (world ? inbox(world) : []), [world]);
 
   const today = useMemo(() => {
     if (!world) return { meetings: 0, races: 0, open: 0 };
@@ -44,6 +56,13 @@ export default function HomeScreen() {
 
   if (!world || !stable) return null;
 
+  const date = world.current_date;
+  const weekEnd = addDays(date, 7);
+  const todays = runners.filter((r) => r.date <= date);
+  const thisWeek = runners.filter((r) => r.date > date && r.date <= weekEnd);
+  const later = runners.length - todays.length - thisWeek.length;
+  const unread = messages.filter((m) => m.read_at === null).length;
+
   return (
     <Screen header={<PlayerHeader />} topInset={false}>
       <View style={styles.titleRow}>
@@ -55,7 +74,7 @@ export default function HomeScreen() {
             tracking={0.01}
             style={shadow.text}
           >
-            {formatShortDate(world.current_date)}
+            {formatShortDate(date)}
           </DisplayText>
           <BodyText size={type.row} color={colors.textSoft} style={shadow.text}>
             Week {seasonWeek(world)} of the season · {stable.name}
@@ -68,58 +87,102 @@ export default function HomeScreen() {
           { value: String(horses.length), label: "Horses" },
           { value: `${horses.length}/${stable.box_count}`, label: "Boxes" },
           { value: formatMoneyCompact(stable.balance), label: "Balance" },
-          { value: String(today.open), label: "Races open" },
+          {
+            value: String(todays.length),
+            label: "Runners today",
+            color: todays.length > 0 ? colors.accent : undefined,
+          },
           { value: String(Math.round(stable.reputation)), label: "Reputation" },
         ]}
       />
 
-      <SectionHeader title="Inbox" />
-      <Pane padding={14} contentStyle={styles.inbox}>
-        <View style={styles.inboxIcon}>
-          <Ionicons name="mail-open-outline" size={22} color={colors.muted} />
-        </View>
-        <View style={styles.inboxText}>
-          <BodyText weight={600}>Nothing needs you today</BodyText>
-          <Caption>
-            Entries closing, declarations due, staff reports and owner messages will land here.
-          </Caption>
-        </View>
-      </Pane>
-
       <SectionHeader
-        title="Our runners"
-        right={runners.length > 0 ? <Caption>{runners.length} entered</Caption> : undefined}
+        title="Today"
+        right={
+          <Caption>
+            {today.races === 0
+              ? "No meetings"
+              : `${today.races} races at ${today.meetings} ${today.meetings === 1 ? "meeting" : "meetings"}`}
+          </Caption>
+        }
       />
       <Pane>
-        {runners.length === 0 ? (
+        {todays.length === 0 ? (
           <View style={styles.emptyRow}>
-            <BodyText color={colors.muted}>Nothing entered. Find a race under Racing.</BodyText>
+            <BodyText color={colors.muted}>No runners of ours today.</BodyText>
           </View>
         ) : null}
-        {runners.slice(0, 8).map((r, i) => (
+        {todays.map((r, i) => (
           <RunnerRow
             key={r.entry.id}
             runner={r}
-            last={i === Math.min(runners.length, 8) - 1}
+            last={i === todays.length - 1}
             onPress={() => openRunner(router, r)}
           />
         ))}
-        {runners.length > 8 ? (
+      </Pane>
+
+      {thisWeek.length > 0 || later > 0 ? (
+        <>
+          <SectionHeader
+            title="This week"
+            right={later > 0 ? <Caption>{later} more later</Caption> : undefined}
+          />
+          <Pane>
+            {thisWeek.length === 0 ? (
+              <View style={styles.emptyRow}>
+                <BodyText color={colors.muted}>Nothing else entered this week.</BodyText>
+              </View>
+            ) : null}
+            {thisWeek.map((r, i) => (
+              <RunnerRow
+                key={r.entry.id}
+                runner={r}
+                last={i === thisWeek.length - 1}
+                onPress={() => openRunner(router, r)}
+              />
+            ))}
+          </Pane>
+        </>
+      ) : null}
+
+      <SectionHeader
+        title="Inbox"
+        right={unread > 0 ? <Caption color={colors.accent}>{unread} unread</Caption> : undefined}
+      />
+      <Pane>
+        {messages.length === 0 ? (
+          <View style={[styles.emptyRow, styles.inbox]}>
+            <View style={styles.inboxIcon}>
+              <Ionicons name="mail-open-outline" size={22} color={colors.muted} />
+            </View>
+            <View style={styles.inboxText}>
+              <BodyText weight={600}>Nothing needs you today</BodyText>
+              <Caption>
+                Your assistant writes after each of our runs. Entries closing, staff reports and
+                owners' messages follow.
+              </Caption>
+            </View>
+          </View>
+        ) : null}
+        {messages.slice(0, INBOX_ROWS).map((m, i) => (
+          <MessageRow
+            key={m.id}
+            message={m}
+            from={m.from_person ? (world.people.find((p) => p.id === m.from_person) ?? null) : null}
+            last={i === Math.min(messages.length, INBOX_ROWS) - 1}
+            onPress={() => router.push({ pathname: "/message/[id]", params: { id: m.id } })}
+          />
+        ))}
+        {messages.length > INBOX_ROWS ? (
           <Caption color={colors.faint} style={styles.more}>
-            and {runners.length - 8} more
+            and {messages.length - INBOX_ROWS} older
           </Caption>
         ) : null}
       </Pane>
-
-      <SectionHeader title="Today's racing" />
-      <Pane padding={14}>
-        <BodyText color={colors.textSoft}>
-          {today.races === 0
-            ? "No meetings today."
-            : `${today.races} race${today.races === 1 ? "" : "s"} across ${today.meetings} meeting${today.meetings === 1 ? "" : "s"}.`}
-        </BodyText>
-        <Caption style={{ marginTop: 4 }}>Press Continue in the header to advance a day.</Caption>
-      </Pane>
+      <Caption style={[styles.hint, shadow.text]}>
+        {today.open} races still open for entries · press Continue in the header to advance a day
+      </Caption>
     </Screen>
   );
 }
@@ -168,13 +231,49 @@ function RunnerRow({
           {horse.name}
         </DisplayText>
         <Caption numberOfLines={1}>
-          {formatShortDate(date)} · {race.off_time} · {shortTrackName(track.name)} ·{" "}
-          {raceTitle(race)}
+          {state.kind === "today" || state.kind === "result" ? "" : `${formatShortDate(date)} · `}
+          {shortTrackName(track.name)} {race.off_time} · {raceTitle(race)}
         </Caption>
       </View>
       <DisplayText size={type.numberSm} weight={700} color={tone} align="right">
         {runnerStateWords(state)}
       </DisplayText>
+    </Pressable>
+  );
+}
+
+function MessageRow({
+  message,
+  from,
+  last,
+  onPress,
+}: {
+  message: Message;
+  from: { first_name: string; last_name: string } | null;
+  last: boolean;
+  onPress: () => void;
+}) {
+  const unread = message.read_at === null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${unread ? "Unread. " : ""}${message.subject}`}
+      onPress={onPress}
+      android_ripple={{ color: "rgba(255,255,255,0.08)" }}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed, last && styles.last]}
+    >
+      <View style={[styles.dot, unread && styles.dotUnread]} />
+      <View style={styles.rowText}>
+        <BodyText size={type.body} weight={unread ? 700 : 500} numberOfLines={1}>
+          {message.subject}
+        </BodyText>
+        <Caption numberOfLines={1}>
+          {formatShortDate(message.date)}
+          {from ? ` · ${formatPersonShort(from.first_name, from.last_name)}` : ""} ·{" "}
+          {message.body.split("\n")[0]}
+        </Caption>
+      </View>
+      <Ionicons name="chevron-forward" size={16} color={colors.faint} />
     </Pressable>
   );
 }
@@ -193,6 +292,7 @@ const styles = StyleSheet.create({
   inboxText: { flex: 1, gap: 3 },
   emptyRow: { padding: 14 },
   more: { paddingHorizontal: 10, paddingVertical: 6 },
+  hint: { paddingHorizontal: 2 },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -204,6 +304,8 @@ const styles = StyleSheet.create({
     borderBottomColor: lines.row,
   },
   rowText: { flex: 1, minWidth: 0 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "transparent" },
+  dotUnread: { backgroundColor: colors.accent },
   pressed: { backgroundColor: "rgba(255,255,255,0.04)" },
   last: { borderBottomWidth: 0 },
 });

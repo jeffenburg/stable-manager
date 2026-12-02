@@ -13,11 +13,13 @@ export type YardSort = (typeof YARD_SORTS)[number]["key"];
 export interface YardSortContext {
   currentDate: string;
   ownerName: (horse: Horse) => string;
+  /** Smaller sorts first: today's runners, then entries by date, then recent runs. */
+  nextRunKey?: (horse: Horse) => string;
 }
 
 /**
- * Stable sorts for the Yard. "Next run" has nothing to order by until
- * entries exist, so it falls back to name. Ties always break by name then id.
+ * Stable sorts for the Yard. "Next run" puts today's runners first, then entries by
+ * date, then horses that ran in the last two days. Ties always break by name then id.
  */
 export function sortHorses(
   horses: readonly Horse[],
@@ -27,8 +29,11 @@ export function sortHorses(
   const byName = (a: Horse, b: Horse) => a.name.localeCompare(b.name) || compareIds(a.id, b.id);
   const sorted = [...horses];
   switch (sort) {
-    case "next":
-      return sorted.sort(byName);
+    case "next": {
+      const key = ctx.nextRunKey;
+      if (!key) return sorted.sort(byName);
+      return sorted.sort((a, b) => key(a).localeCompare(key(b)) || byName(a, b));
+    }
     case "fitness":
       return sorted.sort((a, b) => b.state.fitness - a.state.fitness || byName(a, b));
     case "mark":
