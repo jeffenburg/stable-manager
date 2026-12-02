@@ -42,6 +42,10 @@ Postgres, and one pure TypeScript simulation package shared by all of them.
   direct connection (port 5432). The app never talks to the database directly and
   never holds the service-role key.
 - Tests: Vitest. Lint/format: Biome.
+- Tracks and courses are copied into each world (world-scoped tables keyed by
+  `(world_id, id)`), not shared reference data as DESIGN.md §16 has it. A later
+  content update must never alter an existing save. Every world table carries
+  `world_id` with ON DELETE CASCADE, so a save is one delete.
 - Windows development machine: no shell scripts in `package.json` that assume
   bash; use Node scripts or cross-platform commands.
 

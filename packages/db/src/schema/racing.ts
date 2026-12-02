@@ -1,0 +1,136 @@
+import type {
+  Fixture,
+  Headgear,
+  MeetingType,
+  PatternLevel,
+  RaceCode,
+  RaceConditions,
+  RaceStatus,
+  RaceType,
+  RunningInstruction,
+} from "@stable/sim";
+import {
+  boolean,
+  date,
+  doublePrecision,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+} from "drizzle-orm/pg-core";
+import { worldId } from "./common";
+import { horse } from "./horse";
+import { stable } from "./stable";
+import { course, track } from "./track";
+
+/** DESIGN.md §16 `fixture`: a meeting at a track on a date. */
+export const fixture = pgTable(
+  "fixture",
+  {
+    world_id: worldId(),
+    id: text("id").notNull(),
+    date: date("date", { mode: "string" }).notNull(),
+    track_id: text("track_id").notNull(),
+    meeting_type: text("meeting_type").$type<MeetingType>().notNull(),
+    going: doublePrecision("going"),
+    weather: jsonb("weather").$type<Fixture["weather"]>().notNull(),
+    abandoned: boolean("abandoned").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.world_id, t.id] }),
+    foreignKey({
+      columns: [t.world_id, t.track_id],
+      foreignColumns: [track.world_id, track.id],
+      name: "fixture_track_fk",
+    }),
+    index("fixture_world_date_idx").on(t.world_id, t.date),
+  ],
+);
+
+/** DESIGN.md §16 `race`. `date` is denormalised from the fixture for the race finder. */
+export const race = pgTable(
+  "race",
+  {
+    world_id: worldId(),
+    id: text("id").notNull(),
+    fixture_id: text("fixture_id").notNull(),
+    date: date("date", { mode: "string" }).notNull(),
+    race_template_id: text("race_template_id"),
+    name: text("name").notNull(),
+    code: text("code").$type<RaceCode>().notNull(),
+    race_type: text("race_type").$type<RaceType>().notNull(),
+    class: integer("class").notNull(),
+    pattern_level: text("pattern_level").$type<PatternLevel>(),
+    track_id: text("track_id").notNull(),
+    course_id: text("course_id").notNull(),
+    distance_f: doublePrecision("distance_f").notNull(),
+    prize_fund: doublePrecision("prize_fund").notNull(),
+    conditions: jsonb("conditions").$type<RaceConditions>().notNull(),
+    off_time: text("off_time").notNull(),
+    entries_close_at: date("entries_close_at", { mode: "string" }).notNull(),
+    decs_close_at: date("decs_close_at", { mode: "string" }).notNull(),
+    status: text("status").$type<RaceStatus>().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.world_id, t.id] }),
+    foreignKey({
+      columns: [t.world_id, t.fixture_id],
+      foreignColumns: [fixture.world_id, fixture.id],
+      name: "race_fixture_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [t.world_id, t.course_id],
+      foreignColumns: [course.world_id, course.id],
+      name: "race_course_fk",
+    }),
+    index("race_world_date_idx").on(t.world_id, t.date),
+    index("race_world_fixture_idx").on(t.world_id, t.fixture_id),
+    index("race_world_status_idx").on(t.world_id, t.status),
+    index("race_world_entries_close_idx").on(t.world_id, t.entries_close_at),
+  ],
+);
+
+/** DESIGN.md §16 `entry`: one horse in one race. */
+export const entry = pgTable(
+  "entry",
+  {
+    world_id: worldId(),
+    id: text("id").notNull(),
+    race_id: text("race_id").notNull(),
+    horse_id: text("horse_id").notNull(),
+    stable_id: text("stable_id").notNull(),
+    entered_at: date("entered_at", { mode: "string" }).notNull(),
+    declared: boolean("declared").notNull(),
+    drawn: integer("drawn"),
+    weight_lb: doublePrecision("weight_lb"),
+    jockey_person: text("jockey_person"),
+    headgear: jsonb("headgear").$type<Headgear[]>().notNull(),
+    instructions: text("instructions").$type<RunningInstruction>(),
+    withdrawn_reason: text("withdrawn_reason"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.world_id, t.id] }),
+    foreignKey({
+      columns: [t.world_id, t.race_id],
+      foreignColumns: [race.world_id, race.id],
+      name: "entry_race_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [t.world_id, t.horse_id],
+      foreignColumns: [horse.world_id, horse.id],
+      name: "entry_horse_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [t.world_id, t.stable_id],
+      foreignColumns: [stable.world_id, stable.id],
+      name: "entry_stable_fk",
+    }),
+    index("entry_world_stable_idx").on(t.world_id, t.stable_id),
+    index("entry_world_race_idx").on(t.world_id, t.race_id),
+    index("entry_world_horse_idx").on(t.world_id, t.horse_id),
+    index("entry_world_entered_idx").on(t.world_id, t.entered_at),
+  ],
+);
