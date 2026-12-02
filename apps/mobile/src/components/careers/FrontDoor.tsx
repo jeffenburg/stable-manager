@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { useWorldStore } from "../../state/world-store";
 import { BodyText, Caption, colors, DisplayText, Label, Pane, Screen, space, type } from "../../ui";
 import { CareersScreen } from "./CareersScreen";
+import { HowYouStartScreen } from "./HowYouStartScreen";
 import { WelcomeScreen } from "./WelcomeScreen";
 import { WhoYouAreScreen } from "./WhoYouAreScreen";
 
-type View_ = "welcome" | "careers" | "new";
+type View_ = "welcome" | "careers" | "new" | "catalogue";
 
 /**
  * Everything before a career is open (DESIGN.md §14 "New career flow"):
@@ -21,6 +22,7 @@ export function FrontDoor() {
   const refreshCareers = useWorldStore((s) => s.refreshCareers);
   const openCareer = useWorldStore((s) => s.openCareer);
   const clearOpenError = useWorldStore((s) => s.clearOpenError);
+  const abandonStart = useWorldStore((s) => s.abandonStart);
   const [view, setView] = useState<View_>("welcome");
   const [now, setNow] = useState(() => new Date().toISOString());
 
@@ -36,8 +38,36 @@ export function FrontDoor() {
     if (openError) setView("careers");
   }, [openError]);
 
+  if (status === "starting") {
+    if (view === "catalogue") {
+      return (
+        <Screen>
+          <Pane padding={14} contentStyle={styles.buildContent}>
+            <Label>Go to the sales</Label>
+            <BodyText>The catalogue opens in the next step.</BodyText>
+            <Caption>Back to How you start for now.</Caption>
+          </Pane>
+          <Pressable accessibilityRole="button" onPress={() => setView("new")} hitSlop={8}>
+            <DisplayText size={16} weight={700} color={colors.accent}>
+              ‹ Back
+            </DisplayText>
+          </Pressable>
+        </Screen>
+      );
+    }
+    return (
+      <HowYouStartScreen
+        onBack={() => {
+          abandonStart();
+          setView("new");
+        }}
+        onCatalogue={() => setView("catalogue")}
+      />
+    );
+  }
+
   if (status === "loading") {
-    if (view === "new") return <BuildOverlay />;
+    if (view === "new" || view === "catalogue") return <BuildOverlay />;
     return (
       <Screen>
         <View style={styles.centre}>
@@ -91,6 +121,7 @@ const BUILD_LINES = [
   "Opening 40 yards and hiring their people",
   "Drawing up a season of racing",
   "Registering your silks",
+  "Opening the sales catalogue",
 ] as const;
 const BUILD_LINE_MS = 320;
 
@@ -131,5 +162,5 @@ function BuildOverlay() {
 const styles = StyleSheet.create({
   centre: { flex: 1, justifyContent: "center", gap: 10 },
   buildContent: { gap: space[2] },
-  buildLines: { minHeight: 76, gap: 4, marginTop: space[1] },
+  buildLines: { minHeight: 96, gap: 4, marginTop: space[1] },
 });

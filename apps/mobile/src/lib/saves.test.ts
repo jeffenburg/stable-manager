@@ -53,7 +53,7 @@ describe("saves", () => {
     const summary = careerSummary(world);
     const stable = world.stables.find((s) => s.id === world.player_stable_id);
     expect(summary.name).toBe(stable?.name);
-    expect(summary.horses).toBe(2);
+    expect(summary.horses).toBe(0);
     expect(summary.balance).toBe(stable?.balance);
     expect(summary.current_date).toBe(world.current_date);
   });

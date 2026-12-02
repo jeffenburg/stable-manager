@@ -1,17 +1,23 @@
 import {
+  chooseFirstOwner,
+  createRng,
   type DayEvent,
+  type FirstOwnerOption,
   generateWorld,
   type InstructionPatch,
   markMessageRead,
   type Regime,
   type Region,
   registerPlayer,
+  type SaleCatalogue,
   SCHEMA_VERSION,
   type SilksSpec,
   enterHorse as simEnterHorse,
   setInstructions as simSetInstructions,
   setRegime as simSetRegime,
   startRace as simStartRace,
+  startingOwners,
+  startingSales,
   startPlayerStable,
   tickDay,
   type World,
@@ -46,7 +52,7 @@ import { takenSilks } from "../lib/silks-picker";
  * app goes to the background, and never while a tick is running.
  */
 
-export type WorldStatus = "idle" | "loading" | "ready";
+export type WorldStatus = "idle" | "loading" | "starting" | "ready";
 
 /** Why a career could not be opened; the Careers screen offers a new one. */
 export interface OpenError {
@@ -64,8 +70,15 @@ export interface LastSave {
   logs: number;
 }
 
+/** The built world waiting for the start choice (DESIGN.md §14 "How you start"). */
+export interface StartState {
+  world: World;
+  sale: SaleCatalogue;
+  owners: FirstOwnerOption[];
+}
+
 export interface WorldState {
-  /** idle: no career open (the Careers screen); loading: generating or opening one. */
+  /** idle: no career open; loading: generating or opening; starting: How you start. */
   status: WorldStatus;
   world: World | null;
   careerId: string | null;
@@ -86,9 +99,16 @@ export interface WorldState {
   /** Every owner's silks in the draft world, for "X already races in these". */
   draftTakenSilks: Map<string, string> | null;
   prepareDraft: (seed: string) => void;
+  /** What Who you are last sent, so Back from How you start keeps the fields. */
+  lastRegistration: NewCareerInput | null;
+  start: StartState | null;
   refreshCareers: () => Promise<void>;
-  /** Build the world (or take the draft), register the player, save it as a new career and open it. */
+  /** Build the world (or take the draft), register the player and go to How you start. Nothing is saved yet. */
   newCareer: (input: NewCareerInput) => Promise<void>;
+  /** Back from How you start: drop the built world. */
+  abandonStart: () => void;
+  /** Take the first owner: their horses join the yard, the career is saved and opened. */
+  takeFirstOwner: (option: FirstOwnerOption) => Promise<void>;
   openCareer: (id: string) => Promise<void>;
   /** Flush the save and return to the Careers screen. */
   closeCareer: () => Promise<void>;
@@ -142,6 +162,16 @@ function buildWorld(seed: string): World {
 }
 
 let draftWanted: string | null = null;
+
+/** The sale and the three owners for a built world, from the seed. */
+function startFor(world: World): StartState {
+  const rng = createRng(`${world.seed}/start`);
+  return {
+    world,
+    sale: startingSales(world, rng.fork("sale")),
+    owners: startingOwners(world, rng.fork("owners")),
+  };
+}
 
 /** Let the loading state paint before synchronous work. */
 function nextFrame(): Promise<void> {
@@ -209,6 +239,53 @@ export const useWorldStore = create<WorldState>((set, get) => {
     }
   };
 
+  /**
+   * The start is chosen: the career is saved the moment it exists, then opened.
+   * The row's name is the stable's; the seed is the world's.
+   */
+  const commitNewCareer = async (world: World): Promise<void> => {
+    set({ status: "loading" });
+    await nextFrame();
+    try {
+      const id = newCareerId(Date.now(), Math.random());
+      const at = new Date().toISOString();
+      const summary = careerSummary(world);
+      const row: CareerRow = {
+        id,
+        seed: world.seed,
+        schema_version: SCHEMA_VERSION,
+        created_at: at,
+        updated_at: at,
+        ...summary,
+      };
+      const t1 = performance.now();
+      const blob = serialiseWorld(world);
+      await insertCareer(row, blob);
+      const ms = Math.round(performance.now() - t1);
+      persistedLogs.clear();
+      console.log(`[world] career ${id} saved (${Math.round(blob.length / 1024)} KB) in ${ms} ms`);
+      set({
+        status: "ready",
+        start: null,
+        world,
+        careerId: id,
+        seed: world.seed,
+        playerStableId: world.player_stable_id,
+        lastSave: { at, ms, bytes: blob.length, logs: 0 },
+        saveError: null,
+        lastTick: null,
+        tickOpen: false,
+      });
+    } catch (e) {
+      console.error(`[world] saving the new career failed: ${errorText(e)}`);
+      set({
+        status: "idle",
+        start: null,
+        openError: { careerId: "", reason: "parse", detail: errorText(e) },
+      });
+    }
+  };
+
   /** Every change to the world is a change to the save. */
   const commit = (world: World) => {
     set({ world });
@@ -241,6 +318,8 @@ export const useWorldStore = create<WorldState>((set, get) => {
     openError: null,
     draft: null,
     draftTakenSilks: null,
+    lastRegistration: null,
+    start: null,
     lastTick: null,
     tickOpen: false,
     ticking: false,
@@ -279,7 +358,13 @@ export const useWorldStore = create<WorldState>((set, get) => {
     newCareer: async ({ name, stable_name, region, silks, seed }) => {
       const trimmed = seed.trim();
       if (!trimmed || get().status === "loading") return;
-      set({ status: "loading", openError: null, world: null, careerId: null });
+      set({
+        status: "loading",
+        openError: null,
+        world: null,
+        careerId: null,
+        lastRegistration: { name, stable_name, region, silks, seed: trimmed },
+      });
       const started = performance.now();
       await nextFrame();
       try {
@@ -288,25 +373,10 @@ export const useWorldStore = create<WorldState>((set, get) => {
         // Two horses in twelve boxes; the sim reads player_stable_id from here on.
         const base = draft?.seed === trimmed ? draft.world : buildWorld(trimmed);
         const world = registerPlayer(base, { name, stable_name, region, silks });
+        const start = startFor(world);
         const generationMs = Math.round(performance.now() - t0);
-        const id = newCareerId(Date.now(), Math.random());
-        const at = new Date().toISOString();
-        const summary = careerSummary(world);
-        const row: CareerRow = {
-          id,
-          seed: trimmed,
-          schema_version: SCHEMA_VERSION,
-          created_at: at,
-          updated_at: at,
-          ...summary,
-        };
-        const t1 = performance.now();
-        const blob = serialiseWorld(world);
-        await insertCareer(row, blob);
-        const ms = Math.round(performance.now() - t1);
-        persistedLogs.clear();
         console.log(
-          `[world] generated seed "${trimmed}" in ${generationMs} ms; career ${id} saved (${Math.round(blob.length / 1024)} KB) in ${ms} ms`,
+          `[world] built seed "${trimmed}" in ${generationMs} ms; waiting on the start choice`,
         );
         const elapsed = performance.now() - started;
         if (elapsed < BUILD_THEATRE_MS) {
@@ -316,17 +386,11 @@ export const useWorldStore = create<WorldState>((set, get) => {
         set({
           draft: null,
           draftTakenSilks: null,
-          status: "ready",
-          world,
-          careerId: id,
+          status: "starting",
+          start,
           seed: trimmed,
-          playerStableId: world.player_stable_id,
           generationMs,
           loadMs: null,
-          lastSave: { at, ms, bytes: blob.length, logs: 0 },
-          saveError: null,
-          lastTick: null,
-          tickOpen: false,
         });
       } catch (e) {
         console.error(`[world] new career failed: ${errorText(e)}`);
@@ -335,6 +399,17 @@ export const useWorldStore = create<WorldState>((set, get) => {
           openError: { careerId: "", reason: "parse", detail: errorText(e) },
         });
       }
+    },
+
+    abandonStart: () => {
+      if (get().status !== "starting") return;
+      set({ status: "idle", start: null });
+    },
+
+    takeFirstOwner: async (option) => {
+      const { start } = get();
+      if (!start || get().status !== "starting") return;
+      await commitNewCareer(chooseFirstOwner(start.world, option));
     },
 
     openCareer: async (id) => {

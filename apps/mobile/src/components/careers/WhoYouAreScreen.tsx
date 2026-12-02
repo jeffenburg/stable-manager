@@ -56,13 +56,16 @@ export function WhoYouAreScreen({ onBack }: { onBack: () => void }) {
   const prepareDraft = useWorldStore((s) => s.prepareDraft);
   const taken = useWorldStore((s) => s.draftTakenSilks);
   const draftSeed = useWorldStore((s) => s.draft?.seed ?? null);
+  const remembered = useWorldStore((s) => s.lastRegistration);
 
-  const [name, setName] = useState("");
-  const [stable, setStable] = useState("");
-  const [stableEdited, setStableEdited] = useState(false);
-  const [region, setRegion] = useState<Region>("newmarket");
-  const [silks, setSilks] = useState<SilksSpec>(DEFAULT_SILKS);
-  const [seed, setSeed] = useState(() => readableSeed(Math.random(), Math.random()));
+  const [name, setName] = useState(remembered?.name ?? "");
+  const [stable, setStable] = useState(remembered?.stable_name ?? "");
+  const [stableEdited, setStableEdited] = useState(remembered !== null);
+  const [region, setRegion] = useState<Region>(remembered?.region ?? "newmarket");
+  const [silks, setSilks] = useState<SilksSpec>(remembered?.silks ?? DEFAULT_SILKS);
+  const [seed, setSeed] = useState(
+    () => remembered?.seed ?? readableSeed(Math.random(), Math.random()),
+  );
   const [advanced, setAdvanced] = useState(false);
 
   // The world is built as soon as the seed is known, so the picker can say whose colours these are

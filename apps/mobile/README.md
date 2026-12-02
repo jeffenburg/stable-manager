@@ -23,8 +23,9 @@ is no dev client or native build.
    (the Careers list when there is more than one). New career is Who you are:
    name, stable, region and the silks picker, with the seed under Advanced
    (`42` is the test world); Start builds the world (about 300 ms on a mid-range
-   Android phone, shown for 1.6 s so the lines can be read), saves it and lands
-   on Home. Careers are saved on the phone in SQLite (`expo-sqlite`) after every
+   Android phone, shown for 1.6 s so the lines can be read) and goes to How you
+   start: the sales (catalogue next step) or one of three first owners, which
+   confirms in a sheet, saves the career and lands on Home. Careers are saved on the phone in SQLite (`expo-sqlite`) after every
    change, so closing the app loses nothing. Office → Careers returns to the
    list; Office → Developer opens the dev screen: a new career from a typed
    seed, generation and save timing, the API health check, the ± range toggle,
