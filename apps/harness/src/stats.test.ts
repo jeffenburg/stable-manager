@@ -1,5 +1,6 @@
 import { generateWorld } from "@stable/sim";
 import { describe, expect, it } from "vitest";
+import { chunk, firstDifference } from "./db-roundtrip";
 import { formatWorldStats, table } from "./format";
 import { worldStats } from "./stats";
 
@@ -48,5 +49,20 @@ describe("format", () => {
     expect(out).toContain('seed "7"');
     expect(out).toContain("Archetype");
     expect(out).toContain("2yo");
+  });
+});
+
+describe("db-roundtrip helpers", () => {
+  it("chunk splits into fixed-size pieces with a short tail", () => {
+    expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
+    expect(chunk([], 500)).toEqual([]);
+    expect(() => chunk([1], 0)).toThrow(RangeError);
+  });
+
+  it("firstDifference names the first differing leaf", () => {
+    expect(firstDifference({ a: 1, b: { c: [1, 2] } }, { a: 1, b: { c: [1, 3] } })).toBe(
+      "world.b.c.1: 2 !== 3",
+    );
+    expect(firstDifference({ a: 1 }, { a: 1 })).toBe("");
   });
 });

@@ -23,6 +23,7 @@ and works from PowerShell.
 | Command | What it does |
 | --- | --- |
 | `generate` | Generate a world from a seed and print counts, horses per stable, mean true ability and potential by age, and the archetype mix. `--json` emits the same statistics as JSON for other tools. |
+| `db:roundtrip` | Generate a world, write it to Postgres in chunked multi-row inserts (500 rows each) inside one transaction, read it back, deep-compare with the original, report timings, and delete it. Needs `DATABASE_URL` in the root `.env.local`; `--direct` uses `DIRECT_DATABASE_URL`. Not part of `pnpm check` because CI has no database. |
 
 Planned (DESIGN.md §18, Session 4 and Phase 1):
 
@@ -36,6 +37,8 @@ Planned (DESIGN.md §18, Session 4 and Phase 1):
 
 - `src/cli.ts` argument parsing (Node's built-in `parseArgs`) and command dispatch
 - `src/stats.ts` pure statistics over a `World`; what tests and future dashboards consume
+- `src/db-roundtrip.ts` the database round trip (write, read, compare, delete)
+- `src/env.ts` loads the root `.env.local` with Node's built-in loader; values are never printed
 - `src/format.ts` dependency-free text tables
 - `src/stats.test.ts` Vitest tests, run as part of `pnpm check`
 

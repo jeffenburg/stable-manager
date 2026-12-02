@@ -211,9 +211,15 @@ importers:
       '@stable/content':
         specifier: workspace:*
         version: link:../../packages/content
+      '@stable/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@stable/sim':
         specifier: workspace:*
         version: link:../../packages/sim
+      drizzle-orm:
+        specifier: 0.45.4
+        version: 0.45.4(postgres@3.4.10)
     devDependencies:
       tsx:
         specifier: 4.23.15

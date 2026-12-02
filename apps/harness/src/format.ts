@@ -1,3 +1,4 @@
+import type { RoundtripReport } from "./db-roundtrip";
 import type { WorldStats } from "./stats";
 
 /** Plain-text tables for a terminal. No colour, no dependencies. */
@@ -68,4 +69,39 @@ export function formatWorldStats(s: WorldStats, elapsedMs: number): string {
     ),
   ];
   return sections.join("\n");
+}
+
+export function formatRoundtrip(r: RoundtripReport, connection: "pooler" | "direct"): string {
+  const t = r.timings_ms;
+  const total = t.generate + t.write + t.read + t.compare + t.delete;
+  const verdict = r.equal
+    ? "round trip OK: read-back deep-equals the original"
+    : `MISMATCH at ${r.first_difference}`;
+  const cleanup =
+    r.rows_left_after_delete === 0
+      ? "deleted: 0 rows left for this world"
+      : `DELETE LEFT ${r.rows_left_after_delete} ROWS BEHIND`;
+  return [
+    `db:roundtrip via ${connection} connection, world ${r.world_id}`,
+    "",
+    table(
+      ["Table", "Rows"],
+      Object.entries(r.rows).map(([k, v]) => [k, v]),
+    ),
+    "",
+    table(
+      ["Phase", "ms"],
+      [
+        ["generate", t.generate],
+        ["write (chunked, 1 txn)", t.write],
+        ["read", t.read],
+        ["compare", t.compare],
+        ["delete", t.delete],
+        ["total", total],
+      ],
+    ),
+    "",
+    verdict,
+    cleanup,
+  ].join("\n");
 }

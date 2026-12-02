@@ -10,7 +10,9 @@
   },
   "dependencies": {
     "@stable/content": "workspace:*",
-    "@stable/sim": "workspace:*"
+    "@stable/db": "workspace:*",
+    "@stable/sim": "workspace:*",
+    "drizzle-orm": "0.45.4"
   },
   "devDependencies": {
     "tsx": "4.23.15"

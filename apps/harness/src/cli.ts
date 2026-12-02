@@ -1,6 +1,8 @@
 import { parseArgs } from "node:util";
 import { generateWorld } from "@stable/sim";
-import { formatWorldStats } from "./format";
+import { dbRoundtrip } from "./db-roundtrip";
+import { loadEnv, requireEnv } from "./env";
+import { formatRoundtrip, formatWorldStats } from "./format";
 import { worldStats } from "./stats";
 
 /**
@@ -8,6 +10,7 @@ import { worldStats } from "./stats";
  *
  *   pnpm harness generate --seed 42
  *   pnpm harness generate --seed 42 --json
+ *   pnpm harness db:roundtrip --seed 42
  *
  * Commands are added as the engine grows (race, stats, seasons).
  */
@@ -15,17 +18,31 @@ import { worldStats } from "./stats";
 const USAGE = `Usage: pnpm harness <command> [options]
 
 Commands:
-  generate      Generate a world and print summary statistics
+  generate        Generate a world and print summary statistics
+  db:roundtrip    Generate a world, write it to Postgres, read it back,
+                  compare, and delete it (needs DATABASE_URL in .env.local)
 
 Options:
-  --seed <s>    World seed (default: 42)
-  --stables <n> Number of AI stables (default: 40)
-  --horses <n>  Number of horses (default: 1500)
-  --json        Print statistics as JSON instead of tables
-  -h, --help    Show this help
+  --seed <s>      World seed (default: 42)
+  --stables <n>   Number of AI stables (default: 40)         [generate]
+  --horses <n>    Number of horses (default: 1500)           [generate]
+  --direct        Use DIRECT_DATABASE_URL instead of the pooler [db:roundtrip]
+  --chunk <n>     Rows per INSERT (default: 500)             [db:roundtrip]
+  --json          Print results as JSON instead of tables
+  -h, --help      Show this help
 `;
 
-function main(argv: string[]): number {
+interface Values {
+  seed?: string;
+  stables?: string;
+  horses?: string;
+  direct?: boolean;
+  chunk?: string;
+  json?: boolean;
+  help?: boolean;
+}
+
+async function main(argv: string[]): Promise<number> {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -33,6 +50,8 @@ function main(argv: string[]): number {
       seed: { type: "string", default: "42" },
       stables: { type: "string" },
       horses: { type: "string" },
+      direct: { type: "boolean", default: false },
+      chunk: { type: "string" },
       json: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
@@ -47,18 +66,15 @@ function main(argv: string[]): number {
   switch (command) {
     case "generate":
       return generate(values);
+    case "db:roundtrip":
+      return roundtrip(values);
     default:
       process.stderr.write(`Unknown command "${command}"\n\n${USAGE}`);
       return 1;
   }
 }
 
-function generate(values: {
-  seed?: string;
-  stables?: string;
-  horses?: string;
-  json?: boolean;
-}): number {
+function generate(values: Values): number {
   const seed = values.seed ?? "42";
   const options = {
     ...(values.stables !== undefined ? { stables: parseCount(values.stables, "--stables") } : {}),
@@ -78,6 +94,22 @@ function generate(values: {
   return 0;
 }
 
+async function roundtrip(values: Values): Promise<number> {
+  loadEnv();
+  const url = requireEnv(values.direct ? "DIRECT_DATABASE_URL" : "DATABASE_URL");
+  const report = await dbRoundtrip({
+    seed: values.seed ?? "42",
+    url,
+    ...(values.chunk !== undefined ? { chunkSize: parseCount(values.chunk, "--chunk") } : {}),
+  });
+  if (values.json) {
+    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+  } else {
+    process.stdout.write(`${formatRoundtrip(report, values.direct ? "direct" : "pooler")}\n`);
+  }
+  return report.equal && report.rows_left_after_delete === 0 ? 0 : 1;
+}
+
 function parseCount(raw: string, flag: string): number {
   const n = Number(raw);
   if (!Number.isInteger(n) || n <= 0) {
@@ -86,4 +118,4 @@ function parseCount(raw: string, flag: string): number {
   return n;
 }
 
-process.exitCode = main(process.argv.slice(2));
+process.exitCode = await main(process.argv.slice(2));
