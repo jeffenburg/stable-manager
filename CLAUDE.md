@@ -30,7 +30,9 @@ A world is one save game / career; all world tables cascade from it.
 ## Stack
 
 - Node 26 LTS, pnpm 12, TypeScript strict with `noUncheckedIndexedAccess`.
-- Monorepo: pnpm workspaces + Turborepo.
+- Monorepo: pnpm workspaces + Turborepo, hoisted node linker (`nodeLinker: hoisted`
+  in `pnpm-workspace.yaml`; Expo and Metro need a flat `node_modules`). pnpm 12 reads
+  its settings from `pnpm-workspace.yaml`, not `.npmrc`.
   - `apps/mobile` — Expo (Expo Router, TypeScript). Expo owner is `jeffenburger`.
   - `apps/api` — Vercel serverless functions, Node runtime (never Edge).
   - `apps/harness` — Node CLI for generating worlds, running races, tuning stats.
@@ -41,7 +43,19 @@ A world is one save game / career; all world tables cascade from it.
 - Database: Supabase Postgres. Serverless functions use the Supavisor
   transaction-mode pooler (port 6543) with `prepare: false`; migrations use the
   direct connection (port 5432). The app never talks to the database directly and
-  never holds the service-role key.
+  never holds the service-role key. Only the server (API, migrations, harness) ever
+  connects with a role that bypasses RLS, so every API query filters by the
+  authenticated user id itself.
+- Whole-world writes go through `saveWorld` in `packages/db` (chunked multi-row
+  inserts, 500 rows each, one transaction, foreign-key order). `rowsToWorld` restores
+  the sim ordering invariant (every World array sorted by id), so a World survives
+  the database unchanged.
+- Vercel: run `vercel` from the repo root (the project is linked there; Root Directory
+  is `apps/api`). Functions live in `apps/api/functions` and are bundled by
+  `apps/api/scripts/build.mts` into `apps/api/api/*.js`; they import workspace code
+  only through that bundle, because Vercel does not compile TypeScript in
+  `node_modules`. Env values go to Vercel with `vercel env add`, piped from
+  `.env.local`, and are never printed.
 - Tests: Vitest. Lint/format: Biome.
 - Tracks and courses are copied into each world (world-scoped tables keyed by
   `(world_id, id)`), not shared reference data as DESIGN.md §16 has it. A later
@@ -55,6 +69,12 @@ A world is one save game / career; all world tables cascade from it.
 - `pnpm install` — install everything.
 - `pnpm check` — typecheck, lint and test every package. Must pass before any commit.
 - `pnpm harness <command>` — run the tuning harness (see `apps/harness/README.md`).
+- `pnpm db:generate` / `pnpm db:migrate` / `pnpm db:studio` — drizzle-kit against
+  `DIRECT_DATABASE_URL` from `.env.local`.
+- `pnpm harness db:roundtrip --seed 42` — write a world to Postgres, read it back,
+  compare, delete. Needs a database, so it is not part of `pnpm check`.
+- `pnpm --filter @stable/api run build` then `vercel dev` — run the API locally;
+  `pnpm --filter @stable/api run smoke [url]` — end-to-end test (see `apps/api/README.md`).
 
 ## How to work
 
