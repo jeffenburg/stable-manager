@@ -24,8 +24,10 @@ is no dev client or native build.
    name, stable, region and the silks picker, with the seed under Advanced
    (`42` is the test world); Start builds the world (about 300 ms on a mid-range
    Android phone, shown for 1.6 s so the lines can be read) and goes to How you
-   start: the sales (catalogue next step) or one of three first owners, which
-   confirms in a sheet, saves the career and lands on Home. Careers are saved on the phone in SQLite (`expo-sqlite`) after every
+   start: Go to the sales (the catalogue, then one sealed bidding round per lot,
+   up to three horses from a £30,000 fund) or Pick your first owner (one of
+   three, confirmed in a sheet). Either way the career is saved the moment the
+   start is chosen and Home opens on Day one with the welcome in the inbox. Careers are saved on the phone in SQLite (`expo-sqlite`) after every
    change, so closing the app loses nothing. Office → Careers returns to the
    list; Office → Developer opens the dev screen: a new career from a typed
    seed, generation and save timing, the API health check, the ± range toggle,
@@ -46,10 +48,14 @@ src/app/            Expo Router routes
   _layout.tsx       fonts, splash, WorldGate (Welcome / Careers until a career is open), root stack
   (tabs)/           Home · Yard · Racing · Market · Office
   horse/[id].tsx    horse profile (five tabs)
-  race/[id].tsx     race detail with eligibility
+  race/[id].tsx     race card; race/prerace/[id] instructions and Start; race/live/[id] the race view
+  message/[id].tsx  one inbox message
   dev.tsx, ui.tsx   developer screen and component gallery
-src/ui/             the design system: tokens.ts and one component per file
-src/components/     PlayerHeader, BottomTabBar, WorldGate, careers/, yard/, horse/, racing/
+src/ui/             the design system: tokens.ts and one component per file (TextField, OptionPill, Swatch
+                    are the form controls from the new-career mockups)
+src/components/     PlayerHeader, BottomTabBar, WorldGate, Silks (the jacket SVG), DayTickOverlay,
+                    careers/ (FrontDoor: Welcome, Careers, WhoYouAre, HowYouStart, Catalogue, Lot),
+                    yard/, horse/, racing/
 src/state/          Zustand stores (world + autosave, prefs), memoised selectors, useRaceLog
 src/db/             careers.ts: the SQLite save file (career and race_log tables)
 src/lib/            pure helpers with Vitest tests (format, horse, races, saves, yard-views, …)

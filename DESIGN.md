@@ -530,6 +530,8 @@ The plan is sized for one person working evenings and weekends with heavy AI ass
 
 Weeks are indicative; the gates are not.
 
+**Where the build stands (2 Dec 2026, v0.0.3).** Phase 0's gate is met (deterministic world, fingerprint snapshot). Phase 1's engine exists with its speed gate and the rolling race view, but the 100,000-race validation against §17 has not been run. Ahead of the plan's order, the device already runs a day tick with entries, declarations, training regimes, results written back and yard learning (the start of Phase 2), local SQLite saves with a Careers list (Phase 3's "local saves"), and the new career flow of §14: Welcome, Who you are with the silks picker, How you start with the sale and the first owner, the catalogue and the lot, and Day one. Still missing from Phase 2: money beyond entry fees and the buying fund, the handicapper, owner behaviour, AI stable decisions beyond entries and regimes, and the five-season leak check.
+
 ### Phase 0 — Foundations (weeks 1–3)
 
 Monorepo, `@stable/sim` with Zod schemas for every entity, seeded PRNG, a world generator that produces 1,500 horses, 40 stables, 12 tracks and a 16-week flat calendar from templates. No UI. **Gate:** `generateWorld(seed)` is deterministic and a snapshot test passes.

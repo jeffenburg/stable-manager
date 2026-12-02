@@ -75,6 +75,10 @@ A world is one save game / career; all world tables cascade from it.
   hrefs are plain strings.
 - Zustand selectors return stable references; derived lists go through memoised hooks
   in `apps/mobile/src/state/selectors.ts`. Continue runs `tickDay` from the world store.
+- The new career flow's sim lives in `packages/sim/src/start` (registration, the sale, the
+  first owner, day one). Everything it generates for the start (lots, owners, their horses)
+  takes ids after the generated world's, is never lifted out of an AI stable, and is appended
+  with `sortById`, so the world fingerprint never moves when the player chooses.
 - Saves are local SQLite (`expo-sqlite`, `apps/mobile/src/db/careers.ts`): one `career`
   row per save with the World as JSON in its Zod shape, race logs in a `race_log` table
   loaded on demand. `packages/sim/src/schema/version.ts` `SCHEMA_VERSION` is stored
