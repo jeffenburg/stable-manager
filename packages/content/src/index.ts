@@ -3,6 +3,7 @@
 // This package exports raw JSON only. It is validated against the Zod schemas
 // in @stable/sim (see packages/sim/src/content), which depends on this package;
 // depending the other way would be a cycle.
+import summer16 from "./fixtures/summer-16.json";
 import jurisdictions from "./jurisdictions.json";
 import firstNames from "./names/first-names.json";
 import horseNouns from "./names/horse-nouns.json";
@@ -36,3 +37,6 @@ export const tracksJson: unknown = tracks;
 
 /** Jurisdiction records (DESIGN.md §4 "Jurisdictions"). */
 export const jurisdictionsJson: unknown = jurisdictions;
+
+/** The 16-week summer season template for the vertical slice (DESIGN.md §3). */
+export const summerSeasonJson: unknown = summer16;

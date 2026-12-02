@@ -8,6 +8,22 @@ export {
   MATURITY,
   maturityAt,
 } from "./archetypes";
+export {
+  type Calendar,
+  type CalendarOptions,
+  formatDistance,
+  generateCalendar,
+  genericRaceName,
+  pickCourse,
+} from "./calendar";
 export { generateHorse, type HorseGenContext, initialPerceptionSd } from "./horse";
 export { generatePerson, type PersonGenContext } from "./person";
 export { generateStable, type StableGenContext } from "./stable";
+export {
+  allocateProportionally,
+  DEFAULT_WORLD_OPTIONS,
+  generateWorld,
+  pickArchetype,
+  staffPlan,
+  type WorldGenOptions,
+} from "./world";

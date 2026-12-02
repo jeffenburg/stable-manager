@@ -4,3 +4,4 @@ export * from "./content";
 export * from "./generate";
 export * from "./rng";
 export * from "./schema";
+export * from "./time/date";

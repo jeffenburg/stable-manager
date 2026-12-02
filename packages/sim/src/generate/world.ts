@@ -1,0 +1,269 @@
+import { names as defaultNames } from "@stable/content";
+import { loadJurisdiction, loadSummerSeason, loadTracks } from "../content";
+import { createRng, type Rng } from "../rng";
+import type {
+  Archetype,
+  Difficulty,
+  Horse,
+  IsoDate,
+  Owner,
+  Person,
+  Stable,
+  StaffRole,
+  Trainer,
+  World,
+} from "../schema";
+import { addDays } from "../time/date";
+import { ARCHETYPE_WEIGHTS } from "./archetypes";
+import { generateCalendar } from "./calendar";
+import { generateHorse } from "./horse";
+import { generatePerson } from "./person";
+import { generateStable } from "./stable";
+import { weightedPick } from "./util";
+
+/**
+ * generateWorld(seed): the Phase 0 gate (DESIGN.md §18). Produces the
+ * vertical-slice world: 12 tracks, 40 stables, 1,500 horses with owners,
+ * jockeys and staff, and a 16-week summer calendar. Same seed, same world.
+ *
+ * Every entity draws from a fork named after the entity, so adding a draw to
+ * one generator never shifts another entity's values.
+ */
+
+export interface WorldGenOptions {
+  stables?: number;
+  horses?: number;
+  /** A Monday. Default 2026-04-27, so week 1 ends with the spring classics. */
+  season_start?: IsoDate;
+  jurisdiction?: string;
+  difficulty?: Difficulty;
+}
+
+export const DEFAULT_WORLD_OPTIONS: Required<WorldGenOptions> = {
+  stables: 40,
+  horses: 1500,
+  season_start: "2026-04-27",
+  jurisdiction: "GB",
+  difficulty: {
+    preset: "classic",
+    starting_cash: 40000,
+    perception_noise: 1,
+    world_competence: 0.7,
+    allow_reload: true,
+  },
+};
+
+/** Age mix of horses in training at the start of a flat season (DESIGN.md §3: aged 2–10). */
+const AGE_WEIGHTS: ReadonlyArray<readonly [number, number]> = [
+  [2, 25],
+  [3, 30],
+  [4, 20],
+  [5, 12],
+  [6, 7],
+  [7, 3.5],
+  [8, 1.5],
+  [9, 0.7],
+  [10, 0.3],
+];
+
+/** Where yards sit, by travel hub. Newmarket and Lambourn dominate the flat. */
+const HUB_WEIGHTS: Record<string, number> = {
+  hub_newmarket: 35,
+  hub_lambourn: 20,
+  hub_malton: 15,
+  hub_middleham: 15,
+  hub_epsom: 15,
+};
+
+const OWNERS_PER_HORSE = 0.3;
+const JOCKEYS_PER_STABLE = 1.5;
+
+export function generateWorld(seed: string, options: WorldGenOptions = {}): World {
+  const opts = { ...DEFAULT_WORLD_OPTIONS, ...options };
+  const seasonYear = Number(opts.season_start.slice(0, 4));
+  const rng = createRng(seed);
+
+  const jurisdiction = loadJurisdiction(opts.jurisdiction);
+  const tracks = loadTracks().filter((t) => t.jurisdiction === jurisdiction.code);
+  const hubs = jurisdiction.travel_hubs.map((h) => [h, HUB_WEIGHTS[h.id] ?? 10] as const);
+
+  const pad = (n: number) => String(n).padStart(4, "0");
+  const people: Person[] = [];
+  const stables: Stable[] = [];
+  const horses: Horse[] = [];
+
+  // 1. Trainers and their stables.
+  const trainers: Trainer[] = [];
+  for (let i = 0; i < opts.stables; i++) {
+    const stableId = `stable_${pad(i + 1)}`;
+    const trainerRng = rng.fork(`trainer:${i}`);
+    const trainer = generatePerson(trainerRng, "trainer", {
+      id: `person_${pad(people.length + 1)}`,
+      season_year: seasonYear,
+      stable_id: stableId,
+    }) as Trainer;
+    const hub = weightedPick(trainerRng.fork("hub"), hubs);
+    const stable = generateStable(rng.fork(`stable:${i}`), {
+      id: stableId,
+      trainer,
+      hub: { id: hub.id, location: hub.location },
+    });
+    trainers.push(trainer);
+    people.push(trainer);
+    stables.push(stable);
+  }
+
+  // 2. Horses per stable, proportional to box count, totalling exactly opts.horses.
+  const allocation = allocateProportionally(
+    stables.map((s) => s.box_count),
+    opts.horses,
+  );
+  for (const [i, stable] of stables.entries()) {
+    const n = allocation[i] ?? 0;
+    if (n > stable.box_count) stable.box_count = n + rng.fork(`boxes:${i}`).int(0, 3);
+  }
+
+  // 3. Owners, horses and staff for each stable.
+  const usedNames = new Set<string>();
+  for (const [i, stable] of stables.entries()) {
+    const horseCount = allocation[i] ?? 0;
+    const stableRng = rng.fork(`yard:${i}`);
+
+    const ownerCount = Math.max(1, Math.round(horseCount * OWNERS_PER_HORSE));
+    const owners: Owner[] = [];
+    for (let o = 0; o < ownerCount; o++) {
+      const owner = generatePerson(stableRng.fork(`owner:${o}`), "owner", {
+        id: `person_${pad(people.length + 1)}`,
+        season_year: seasonYear,
+        stable_id: stable.id,
+      }) as Owner;
+      owners.push(owner);
+      people.push(owner);
+    }
+
+    for (let h = 0; h < horseCount; h++) {
+      const horseRng = stableRng.fork(`horse:${h}`);
+      const age = weightedPick(horseRng.fork("age"), AGE_WEIGHTS);
+      const archetype = pickArchetype(horseRng.fork("archetype"), age);
+      // The first owners each get one horse; the rest go by wealth.
+      const owner =
+        h < owners.length
+          ? (owners[h] as Owner)
+          : weightedPick(
+              horseRng.fork("owner"),
+              owners.map((o) => [o, o.attributes.wealth] as const),
+            );
+      const horse = generateHorse(horseRng, archetype, age, {
+        id: `horse_${pad(horses.length + 1)}`,
+        owner_id: owner.id,
+        stable_id: stable.id,
+        season_year: seasonYear,
+      });
+      horse.name = uniqueName(horse.name, usedNames, horseRng.fork("rename"));
+      for (const mark of horse.state.handicap_marks) {
+        if (mark.mark !== null) mark.last_assessed = addDays(opts.season_start, -7);
+      }
+      horses.push(horse);
+    }
+
+    for (const role of staffPlan(stable.box_count, horseCount)) {
+      const staff = generatePerson(stableRng.fork(`staff:${people.length}`), "staff", {
+        id: `person_${pad(people.length + 1)}`,
+        season_year: seasonYear,
+        stable_id: stable.id,
+        staff_role: role,
+      });
+      people.push(staff);
+    }
+  }
+
+  // 4. Freelance jockeys.
+  const jockeyCount = Math.max(30, Math.round(opts.stables * JOCKEYS_PER_STABLE));
+  for (let j = 0; j < jockeyCount; j++) {
+    people.push(
+      generatePerson(rng.fork(`jockey:${j}`), "jockey", {
+        id: `person_${pad(people.length + 1)}`,
+        season_year: seasonYear,
+        stable_id: null,
+      }),
+    );
+  }
+
+  // 5. Calendar.
+  const { fixtures, races } = generateCalendar(rng.fork("calendar"), loadSummerSeason(), {
+    season_start: opts.season_start,
+    rules: jurisdiction.rules,
+    tracks,
+  });
+
+  return {
+    id: `world_${seed}`,
+    seed,
+    current_date: opts.season_start,
+    difficulty: opts.difficulty,
+    player_stable_id: null,
+    jurisdictions: [jurisdiction],
+    tracks: [...tracks],
+    stables,
+    people,
+    horses,
+    fixtures,
+    races,
+    entries: [],
+  };
+}
+
+// ---------------------------------------------------------------------------
+
+/** Archetype mix by age: speedy two-year-olds are a juvenile phenomenon. */
+export function pickArchetype(rng: Rng, age: number): Archetype {
+  const weights = ARCHETYPE_WEIGHTS.map(([key, w]) => {
+    if (key === "speedy_2yo") return [key, age === 2 ? w * 3 : age === 3 ? w : 0] as const;
+    if (key === "stayer" && age === 2) return [key, w * 0.3] as const;
+    return [key, w] as const;
+  });
+  return weightedPick(rng, weights);
+}
+
+/** Largest-remainder apportionment: integer shares of `total` proportional to `weights`. */
+export function allocateProportionally(weights: readonly number[], total: number): number[] {
+  const sum = weights.reduce((a, b) => a + b, 0);
+  const raw = weights.map((w) => (w / sum) * total);
+  const shares = raw.map(Math.floor);
+  let remaining = total - shares.reduce((a, b) => a + b, 0);
+  const order = raw
+    .map((r, i) => [r - Math.floor(r), i] as const)
+    .sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  for (const [, i] of order) {
+    if (remaining <= 0) break;
+    shares[i] = (shares[i] ?? 0) + 1;
+    remaining--;
+  }
+  return shares;
+}
+
+/** Staff a yard needs for its size (DESIGN.md §9 "Stable staff"). */
+export function staffPlan(boxes: number, horses: number): StaffRole[] {
+  const plan: StaffRole[] = ["head_lad", "vet", "farrier"];
+  if (boxes >= 30) plan.push("assistant_trainer");
+  if (boxes >= 25) plan.push("travelling_head");
+  if (boxes >= 20) plan.push("secretary");
+  if (boxes >= 40) plan.push("physio");
+  for (let i = 0; i < Math.max(1, Math.ceil(horses / 12)); i++) plan.push("work_rider");
+  for (let i = 0; i < Math.max(1, Math.ceil(horses / 4)); i++) plan.push("stable_hand");
+  return plan;
+}
+
+/** Keep horse names unique: retry from the name lists, then suffix a numeral. */
+function uniqueName(name: string, used: Set<string>, rng: Rng): string {
+  let candidate = name;
+  for (let attempt = 0; used.has(candidate) && attempt < 12; attempt++) {
+    candidate = `${rng.pick(defaultNames.horsePrefixes)} ${rng.pick(defaultNames.horseNouns)}`;
+  }
+  const numerals = ["II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+  for (let k = 0; used.has(candidate); k++) {
+    candidate = `${name} ${numerals[k] ?? `(${k + 2})`}`;
+  }
+  used.add(candidate);
+  return candidate;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadJurisdiction, loadJurisdictions, loadTracks } from "./index";
+import { loadJurisdiction, loadJurisdictions, loadSummerSeason, loadTracks } from "./index";
 
 const EXPECTED_TRACKS = [
   "Newmarket (Rowley Mile)",
@@ -88,5 +88,47 @@ describe("tracks.json", () => {
       expect(t.location.lng).toBeGreaterThan(-8);
       expect(t.location.lng).toBeLessThan(2);
     }
+  });
+});
+
+describe("fixtures/summer-16.json", () => {
+  const season = loadSummerSeason();
+  const tracks = new Map(loadTracks().map((t) => [t.id, t]));
+
+  it("parses against SeasonTemplateSchema as a 16-week season", () => {
+    expect(season.weeks).toBe(16);
+    expect(season.fixtures.length).toBeGreaterThan(20);
+  });
+
+  it("only schedules weeks inside the season at known tracks", () => {
+    for (const f of season.fixtures) {
+      expect(tracks.has(f.track_id)).toBe(true);
+      for (const w of f.weeks) expect(w).toBeLessThanOrEqual(season.weeks);
+      expect(new Set(f.weeks).size).toBe(f.weeks.length);
+    }
+  });
+
+  it("every race slot runs over a distance its track offers, with unique ids", () => {
+    const ids = new Set<string>();
+    for (const f of season.fixtures) {
+      const track = tracks.get(f.track_id);
+      for (const slot of f.races) {
+        expect(ids.has(slot.id)).toBe(false);
+        ids.add(slot.id);
+        const offered = track?.courses.some((c) => c.distances_f.includes(slot.distance_f));
+        expect(offered, `${f.id} ${slot.id}: ${track?.name} has no ${slot.distance_f}f`).toBe(true);
+        if (slot.pattern_level !== null) {
+          expect(slot.class).toBe(1);
+          expect(slot.fixed_name).not.toBeNull();
+        }
+      }
+    }
+  });
+
+  it("runs every week of the season with meaningful variety", () => {
+    const weeks = new Set(season.fixtures.flatMap((f) => f.weeks));
+    expect(weeks.size).toBe(16);
+    const trackIds = new Set(season.fixtures.map((f) => f.track_id));
+    expect(trackIds.size).toBeGreaterThanOrEqual(10);
   });
 });

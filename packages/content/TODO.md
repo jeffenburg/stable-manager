@@ -89,3 +89,20 @@ is a fact, a ticked placeholder stays here only if it is still a guess.
       full world (DESIGN.md §9).
 - [ ] Horse names are `${prefix} ${noun}`: 900 combinations, so a 1,500-horse
       world needs a uniqueness strategy (handled in the world generator).
+
+## fixtures/summer-16.json
+
+- [ ] The whole template is a sketch: 33 fixture patterns giving 95 meetings
+      and 570 races over 16 weeks from Monday 27 April. Real GB has roughly
+      35–40 flat fixtures a week in summer; this has about six.
+- [ ] **Pattern race names are fictional** (DESIGN.md: no real race names) and
+      map loosely onto real slots: Newmarket spring classics (week 1), Chester
+      May meeting (week 2), York spring (3), Royal Ascot (8), Sandown summer
+      classic (10), Newmarket July (11), Ascot summer crown (12), Haydock
+      sprint (13), Goodwood festival (14), York festival (16). Check that
+      distances, age and sex conditions match the real pattern programme.
+- [ ] **Prize funds** are round numbers by class and pattern level; align with
+      BHA minimum values and real pattern prize levels later.
+- [ ] **Rating bands** for handicaps (0-55 to 0-110) and Class 2 heritage
+      handicaps are guesses at the class structure.
+- [ ] Off times are 13:50 / 16:00 / 17:30 first race with 35-minute gaps.

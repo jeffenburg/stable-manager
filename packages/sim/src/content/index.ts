@@ -1,6 +1,13 @@
-import { jurisdictionsJson, tracksJson } from "@stable/content";
+import { jurisdictionsJson, summerSeasonJson, tracksJson } from "@stable/content";
 import { z } from "zod";
-import { type Jurisdiction, JurisdictionSchema, type Track, TrackSchema } from "../schema";
+import {
+  type Jurisdiction,
+  JurisdictionSchema,
+  type SeasonTemplate,
+  SeasonTemplateSchema,
+  type Track,
+  TrackSchema,
+} from "../schema";
 
 /**
  * Typed, validated access to @stable/content. Parsing happens once per
@@ -9,6 +16,7 @@ import { type Jurisdiction, JurisdictionSchema, type Track, TrackSchema } from "
 
 let tracksCache: readonly Track[] | undefined;
 let jurisdictionsCache: readonly Jurisdiction[] | undefined;
+let summerCache: SeasonTemplate | undefined;
 
 export function loadTracks(): readonly Track[] {
   tracksCache ??= z.array(TrackSchema).parse(tracksJson);
@@ -24,4 +32,9 @@ export function loadJurisdiction(code: string): Jurisdiction {
   const j = loadJurisdictions().find((x) => x.code === code);
   if (!j) throw new Error(`No jurisdiction "${code}" in content`);
   return j;
+}
+
+export function loadSummerSeason(): SeasonTemplate {
+  summerCache ??= SeasonTemplateSchema.parse(summerSeasonJson);
+  return summerCache;
 }

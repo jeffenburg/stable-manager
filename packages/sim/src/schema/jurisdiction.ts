@@ -31,6 +31,8 @@ export const JurisdictionRulesSchema = z.strictObject({
   max_field_size: z.number().int().min(2),
 });
 
+export type JurisdictionRules = z.infer<typeof JurisdictionRulesSchema>;
+
 export const TravelHubSchema = z.strictObject({
   id: IdSchema,
   name: z.string().min(1),

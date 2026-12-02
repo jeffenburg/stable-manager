@@ -1,5 +1,6 @@
 // Zod schemas are the single definition of every entity (CLAUDE.md). The DB
 // schema, API types and app types all derive from what is exported here.
+export * from "./calendar";
 export * from "./common";
 export * from "./horse";
 export * from "./jurisdiction";
