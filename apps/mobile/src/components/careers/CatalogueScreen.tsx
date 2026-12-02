@@ -9,7 +9,7 @@ import {
   spentAtSale,
 } from "@stable/sim";
 import { LinearGradient } from "expo-linear-gradient";
-import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatMoney } from "../../lib/format";
 import { estimateWords, lotCaption, lotHeadline, saleCountWords } from "../../lib/start";
@@ -25,6 +25,7 @@ import {
   Pane,
   Screen,
   shadow,
+  space,
   tapTarget,
   type,
 } from "../../ui";
@@ -67,7 +68,27 @@ export function CatalogueScreen({
   };
 
   return (
-    <Screen scroll={false}>
+    <Screen
+      footer={
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+          {ring && !over ? (
+            <Button
+              label={`Lot ${ring.number} · bid now`}
+              flex
+              height={48}
+              onPress={() => onOpenLot(ring)}
+            />
+          ) : null}
+          <Button
+            label={`Leave with ${bought}`}
+            variant={ring && !over ? "secondary" : "primary"}
+            flex
+            height={48}
+            onPress={leave}
+          />
+        </View>
+      }
+    >
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
@@ -131,43 +152,23 @@ export function CatalogueScreen({
         </View>
       </Pane>
 
-      <Pane style={styles.list} contentStyle={styles.listContent}>
+      <Pane>
         <View style={styles.columns}>
           <Label style={styles.colLot}>Lot</Label>
           <View style={styles.dotSpace} />
           <Label style={styles.colHorse}>Horse · vendor</Label>
           <Label>Estimate</Label>
         </View>
-        <ScrollView showsVerticalScrollIndicator={false}>
-          {sale.lots.map((lot, i) => (
-            <LotRow
-              key={lot.number}
-              lot={lot}
-              caption={lotCaption(lot, world)}
-              last={i === sale.lots.length - 1}
-              onPress={lot.status === "in_the_ring" ? () => onOpenLot(lot) : undefined}
-            />
-          ))}
-        </ScrollView>
-      </Pane>
-
-      <View style={[styles.buttons, { paddingBottom: Math.max(insets.bottom, 8) }]}>
-        {ring && !over ? (
-          <Button
-            label={`Lot ${ring.number} · bid now`}
-            flex
-            height={48}
-            onPress={() => onOpenLot(ring)}
+        {sale.lots.map((lot, i) => (
+          <LotRow
+            key={lot.number}
+            lot={lot}
+            caption={lotCaption(lot, world)}
+            last={i === sale.lots.length - 1}
+            onPress={lot.status === "in_the_ring" ? () => onOpenLot(lot) : undefined}
           />
-        ) : null}
-        <Button
-          label={`Leave with ${bought}`}
-          variant={ring && !over ? "secondary" : "primary"}
-          flex
-          height={48}
-          onPress={leave}
-        />
-      </View>
+        ))}
+      </Pane>
     </Screen>
   );
 }
@@ -283,8 +284,6 @@ const styles = StyleSheet.create({
   bar: { height: 10, borderRadius: 5, backgroundColor: "rgba(0,0,0,0.45)", overflow: "hidden" },
   barFill: { height: 10, borderRadius: 5, overflow: "hidden" },
   budgetFoot: { flexDirection: "row", justifyContent: "space-between" },
-  list: { flex: 1 },
-  listContent: { flex: 1 },
   columns: {
     flexDirection: "row",
     alignItems: "center",
@@ -311,5 +310,5 @@ const styles = StyleSheet.create({
   dot: { width: 10, height: 10, borderRadius: 5 },
   rowText: { flex: 1, minWidth: 0, gap: 3 },
   tag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4, overflow: "hidden" },
-  buttons: { flexDirection: "row", gap: 8 },
+  footer: { flexDirection: "row", gap: 8, paddingHorizontal: space[4], paddingTop: space[2] },
 });
