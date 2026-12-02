@@ -6,5 +6,7 @@ export default defineConfig({
   test: {
     name: "mobile",
     include: ["src/**/*.test.ts"],
+    // Several tests generate and tick a whole world, like the sim's.
+    testTimeout: 30_000,
   },
 });
