@@ -25,10 +25,13 @@ export function RunnerRow({
   runner,
   last,
   showDate = true,
+  showHorse = true,
 }: {
   runner: UpcomingRunner;
   last: boolean;
   showDate?: boolean;
+  /** Off on the horse's own profile: the race leads and the silks are left out. */
+  showHorse?: boolean;
 }) {
   const router = useRouter();
   const world = useWorldStore((s) => s.world);
@@ -53,15 +56,28 @@ export function RunnerRow({
       android_ripple={{ color: "rgba(255,255,255,0.08)" }}
       style={({ pressed }) => [styles.row, pressed && styles.pressed, last && styles.last]}
     >
-      {silks ? <Silks spec={silks} size={28} framed={false} /> : null}
+      {silks && showHorse ? <Silks spec={silks} size={28} framed={false} /> : null}
       <View style={styles.rowText}>
-        <DisplayText size={type.numberMd} weight={700} numberOfLines={1}>
-          {horse.name}
-        </DisplayText>
-        <Caption numberOfLines={1}>
-          {withDate ? `${formatShortDate(date)} · ` : ""}
-          {shortTrackName(track.name)} {race.off_time} · {raceTitle(race)}
-        </Caption>
+        {showHorse ? (
+          <>
+            <DisplayText size={type.numberMd} weight={700} numberOfLines={1}>
+              {horse.name}
+            </DisplayText>
+            <Caption numberOfLines={1}>
+              {withDate ? `${formatShortDate(date)} · ` : ""}
+              {shortTrackName(track.name)} {race.off_time} · {raceTitle(race)}
+            </Caption>
+          </>
+        ) : (
+          <>
+            <DisplayText size={type.numberMd} weight={700} numberOfLines={1}>
+              {raceTitle(race)}
+            </DisplayText>
+            <Caption numberOfLines={1}>
+              {formatShortDate(date)} · {shortTrackName(track.name)} {race.off_time}
+            </Caption>
+          </>
+        )}
       </View>
       <DisplayText size={type.numberSm} weight={700} color={tone} align="right">
         {runnerStateWords(state)}

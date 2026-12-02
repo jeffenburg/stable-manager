@@ -22,21 +22,25 @@ import {
   TrainingTab,
 } from "../../components/horse/HorseTabs";
 import { PlayerHeader } from "../../components/PlayerHeader";
+import { RunnerRow } from "../../components/racing/RunnerRow";
 import { Silks } from "../../components/Silks";
 import { formatMoneyCompact } from "../../lib/format";
 import { flatMark, ownerName } from "../../lib/horse";
 import { STATUS_LABEL } from "../../lib/perceived";
+import { upcomingRunners } from "../../lib/runners";
 import { usePlayerStable } from "../../state/selectors";
 import { useWorldStore } from "../../state/world-store";
 import {
   BodyText,
   Button,
+  Caption,
   colors,
   DisplayText,
   HeadlineStrip,
   Pane,
   Pill,
   Screen,
+  SectionHeader,
   shadow,
   space,
   TabStrip,
@@ -80,6 +84,10 @@ export default function HorseScreen() {
           ? horse.perceived_attributes
           : pressEstimate(horse, world.runs),
     [horse, world, ours],
+  );
+  const entries = useMemo(
+    () => (world && id ? upcomingRunners(world).filter((r) => r.horse.id === id) : []),
+    [world, id],
   );
   const [tab, setTab] = useState<Tab>(() =>
     OUR_TABS.some((t) => t.key === tabParam) ? (tabParam as Tab) : "profile",
@@ -175,6 +183,27 @@ export default function HorseScreen() {
           { value: formatMoneyCompact(horse.value), label: "Value" },
         ]}
       />
+
+      {ours && entries.length > 0 ? (
+        <>
+          <SectionHeader
+            title={entries.length === 1 ? "Entry" : "Entries"}
+            right={
+              <Caption>{entries.length === 1 ? "next run" : `${entries.length} coming up`}</Caption>
+            }
+          />
+          <Pane>
+            {entries.map((r, i) => (
+              <RunnerRow
+                key={r.entry.id}
+                runner={r}
+                last={i === entries.length - 1}
+                showHorse={false}
+              />
+            ))}
+          </Pane>
+        </>
+      ) : null}
 
       <TabStrip items={ours ? OUR_TABS : PUBLIC_TABS} value={activeTab} onChange={setTab} />
 
