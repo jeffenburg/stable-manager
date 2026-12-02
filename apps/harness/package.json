@@ -5,10 +5,14 @@
   "description": "Node CLI for generating worlds, running races and tuning stats.",
   "type": "module",
   "scripts": {
+    "cli": "tsx src/cli.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "@stable/content": "workspace:*",
     "@stable/sim": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
   }
 }

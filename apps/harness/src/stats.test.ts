@@ -1,0 +1,52 @@
+import { generateWorld } from "@stable/sim";
+import { describe, expect, it } from "vitest";
+import { formatWorldStats, table } from "./format";
+import { worldStats } from "./stats";
+
+describe("worldStats", () => {
+  const stats = worldStats(generateWorld("42"));
+
+  it("reports the headline counts", () => {
+    expect(stats.seed).toBe("42");
+    expect(stats.counts.tracks).toBe(12);
+    expect(stats.counts.stables).toBe(40);
+    expect(stats.counts.horses).toBe(1500);
+    expect(stats.counts.trainers).toBe(40);
+    expect(stats.counts.races).toBeGreaterThan(stats.counts.fixtures);
+    expect(stats.counts.pattern_races).toBeGreaterThan(0);
+  });
+
+  it("covers every horse in the age and archetype breakdowns", () => {
+    expect(stats.by_age.reduce((n, r) => n + r.count, 0)).toBe(1500);
+    expect(stats.by_archetype.reduce((n, r) => n + r.count, 0)).toBe(1500);
+    expect(stats.by_archetype).toHaveLength(10);
+    expect(stats.by_age[0]?.age).toBe(2);
+    expect(stats.by_age.every((r) => r.mean_potential >= r.mean_ability - 1)).toBe(true);
+  });
+
+  it("orders horses per stable", () => {
+    const { min, median, max } = stats.horses_per_stable;
+    expect(min).toBeLessThanOrEqual(median);
+    expect(median).toBeLessThanOrEqual(max);
+  });
+});
+
+describe("format", () => {
+  it("pads columns and right-aligns numbers", () => {
+    const out = table(
+      ["Name", "N"],
+      [
+        ["a", 1],
+        ["bbb", 100],
+      ],
+    );
+    expect(out.split("\n")).toEqual(["Name    N", "----  ---", "a       1", "bbb   100"]);
+  });
+
+  it("renders the stats without throwing and mentions the seed", () => {
+    const out = formatWorldStats(worldStats(generateWorld("7")), 12);
+    expect(out).toContain('seed "7"');
+    expect(out).toContain("Archetype");
+    expect(out).toContain("2yo");
+  });
+});
