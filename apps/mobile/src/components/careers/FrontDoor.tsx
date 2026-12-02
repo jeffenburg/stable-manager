@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useWorldStore } from "../../state/world-store";
-import { Caption, colors, DisplayText, Screen, type } from "../../ui";
+import { BodyText, Caption, colors, DisplayText, Label, Pane, Screen, space, type } from "../../ui";
 import { CareersScreen } from "./CareersScreen";
-import { NewCareerForm } from "./NewCareerForm";
 import { WelcomeScreen } from "./WelcomeScreen";
+import { WhoYouAreScreen } from "./WhoYouAreScreen";
 
 type View_ = "welcome" | "careers" | "new";
 
@@ -37,24 +37,22 @@ export function FrontDoor() {
   }, [openError]);
 
   if (status === "loading") {
-    const generating = view === "new";
+    if (view === "new") return <BuildOverlay />;
     return (
       <Screen>
         <View style={styles.centre}>
           <ActivityIndicator color={colors.accent} size="large" />
           <DisplayText size={type.headline} weight={800} uppercase tracking={0.02}>
-            {generating ? "Generating the world" : "Opening the yard"}
+            Opening the yard
           </DisplayText>
-          <Caption>
-            {generating ? "1,500 horses, 40 stables, a season of racing." : "Reading the save."}
-          </Caption>
+          <Caption>Reading the save.</Caption>
         </View>
       </Screen>
     );
   }
 
   if (view === "new") {
-    return <NewCareerForm onBack={() => setView("welcome")} />;
+    return <WhoYouAreScreen onBack={() => setView("welcome")} />;
   }
 
   if (view === "careers") {
@@ -88,6 +86,50 @@ export function FrontDoor() {
   );
 }
 
+const BUILD_LINES = [
+  "Foaling 1,500 horses and naming them",
+  "Opening 40 yards and hiring their people",
+  "Drawing up a season of racing",
+  "Registering your silks",
+] as const;
+const BUILD_LINE_MS = 320;
+
+/** The day-tick overlay's look for the build: the date rolls, the lines land one by one. */
+function BuildOverlay() {
+  const [shown, setShown] = useState(1);
+  useEffect(() => {
+    if (shown >= BUILD_LINES.length) return;
+    const t = setTimeout(() => setShown(shown + 1), BUILD_LINE_MS);
+    return () => clearTimeout(t);
+  }, [shown]);
+  return (
+    <Screen scroll={false}>
+      <View style={styles.centre}>
+        <Pane padding={16} contentStyle={styles.buildContent}>
+          <Label>New career</Label>
+          <DisplayText size={type.screenTitle} weight={800} uppercase tracking={0.01}>
+            Building the world
+          </DisplayText>
+          <View style={styles.buildLines}>
+            {BUILD_LINES.slice(0, shown).map((line, i) => (
+              <BodyText
+                key={line}
+                size={type.row}
+                color={i === shown - 1 ? colors.text : colors.textSoft}
+              >
+                {line}
+              </BodyText>
+            ))}
+          </View>
+          <Caption>About a second.</Caption>
+        </Pane>
+      </View>
+    </Screen>
+  );
+}
+
 const styles = StyleSheet.create({
-  centre: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10 },
+  centre: { flex: 1, justifyContent: "center", gap: 10 },
+  buildContent: { gap: space[2] },
+  buildLines: { minHeight: 76, gap: 4, marginTop: space[1] },
 });

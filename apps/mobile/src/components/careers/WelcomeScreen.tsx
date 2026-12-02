@@ -31,6 +31,8 @@ export function WelcomeScreen({
     <Screen wash="light" scroll={false} topInset={false}>
       <View style={styles.spacer} />
       <View style={styles.titleBlock}>
+        {/* Room for the game crest when the artwork lands: a 96 px square, empty for now. */}
+        <View style={styles.logoSlot} accessibilityElementsHidden />
         <DisplayText size={16} weight={700} uppercase tracking={0.18} color={colors.accent}>
           A racing life
         </DisplayText>
@@ -70,6 +72,7 @@ export function WelcomeScreen({
 const styles = StyleSheet.create({
   spacer: { flex: 1 },
   titleBlock: { paddingHorizontal: 8, gap: 6 },
+  logoSlot: { width: 96, height: 96, marginBottom: 14 },
   title: {
     lineHeight: 58,
     textShadowColor: "rgba(0,0,0,0.6)",

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { API_URL, DEFAULT_SEED } from "../config";
+import { DEFAULT_SILKS } from "../lib/silks-picker";
 import { usePrefsStore } from "../state/prefs-store";
 import { useWorldStore } from "../state/world-store";
 
@@ -90,7 +91,15 @@ export default function DevScreen() {
         <Pressable
           accessibilityRole="button"
           disabled={status === "loading" || seedInput.trim().length === 0}
-          onPress={() => void newCareer({ name: "", seed: seedInput })}
+          onPress={() =>
+            void newCareer({
+              name: "",
+              stable_name: "",
+              region: "newmarket",
+              silks: DEFAULT_SILKS,
+              seed: seedInput,
+            })
+          }
           style={({ pressed }) => [
             styles.button,
             (pressed || status === "loading") && styles.buttonPressed,

@@ -20,10 +20,11 @@ is no dev client or native build.
    Expo Go (Android: the app's scanner; iOS: the camera), or type the URL it
    shows (`exp://<pc-ip>:8081`) into Expo Go's "Enter URL manually".
 3. The app opens on Welcome: New career, or Continue into the last career
-   (the Careers list when there is more than one). New career names the stable and
-   generates a world (seed random, editable under Advanced; `42` is the test
-   world; about 300 ms on a mid-range Android phone), saves it and lands on
-   Home. Careers are saved on the phone in SQLite (`expo-sqlite`) after every
+   (the Careers list when there is more than one). New career is Who you are:
+   name, stable, region and the silks picker, with the seed under Advanced
+   (`42` is the test world); Start builds the world (about 300 ms on a mid-range
+   Android phone, shown for 1.6 s so the lines can be read), saves it and lands
+   on Home. Careers are saved on the phone in SQLite (`expo-sqlite`) after every
    change, so closing the app loses nothing. Office → Careers returns to the
    list; Office → Developer opens the dev screen: a new career from a typed
    seed, generation and save timing, the API health check, the ± range toggle,

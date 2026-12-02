@@ -4,7 +4,10 @@ import {
   type InstructionPatch,
   markMessageRead,
   type Regime,
+  type Region,
+  registerPlayer,
   SCHEMA_VERSION,
+  type SilksSpec,
   enterHorse as simEnterHorse,
   setInstructions as simSetInstructions,
   setRegime as simSetRegime,
@@ -29,8 +32,8 @@ import {
   deserialiseWorld,
   newCareerId,
   serialiseWorld,
-  withStableName,
 } from "../lib/saves";
+import { takenSilks } from "../lib/silks-picker";
 
 /**
  * The world in memory and the career it belongs to. One World, the player's
@@ -78,9 +81,14 @@ export interface WorldState {
   careers: CareerRow[] | null;
   careersError: string | null;
   openError: OpenError | null;
+  /** The world built ahead for the seed on Who you are, so Start has nothing left to wait for. */
+  draft: { seed: string; world: World } | null;
+  /** Every owner's silks in the draft world, for "X already races in these". */
+  draftTakenSilks: Map<string, string> | null;
+  prepareDraft: (seed: string) => void;
   refreshCareers: () => Promise<void>;
-  /** Generate a world from the seed, name the player's stable, save it as a new career and open it. */
-  newCareer: (input: { name: string; seed: string }) => Promise<void>;
+  /** Build the world (or take the draft), register the player, save it as a new career and open it. */
+  newCareer: (input: NewCareerInput) => Promise<void>;
   openCareer: (id: string) => Promise<void>;
   /** Flush the save and return to the Careers screen. */
   closeCareer: () => Promise<void>;
@@ -115,8 +123,25 @@ export interface WorldState {
   setRegime: (horseId: string, regime: Regime) => void;
 }
 
+export interface NewCareerInput {
+  name: string;
+  stable_name: string;
+  region: Region;
+  silks: SilksSpec;
+  seed: string;
+}
+
 /** One write a second at most. */
 const SAVE_DEBOUNCE_MS = 1000;
+/** The build overlay's lines need this long to read, whatever the phone's speed. */
+const BUILD_THEATRE_MS = 1600;
+
+/** The whole generated world for a seed, with the player's two-horse yard chosen. */
+function buildWorld(seed: string): World {
+  return startPlayerStable(generateWorld(seed));
+}
+
+let draftWanted: string | null = null;
 
 /** Let the loading state paint before synchronous work. */
 function nextFrame(): Promise<void> {
@@ -214,10 +239,33 @@ export const useWorldStore = create<WorldState>((set, get) => {
     careers: null,
     careersError: null,
     openError: null,
+    draft: null,
+    draftTakenSilks: null,
     lastTick: null,
     tickOpen: false,
     ticking: false,
     tickError: null,
+
+    prepareDraft: (seed) => {
+      const trimmed = seed.trim();
+      if (!trimmed || get().draft?.seed === trimmed || draftWanted === trimmed) return;
+      draftWanted = trimmed;
+      setTimeout(() => {
+        if (draftWanted !== trimmed || get().status === "loading") return;
+        try {
+          const t0 = performance.now();
+          const world = buildWorld(trimmed);
+          console.log(
+            `[world] draft "${trimmed}" built in ${Math.round(performance.now() - t0)} ms`,
+          );
+          if (draftWanted === trimmed) {
+            set({ draft: { seed: trimmed, world }, draftTakenSilks: takenSilks(world) });
+          }
+        } catch (e) {
+          console.error(`[world] draft failed: ${errorText(e)}`);
+        }
+      }, 16);
+    },
 
     refreshCareers: async () => {
       try {
@@ -228,15 +276,18 @@ export const useWorldStore = create<WorldState>((set, get) => {
       }
     },
 
-    newCareer: async ({ name, seed }) => {
+    newCareer: async ({ name, stable_name, region, silks, seed }) => {
       const trimmed = seed.trim();
       if (!trimmed || get().status === "loading") return;
       set({ status: "loading", openError: null, world: null, careerId: null });
+      const started = performance.now();
       await nextFrame();
       try {
         const t0 = performance.now();
+        const draft = get().draft;
         // Two horses in twelve boxes; the sim reads player_stable_id from here on.
-        const world = withStableName(startPlayerStable(generateWorld(trimmed)), name);
+        const base = draft?.seed === trimmed ? draft.world : buildWorld(trimmed);
+        const world = registerPlayer(base, { name, stable_name, region, silks });
         const generationMs = Math.round(performance.now() - t0);
         const id = newCareerId(Date.now(), Math.random());
         const at = new Date().toISOString();
@@ -257,7 +308,14 @@ export const useWorldStore = create<WorldState>((set, get) => {
         console.log(
           `[world] generated seed "${trimmed}" in ${generationMs} ms; career ${id} saved (${Math.round(blob.length / 1024)} KB) in ${ms} ms`,
         );
+        const elapsed = performance.now() - started;
+        if (elapsed < BUILD_THEATRE_MS) {
+          await new Promise((r) => setTimeout(r, BUILD_THEATRE_MS - elapsed));
+        }
+        draftWanted = null;
         set({
+          draft: null,
+          draftTakenSilks: null,
           status: "ready",
           world,
           careerId: id,

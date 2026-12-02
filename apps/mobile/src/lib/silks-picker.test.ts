@@ -1,0 +1,57 @@
+import { generateWorld, silksKey, silksProblems, startPlayerStable } from "@stable/sim";
+import { describe, expect, it } from "vitest";
+import {
+  applyChange,
+  DEFAULT_SILKS,
+  makeMine,
+  ownerOf,
+  readableSeed,
+  suggestStableName,
+  takenSilks,
+} from "./silks-picker";
+
+describe("silks picker", () => {
+  it("keeps a spec sound through any change", () => {
+    const sameAsBody = applyChange(DEFAULT_SILKS, { body_colour_2: "royal blue" });
+    expect(sameAsBody.body_colour_2).toBe("royal blue");
+    expect(sameAsBody.body_colour).not.toBe("royal blue");
+    const bodyToWhite = applyChange(DEFAULT_SILKS, { body_colour: "white" });
+    expect(bodyToWhite.body_colour).toBe("white");
+    expect(bodyToWhite.body_colour_2).toBe("royal blue");
+    const cap = applyChange(DEFAULT_SILKS, { cap: "star" }); // cap white, pattern white
+    expect(cap.cap_colour).toBe("royal blue");
+    const sleeves = applyChange(
+      { ...DEFAULT_SILKS, sleeve_colour: "white" },
+      { sleeves: "hooped" },
+    );
+    expect(sleeves.sleeve_colour).toBe("royal blue");
+    for (const spec of [sameAsBody, bodyToWhite, cap, sleeves]) {
+      expect(silksProblems(spec)).toEqual([]);
+    }
+  });
+
+  it("finds the owner of a combination and nudges the cap to make it free", () => {
+    const world = startPlayerStable(generateWorld("42"));
+    const taken = takenSilks(world);
+    const owner = world.people.find((p) => p.role === "owner");
+    if (owner?.role !== "owner") throw new Error("no owner");
+    expect(ownerOf(owner.silks, taken)).toBe(`${owner.first_name.charAt(0)}. ${owner.last_name}`);
+    const mine = makeMine(owner.silks, taken);
+    expect(ownerOf(mine, taken)).toBeNull();
+    expect(mine.body).toBe(owner.silks.body);
+    expect(mine.body_colour).toBe(owner.silks.body_colour);
+    expect(mine.sleeves).toBe(owner.silks.sleeves);
+    expect(mine.cap).not.toBe(owner.silks.cap);
+    expect(silksProblems(mine)).toEqual([]);
+    expect(silksKey(makeMine(DEFAULT_SILKS, new Map()))).not.toBe(silksKey(DEFAULT_SILKS));
+    expect(ownerOf(DEFAULT_SILKS, new Map())).toBeNull();
+  });
+
+  it("suggests a stable name from the surname and makes readable seeds", () => {
+    expect(suggestStableName("Mark Knight")).toMatch(/^Knight (House|Lodge|Stables)$/);
+    expect(suggestStableName("Mark Knight")).toBe(suggestStableName("mark knight"));
+    expect(suggestStableName("")).toBe("");
+    expect(readableSeed(0.5, 0)).toMatch(/^[0-9a-f]{4}-kestrel$/);
+    expect(readableSeed(0.999999, 0.999999)).toMatch(/^[0-9a-f]{4}-[a-z]+$/);
+  });
+});

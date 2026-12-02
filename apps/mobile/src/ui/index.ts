@@ -6,6 +6,7 @@ export { useAppFonts } from "./fonts";
 export { GroupHeader, SubHeader } from "./GroupHeader";
 export { type HeadlineItem, HeadlineStrip } from "./HeadlineStrip";
 export { ListRow } from "./ListRow";
+export { OptionPill, Swatch } from "./Option";
 export { Pane } from "./Pane";
 export { Pill } from "./Pill";
 export { RacecardHeader, RacecardRow } from "./RacecardRow";
