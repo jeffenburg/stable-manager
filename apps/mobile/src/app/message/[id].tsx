@@ -109,7 +109,9 @@ export default function MessageScreen() {
               ? ` · ${formatPersonShort(from.first_name, from.last_name)}`
               : message.kind === "vet_warning"
                 ? " · The vet"
-                : ""}
+                : message.kind === "welcome"
+                  ? " · The yard"
+                  : ""}
             {role ? `, ${role}` : ""}
           </DisplayText>
           <DisplayText size={type.screenTitleLong} weight={800} uppercase style={shadow.text}>

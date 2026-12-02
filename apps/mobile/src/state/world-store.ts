@@ -4,6 +4,7 @@ import {
   chooseFirstOwner,
   createRng,
   type DayEvent,
+  dayOne,
   type FirstOwnerOption,
   finishSales,
   generateWorld,
@@ -421,7 +422,7 @@ export const useWorldStore = create<WorldState>((set, get) => {
     takeFirstOwner: async (option) => {
       const { start } = get();
       if (!start || get().status !== "starting") return;
-      await commitNewCareer(chooseFirstOwner(start.world, option));
+      await commitNewCareer(dayOne(chooseFirstOwner(start.world, option), option.origin));
     },
 
     resolveLot: (bid) => {
@@ -443,7 +444,7 @@ export const useWorldStore = create<WorldState>((set, get) => {
     leaveSale: async () => {
       const { start } = get();
       if (!start || get().status !== "starting") return;
-      await commitNewCareer(finishSales(start.world, start.sale));
+      await commitNewCareer(dayOne(finishSales(start.world, start.sale)));
     },
 
     openCareer: async (id) => {
