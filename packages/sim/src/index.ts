@@ -2,6 +2,7 @@
 // no I/O, no Date.now(), no Math.random(). See CLAUDE.md.
 export * from "./content";
 export * from "./generate";
+export * from "./perception";
 export * from "./rng";
 export * from "./schema";
 export * from "./time/date";

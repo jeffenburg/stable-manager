@@ -6,6 +6,7 @@ import {
   daysFromCivil,
   isoWeekday,
   parseIsoDate,
+  racingAge,
 } from "./date";
 
 describe("date arithmetic", () => {
@@ -36,6 +37,12 @@ describe("date arithmetic", () => {
   it("measures distances", () => {
     expect(daysBetween("2026-04-27", "2026-08-16")).toBe(111);
     expect(daysBetween("2026-08-16", "2026-04-27")).toBe(-111);
+  });
+
+  it("racing age changes on 1 January", () => {
+    expect(racingAge("2023-04-10", "2026-04-27")).toBe(3);
+    expect(racingAge("2023-04-10", "2026-12-31")).toBe(3);
+    expect(racingAge("2023-04-10", "2027-01-01")).toBe(4);
   });
 
   it("rejects malformed input", () => {

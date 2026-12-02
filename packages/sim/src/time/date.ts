@@ -69,3 +69,11 @@ export function isoWeekday(iso: IsoDate): number {
 export function compareIsoDates(a: IsoDate, b: IsoDate): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
+
+/**
+ * Racing age: flat horses age on 1 January, so it is the difference in
+ * calendar years between the date of birth and the date in question.
+ */
+export function racingAge(dob: IsoDate, onDate: IsoDate): number {
+  return Number(onDate.slice(0, 4)) - Number(dob.slice(0, 4));
+}
