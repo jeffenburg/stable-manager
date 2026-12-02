@@ -332,8 +332,13 @@ function generateRunningStyle(rng: Rng, t: TrueAttributes, state: HorseState): R
 
 const AGE_VALUE_FACTOR: readonly number[] = [1.3, 1.1, 1.0, 0.8, 0.6, 0.45, 0.35, 0.3, 0.25];
 
-function generateValue(rng: Rng, ability: number, age: number): number {
+/** The market's value for a horse of this ability and age, before noise (DESIGN.md §10). */
+export function valueFromAbility(ability: number, age: number): number {
   const ageFactor = AGE_VALUE_FACTOR[clamp(age - 2, 0, AGE_VALUE_FACTOR.length - 1)] ?? 0.25;
-  const raw = 1500 * Math.exp((ability - 40) / 10) * ageFactor * (1 + rng.normal(0, 0.15));
+  return 1500 * Math.exp((ability - 40) / 10) * ageFactor;
+}
+
+function generateValue(rng: Rng, ability: number, age: number): number {
+  const raw = valueFromAbility(ability, age) * (1 + rng.normal(0, 0.15));
   return Math.max(500, Math.round(raw / 100) * 100);
 }

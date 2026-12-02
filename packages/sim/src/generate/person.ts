@@ -24,6 +24,8 @@ export interface PersonGenContext {
   stable_id?: Id | null;
   /** Staff only. Picked at random when omitted. */
   staff_role?: StaffRole;
+  /** Owners only. Picked at random when omitted. */
+  owner_type?: OwnerType;
 }
 
 const NATIONALITIES: ReadonlyArray<readonly [string, number]> = [
@@ -157,7 +159,7 @@ export function generatePerson(rng: Rng, role: Role, ctx: PersonGenContext): Per
 
     case "owner": {
       const age = idRng.int(32, 82);
-      const owner_type = weightedPick(attrRng, OWNER_TYPES);
+      const owner_type = ctx.owner_type ?? weightedPick(attrRng, OWNER_TYPES);
       const [wealthMean, wealthSd] = OWNER_WEALTH[owner_type];
       const owner: Owner = {
         ...base,

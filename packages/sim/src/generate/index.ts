@@ -18,7 +18,12 @@ export {
   pickCourse,
 } from "./calendar";
 export { COAT_COLOURS, type CoatColour, coatColour } from "./cosmetic";
-export { generateHorse, type HorseGenContext, initialPerceptionSd } from "./horse";
+export {
+  generateHorse,
+  type HorseGenContext,
+  initialPerceptionSd,
+  valueFromAbility,
+} from "./horse";
 export {
   classifyHorseName,
   generateHorseName,

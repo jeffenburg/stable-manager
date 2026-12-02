@@ -51,7 +51,7 @@ export const DEFAULT_WORLD_OPTIONS: Required<Omit<WorldGenOptions, "id">> = {
   jurisdiction: "GB",
   difficulty: {
     preset: "classic",
-    starting_cash: 40000,
+    starting_cash: 18000,
     perception_noise: 1,
     world_competence: 0.7,
     allow_reload: true,

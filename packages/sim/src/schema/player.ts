@@ -11,8 +11,8 @@ import { SilksSpecSchema } from "./silks";
 export const RegionSchema = z.enum(["newmarket", "north", "south", "midlands"]);
 export type Region = z.infer<typeof RegionSchema>;
 
-/** Go to the sales (harder) or take a patron (gentler). Null until chosen. */
-export const StartModeSchema = z.enum(["sales", "patron"]);
+/** Go to the sales (harder) or pick a first owner (gentler). Null until chosen. */
+export const StartModeSchema = z.enum(["sales", "first_owner"]);
 export type StartMode = z.infer<typeof StartModeSchema>;
 
 export const PlayerSchema = z.strictObject({
