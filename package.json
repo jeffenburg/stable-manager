@@ -21,7 +21,8 @@
     "harness": "pnpm --filter @stable/harness run cli",
     "db:generate": "pnpm --filter @stable/db run generate",
     "db:migrate": "pnpm --filter @stable/db run migrate",
-    "db:studio": "pnpm --filter @stable/db run studio"
+    "db:studio": "pnpm --filter @stable/db run studio",
+    "mobile": "pnpm --filter @stable/mobile run start"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
