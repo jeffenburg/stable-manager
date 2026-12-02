@@ -273,6 +273,20 @@ Open: measure how many of a 40-horse AI yard are injured at any time over a seas
 tenth or less), and whether fitness ceilings leave AI runners too fit or too unfit against the
 §17 bands.
 
+## 2026-12-02 — Starting positions: the sale and the first owner (Session 5 step 8g.2)
+Constant: `packages/sim/src/start/sales.ts` START — salesBudget 30,000; lots 10; maxBought 3;
+bidStep 500; keepPerMonth 1,100; lot value band 5,000–24,000; estimate log-sd 0.30 unraced /
+0.12 raced; estimate band 0.85–1.20 of the mid, reserve 0.85 of the low; bidder private sd
+10 − 0.1 × eye on the ability scale (agent eye 88 → 1.2, owners 45 → 5.5; money is exponential
+in ability, so sd 5 is already a 1.6× swing); own-estimate weight 0.6; want factor
+0.85–1.10 (agent 0.92–1.06). `generate/world.ts` difficulty.starting_cash 40,000 → 18,000.
+Why: first values for the new-career sale and first-owner offers (DESIGN.md §14), set so the
+mockup's numbers (£18,000 in the bank, £30,000 to spend, lots estimated 6–18k) come out of the
+generator for seed 42. The agent's sharper read is what makes him worth fearing.
+Harness: none yet; `start.test.ts` checks the bands, the ids and the resolution rules. Open:
+how often the player is outbid at the estimate, and whether unraced lots are bargains or traps
+on average, both wanted as harness stats before the numbers move.
+
 ## Phase 1 tuning items
 
 In priority order. Each needs a harness measurement before and after, like the entries above.
