@@ -3,6 +3,7 @@
 export * from "./content";
 export * from "./generate";
 export * from "./perception";
+export * from "./racing";
 export * from "./rng";
 export * from "./schema";
 export * from "./time/date";

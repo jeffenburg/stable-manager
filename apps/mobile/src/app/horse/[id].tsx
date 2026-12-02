@@ -65,6 +65,9 @@ export default function HorseScreen() {
   const age = racingAge(horse.dob, world.current_date);
   const code = typeCode(horse);
   const mark = flatMark(horse);
+  const record = horse.state.handicap_marks.find(
+    (m) => m.jurisdiction === "GB" && m.code === "flat",
+  );
   const silks = ownerSilks(horse.owner_id);
 
   return (
@@ -116,7 +119,7 @@ export default function HorseScreen() {
         items={[
           { value: mark === null ? "—" : String(mark), label: "Mark", color: colors.accent },
           { value: String(Math.round(horse.state.fitness)), label: "Fitness" },
-          { value: "0 · 0", label: "Runs · Wins" },
+          { value: `${record?.runs_count ?? 0} · ${record?.wins ?? 0}`, label: "Runs · Wins" },
           { value: formatMoneyCompact(0), label: "Won" },
           { value: formatMoneyCompact(horse.value), label: "Value" },
         ]}

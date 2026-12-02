@@ -160,7 +160,14 @@ const oldReliable: Horse = {
     ],
     form_cycle: 1.5,
     handicap_marks: [
-      { jurisdiction: "GB", code: "flat", mark: 81, runs_count: 23, last_assessed: "2026-05-05" },
+      {
+        jurisdiction: "GB",
+        code: "flat",
+        mark: 81,
+        runs_count: 23,
+        wins: 4,
+        last_assessed: "2026-05-05",
+      },
     ],
   },
   running_style: "prominent",

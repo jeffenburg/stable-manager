@@ -281,6 +281,10 @@ function generateState(rng: Rng, age: number, ability: number): HorseState {
     runs_count >= MIN_RUNS_FOR_MARK
       ? clamp(markFromAbility(ability) + Math.round(rng.normal(0, 4)), 0, 140)
       : null;
+  // Each past run was a win with a probability that rises with ability (~10% at 50).
+  const winChance = clamp(0.06 + (ability - 40) / 250, 0.02, 0.3);
+  let wins = 0;
+  for (let i = 0; i < runs_count; i++) if (rng.next() < winChance) wins++;
 
   return {
     fitness: normalClamped(rng, 60, 15, 20, 95),
@@ -289,7 +293,9 @@ function generateState(rng: Rng, age: number, ability: number): HorseState {
     condition: normalClamped(rng, 85, 8, 50, 100),
     injuries: [],
     form_cycle: normalClamped(rng, 0, 1.5, -5, 5),
-    handicap_marks: [{ jurisdiction: "GB", code: "flat", mark, runs_count, last_assessed: null }],
+    handicap_marks: [
+      { jurisdiction: "GB", code: "flat", mark, runs_count, wins, last_assessed: null },
+    ],
   };
 }
 

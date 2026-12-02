@@ -181,6 +181,8 @@ export const HandicapMarkSchema = z.strictObject({
   /** Null until the horse has qualified for a mark. */
   mark: z.number().int().nullable(),
   runs_count: z.number().int().min(0),
+  /** Wins under this jurisdiction and code; maiden and novice eligibility read it. */
+  wins: z.number().int().min(0),
   last_assessed: IsoDateSchema.nullable(),
 });
 export type HandicapMark = z.infer<typeof HandicapMarkSchema>;
