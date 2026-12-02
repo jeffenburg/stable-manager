@@ -1,10 +1,12 @@
+import type { SaleLot } from "@stable/sim";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useWorldStore } from "../../state/world-store";
 import { BodyText, Caption, colors, DisplayText, Label, Pane, Screen, space, type } from "../../ui";
 import { CareersScreen } from "./CareersScreen";
 import { CatalogueScreen } from "./CatalogueScreen";
 import { HowYouStartScreen } from "./HowYouStartScreen";
+import { LotScreen } from "./LotScreen";
 import { WelcomeScreen } from "./WelcomeScreen";
 import { WhoYouAreScreen } from "./WhoYouAreScreen";
 
@@ -25,6 +27,7 @@ export function FrontDoor() {
   const clearOpenError = useWorldStore((s) => s.clearOpenError);
   const abandonStart = useWorldStore((s) => s.abandonStart);
   const [view, setView] = useState<View_>("welcome");
+  const [openLot, setOpenLot] = useState<SaleLot | null>(null);
   const [now, setNow] = useState(() => new Date().toISOString());
 
   useEffect(() => {
@@ -40,24 +43,19 @@ export function FrontDoor() {
   }, [openError]);
 
   if (status === "starting") {
-    if (view === "lot") {
-      return (
-        <Screen>
-          <Pane padding={14} contentStyle={styles.buildContent}>
-            <Label>In the ring</Label>
-            <BodyText>The lot screen opens in the next step.</BodyText>
-            <Caption>Back to the catalogue for now.</Caption>
-          </Pane>
-          <Pressable accessibilityRole="button" onPress={() => setView("catalogue")} hitSlop={8}>
-            <DisplayText size={16} weight={700} color={colors.accent}>
-              ‹ Back
-            </DisplayText>
-          </Pressable>
-        </Screen>
-      );
+    if (view === "lot" && openLot) {
+      return <LotScreen lot={openLot} onBack={() => setView("catalogue")} />;
     }
-    if (view === "catalogue") {
-      return <CatalogueScreen onBack={() => setView("new")} onOpenLot={() => setView("lot")} />;
+    if (view === "catalogue" || view === "lot") {
+      return (
+        <CatalogueScreen
+          onBack={() => setView("new")}
+          onOpenLot={(lot) => {
+            setOpenLot(lot);
+            setView("lot");
+          }}
+        />
+      );
     }
     return (
       <HowYouStartScreen
