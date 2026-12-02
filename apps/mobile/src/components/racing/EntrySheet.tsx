@@ -2,10 +2,10 @@ import { type Horse, isEligible } from "@stable/sim";
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { formatMoney } from "../../lib/format";
+import { formatDayMonth, formatMoney, formatShortDate } from "../../lib/format";
 import { ageSex, flatMark, typeCode } from "../../lib/horse";
 import type { RaceContext } from "../../lib/racecard";
-import { raceTitle } from "../../lib/races";
+import { distanceLabel, raceTitle, shortTrackName } from "../../lib/races";
 import { usePlayerHorses, usePlayerStable } from "../../state/selectors";
 import { useWorldStore } from "../../state/world-store";
 import {
@@ -43,6 +43,9 @@ export function EntrySheet({ ctx, fee, entered, visible, onClose }: EntrySheetPr
   const currentDate = useWorldStore((s) => s.world?.current_date ?? "");
   const enterHorse = useWorldStore((s) => s.enterHorse);
   const [message, setMessage] = useState<string | null>(null);
+  /** The horse awaiting confirmation. */
+  const [pending, setPending] = useState<Horse | null>(null);
+  const supplementary = ctx.race.pattern_level !== null && currentDate > ctx.race.entries_close_at;
 
   // Only horses that can run, plus any already in: the sheet is for choosing, not auditing.
   const rows = horses
@@ -54,21 +57,82 @@ export function EntrySheet({ ctx, fee, entered, visible, onClose }: EntrySheetPr
     .filter((r) => r.result.eligible || r.entered);
 
   const onPick = (horse: Horse) => {
-    const result = enterHorse(horse.id, ctx.race.id);
+    setMessage(null);
+    setPending(horse);
+  };
+
+  const onConfirm = () => {
+    if (!pending) return;
+    const result = enterHorse(pending.id, ctx.race.id);
+    setPending(null);
     if (result.ok) {
       setMessage(null);
       onClose();
     } else {
-      setMessage(`${horse.name}: ${result.reason}.`);
+      setMessage(`${pending.name}: ${result.reason}.`);
     }
   };
 
+  const close = () => {
+    setPending(null);
+    onClose();
+  };
+
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Close" style={styles.backdrop} onPress={onClose} />
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
+      <Pressable accessibilityLabel="Close" style={styles.backdrop} onPress={close} />
       <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) }]}>
         <Pane padding={14} contentStyle={styles.content}>
-          <View>
+          {pending ? (
+            <>
+              <View>
+                <Label>Confirm entry</Label>
+                <DisplayText size={type.headline} weight={800} uppercase numberOfLines={1}>
+                  {pending.name}
+                </DisplayText>
+                <Caption>
+                  {ageSex(pending, currentDate)} · {typeCode(pending)} · mark{" "}
+                  {flatMark(pending) ?? "—"}
+                </Caption>
+              </View>
+              <View style={styles.confirmRows}>
+                <ConfirmRow label="Race" value={raceTitle(ctx.race)} />
+                <ConfirmRow
+                  label="When"
+                  value={`${formatShortDate(ctx.fixture.date)} · ${ctx.race.off_time} · ${shortTrackName(ctx.track.name)}`}
+                />
+                <ConfirmRow
+                  label="Trip"
+                  value={`${distanceLabel(ctx.race)} · ${ctx.course.name}`}
+                />
+                <ConfirmRow
+                  label={supplementary ? "Supplementary fee" : "Entry fee"}
+                  value={formatMoney(fee)}
+                  tone={colors.accent}
+                />
+                <ConfirmRow
+                  label="Balance after"
+                  value={formatMoney((stable?.balance ?? 0) - fee)}
+                  tone={(stable?.balance ?? 0) - fee < 0 ? colors.warn : undefined}
+                />
+                <ConfirmRow
+                  label="Declarations"
+                  value={`${formatDayMonth(ctx.race.decs_close_at)} · fee refunded only if balloted out`}
+                />
+              </View>
+              <View style={styles.buttons}>
+                <Button
+                  label="Back"
+                  variant="secondary"
+                  flex
+                  height={44}
+                  onPress={() => setPending(null)}
+                />
+                <Button label="Confirm entry" flex height={44} onPress={onConfirm} />
+              </View>
+            </>
+          ) : null}
+          <View style={pending ? styles.hidden : undefined}>
             <Label>Enter a horse</Label>
             <DisplayText size={type.headline} weight={800} uppercase numberOfLines={1}>
               {raceTitle(ctx.race)}
@@ -81,7 +145,7 @@ export function EntrySheet({ ctx, fee, entered, visible, onClose }: EntrySheetPr
               · balance after {formatMoney((stable?.balance ?? 0) - fee)}
             </Caption>
           </View>
-          <ScrollView style={styles.list} bounces={false}>
+          <ScrollView style={[styles.list, pending ? styles.hidden : undefined]} bounces={false}>
             {rows.length === 0 ? (
               <BodyText color={colors.muted} style={styles.empty}>
                 None of your horses can run in this race.
@@ -136,10 +200,23 @@ export function EntrySheet({ ctx, fee, entered, visible, onClose }: EntrySheetPr
               {message}
             </BodyText>
           ) : null}
-          <Button label="Close" variant="secondary" height={44} onPress={onClose} />
+          {pending ? null : (
+            <Button label="Close" variant="secondary" height={44} onPress={close} />
+          )}
         </Pane>
       </View>
     </Modal>
+  );
+}
+
+function ConfirmRow({ label, value, tone }: { label: string; value: string; tone?: string }) {
+  return (
+    <View style={styles.confirmRow}>
+      <Label>{label}</Label>
+      <BodyText size={type.row} weight={600} color={tone} style={styles.confirmValue}>
+        {value}
+      </BodyText>
+    </View>
   );
 }
 
@@ -163,4 +240,17 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: "rgba(255,255,255,0.04)" },
   last: { borderBottomWidth: 0 },
   empty: { paddingVertical: 12 },
+  hidden: { display: "none" },
+  confirmRows: { gap: 6 },
+  confirmRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: lines.row,
+  },
+  confirmValue: { flex: 1, textAlign: "right" },
+  buttons: { flexDirection: "row", gap: 8 },
 });
