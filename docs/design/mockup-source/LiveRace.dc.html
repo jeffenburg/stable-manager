@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live race</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0d110e}
+a{color:#f08a24}a:hover{color:#ffa54a}
+.d{font-family:'Barlow Condensed',Inter,sans-serif;font-variant-numeric:tabular-nums}
+.bg{background:linear-gradient(180deg,rgba(10,16,12,0.25) 0%,rgba(10,16,12,0.45) 40%,rgba(9,12,10,0.72) 100%),url(/_blob/e44b062d1adb73ecb49da6e151705752) center 30%/cover no-repeat}
+.pane{background:linear-gradient(180deg,rgba(48,56,50,0.95) 0%,rgba(22,27,23,0.95) 35%,rgba(11,14,12,0.96) 100%);border:1px solid rgba(255,255,255,0.13);border-radius:12px;box-shadow:0 12px 28px rgba(0,0,0,0.55),inset 0 1px 0 rgba(255,255,255,0.18)}
+.ro{display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border-bottom:1px solid rgba(255,255,255,0.06)}
+.sp{width:36px;height:36px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:linear-gradient(180deg,rgba(255,255,255,0.30) 0%,rgba(255,255,255,0.13) 50%,rgba(255,255,255,0.05) 100%);box-shadow:0 6px 16px rgba(0,0,0,0.5),0 0 0 1px rgba(255,255,255,0.08),inset 0 1px 0 rgba(255,255,255,0.35),inset 0 -3px 0 rgba(0,0,0,0.3);color:#d8d2c8;font-family:'Barlow Condensed',Inter,sans-serif;font-size:15px;font-weight:700}
+</style>
+</helmet>
+<div class="bg" style="width:390px;height:844px;box-sizing:border-box;color:#f3ede6;font-family:Inter,system-ui,sans-serif;font-size:14px;display:flex;flex-direction:column;overflow:hidden">
+
+  <div style="display:flex;align-items:center;gap:8px;padding:8px 12px 8px 16px;background:linear-gradient(180deg,rgba(44,51,46,0.98) 0%,rgba(20,24,21,0.98) 55%,rgba(9,12,10,0.98) 100%);border-bottom:1px solid rgba(255,255,255,0.14);box-shadow:0 6px 18px rgba(0,0,0,0.55),inset 0 1px 0 rgba(255,255,255,0.14)">
+    <div style="width:30px;height:30px;border-radius:6px;background:linear-gradient(135deg,#f08a24 50%,#1b4d3e 50%);flex-shrink:0;border:1px solid rgba(255,255,255,0.2);box-shadow:inset 0 1px 0 rgba(255,255,255,0.35),0 2px 6px rgba(0,0,0,0.45)"></div>
+    <div style="flex:1;min-width:0">
+      <div class="d" style="font-size:16px;font-weight:700;letter-spacing:0.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">HARTLEY HOUSE</div>
+      <div style="font-size:11px;color:#b8b0a6">J. Carver · 14 in training</div>
+    </div>
+    <div style="text-align:right;flex-shrink:0">
+      <div class="d" style="font-size:17px;font-weight:700">£41,250</div>
+      <div style="font-size:11px;color:#b8b0a6">Wk 9 · Sat 27 Jun</div>
+    </div>
+    <button type="button" aria-label="Inbox, 3 unread" style="position:relative;display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin-right:-6px;border:0;background:transparent;color:#d8d2c8;flex-shrink:0">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg>
+      <span class="d" style="position:absolute;top:3px;right:3px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:linear-gradient(180deg,#ffc98a 0%,#ffa94c 22%,#f08a24 55%,#d26a0e 100%);box-shadow:0 1px 3px rgba(0,0,0,0.4);color:#12100e;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center">3</span>
+    </button>
+    <a href="Yard.dc.html" class="d" aria-label="Continue to the next day" style="display:flex;align-items:center;gap:4px;width:38px;height:38px;justify-content:center;padding:0;border-radius:10px;background:linear-gradient(180deg,#ffc98a 0%,#ffa94c 22%,#f08a24 55%,#d26a0e 100%);box-shadow:0 6px 16px rgba(0,0,0,0.5),0 0 0 1px rgba(255,180,100,0.25),inset 0 1px 0 rgba(255,255,255,0.55),inset 0 -3px 0 rgba(0,0,0,0.22);color:#12100e;font-size:15px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;text-decoration:none;flex-shrink:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 5l10 7-10 7z"/></svg></a>
+  </div>
+
+  <div style="padding:12px 16px 0;display:flex;gap:10px;align-items:center">
+    <a href="RaceCard.dc.html" aria-label="Back to race card" style="display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-left:-12px;color:#d8d2c8;text-decoration:none">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    </a>
+    <div style="flex:1;min-width:0;text-shadow:0 1px 2px rgba(0,0,0,0.5)">
+      <div class="d" style="font-size:14px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#e4ddd3">Newmarket (July) · 7f · Cl3 Hcp</div>
+      <div class="d" style="font-size:30px;font-weight:800;line-height:1;text-transform:uppercase;display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:5px;background:#e05a4f"></span>2f to run</div>
+    </div>
+    <div style="display:flex;gap:6px">
+      <button type="button" class="sp" style="background:linear-gradient(180deg,#ffc98a 0%,#ffa94c 22%,#f08a24 55%,#d26a0e 100%);box-shadow:0 6px 16px rgba(0,0,0,0.5),0 0 0 1px rgba(255,180,100,0.25),inset 0 1px 0 rgba(255,255,255,0.55),inset 0 -3px 0 rgba(0,0,0,0.22);color:#12100e;border-color:#f08a24" aria-label="Normal speed">1×</button>
+      <button type="button" class="sp" aria-label="Four times speed">4×</button>
+      <button type="button" class="sp" style="width:auto;padding:0 10px">Skip</button>
+    </div>
+  </div>
+
+  <div class="pane" style="margin:12px 16px 0;padding:12px 12px 8px">
+    <div class="d" style="display:flex;justify-content:space-between;font-size:12px;color:#b8b0a6;letter-spacing:0.05em;margin-bottom:6px"><span>START</span><span>5F</span><span>4F</span><span>3F</span><span style="color:#f3ede6">2F</span><span>1F</span><span style="color:#f08a24">POST</span></div>
+    <svg viewBox="0 0 330 112" width="100%" height="112" role="img" aria-label="Positions with two furlongs to run: Velvet Ember second, a length behind the leader">
+      <line x1="0" y1="8" x2="0" y2="104" stroke="rgba(255,255,255,0.2)"/>
+      <line x1="329" y1="6" x2="329" y2="106" stroke="#f08a24" stroke-width="2"/>
+      <line x1="55" y1="8" x2="55" y2="104" stroke="rgba(255,255,255,0.08)"/><line x1="110" y1="8" x2="110" y2="104" stroke="rgba(255,255,255,0.08)"/><line x1="165" y1="8" x2="165" y2="104" stroke="rgba(255,255,255,0.08)"/><line x1="220" y1="8" x2="220" y2="104" stroke="rgba(255,255,255,0.08)"/><line x1="275" y1="8" x2="275" y2="104" stroke="rgba(255,255,255,0.08)"/>
+      <circle cx="236" cy="20" r="6" fill="#d8d2c8"/>
+      <circle cx="230" cy="36" r="7" fill="#f08a24" stroke="#0d110e" stroke-width="2"/>
+      <circle cx="226" cy="52" r="6" fill="#d8d2c8"/>
+      <circle cx="222" cy="68" r="6" fill="#d8d2c8"/>
+      <circle cx="214" cy="84" r="6" fill="#8d857b"/>
+      <circle cx="210" cy="100" r="6" fill="#8d857b"/>
+      <circle cx="204" cy="28" r="6" fill="#8d857b"/>
+      <circle cx="200" cy="60" r="6" fill="#8d857b"/>
+      <circle cx="196" cy="92" r="6" fill="#5e5852"/>
+      <circle cx="190" cy="44" r="6" fill="#5e5852"/>
+      <circle cx="182" cy="76" r="6" fill="#5e5852"/>
+    </svg>
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:#b8b0a6;margin-top:4px"><span>Stands' side at top · orange = Velvet Ember</span><span class="d" style="font-size:14px;color:#f3ede6">1:12.4</span></div>
+  </div>
+
+  <div class="pane" style="margin:10px 16px 0;padding:0 0 2px">
+    <div class="ro"><span class="d" style="width:16px;font-size:15px;color:#b8b0a6">1</span><span class="d" style="flex:1;font-size:17px;font-weight:700">Autumn Legend</span><span style="font-size:11px;color:#b8b0a6">led</span><span class="d" style="width:32px;text-align:right;font-size:15px;color:#d8d2c8">—</span></div>
+    <div class="ro" style="background:rgba(240,138,36,0.10)"><span class="d" style="width:16px;font-size:15px;color:#f08a24">2</span><span class="d" style="flex:1;font-size:17px;font-weight:700;color:#f08a24">Velvet Ember</span><span style="font-size:11px;color:#f08a24">travelling well</span><span class="d" style="width:32px;text-align:right;font-size:15px;color:#d8d2c8">1</span></div>
+    <div class="ro"><span class="d" style="width:16px;font-size:15px;color:#b8b0a6">3</span><span class="d" style="flex:1;font-size:17px;font-weight:700">Dancing Horizon</span><span style="font-size:11px;color:#b8b0a6">ridden</span><span class="d" style="width:32px;text-align:right;font-size:15px;color:#d8d2c8">1½</span></div>
+    <div class="ro" style="border-bottom:0"><span class="d" style="width:16px;font-size:15px;color:#b8b0a6">4</span><span class="d" style="flex:1;font-size:17px;font-weight:700">Mirage Of Perseus</span><span style="font-size:11px;color:#b8b0a6">switched left</span><span class="d" style="width:32px;text-align:right;font-size:15px;color:#d8d2c8">2¼</span></div>
+  </div>
+
+  <div class="pane" style="flex:1;margin:10px 16px 0;padding:10px 14px;display:flex;flex-direction:column;gap:9px;overflow:hidden;font-size:13px;line-height:1.4">
+    <div style="color:#f3ede6"><span class="d" style="color:#f08a24;font-size:14px;font-weight:700;margin-right:8px">2F</span>Autumn Legend still has a length in hand but <span style="font-weight:600">Velvet Ember</span> is cruising on his outside under Okafor, not asked a question yet. Dancing Horizon is being niggled along.</div>
+    <div style="color:#d8d2c8"><span class="d" style="color:#8d857b;font-size:14px;font-weight:700;margin-right:8px">3F</span>Into the dip. Autumn Legend kicks for home, Fairbanks sitting still. Velvet Ember follows him through, Mirage Of Perseus switched to find a run.</div>
+    <div style="color:#b8b0a6"><span class="d" style="color:#8d857b;font-size:14px;font-weight:700;margin-right:8px">4F</span>Pace is honest. Cordwainer, drawn wide, has been caught three off the rail and is losing ground.</div>
+    <div style="color:#8d857b"><span class="d" style="color:#8d857b;font-size:14px;font-weight:700;margin-right:8px">5F</span>Autumn Legend takes them along from Gloaming on the far side. Velvet Ember broke smartly and sits third.</div>
+  </div>
+
+  <div class="pane" style="margin:10px 16px 12px;padding:9px 12px;display:flex;align-items:center;gap:10px;border-left:3px solid #f08a24">
+    <div style="flex:1;font-size:13px;font-style:italic;color:#f3ede6">"She's got loads left. Hold on to your hat." <span style="font-style:normal;color:#b8b0a6;font-size:12px">— Tom, on the rail</span></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
