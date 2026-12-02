@@ -77,6 +77,11 @@ export const gradients = {
     colors: ["rgba(10,16,12,0.30)", "rgba(10,16,12,0.50)", "rgba(9,12,10,0.72)"],
     locations: [0, 0.4, 1],
   },
+  /** Welcome's lighter wash (`.bgw`): the course clearly visible behind the title. */
+  washLight: {
+    colors: ["rgba(10,16,12,0.15)", "rgba(10,16,12,0.35)", "rgba(9,12,10,0.80)"],
+    locations: [0, 0.45, 1],
+  },
 } as const satisfies Record<string, Gradient>;
 
 /** Attribute number colours by band. Only the number is coloured, never a tile. */

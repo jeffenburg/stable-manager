@@ -19,7 +19,8 @@ is no dev client or native build.
    This runs `expo start` in `apps/mobile`. Scan the QR code it prints with
    Expo Go (Android: the app's scanner; iOS: the camera), or type the URL it
    shows (`exp://<pc-ip>:8081`) into Expo Go's "Enter URL manually".
-3. The app opens on the Careers screen. New career names the stable and
+3. The app opens on Welcome: New career, or Continue into the last career
+   (the Careers list when there is more than one). New career names the stable and
    generates a world (seed random, editable under Advanced; `42` is the test
    world; about 300 ms on a mid-range Android phone), saves it and lands on
    Home. Careers are saved on the phone in SQLite (`expo-sqlite`) after every
@@ -40,7 +41,7 @@ terminal. The dev server watches the whole workspace, so edits in
 
 ```
 src/app/            Expo Router routes
-  _layout.tsx       fonts, splash, WorldGate (Careers screen until a career is open), root stack
+  _layout.tsx       fonts, splash, WorldGate (Welcome / Careers until a career is open), root stack
   (tabs)/           Home · Yard · Racing · Market · Office
   horse/[id].tsx    horse profile (five tabs)
   race/[id].tsx     race detail with eligibility

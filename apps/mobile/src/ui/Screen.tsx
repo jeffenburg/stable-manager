@@ -16,6 +16,8 @@ interface ScreenProps {
   /** Apply the top safe-area inset. Off when a header handles it. */
   topInset?: boolean;
   bottomInset?: boolean;
+  /** "light" is Welcome's wash; everything else uses the standard one. */
+  wash?: "standard" | "light";
   children?: ReactNode;
 }
 
@@ -30,6 +32,7 @@ export function Screen({
   scroll = true,
   topInset = true,
   bottomInset = false,
+  wash = "standard",
   children,
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
@@ -43,8 +46,8 @@ export function Screen({
   return (
     <ImageBackground source={background} resizeMode="cover" style={styles.root}>
       <LinearGradient
-        colors={gradients.wash.colors}
-        locations={gradients.wash.locations}
+        colors={wash === "light" ? gradients.washLight.colors : gradients.wash.colors}
+        locations={wash === "light" ? gradients.washLight.locations : gradients.wash.locations}
         style={StyleSheet.absoluteFill}
       />
       <View style={{ paddingTop: topInset ? insets.top : 0 }}>{header}</View>

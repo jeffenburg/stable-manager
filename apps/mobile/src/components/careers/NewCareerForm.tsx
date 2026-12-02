@@ -3,7 +3,19 @@ import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { randomSeed } from "../../lib/saves";
 import { useWorldStore } from "../../state/world-store";
-import { BodyText, Button, Caption, colors, Label, Pane, TextField } from "../../ui";
+import {
+  BodyText,
+  Button,
+  Caption,
+  colors,
+  DisplayText,
+  Label,
+  Pane,
+  Screen,
+  shadow,
+  TextField,
+  type,
+} from "../../ui";
 
 /**
  * New career (DESIGN.md §14 "Careers screen"): name the stable, take the
@@ -17,7 +29,21 @@ export function NewCareerForm({ onBack }: { onBack: () => void }) {
   const canStart = seed.trim().length > 0;
 
   return (
-    <>
+    <Screen>
+      <View style={styles.header}>
+        <DisplayText size={13} weight={700} uppercase tracking={0.12} color={colors.accent}>
+          New career
+        </DisplayText>
+        <DisplayText
+          size={type.screenTitleLong}
+          weight={800}
+          uppercase
+          tracking={0.01}
+          style={shadow.text}
+        >
+          Your stable
+        </DisplayText>
+      </View>
       <Pane padding={14} contentStyle={styles.body}>
         <TextField
           label="Stable name"
@@ -84,11 +110,12 @@ export function NewCareerForm({ onBack }: { onBack: () => void }) {
           onPress={() => void newCareer({ name, seed })}
         />
       </View>
-    </>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  header: { paddingTop: 4 },
   body: { gap: 12 },
   advancedRow: {
     flexDirection: "row",
