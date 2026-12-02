@@ -4,7 +4,9 @@ import { defineConfig } from "drizzle-kit";
 
 // Migrations use the DIRECT connection (port 5432), never the pooler.
 // Values come from the repo-root .env.local, which is never committed.
-const envFile = resolve(import.meta.dirname, "../../.env.local");
+// drizzle-kit bundles this file, so import.meta.dirname is unavailable; it always
+// runs with packages/db as the working directory.
+const envFile = resolve(process.cwd(), "../../.env.local");
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const url = process.env.DIRECT_DATABASE_URL;
