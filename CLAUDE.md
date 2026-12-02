@@ -92,12 +92,39 @@ A world is one save game / career; all world tables cascade from it.
 - Windows development machine: no shell scripts in `package.json` that assume
   bash; use Node scripts or cross-platform commands.
 
+## Engine, tick and logs
+
+- **Seeds.** Every draw is named: the engine runs on `${seed}/race:${race.id}` with a fork per
+  runner (`runner:${horse_id}` → day, jitter, traffic) and one for pace; the tick on
+  `${world.seed}/day:${date}`; learning on `${seed}/learn:${race.id}`; debriefs on
+  `${seed}/debrief:${race.id}:${horseId}`; the starting sale on `${seed}/sale:${lot}`. Adding a
+  draw to one fork never moves another. `startRace` from the pre-race screen uses the same seed
+  as the tick would, so the result is identical log for log.
+- **The race log** (`RaceLogSchema`): the runner ids in racecard order, one segment per furlong
+  with each runner's position and lateral slot sampled at the leader's time, event tags per
+  runner per segment (small integers, 0 is nothing), and the result: finishing order as runner
+  indexes, lengths behind the winner, the winner's time and the leader's time per segment. The
+  app replays it by interpolation; nothing is simulated on the device after the line.
+- **Day tick order** (`packages/sim/src/tick/day.ts`): date + 1 → snapshot every horse's
+  state as `yesterday` → close the entries that close today, and any that fell due before the
+  save (catch-up) → declare → run leftover due races → training for every horse not racing
+  today → today's races in off-time order, except those with a player runner, which are left
+  pending (`race_pending`) for the pre-race screen → events. A pending race left unstarted
+  runs at the next tick with the last-set instructions.
+- **Where entries happen.** The player enters from the race card (`enterHorse`, which checks
+  eligibility and the fee); AI stables enter inside the tick during the same window. Entries
+  close five days out, declarations two; the ballot runs at closing.
+- **Speed gate.** `pnpm harness speed`: a 16-runner race must average under 5 ms on a quiet
+  machine (exit code 2 otherwise); `stats` reports the same gate over 10,000 races. The Vitest
+  suite only asserts 25 ms, a sanity bound that survives a loaded laptop.
+
 ## Commands
 
 - `pnpm install` — install everything.
 - `pnpm check` — typecheck and lint every package, then the tests on their own (the race
   speed gate needs the CPU to itself). Must pass before any commit.
-- `pnpm harness <command>` — run the tuning harness (see `apps/harness/README.md`).
+- `pnpm harness <command>` — run the tuning harness (see `apps/harness/README.md`);
+  `pnpm harness speed` is the engine's speed gate.
 - `pnpm db:generate` / `pnpm db:migrate` / `pnpm db:studio` — drizzle-kit against
   `DIRECT_DATABASE_URL` from `.env.local`.
 - `pnpm harness db:roundtrip --seed 42` — write a world to Postgres, read it back,

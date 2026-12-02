@@ -295,6 +295,17 @@ takes a Newmarket yard to Yarmouth, Lingfield and Kempton but not York; a Malton
 Doncaster and Beverley. Travel cost proper comes with the economy in Phase 2.
 Harness: none; `dayone.test.ts` checks the band and the ordering.
 
+## 2026-12-02 — The 5 ms speed gate moves to the harness (Session 5 wrap-up)
+Constant: `apps/harness/src/cli.ts` SPEED_GATE_MS 5 (`pnpm harness speed`, exit 2 on failure;
+`stats` keeps its 10,000-race gate). `packages/sim/src/racing/engine.test.ts` 5 → 25 ms.
+Why: the Vitest check measured 3–4 ms alone and 5–20 ms whenever the laptop was busy or the
+other suites ran alongside, and failed six full runs in one afternoon without the engine
+changing. A timing gate belongs on a quiet machine, run on purpose; the suite keeps a loose
+bound that only catches an engine gone quadratic.
+Harness: `pnpm harness speed --seed 42` → 0.24 ms per race (PASS). The same call measured 3–4 ms
+inside Vitest on the same machine, so the suite's number was mostly vite-node overhead; the
+harness figure is the one to tune against.
+
 ## Phase 1 tuning items
 
 In priority order. Each needs a harness measurement before and after, like the entries above.

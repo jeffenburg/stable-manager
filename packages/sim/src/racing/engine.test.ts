@@ -190,11 +190,12 @@ describe("simulateRace", () => {
     expect(share(2)).toBeGreaterThan(share(-2) + 0.3);
   });
 
-  it("runs a 16-runner race fast", () => {
+  it("runs a 16-runner race in a sane time (the 5 ms gate is `pnpm harness speed`)", () => {
     const field = fieldFor(7, 16, "speed");
     for (let i = 0; i < 20; i++) simulateRace(field, `warm-${i}`); // warm up
     // Date.now() because the sim lib has no performance API; 100 runs make the ms resolution fine.
-    // Best of three batches: the gate measures the engine, not the other suites running alongside.
+    // Best of three batches, and a loose bound: this catches an engine that has gone quadratic,
+    // not one that has drifted from 4 ms to 6. The real gate runs alone in the harness.
     const runs = 100;
     let perRace = Number.POSITIVE_INFINITY;
     for (let batch = 0; batch < 3; batch++) {
@@ -202,7 +203,7 @@ describe("simulateRace", () => {
       for (let i = 0; i < runs; i++) simulateRace(field, `perf-${batch}-${i}`);
       perRace = Math.min(perRace, (Date.now() - t0) / runs);
     }
-    expect(perRace).toBeLessThan(5);
+    expect(perRace).toBeLessThan(25);
   });
 
   it("lengths are consistent with the time gaps", () => {

@@ -25,6 +25,7 @@ and works from PowerShell.
 | `generate` | Generate a world from a seed and print counts, horses per stable, mean true ability and potential by age, and the archetype mix. `--json` emits the same statistics as JSON for other tools. |
 | `race` | Run one race from the generated world with a synthetic field and print the card (with each runner's effective rating and day σ), the per-furlong running order with event marks, the result with margins and the phrases. `--race <id>`, `--runners`, `--going`, `--race-seed`. |
 | `stats` | Run N races (default 10,000) with realistic synthetic fields and report favourite strike rate, 20/1-equivalent winners, winning distances by band, front-runner shares at 5f and 1m4f, the Chester draw effect and the speed gate (10,000 races < 30 s, < 5 ms per 16-runner race). Exit code 2 if the gate fails. |
+| `speed` | The speed gate on its own: a 16-runner 7f field, 50 warm-up races, then 1,000 timed; prints ms per race against the 5 ms limit and exits 2 if it fails. Run it on a quiet machine; the Vitest suite only checks the engine is not an order of magnitude off (25 ms). |
 | `db:roundtrip` | Generate a world, write it to Postgres in chunked multi-row inserts (500 rows each) inside one transaction, read it back, deep-compare with the original, report timings, and delete it. Needs `DATABASE_URL` in the root `.env.local`; `--direct` uses `DIRECT_DATABASE_URL`. Not part of `pnpm check` because CI has no database. |
 
 Planned (DESIGN.md §17, Phase 2):

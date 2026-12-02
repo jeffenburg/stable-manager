@@ -23,6 +23,7 @@ import { worldStats } from "./stats";
  *   pnpm harness generate --seed 42
  *   pnpm harness race --seed 42 --race race_00001
  *   pnpm harness stats --races 10000
+ *   pnpm harness speed
  *   pnpm harness tick --days 7
  *   pnpm harness db:roundtrip --seed 42
  */
@@ -33,6 +34,7 @@ Commands:
   generate        Generate a world and print summary statistics
   race            Run one race: card, per-furlong running order, result and phrases
   stats           Run many races and report against the DESIGN.md §17 bands
+  speed           The speed gate: 1,000 16-runner races, must average under 5 ms each (exit 2 if not)
   tick            Run the day tick for N days: entries close, fields form, runners declared, races run
   db:roundtrip    Write a world to Postgres, read it back, compare, delete
 
@@ -103,6 +105,8 @@ async function main(argv: string[]): Promise<number> {
       return race(values);
     case "stats":
       return stats(values);
+    case "speed":
+      return speed(values);
     case "tick":
       return tick(values);
     case "db:roundtrip":
@@ -111,6 +115,37 @@ async function main(argv: string[]): Promise<number> {
       process.stderr.write(`Unknown command "${command}"\n\n${USAGE}`);
       return 1;
   }
+}
+
+/** Milliseconds per 16-runner race the engine must stay under (DESIGN.md §18 Phase 1 gate). */
+const SPEED_GATE_MS = 5;
+
+/**
+ * The speed gate on its own: a 7f 16-runner field from the seed, 50 races to
+ * warm the JIT, then 1,000 timed. Vitest only checks the engine is not an
+ * order of magnitude off (25 ms); this is the number that matters.
+ */
+function speed(values: Values): number {
+  const seed = values.seed ?? "42";
+  const world = generateWorld(seed);
+  const race = world.races.find((r) => r.distance_f === 7 && r.race_type !== "handicap");
+  if (!race) throw new Error("no 7f race in the world");
+  const field = syntheticField(world, race, createRng(`${seed}/speed`), {
+    size: 16,
+    going: 4,
+    tripWindow: 6,
+  });
+  if (!field) throw new Error("no field");
+  for (let i = 0; i < 50; i++) simulateRace(field, `warm-${i}`);
+  const runs = 1000;
+  const t0 = performance.now();
+  for (let i = 0; i < runs; i++) simulateRace(field, `speed-${i}`);
+  const perRace = (performance.now() - t0) / runs;
+  const ok = perRace < SPEED_GATE_MS;
+  process.stdout.write(
+    `Speed gate: ${perRace.toFixed(2)} ms per 16-runner race over ${runs} (limit ${SPEED_GATE_MS} ms) — ${ok ? "PASS" : "FAIL"}\n`,
+  );
+  return ok ? 0 : 2;
 }
 
 function generate(values: Values): number {
