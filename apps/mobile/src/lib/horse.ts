@@ -1,6 +1,6 @@
 import { type Horse, horseTypeCode, type Person, racingAge, type World } from "@stable/sim";
 
-/** Horse-level display helpers. Perceived attributes only; never true_attributes. */
+/** Horse-level display helpers. Perceived attributes only; the hidden layer never reaches the app. */
 
 export const SEX_LETTER: Record<Horse["sex"], string> = {
   colt: "c",

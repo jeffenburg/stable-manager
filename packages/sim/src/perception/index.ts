@@ -1,4 +1,5 @@
 // What the player sees. Everything here reads perceived attributes only.
+export { confidenceDots, type StaffOpinion, staffOpinion } from "./opinion";
 export {
   describeGoing,
   describeTrip,

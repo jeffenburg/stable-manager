@@ -1,8 +1,9 @@
 import { Link } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { API_URL } from "../config";
+import { usePrefsStore } from "../state/prefs-store";
 import { useWorldStore } from "../state/world-store";
 
 interface HealthResult {
@@ -25,6 +26,8 @@ export default function DevScreen() {
   const world = useWorldStore((s) => s.world);
   const loadWorld = useWorldStore((s) => s.loadWorld);
 
+  const showRanges = usePrefsStore((s) => s.showRanges);
+  const setShowRanges = usePrefsStore((s) => s.setShowRanges);
   const [seedInput, setSeedInput] = useState(seed);
   const [health, setHealth] = useState<HealthResult | null>(null);
   const [checking, setChecking] = useState(false);
@@ -100,6 +103,18 @@ export default function DevScreen() {
       </Text>
       <Text style={styles.body}>Player stable: {playerStableId ?? "—"}</Text>
       <Text style={styles.body}>Date: {world?.current_date ?? "—"}</Text>
+
+      <Text style={styles.section}>Display</Text>
+      <View style={styles.row}>
+        <Text style={[styles.body, { flex: 1 }]}>Show ± ranges beside perceived attributes</Text>
+        <Switch
+          accessibilityLabel="Show attribute ranges"
+          onValueChange={setShowRanges}
+          thumbColor={showRanges ? "#f08a24" : "#8d857b"}
+          trackColor={{ false: "rgba(255,255,255,0.15)", true: "rgba(240,138,36,0.4)" }}
+          value={showRanges}
+        />
+      </View>
 
       <Text style={styles.section}>Design system</Text>
       <Link href="/ui" style={styles.back}>

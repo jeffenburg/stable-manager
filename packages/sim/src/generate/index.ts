@@ -16,6 +16,16 @@ export {
   genericRaceName,
   pickCourse,
 } from "./calendar";
+export {
+  COAT_COLOURS,
+  type CoatColour,
+  coatColour,
+  ownerSilks,
+  SILK_PALETTE,
+  SILK_PATTERNS,
+  type SilkPattern,
+  type Silks,
+} from "./cosmetic";
 export { generateHorse, type HorseGenContext, initialPerceptionSd } from "./horse";
 export {
   classifyHorseName,
