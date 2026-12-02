@@ -1,3 +1,4 @@
+import { LATERAL_SLOTS } from "@stable/sim";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
@@ -52,6 +53,7 @@ interface RaceViewProps {
 }
 
 const BAND_HEIGHT = 150;
+const TAG_HEIGHT = 18;
 const RAIL = 2;
 const INSET = 14;
 
@@ -227,10 +229,17 @@ function RunnerMarker({
     const y = slotY(s, BAND_HEIGHT, INSET) - half;
     return { transform: [{ translateX: x }, { translateY: y }] };
   });
+  // The tag sits below the disc on the stands' half of the track and above it on the far
+  // half, so it never clips against a rail.
   const tagStyle = useAnimatedStyle(() => {
     const p = sampleAt(pos, times, t.value, false);
+    const s = sampleAt(slot, times, t.value, true);
     const isLeader = p >= leader.value - 1e-6 && t.value > 0.5;
-    return { opacity: isLeader ? 1 : 0 };
+    const below = s < LATERAL_SLOTS / 2;
+    return {
+      opacity: isLeader ? 1 : 0,
+      transform: [{ translateY: below ? size + 3 : -(TAG_HEIGHT + 3) }],
+    };
   });
   return (
     <Animated.View
@@ -307,10 +316,10 @@ const styles = StyleSheet.create({
   runner: { position: "absolute", top: 0, left: 0, alignItems: "center" },
   tag: {
     position: "absolute",
-    bottom: "100%",
-    marginBottom: 2,
+    top: 0,
+    height: TAG_HEIGHT,
+    justifyContent: "center",
     paddingHorizontal: 5,
-    paddingVertical: 1,
     borderRadius: 4,
     backgroundColor: "rgba(9,12,10,0.85)",
     maxWidth: 120,
