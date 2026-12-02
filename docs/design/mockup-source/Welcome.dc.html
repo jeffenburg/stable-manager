@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Welcome</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0d110e}
+a{color:#f08a24}a:hover{color:#ffa54a}
+.d{font-family:'Barlow Condensed',Inter,sans-serif;font-variant-numeric:tabular-nums}
+.bg{background:linear-gradient(180deg,rgba(10,16,12,0.30) 0%,rgba(10,16,12,0.50) 40%,rgba(9,12,10,0.72) 100%),url(/_blob/e44b062d1adb73ecb49da6e151705752) center 30%/cover no-repeat}
+.tab{height:40px;border:0;background:transparent;color:#b8b0a6;font-family:'Barlow Condensed',Inter,sans-serif;font-size:16px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;padding:0 2px;border-bottom:3px solid transparent}
+.tab.on{color:#f3ede6;border-bottom-color:#f08a24}
+.pane{background:linear-gradient(180deg,rgba(48,56,50,0.95) 0%,rgba(22,27,23,0.95) 35%,rgba(11,14,12,0.96) 100%);border:1px solid rgba(255,255,255,0.13);border-radius:12px;box-shadow:0 12px 28px rgba(0,0,0,0.55),inset 0 1px 0 rgba(255,255,255,0.18)}
+.lab{font-size:13px;color:#d8d2c8}
+.v{font-family:'Barlow Condensed',Inter,sans-serif;font-size:20px;font-weight:800;text-align:right}
+
+.bgw{background:linear-gradient(180deg,rgba(10,16,12,0.15) 0%,rgba(10,16,12,0.35) 45%,rgba(9,12,10,0.80) 100%),url(/_blob/e44b062d1adb73ecb49da6e151705752) center 30%/cover no-repeat}
+.btnp{display:flex;align-items:center;justify-content:center;height:52px;border-radius:10px;background:linear-gradient(180deg,#ffc98a 0%,#ffa94c 22%,#f08a24 55%,#d26a0e 100%);box-shadow:0 6px 16px rgba(0,0,0,0.5),0 0 0 1px rgba(255,180,100,0.25),inset 0 1px 0 rgba(255,255,255,0.55),inset 0 -3px 0 rgba(0,0,0,0.22);color:#12100e;font-family:'Barlow Condensed',Inter,sans-serif;font-weight:800;font-size:19px;letter-spacing:0.05em;text-transform:uppercase;text-decoration:none;border:0}
+.btns{display:flex;align-items:center;justify-content:center;height:52px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.30) 0%,rgba(255,255,255,0.13) 50%,rgba(255,255,255,0.05) 100%);box-shadow:0 6px 16px rgba(0,0,0,0.5),0 0 0 1px rgba(255,255,255,0.08),inset 0 1px 0 rgba(255,255,255,0.35),inset 0 -3px 0 rgba(0,0,0,0.3);color:#f3ede6;font-family:'Barlow Condensed',Inter,sans-serif;font-weight:700;font-size:19px;letter-spacing:0.05em;text-transform:uppercase;text-decoration:none;border:0}
+.lab{font-size:10px;color:#b8b0a6;text-transform:uppercase;letter-spacing:0.06em}
+.inp{height:44px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(0,0,0,0.35);color:#f3ede6;font-family:Inter,sans-serif;font-size:15px;padding:0 12px;box-sizing:border-box;width:100%;box-shadow:inset 0 2px 4px rgba(0,0,0,0.5)}
+.sw{width:26px;height:26px;border-radius:13px;border:2px solid rgba(255,255,255,0.15);box-shadow:inset 0 1px 0 rgba(255,255,255,0.4),0 1px 3px rgba(0,0,0,0.5)}
+.sw.on{border-color:#f3ede6;box-shadow:0 0 0 2px #f08a24,inset 0 1px 0 rgba(255,255,255,0.4)}
+.opt{height:34px;padding:0 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.14);background:rgba(0,0,0,0.3);color:#d8d2c8;font-family:'Barlow Condensed',Inter,sans-serif;font-size:14px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase}
+.opt.on{background:linear-gradient(180deg,#ffc98a 0%,#ffa94c 22%,#f08a24 55%,#d26a0e 100%);color:#12100e;border-color:#f08a24}
+</style>
+</helmet>
+<div class="bgw" style="width:390px;height:844px;box-sizing:border-box;color:#f3ede6;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;padding:0 24px 34px">
+  <div style="flex:1"></div>
+  <div style="text-shadow:0 2px 6px rgba(0,0,0,0.6)">
+    <div class="d" style="font-size:16px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:#f08a24">A racing life</div>
+    <div class="d" style="font-size:64px;font-weight:800;line-height:0.9;text-transform:uppercase;margin-top:6px">Stable<br>Manager</div>
+    <div style="font-size:14px;color:#e4ddd3;margin-top:12px;max-width:300px;line-height:1.45">Twelve boxes, a rented yard and a licence. Everything else you have to earn.</div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:10px;margin-top:28px">
+    <a href="NewCareer.dc.html" class="btnp">New career</a>
+    <a href="Yard.dc.html" class="btns">Continue · Hartley House</a>
+  </div>
+  <div style="display:flex;justify-content:space-between;margin-top:18px;font-size:11px;color:#b8b0a6"><span>Last played Tue 23 Jun · Wk 9</span><span>v0.0.2</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

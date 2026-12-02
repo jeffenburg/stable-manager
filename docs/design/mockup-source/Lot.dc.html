@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lot: bidding</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0d110e}
+a{color:#f08a24}a:hover{color:#ffa54a}
+.d{font-family:'Barlow Condensed',Inter,sans-serif;font-variant-numeric:tabular-nums}
+.bg{background:linear-gradient(180deg,rgba(10,16,12,0.30) 0%,rgba(10,16,12,0.50) 40%,rgba(9,12,10,0.72) 100%),url(/_blob/e44b062d1adb73ecb49da6e151705752) center 30%/cover no-repeat}
+.tab{height:40px;border:0;background:transparent;color:#b8b0a6;font-family:'Barlow Condensed',Inter,sans-serif;font-size:16px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;padding:0 2px;border-bottom:3px solid transparent}
+.tab.on{color:#f3ede6;border-bottom-color:#f08a24}
+.pane{background:linear-gradient(180deg,rgba(48,56,50,0.95) 0%,rgba(22,27,23,0.95) 35%,rgba(11,14,12,0.96) 100%);border:1px solid rgba(255,255,255,0.13);border-radius:12px;box-shadow:0 12px 28px rgba(0,0,0,0.55),inset 0 1px 0 rgba(255,255,255,0.18)}
+.lab{font-size:13px;color:#d8d2c8}
+.v{font-family:'Barlow Condensed',Inter,sans-serif;font-size:20px;font-weight:800;text-align:right}
+
+.bgw{background:linear-gradient(180deg,rgba(10,16,12,0.15) 0%,rgba(10,16,12,0.35) 45%,rgba(9,12,10,0.80) 100%),url(/_blob/e44b062d1adb73ecb49da6e151705752) center 30%/cover no-repeat}
+.btnp{display:flex;align-items:center;justify-content:center;height:52px;border-radius:10px;background:linear-gradient(180deg,#ffc98a 0%,#ffa94c 22%,#f08a24 55%,#d26a0e 100%);box-shadow:0 6px 16px rgba(0,0,0,0.5),0 0 0 1px rgba(255,180,100,0.25),inset 0 1px 0 rgba(255,255,255,0.55),inset 0 -3px 0 rgba(0,0,0,0.22);color:#12100e;font-family:'Barlow Condensed',Inter,sans-serif;font-weight:800;font-size:19px;letter-spacing:0.05em;text-transform:uppercase;text-decoration:none;border:0}
+.btns{display:flex;align-items:center;justify-content:center;height:52px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.30) 0%,rgba(255,255,255,0.13) 50%,rgba(255,255,255,0.05) 100%);box-shadow:0 6px 16px rgba(0,0,0,0.5),0 0 0 1px rgba(255,255,255,0.08),inset 0 1px 0 rgba(255,255,255,0.35),inset 0 -3px 0 rgba(0,0,0,0.3);color:#f3ede6;font-family:'Barlow Condensed',Inter,sans-serif;font-weight:700;font-size:19px;letter-spacing:0.05em;text-transform:uppercase;text-decoration:none;border:0}
+.lab{font-size:10px;color:#b8b0a6;text-transform:uppercase;letter-spacing:0.06em}
+.inp{height:44px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(0,0,0,0.35);color:#f3ede6;font-family:Inter,sans-serif;font-size:15px;padding:0 12px;box-sizing:border-box;width:100%;box-shadow:inset 0 2px 4px rgba(0,0,0,0.5)}
+.sw{width:26px;height:26px;border-radius:13px;border:2px solid rgba(255,255,255,0.15);box-shadow:inset 0 1px 0 rgba(255,255,255,0.4),0 1px 3px rgba(0,0,0,0.5)}
+.sw.on{border-color:#f3ede6;box-shadow:0 0 0 2px #f08a24,inset 0 1px 0 rgba(255,255,255,0.4)}
+.opt{height:34px;padding:0 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.14);background:rgba(0,0,0,0.3);color:#d8d2c8;font-family:'Barlow Condensed',Inter,sans-serif;font-size:14px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase}
+.opt.on{background:linear-gradient(180deg,#ffc98a 0%,#ffa94c 22%,#f08a24 55%,#d26a0e 100%);color:#12100e;border-color:#f08a24}
+</style>
+</helmet>
+<div class="bg" style="width:390px;height:844px;box-sizing:border-box;color:#f3ede6;font-family:Inter,system-ui,sans-serif;font-size:14px;display:flex;flex-direction:column;overflow:hidden">
+  <div style="padding:14px 16px 0;display:flex;align-items:flex-start;gap:10px">
+    <a href="Catalogue.dc.html" aria-label="Back to catalogue" style="display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-left:-12px;color:#d8d2c8;text-decoration:none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <div style="flex:1;min-width:0;text-shadow:0 1px 2px rgba(0,0,0,0.5)">
+      <div class="d" style="font-size:13px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#f08a24">Lot 4 · in the ring</div>
+      <div class="d" style="font-size:30px;font-weight:800;line-height:1;text-transform:uppercase">Bay colt by Sirocco</div>
+      <div style="font-size:13px;color:#e4ddd3;margin-top:5px">out of Autumn Beacon · foaled 14 Mar · Thorncliffe Stud</div>
+      <div style="display:flex;gap:6px;margin-top:8px"><span class="d" style="font-size:12px;font-weight:700;letter-spacing:0.06em;padding:3px 8px;border-radius:4px;background:linear-gradient(180deg,rgba(255,255,255,0.30) 0%,rgba(255,255,255,0.13) 50%,rgba(255,255,255,0.05) 100%);color:#f3ede6">UNRACED 2YO</span><span class="d" style="font-size:12px;font-weight:700;letter-spacing:0.06em;padding:3px 8px;border-radius:4px;background:linear-gradient(180deg,rgba(255,255,255,0.30) 0%,rgba(255,255,255,0.13) 50%,rgba(255,255,255,0.05) 100%);color:#f3ede6">EST £9–12K</span></div>
+    </div>
+  </div>
+
+  <div class="pane" style="margin:12px 16px 0;padding:10px 14px;display:flex;flex-direction:column;gap:6px">
+    <div class="lab">Press view · very little to go on</div>
+    <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));column-gap:22px">
+      <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.06)"><span style="font-size:13px;color:#d8d2c8">Speed</span><span class="d" style="font-size:18px;font-weight:800;color:#8d857b">?</span></div>
+      <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.06)"><span style="font-size:13px;color:#d8d2c8">Stamina</span><span class="d" style="font-size:18px;font-weight:800;color:#8d857b">?</span></div>
+      <div style="display:flex;justify-content:space-between;padding:5px 0"><span style="font-size:13px;color:#d8d2c8">Trip</span><span class="d" style="font-size:18px;font-weight:700">7f–1m?</span></div>
+      <div style="display:flex;justify-content:space-between;padding:5px 0"><span style="font-size:13px;color:#d8d2c8">Going</span><span class="d" style="font-size:18px;font-weight:700">Unknown</span></div>
+    </div>
+    <div style="font-size:12px;color:#b8b0a6">Sire gets milers; the dam stayed. Walks well, a little light behind.</div>
+  </div>
+
+  <div class="pane" style="margin:10px 16px 0;padding:10px 14px;display:flex;gap:12px;align-items:flex-start;border-left:3px solid #f08a24">
+    <div style="font-size:13px;line-height:1.45;font-style:italic">"I like him. Not a two-year-old type, he'll want next year. I wouldn't go past ten." <span style="font-style:normal;color:#b8b0a6">— Tom</span></div>
+  </div>
+
+  <div class="pane" style="margin:10px 16px 0;padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="lab">Bidding</span><span style="font-size:11px;color:#b8b0a6">2 others in · Fairbanks, a Newmarket agent</span></div>
+    <div style="display:flex;align-items:baseline;gap:8px"><span class="d" style="font-size:40px;font-weight:800;line-height:1">£9,500</span><span style="font-size:12px;color:#b8b0a6">current · not yours</span></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button type="button" class="btns" style="width:52px;height:48px;font-size:22px;flex-shrink:0" aria-label="Lower your bid">−</button>
+      <div style="flex:1;text-align:center"><div class="lab">Your bid</div><div class="d" style="font-size:26px;font-weight:800;line-height:1.1">£10,000</div></div>
+      <button type="button" class="btns" style="width:52px;height:48px;font-size:22px;flex-shrink:0" aria-label="Raise your bid">+</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:#b8b0a6"><span>Budget left £19,000</span><span>Keep for him: about £1,750 a month</span></div>
+    <button type="button" class="btnp" style="height:50px">Bid £10,000</button>
+    <a href="Catalogue.dc.html" style="text-align:center;font-size:12px;color:#b8b0a6;text-decoration:none;padding:4px">Let him go</a>
+  </div>
+  <div style="margin:auto 16px 22px;font-size:11px;color:#8d857b;text-align:center">If you win, he carries your silks from today.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
