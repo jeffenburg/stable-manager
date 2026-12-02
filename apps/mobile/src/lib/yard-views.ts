@@ -8,6 +8,7 @@ import {
   regimeOf,
   type World,
 } from "@stable/sim";
+import { typeColors } from "../ui/tokens";
 import { ageSex, flatMark, nextRun, nextRunSortKey, typeCode } from "./horse";
 
 /**
@@ -33,8 +34,9 @@ export interface Cell {
   /** Day-on-day change, shown as a small arrow. */
   delta?: number;
   tone?: "accent" | "good" | "warn" | "bad" | "muted";
-  /** A pill rather than text. */
+  /** A pill rather than text; `color` makes it a solid colour. */
   pill?: boolean;
+  color?: string;
 }
 
 export interface Column {
@@ -199,9 +201,12 @@ export const COLUMNS: Record<YardView, Column[]> = {
     {
       key: "type",
       label: "Type",
-      width: 30,
+      width: 36,
       align: "center",
-      cell: (h) => ({ text: typeCode(h) }),
+      cell: (h) => {
+        const code = typeCode(h);
+        return { text: code, pill: true, color: typeColors[code] };
+      },
       sortValue: (h) => typeCode(h),
       defaultDir: "asc",
     },

@@ -131,5 +131,7 @@ Secondary button (glass):
 - No charts on the horse profile. Trip, going, surface and style are words.
 - Owners' silks never use the accent colour.
 - Type codes: SP sprinter · SM sprinter-miler · M miler · MD middle-distance ·
-  ST stayer · AW all-weather specialist · ? unknown.
+  ST stayer · AW all-weather specialist · ? unknown. Shown as solid coloured pills,
+  one hue per type and never the accent: SP `#b8463d`, SM `#b06a2e`, M `#8f8a2c`,
+  MD `#3f8a62`, ST `#3a7aa6`, AW `#7d63ad`, ? `#5e5852` (`typeColors` in tokens.ts).
 - `true_attrs` never reach the app; everything shown is perceived.

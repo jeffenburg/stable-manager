@@ -152,8 +152,17 @@ function CellView({ cell, column }: { cell: Cell; column: Column }) {
               : undefined;
   if (cell.pill) {
     return (
-      <View style={[{ width: column.width }, styles.pillCell]}>
-        <Pill label={cell.text} variant={cell.tone === "good" ? "accent" : "dark"} />
+      <View
+        style={[
+          { width: column.width },
+          column.align === "center" ? styles.pillCellCentre : styles.pillCell,
+        ]}
+      >
+        {cell.color ? (
+          <Pill label={cell.text} color={cell.color} />
+        ) : (
+          <Pill label={cell.text} variant={cell.tone === "good" ? "accent" : "dark"} />
+        )}
       </View>
     );
   }
@@ -215,6 +224,7 @@ const styles = StyleSheet.create({
   numberCell: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center" },
   delta: { fontSize: 9, marginLeft: 1 },
   pillCell: { alignItems: "flex-end" },
+  pillCellCentre: { alignItems: "center" },
   pressed: { backgroundColor: "rgba(255,255,255,0.04)" },
   last: { borderBottomWidth: 0 },
   empty: { padding: 14 },

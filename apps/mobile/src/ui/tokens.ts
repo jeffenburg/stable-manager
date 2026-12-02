@@ -157,3 +157,17 @@ export const shadow = {
     textShadowRadius: 2,
   },
 } as const;
+
+/**
+ * Type-code pill colours (DESIGN-NOTES "Type codes"): one hue per type, none of
+ * them the accent, so a Yard column reads at a glance.
+ */
+export const typeColors: Record<"SP" | "SM" | "M" | "MD" | "ST" | "AW" | "?", string> = {
+  SP: "#b8463d",
+  SM: "#b06a2e",
+  M: "#8f8a2c",
+  MD: "#3f8a62",
+  ST: "#3a7aa6",
+  AW: "#7d63ad",
+  "?": "#5e5852",
+};

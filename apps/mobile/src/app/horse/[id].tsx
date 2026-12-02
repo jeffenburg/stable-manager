@@ -41,6 +41,7 @@ import {
   space,
   TabStrip,
   type,
+  typeColors,
 } from "../../ui";
 
 const OUR_TABS = [
@@ -147,7 +148,7 @@ export default function HorseScreen() {
             {!ours && trainerStable ? ` · ${trainerStable.name}` : ""}
           </BodyText>
           <View style={styles.pills}>
-            <Pill label={TYPE_CODE_LABEL[code]} variant="accent" />
+            <Pill label={TYPE_CODE_LABEL[code]} color={typeColors[code]} />
             <Pill label={ours ? STATUS_LABEL[horse.status] : "Press view"} variant="glass" />
             {horse.headgear.length > 0 ? (
               <Pill label={horse.headgear.join(" · ")} variant="dark" />

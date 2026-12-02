@@ -6,13 +6,29 @@ import { colors, gradients, radius, type } from "./tokens";
 type PillVariant = "accent" | "glass" | "dark";
 
 /** Small uppercase badge: type, status, next run. */
-export function Pill({ label, variant = "glass" }: { label: string; variant?: PillVariant }) {
+export function Pill({
+  label,
+  variant = "glass",
+  color: solid,
+}: {
+  label: string;
+  variant?: PillVariant;
+  /** A solid colour instead of a gradient variant (type-code pills). */
+  color?: string;
+}) {
   const g = gradients[variant];
-  const color =
-    variant === "accent" ? colors.onAccent : variant === "glass" ? colors.text : colors.textSoft;
+  const color = solid
+    ? "#ffffff"
+    : variant === "accent"
+      ? colors.onAccent
+      : variant === "glass"
+        ? colors.text
+        : colors.textSoft;
   return (
-    <View style={styles.pill}>
-      <LinearGradient colors={g.colors} locations={g.locations} style={StyleSheet.absoluteFill} />
+    <View style={[styles.pill, solid ? { backgroundColor: solid } : null]}>
+      {solid ? null : (
+        <LinearGradient colors={g.colors} locations={g.locations} style={StyleSheet.absoluteFill} />
+      )}
       <View
         style={[
           styles.highlight,
