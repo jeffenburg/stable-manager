@@ -1,6 +1,6 @@
 # Stable Manager — Game Design Document
 
-As of 1 Dec 2026. Source of truth is the Claude doc; this export is kept in the repo for AI-assisted sessions.
+Exported 1 Dec 2026 (evening, after Session 2). Source of truth is the Claude doc; this export is kept in the repo for AI-assisted sessions.
 
 *A single-player racing-stable management game in the Championship Manager tradition. Working title.*
 
@@ -93,6 +93,8 @@ Tracks are real and the only real-world named entities in the game. Each track s
 | Facilities | Stabling quality, distance from stables to parade | Minor fatigue and temperament effects |
 
 Daily **going** is generated per track from a simple weather model (regional rainfall, drainage, season) and announced with the realistic lag: a forecast at entry time, an official going at declaration time, and a possible change on the morning. Mis-reading the ground is one of the main ways a well-placed horse loses, so going matters a lot in the engine.
+
+**Course character** is recorded as five coarse ratings per course rather than measurements, because the engine needs effects, not geometry: `stiffness` (speed track to stamina test), `tightness` (galloping to sharp), `pace_bias` (hold-up to front-runner), `traffic_risk` and `ground_sensitivity`, plus a list of draw biases by distance band with a strength and an optional going condition. A bias can be `pace_side`, meaning real but following wherever the early pace goes. Two consequences for the engine: stiffness is a function of going (Haydock is a 2 on good and a 4 on soft), and pace bias interacts with traffic risk (a blocked closer at Lingfield loses more than elsewhere). The ratings for the first twelve courses live in `packages/content/COURSE-NOTES.md`.
 
 ## 5. Horses
 
@@ -423,8 +425,8 @@ Two groups of tables: **reference data** shared by every world (tracks, jurisdic
 | Table | Key fields |
 | --- | --- |
 | `jurisdiction` | code, name, currency, rating\_scale, going\_terms, rules JSONB |
-| `track` | jurisdiction, name, lat/long, handedness, surface, topography JSONB, straight\_length, prestige, drainage |
-| `course` | track, variant name, code (flat/hurdle/chase/AW), distances\[\], draw\_bias JSONB |
+| `track` | jurisdiction, name, lat/long, nearest\_hub, topography JSONB, prestige, drainage, facilities |
+| `course` | track, variant name, code, surface (turf/AW type), handedness, distances\[\], straight\_length, draw\_bias JSONB |
 | `fixture_template` | jurisdiction, week, weekday, track, meeting\_type |
 | `race_template` | fixture\_template, slot, race\_type, class, pattern\_level, distance\_f, age/sex conditions, rating\_band, base\_prize, fixed\_name (pattern races only) |
 | `archetype` | name, attribute means and covariances JSONB, code affinity |
@@ -534,27 +536,27 @@ Store listings, privacy policy, Sentry, a Discord or forum, a pricing decision (
 
 ### Setup checklist: from nothing to a repo ready for Phase 0
 
-Four short sessions. Session 1 is accounts and can be done alone in about 45 minutes; sessions 2–4 are pairing sessions with Claude and each ends with something that runs. Nothing here needs the Apple or Google developer accounts yet; those wait for Phase 5.
+Five short sessions. Session 1 is accounts and can be done alone in about 45 minutes; sessions 2–5 are pairing sessions with Claude Code and each ends with something that runs. Supabase holds real data from the end of Session 3; the first race you can watch arrives in Session 5. Nothing here needs the Apple or Google developer accounts yet; those wait for Phase 5.
 
 **Session 1 — accounts and local tooling (solo, \~45 min)**
 
 - [x] GitHub: private repo `stable-manager`, `main` as default branch, invite nobody yet
-- [ ] Node 22 LTS via `fnm` or `nvm`; `corepack enable` so pnpm 9 is available
-- [ ] Vercel: account linked to the GitHub org/user; install the Vercel CLI (`pnpm add -g vercel`) and `vercel login`
-- [ ] Supabase: new project `stable-manager-dev` in a US East region; save the project ref, database password, anon key and service-role key to your password manager
-- [ ] Supabase CLI (`brew install supabase/tap/supabase`), then `supabase login`
-- [ ] Expo: account at expo.dev; `pnpm add -g eas-cli` and `eas login` (used from Phase 5, harmless now)
-- [ ] Xcode with the iOS simulator installed and opened once (macOS), or Android Studio with one emulator image
-- [ ] Decide the secrets habit now: an `.env.example` in the repo, real values only in `.env.local` and in Vercel/Supabase dashboards, never committed
+- [x] `Node 26 LTS (via winget on Windows) and pnpm 12 (npm install -g pnpm, then pnpm setup); pinned in .node-version and packageManager`
+- [x] Vercel: account linked to the GitHub org/user; install the Vercel CLI (`pnpm add -g vercel`) and `vercel login`
+- [x] Supabase: new project `stable-manager-dev` in a US East region; save the project ref, database password, anon key and service-role key to your password manager
+- [x] Supabase CLI (`brew install supabase/tap/supabase`), then `supabase login`
+- [x] Expo: account at expo.dev; `pnpm add -g eas-cli` and `eas login` (used from Phase 5, harmless now)
+- [x] Xcode with the iOS simulator installed and opened once (macOS), or Android Studio with one emulator image
+- [x] Decide the secrets habit now: an `.env.example` in the repo, real values only in `.env.local` and in Vercel/Supabase dashboards, never committed
 
 **Session 2 — monorepo and the sim package (with Claude, \~2 h)**
 
-- [ ] pnpm workspace + Turborepo with the layout from §15: `apps/mobile`, `apps/api`, `apps/harness`, `packages/sim`, `packages/content`, `packages/db`
-- [ ] Shared `tsconfig.base.json` (strict, `noUncheckedIndexedAccess`), Biome or ESLint + Prettier, Vitest, a root `pnpm check` that typechecks and tests everything
-- [ ] `packages/sim`: seeded PRNG (xoshiro128\*\*), Zod schemas for `World`, `Horse`, `Track`, `Race`, the horse archetype table, and `generateWorld(seed)` producing 1,500 horses; one snapshot test proving determinism
-- [ ] `packages/content`: `tracks.json` with the first 12 GB flat tracks, hand-checked; a tiny fixture template for a 16-week summer
-- [ ] `DESIGN.md` (export of this doc) and `CLAUDE.md` with coding conventions so every AI-assisted session starts with the same context
-- [ ] GitHub Actions: `pnpm check` on every PR
+- [x] pnpm workspace + Turborepo with the layout from §15: `apps/mobile`, `apps/api`, `apps/harness`, `packages/sim`, `packages/content`, `packages/db`
+- [x] Shared `tsconfig.base.json` (strict, `noUncheckedIndexedAccess`), Biome or ESLint + Prettier, Vitest, a root `pnpm check` that typechecks and tests everything
+- [x] `packages/sim`: seeded PRNG (xoshiro128\*\*), Zod schemas for `World`, `Horse`, `Track`, `Race`, the horse archetype table, and `generateWorld(seed)` producing 1,500 horses; one snapshot test proving determinism
+- [x] `packages/content`: `tracks.json` with the first 12 GB flat tracks, hand-checked; a tiny fixture template for a 16-week summer
+- [x] `DESIGN.md` (export of this doc) and `CLAUDE.md` with coding conventions so every AI-assisted session starts with the same context
+- [x] GitHub Actions: `pnpm check` on every PR
 
 **Session 3 — database and API on real infrastructure (with Claude, \~2 h)**
 
@@ -571,6 +573,18 @@ Four short sessions. Session 1 is accounts and can be done alone in about 45 min
 - [ ] A `stats` command that runs 10,000 races and prints favourite strike rate, mean winning distance and front-runner share, so the Phase 1 tuning loop exists from day one
 - [ ] `apps/mobile`: `create-expo-app` with Expo Router and TypeScript, one screen that calls `/api/health`; it only needs to build, nothing more until Phase 5
 - [ ] Tag `v0.0.1`. Phase 0 starts here
+
+**Session 5 — the peephole (with Claude, \~2 h)**
+
+A throwaway web page so there is something to watch by week 5 rather than week 15. It is not the Phase 3 prototype and nothing in it is kept: no persistence, no yard, no styling beyond legibility.
+
+- [ ] `apps/harness/web`: a single Vite + React page that imports `@stable/sim` directly in the browser
+- [ ] Pick a seed and a race from the generated calendar; show the race card (runners, draw, weight, archetype as a stand-in for form)
+- [ ] A Start button that runs `simulateRace` and plays the log back: a 16-dot position strip per segment and the commentary scrolling in, with 1× / 4× / skip
+- [ ] Result, distances, sectionals, in-running comment per horse
+- [ ] A "run 1,000 of this race" button that shows win share per runner, so eyeballing a race and checking its distribution happen on the same screen
+
+The test for this session is the owner's eye: does a 5f race at Chester and a 1m4f race at York *read* like those races? Anything that does not goes straight into the Phase 1 tuning list.
 
 **Supabase notes.** Keep one project per environment (`-dev` now, `-prod` at Phase 7) rather than schemas in one project. Use Supabase branching with Vercel preview deploys once migrations are routine, not before. Supabase Storage can hold exported saves and compressed race logs later; nothing in v1 needs Edge Functions or Realtime.
 
@@ -616,7 +630,7 @@ f_{trip}(d) = \exp\left(-\frac{(d - d_{opt})^2}{2\,\sigma_{trip}^2}\right), \qua
 
 with an asymmetry factor of 1.3 applied to `(d − d_opt)` when `d > d_opt`, so stepping up costs more than dropping back. Lengths lost per 1% of `f_trip` scale with distance: roughly 0.25 lengths per 1% at 1m.
 
-**Going curve.** Same form over a 1–7 going index (1 = firm, 4 = good, 7 = heavy) with `σ_going = 0.6 + 0.03 × going_tolerance`.
+**Going curve.** Same form over the 1–7 BHA going index (1 = hard, 2 = firm, 3 = good to firm, 4 = good, 5 = good to soft, 6 = soft, 7 = heavy; all-weather maps to standard = 4 with fast/slow at 3/5) with `σ_going = 0.6 + 0.03 × going_tolerance`.
 
 **Weight.** 1 lb ≈ 1 length over 1m4f, scaled linearly with distance: `lengths = lb × d / 12`. A 5f sprint therefore sees \~0.4 lengths per lb.
 
