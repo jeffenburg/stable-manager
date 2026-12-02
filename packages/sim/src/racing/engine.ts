@@ -53,8 +53,12 @@ export const ENGINE = {
 
   /** Energy: 100 at the start; an even-paced horse at its cruising speed keeps this much. */
   evenPaceReserve: 0.25,
-  /** Cost grows with (speed / cruising speed)^beta: 1 % above cruising costs ~8 % more. */
-  energyBeta: 8,
+  /**
+   * Cost grows with (speed / cruising speed)^(energyBetaPerFurlong × distance): over-pacing
+   * is cheap in a sprint and ruinous over 1m4f, so front-runners are rewarded at 5f and
+   * punished at 12f (TUNING.md step 5 change 3).
+   */
+  energyBetaPerFurlong: 1,
   /** ±5 % energy cost at stamina 100 / 0 (trip suitability is already in the rating). */
   staminaCostScale: 0.001,
   /**
@@ -65,8 +69,12 @@ export const ENGINE = {
   energyKick: 0.03,
   /** Cruising speed sits this fraction above race speed per 50 points of `cruising`. */
   cruisingScale: 0.015,
-  /** Horses covered up (not in the first two) spend this fraction of the energy early. */
-  draftingCost: 0.93,
+  /**
+   * Horses covered up (not in the first two) save this fraction of the energy per furlong
+   * of race distance while covered: 7 % at 5f, 11 % at 1m, 17 % at 1m4f, so sitting in
+   * behind is worth more the further they go (TUNING.md step 5 change 4).
+   */
+  draftingSavingPerFurlong: 0.014,
   /** How far above its cruising speed a horse can hold the gallop before dropping away. */
   maxOverCruise: 0.06,
 
@@ -74,9 +82,17 @@ export const ENGINE = {
   pressureBase: 0.012,
   pressurePerExtraLeader: 0.008,
   /** Share of the pressure each style runs at early; hold-ups go slower than par. */
-  styleIntent: { front_runner: 1, prominent: 0.6, mid_division: 0, hold_up: -0.5, unknown: 0.2 },
+  styleIntent: { front_runner: 1, prominent: 0.6, mid_division: 0, hold_up: -0.25, unknown: 0.2 },
   /** Jockey pace error: σ of the leader's pressure as a fraction, at pace_judgement 0. */
   paceErrorAtZero: 0.012,
+  /**
+   * Early positions come from par pace, style and gate speed; only this share of the
+   * class difference shows in the first two furlongs. Class tells in the finish and in
+   * whether a horse can hold the gallop (TUNING.md step 5, model change).
+   */
+  earlyClassShare: 0,
+  /** Early speed per 50 points of `gate`, as a fraction. */
+  gateEarlySpeed: 0.005,
 
   /** Finish-phase cost per stiffness point above 3; soft-ground cost per index above 4, × sensitivity/3. */
   stiffnessCostPerPoint: 0.06,
@@ -104,7 +120,7 @@ export const ENGINE = {
   slowStartDivisor: 400,
   slowStartLengths: 1.5,
   /** Draw bias: lb per strength point (§17 wants 1–3 lb at biased tracks). */
-  drawLbPerStrength: 1,
+  drawLbPerStrength: 0.2,
   /** Traffic in the last three segments for horses in the back half. */
   blockBase: 0.05,
   blockLengths: 0.6,
@@ -204,9 +220,17 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
     r.time = (-headLengths * LENGTH_F) / r.v;
   }
 
-  // The gallop: the fastest early intent sets the pace the pack holds through the middle.
-  const paceSpeed = Math.max(...runners.map((r) => r.v * (1 + pressure * r.intent)));
+  // Early speed: par pace plus style, gate and a share of class. The keenest sets the gallop.
+  const earlySpeed = (r: RunnerState) =>
+    vPar *
+    (1 +
+      pressure * r.intent +
+      (ENGINE.gateEarlySpeed * (r.setup.true_attributes.gate - 50)) / 50 +
+      ENGINE.earlyClassShare * ENGINE.lbSpeed * (r.rating - ENGINE.parRating));
+  const paceSpeed = Math.max(...runners.map(earlySpeed));
   const baseCostPerFurlong = (100 * (1 - ENGINE.evenPaceReserve)) / d;
+  const energyBeta = ENGINE.energyBetaPerFurlong * d;
+  const draftingMult = 1 - ENGINE.draftingSavingPerFurlong * d;
   const softMult =
     1 + ENGINE.softCostPerIndex * Math.max(0, going - 4) * (course.ground_sensitivity / 3);
 
@@ -238,7 +262,7 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
       let penaltyLengths = 0;
 
       if (phase === "early") {
-        mult *= 1 + pressure * r.intent;
+        mult *= earlySpeed(r) / r.v;
         if (k === 0 && r.blockedCount === -1) {
           tag = RACE_EVENT.slow_start;
           r.blockedCount = 0;
@@ -302,12 +326,12 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
 
       // Energy.
       const ratio = speed / r.vCruise;
-      let cost = baseCostPerFurlong * segLen * ratio ** ENGINE.energyBeta;
+      let cost = baseCostPerFurlong * segLen * ratio ** energyBeta;
       cost *= 1 - ENGINE.staminaCostScale * (a.stamina - 50);
       cost *= softMult;
       if (phase === "finish") cost *= 1 + ENGINE.stiffnessCostPerPoint * (stiffness - 3);
       if (phase !== "finish") {
-        if (rank >= 2) cost *= ENGINE.draftingCost;
+        if (rank >= 2) cost *= draftingMult;
         else cost *= 1 - ENGINE.paceBiasCost * course.pace_bias;
         if (course.tightness >= 3 && r.slot >= LATERAL_SLOTS / 2) {
           cost *= 1 + ENGINE.wideCostPerTightness * course.tightness;

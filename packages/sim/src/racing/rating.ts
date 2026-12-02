@@ -12,6 +12,13 @@ export const RATING = {
   abilityIntercept: 25,
   /** Asymmetry: stepping up in trip costs more than dropping back (§20). */
   tripUpFactor: 1.3,
+  /**
+   * Floors on the trip and going curves. The curves are steep enough to spread a
+   * handicap over 30 lb; a floor caps the penalty (0.85 ≈ 8 lb on a 60 horse) so
+   * a field the handicapper has equalised stays within ~15 lb (TUNING.md).
+   */
+  tripFloor: 0.85,
+  goingFloor: 0.85,
   /** f_surface = 1 − surfacePenalty × (1 − pref): a 0.3 preference costs ~6 lb on a 60 horse. */
   surfacePenalty: 0.15,
   /** ±1% ability for a full handedness preference on a matching course. */
@@ -97,8 +104,11 @@ export function effectiveRating(
   dayTerm: number,
 ): RatingBreakdown {
   const a = runner.true_attributes;
-  const f_trip = tripFactor(distance_f, a.optimal_trip, a.trip_tolerance);
-  const f_going = goingFactor(going, a.going_pref, a.going_tolerance);
+  const f_trip = Math.max(
+    RATING.tripFloor,
+    tripFactor(distance_f, a.optimal_trip, a.trip_tolerance),
+  );
+  const f_going = Math.max(RATING.goingFloor, goingFactor(going, a.going_pref, a.going_tolerance));
   const pref = a.surface_pref[surfaceFamily(course)];
   const f_surface = 1 - RATING.surfacePenalty * (1 - pref);
   const dir = course.handedness === "right" ? 1 : course.handedness === "left" ? -1 : 0;

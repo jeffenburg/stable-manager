@@ -84,3 +84,102 @@ all-weather +0.4 s/f, so Wolverhampton 7f runs ~1:26–1:28 and turf 7f ~1:24.
       as often as front-runners. The §17 front-runner shares will drive the fix.
 - [ ] `pace_bias` ±2 moves the front-runner share of an even field from ~3% to
       ~70%; probably too strong once fields are realistic.
+
+## 2026-12-02 — Session 5 step 5, first tuning pass
+
+Each entry is one constant, measured with `pnpm harness stats --races 10000 --seed 42`.
+Columns: favourite strike rate · 20/1-equivalent winners · 1m handicap winning
+distance · front-runner share 5f / 1m4f · Chester draw lb · mean effective spread.
+
+### 1. `RATING.tripFloor` (new) → 0.85
+Why: cap the trip penalty (owner: a handicap's effective spread should be ~15 lb, not 30).
+Harness: 49.0% · 7.4% · 2.68 L · 11.7% / 16.3% · 6.6 lb · 29.4 lb → 47.4% · 7.7% · 2.67 L · 11.7% / 15.3% · 6.6 lb · 27.9 lb.
+Note: small effect because synthetic fields already sit within 2f of perceived trip. A probe of
+rating components showed the going curve carried a 25.8 lb mean range per field, trip 7.7 lb,
+fitness 7.7 lb, weights 13.3 lb (equalising), form 4.8 lb, surface 3.9 lb.
+
+### 2. `RATING.goingFloor` (new) → 0.85
+Why: the going curve (σ = 0.6 + 0.03 × tolerance) was the main source of spread.
+Harness: 47.4% · 7.7% · 2.67 L · 11.7% / 15.3% · 6.6 lb · 27.9 lb → 45.3% · 8.7% · 2.63 L · 14.6% / 15.4% · 6.4 lb · 20.8 lb.
+
+### 3. `ENGINE.energyBetaPerFurlong` (new, replaces `energyBeta: 8`) → 1
+Why: the energy-cost exponent is now proportional to distance (5 at 5f, 12 at 1m4f), so
+over-pacing is cheap in a sprint and ruinous over 1m4f.
+Harness: 45.3% · 8.7% · 2.63 L · 14.6% / 15.4% · 6.4 lb · 20.8 lb → 45.4% · 8.6% · 2.64 L · 14.4% / 14.4% · 6.8 lb · 20.8 lb.
+Note: winning distance at 13f+ rose 3.36 → 4.54 L (slower horses hold the gallop above their
+cruising speed for longer and the exponent punishes them); change 4 brings it back.
+
+### Metric change: front-runner share = races won by the early leader
+`apps/harness/src/race-stats.ts` now counts the horse in front after two furlongs, as real
+front-runner statistics are compiled, rather than the declared `front_runner` style. Under
+the engine as it stood the early leader won 72.9% at 5f and 58.7% at 1m4f, because the
+early positions were set by class (the best horse led and won). Same engine, new metric:
+45.4% · 8.6% · 2.64 L · 72.9% / 58.7% · 6.8 lb · 20.8 lb.
+
+### Model change: early positions from pace, style and gate, not class
+`ENGINE.earlyClassShare` (new) = 0 and `ENGINE.gateEarlySpeed` (new) = 0.005. For the
+first two furlongs every horse runs at par pace × (1 + pressure × style intent + gate), so
+the early order is a matter of style and break, and class tells from there on (holding the
+gallop, the finish). Tried 0.3 first (a third of the class difference showing early):
+44.4% · 9.5% · 2.35 L · 46.1% / 33.9% · 7.3 lb · 20.8 lb; at 0: 44.0% · 9.7% · 2.24 L ·
+26.2% / 18.7% · 7.5 lb · 20.8 lb. Kept 0.
+Probe, even 8-horse field on a neutral course, win share by style (front-runner / prominent /
+mid-division / hold-up): 5f 54 / 40 / 6 / 1; 7f 44 / 42 / 12 / 3; 12f 22 / 49 / 21 / 9.
+Hold-ups give away 5.5 L in the first two furlongs and get back only ~2 L of it from the
+energy they save; see change 5.
+
+### Rejected: `ENGINE.energyKick` 0.03 → 0.045
+Why tried: a bigger finish bonus for saved energy should let hold-ups back into it.
+Harness: 44.0% · 9.7% · 2.24 L · 26.2% / 18.7% · 7.5 lb → 43.6% · 10.1% · 2.56 L · 24.8% / 18.1% · 8.5 lb;
+13f+ winning distance 5.85 → 7.24 L. It amplifies class (weak horses that hold the gallop burn
+energy, then lose again in the finish) without moving the style balance. Reverted to 0.03.
+
+### 4. `ENGINE.draftingSavingPerFurlong` (new, replaces `draftingCost: 0.93`) → 0.014
+Why: the drafting saving for horses covered up now scales with distance (7% at 5f, 11% at
+1m, 17% at 1m4f), per the owner's brief: front-runners rewarded at 5f, punished at 1m4f.
+Harness: 44.0% · 9.7% · 2.24 L · 26.2% / 18.7% · 7.5 lb · 20.8 lb → 44.3% · 9.2% · 2.09 L · 26.2% / 11.1% · 7.1 lb · 20.8 lb.
+Both front-runner shares are in band; 13f+ winning distance 5.85 → 4.72 L.
+
+### 5. `ENGINE.styleIntent.hold_up` −0.5 → −0.25
+Why: hold-ups were dropping 5.5 L in the first two furlongs of a 5f race; real hold-up
+sprinters sit about 3 L off the pace.
+Harness: 44.3% · 9.2% · 2.09 L · 26.2% / 11.1% · 7.1 lb → 44.4% · 9.2% · 2.10 L · 25.9% / 10.8% · 7.2 lb.
+Probe (even field, win share FR / prominent / mid / hold-up): 5f 54 / 39 / 6 / 2; 7f 33 / 49 / 13 / 5;
+12f 6 / 55 / 25 / 14. The engine test on the even field now asserts style aggregates (every
+style between 3% and 60% of wins at 7f) instead of per-horse shares.
+
+### 6. `ENGINE.drawLbPerStrength` 1 → 0.2
+Why: Chester's draw effect read 7 lb against a 1–3 lb band. 0.4 gave 4.3 lb; 0.2 gives 3.2 lb.
+The remainder is the wide-trip energy cost on a tightness-5 course, which high draws pay,
+so the stall itself is now worth 0.6 lb per strength point at Chester's strength 3.
+Harness: 44.4% · 9.2% · 2.10 L · 25.9% / 10.8% · 7.2 lb → 45.1% · 8.6% · 2.04 L · 25.0% / 9.3% · 3.2 lb (166 Chester races, ±1 lb).
+
+### Rejected: `RATING.dayTermPerPoint` 1/12 → 1/24
+Why tried: favourites at 45% and 20/1 shots at 8.6% both read as too much noise in the wrong
+place. Halving the temperament share of the day term (σ at temperament 50: 5.7 → 3.6 lb):
+45.1% · 8.6% · 2.04 L · 25.0% / 9.3% · 3.2 lb → 52.5% · 4.1% · 1.78 L · 26.6% / 10.1% · 3.2 lb.
+Longshots and winning distances went into band and the favourite went the other way.
+Reverted: DESIGN.md §20 specifies the 1.5 … ~9.8 lb range, and the trade-off is not an engine
+constant. The harness "favourite" is the highest TRUE effective rating; the §17 band of 30–35%
+describes the market favourite, chosen on perceived attributes and form, which will win less
+often than the true favourite. Re-measure once the market exists (Phase 1), with the favourite
+taken from perceived ratings, before touching the day term.
+
+### Step 5 result
+| Metric | v0 | after step 5 | Target | |
+| --- | --- | --- | --- | --- |
+| Favourite strike rate (true rating) | 49.0% | 45.1% | 30–35% (market) | open, see above |
+| Winners at 20/1-equivalent | 7.4% | 8.6% | 4–7% | open, see above |
+| Mean winning distance, 1m handicap | 2.68 L | 2.04 L | 1–2 L | borderline |
+| Front-runner (early leader) share, 5f | — (old metric 11.7%) | 25.0% | ~30% | in band |
+| Front-runner (early leader) share, 1m4f | — (old metric 16.3%) | 9.3% | ~12% | in band |
+| Draw effect at Chester | 6.6 lb | 3.2 lb | 1–3 lb | in band (±1 lb) |
+| Mean effective spread in a field | 29.4 lb | 20.8 lb | ~15 lb | open |
+| Winning distance by band (5–6f / 7–8f / 9–12f / 13f+) | 2.38 / 2.94 / 3.50 / 3.43 L | 1.80 / 2.25 / 2.88 / 4.68 L | | |
+
+Open (engine): with equal horses, going fast early is always net positive in this engine.
+Linearised, the finish bonus for energy saved recovers about two thirds of the lengths a
+hold-up gives away early (energyKick × base cost × β against the early speed gap), at any
+distance; drafting and the mid phase add the rest over 1m+. A bigger `energyKick` fixes the
+style balance but amplifies class, so the fix is probably a finish bonus that depends on
+energy *relative to the field* rather than to par. Not needed for the step 6–8 screens.

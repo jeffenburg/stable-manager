@@ -19,7 +19,8 @@ import {
  * - favourite: the runner with the highest effective rating before the day term
  * - implied win probability: softmax over effective ratings with a 4 lb scale,
  *   so a 20/1 shot is a winner whose implied probability was under 1/21
- * - front-runner share: races won by a horse whose running style is front_runner
+ * - front-runner share: races won by the early leader, the horse in front after two
+ *   furlongs (how real front-runner statistics are compiled), not by declared style
  * - draw effect at Chester: lb between the low and high thirds of the draw, from
  *   mean lengths behind over 5–7.5f, with 1 lb = distance/12 lengths
  */
@@ -188,7 +189,8 @@ export function runStats(world: World, options: StatsOptions): StatsReport {
       mileHcpDistance += second;
     }
 
-    const wonByFrontRunner = setup.runners[winner]?.running_style === "front_runner" ? 1 : 0;
+    const earlyLeader = leaderAt(log, Math.min(1, log.segments.length - 1));
+    const wonByFrontRunner = winner === earlyLeader ? 1 : 0;
     fr.all.wins += wonByFrontRunner;
     fr.all.races++;
     if (race.distance_f <= 5.5) {
@@ -252,4 +254,19 @@ export function runStats(world: World, options: StatsOptions): StatsReport {
     gate_total_ok: !(options.races >= 10_000 && runtime_ms > GATE_TOTAL_MS),
     gate_per_race_ok: ms_per_16 < GATE_PER_16_MS,
   };
+}
+
+/** Runner index in front at the end of segment k. */
+function leaderAt(log: ReturnType<typeof simulateRace>, k: number): number {
+  const S = log.segments.length;
+  let best = 0;
+  let bestPos = -1;
+  for (let i = 0; i < log.runners.length; i++) {
+    const p = log.position[i * S + k] ?? 0;
+    if (p > bestPos) {
+      bestPos = p;
+      best = i;
+    }
+  }
+  return best;
 }
