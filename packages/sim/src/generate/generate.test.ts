@@ -15,6 +15,7 @@ import { ARCHETYPES } from "./archetypes";
 import { generateHorse, initialPerceptionSd } from "./horse";
 import { generatePerson } from "./person";
 import { generateStable } from "./stable";
+import { round } from "./util";
 
 const ARCHETYPE_KEYS = ArchetypeSchema.options;
 const AGES = [2, 3, 4, 5, 6, 8, 10];
@@ -238,5 +239,14 @@ describe("generateStable", () => {
       expect(s.box_count).toBeLessThanOrEqual(120);
       expect(s.facilities.gallops).toContain("grass");
     }
+  });
+});
+
+describe("round", () => {
+  it("never produces negative zero", () => {
+    expect(Object.is(round(-0.04), -0)).toBe(false);
+    expect(Object.is(round(-0.04), 0)).toBe(true);
+    expect(round(-0.06)).toBe(-0.1);
+    expect(round(2.345, 2)).toBe(2.35);
   });
 });

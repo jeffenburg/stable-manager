@@ -8,7 +8,9 @@ export function clamp(x: number, min: number, max: number): number {
 /** Round to a fixed number of decimals so generated data stays tidy and diffable. */
 export function round(x: number, decimals = 1): number {
   const f = 10 ** decimals;
-  return Math.round(x * f) / f;
+  const r = Math.round(x * f) / f;
+  // Never emit -0: JSON (and so jsonb) turns it into 0, which would break round trips.
+  return r === 0 ? 0 : r;
 }
 
 /** Normal draw clamped into [min, max] and rounded to one decimal. */

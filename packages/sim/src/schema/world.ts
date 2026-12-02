@@ -11,6 +11,10 @@ import { TrackSchema } from "./track";
  * A world is one save (DESIGN.md §15 "Save model"): reference data plus every
  * world entity, normalised into flat arrays that map 1:1 to the tables in §16.
  * It is fully reproducible from `seed` plus the action log.
+ *
+ * Ordering invariant: every array is sorted by id in code-point order, courses
+ * within each track too, jurisdictions by code (see ordering.ts). Generators
+ * produce this order and the persistence layer restores it.
  */
 
 export const DifficultyPresetSchema = z.enum(["classic", "easy_start", "ironman"]);

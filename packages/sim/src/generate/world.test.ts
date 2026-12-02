@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { loadSummerSeason } from "../content";
-import { ArchetypeSchema, type World, WorldSchema } from "../schema";
+import {
+  ArchetypeSchema,
+  normalizeWorldOrder,
+  type World,
+  WorldSchema,
+  worldOrderingViolations,
+} from "../schema";
 import { daysBetween, isoWeekday } from "../time/date";
 import { overallAbility } from "./ability";
 import { allocateProportionally, DEFAULT_WORLD_OPTIONS, generateWorld, staffPlan } from "./world";
@@ -225,5 +231,30 @@ describe("helpers", () => {
     expect(small).not.toContain("assistant_trainer");
     expect(large).toContain("assistant_trainer");
     expect(large.filter((r) => r === "stable_hand").length).toBe(23);
+  });
+});
+
+describe("ordering invariant", () => {
+  it("every array in a generated world is sorted by id (courses and jurisdictions too)", () => {
+    expect(worldOrderingViolations(world)).toEqual([]);
+    expect(worldOrderingViolations(generateWorld("7", { stables: 5, horses: 60 }))).toEqual([]);
+  });
+
+  it("ids are zero-padded so string order equals numeric order", () => {
+    expect(world.horses[0]?.id).toBe("horse_00001");
+    expect(world.horses[1499]?.id).toBe("horse_01500");
+    expect(world.races[0]?.id).toBe("race_00001");
+  });
+
+  it("normalizeWorldOrder repairs a scrambled world and is a no-op on an ordered one", () => {
+    const scrambled: World = { ...world, horses: [...world.horses].reverse() };
+    expect(worldOrderingViolations(scrambled)).toEqual(["horses"]);
+    expect(normalizeWorldOrder(scrambled)).toEqual(world);
+    expect(normalizeWorldOrder(world)).toEqual(world);
+  });
+
+  it("accepts an explicit world id", () => {
+    expect(generateWorld("42", { id: "abc" }).id).toBe("abc");
+    expect(world.id).toBe("world_42");
   });
 });

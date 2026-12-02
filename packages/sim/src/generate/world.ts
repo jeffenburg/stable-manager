@@ -13,6 +13,7 @@ import type {
   Trainer,
   World,
 } from "../schema";
+import { sortById } from "../schema/ordering";
 import { addDays } from "../time/date";
 import { ARCHETYPE_WEIGHTS } from "./archetypes";
 import { generateCalendar } from "./calendar";
@@ -31,6 +32,8 @@ import { weightedPick } from "./util";
  */
 
 export interface WorldGenOptions {
+  /** World id. Defaults to `world_<seed>`; the API passes a UUID so saves are globally unique. */
+  id?: string;
   stables?: number;
   horses?: number;
   /** A Monday. Default 2026-04-27, so week 1 ends with the spring classics. */
@@ -39,7 +42,7 @@ export interface WorldGenOptions {
   difficulty?: Difficulty;
 }
 
-export const DEFAULT_WORLD_OPTIONS: Required<WorldGenOptions> = {
+export const DEFAULT_WORLD_OPTIONS: Required<Omit<WorldGenOptions, "id">> = {
   stables: 40,
   horses: 1500,
   season_start: "2026-04-27",
@@ -75,6 +78,9 @@ const HUB_WEIGHTS: Record<string, number> = {
   hub_epsom: 15,
 };
 
+/** Zero-padding width for sequential ids, so string order equals numeric order up to 99,999. */
+export const ID_PAD = 5;
+
 const OWNERS_PER_HORSE = 0.3;
 const JOCKEYS_PER_STABLE = 1.5;
 
@@ -84,10 +90,13 @@ export function generateWorld(seed: string, options: WorldGenOptions = {}): Worl
   const rng = createRng(seed);
 
   const jurisdiction = loadJurisdiction(opts.jurisdiction);
-  const tracks = loadTracks().filter((t) => t.jurisdiction === jurisdiction.code);
+  // Ordering invariant (schema/ordering.ts): every array sorted by id, courses too.
+  const tracks = sortById(loadTracks().filter((t) => t.jurisdiction === jurisdiction.code)).map(
+    (t) => ({ ...t, courses: sortById(t.courses) }),
+  );
   const hubs = jurisdiction.travel_hubs.map((h) => [h, HUB_WEIGHTS[h.id] ?? 10] as const);
 
-  const pad = (n: number) => String(n).padStart(4, "0");
+  const pad = (n: number) => String(n).padStart(ID_PAD, "0");
   const people: Person[] = [];
   const stables: Stable[] = [];
   const horses: Horse[] = [];
@@ -197,13 +206,13 @@ export function generateWorld(seed: string, options: WorldGenOptions = {}): Worl
   });
 
   return {
-    id: `world_${seed}`,
+    id: options.id ?? `world_${seed}`,
     seed,
     current_date: opts.season_start,
     difficulty: opts.difficulty,
     player_stable_id: null,
     jurisdictions: [jurisdiction],
-    tracks: [...tracks],
+    tracks,
     stables,
     people,
     horses,

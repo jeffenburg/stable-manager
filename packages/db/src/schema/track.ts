@@ -55,8 +55,6 @@ export const course = pgTable(
     distances_f: jsonb("distances_f").$type<number[]>().notNull(),
     straight_length_f: doublePrecision("straight_length_f").notNull(),
     draw_bias: jsonb("draw_bias").$type<DrawBias[]>().notNull(),
-    /** Position within the track's course list, so round-trips keep order. */
-    ordinal: integer("ordinal").notNull(),
   },
   (t) => [
     primaryKey({ columns: [t.world_id, t.id] }),
