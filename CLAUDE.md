@@ -9,6 +9,7 @@ do not silently pick one.
 A single-player, Championship-Manager-style horse racing stable management game.
 GB/IRE flat racing only in v1. React Native (Expo) app, Vercel API, Supabase
 Postgres, and one pure TypeScript simulation package shared by all of them.
+A world is one save game / career; all world tables cascade from it.
 
 ## Non-negotiables
 
