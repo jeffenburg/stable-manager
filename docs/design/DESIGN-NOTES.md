@@ -109,6 +109,12 @@ Secondary button (glass):
   (banded colour) · next. 20+ rows must fit comfortably.
 - **Racecard row**: 44px: number · runner (17px condensed) with jockey/age/last
   run underneath · OR · weight · draw. Our horse gets a 10% orange tint.
+- **Race view**: a horizontal track band in the surface colour (turf `#3f7a3a`, Tapeta
+  `#a7855a`, Polytrack `#8b8072`, dirt `#b08a5e`) between two 2px white rails, stands' side at
+  the top; furlong markers as hairlines with a 10px label; the finish post in the accent.
+  Runners are 22px discs in the silks' body colour with the racecard number in 11px
+  condensed; ours 28px with a 2px accent ring; the leader carries a small dark name tag.
+  Scale 11 px per length; the camera keeps the leader at 88% of the width.
 - **Staff quote**: italic sentence, name underneath, 3px orange left border for
   the assistant trainer, none for others.
 - **Silks**: a 40px jockey-jacket SVG in the owner's colours, inside a 52px
