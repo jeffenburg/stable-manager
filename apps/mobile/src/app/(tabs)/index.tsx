@@ -85,8 +85,16 @@ export default function HomeScreen() {
 
       <HeadlineStrip
         items={[
-          { value: String(horses.length), label: "Horses" },
-          { value: `${horses.length}/${stable.box_count}`, label: "Boxes" },
+          {
+            value: String(horses.length),
+            label: "Horses",
+            onPress: () => router.push("/(tabs)/yard"),
+          },
+          {
+            value: `${horses.length}/${stable.box_count}`,
+            label: "Boxes",
+            onPress: () => router.push("/(tabs)/yard"),
+          },
           { value: formatMoneyCompact(stable.balance), label: "Balance" },
           {
             value: String(todays.length),
@@ -127,7 +135,9 @@ export default function HomeScreen() {
                 key={m.fixture.id}
                 accessibilityRole="button"
                 accessibilityLabel={`${formatShortDate(m.fixture.date)}, ${m.track.name}, ${m.races} races`}
-                onPress={() => router.push("/(tabs)/racing")}
+                onPress={() =>
+                  router.push({ pathname: "/(tabs)/racing", params: { fixture: m.fixture.id } })
+                }
                 android_ripple={{ color: "rgba(255,255,255,0.08)" }}
                 style={({ pressed }) => [
                   styles.meetingRow,

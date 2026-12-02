@@ -4,6 +4,7 @@ import {
   activeFilterCount,
   conditionsLine,
   DEFAULT_FILTERS,
+  distancesIn,
   filterRaces,
   groupByDate,
   prizeBreakdown,
@@ -102,5 +103,37 @@ describe("labels", () => {
     const b = prizeBreakdown(12500, [0.6, 0.2, 0.1, 0.05, 0.03, 0.02]);
     expect(b[0]).toEqual({ place: "1st", amount: 7500 });
     expect(b[5]).toEqual({ place: "6th", amount: 250 });
+  });
+});
+
+describe("exact filters", () => {
+  it("narrows to one distance, one race type group, one age and one meeting", () => {
+    const distances = distancesIn(all);
+    expect(distances.length).toBeGreaterThan(3);
+    const d = distances[1] ?? 6;
+    const exact = filterRaces(all, { ...DEFAULT_FILTERS, exactDistance: d });
+    expect(exact.length).toBeGreaterThan(0);
+    expect(exact.every((r) => r.race.distance_f === d)).toBe(true);
+    const handicaps = filterRaces(all, { ...DEFAULT_FILTERS, raceType: "handicap" });
+    expect(handicaps.every((r) => r.race.race_type === "handicap")).toBe(true);
+    const pattern = filterRaces(all, { ...DEFAULT_FILTERS, raceType: "pattern" });
+    expect(
+      pattern.every((r) => r.race.race_type === "listed" || r.race.race_type === "group"),
+    ).toBe(true);
+    const twos = filterRaces(all, { ...DEFAULT_FILTERS, age: "2yo" });
+    expect(twos.every((r) => r.race.conditions.age === "2yo")).toBe(true);
+    const fixture = all[0]?.race.fixture_id ?? "";
+    const meeting = filterRaces(all, { ...DEFAULT_FILTERS, fixtureId: fixture });
+    expect(meeting.length).toBeGreaterThan(0);
+    expect(meeting.every((r) => r.race.fixture_id === fixture)).toBe(true);
+    expect(
+      activeFilterCount({
+        ...DEFAULT_FILTERS,
+        exactDistance: d,
+        raceType: "handicap",
+        age: "2yo",
+        fixtureId: fixture,
+      }),
+    ).toBe(4);
   });
 });

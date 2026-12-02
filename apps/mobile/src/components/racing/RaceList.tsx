@@ -112,7 +112,7 @@ function RaceRow({
   const declared = race.status === "declared" || race.status === "run";
   const right =
     ours > 0
-      ? { text: ours === 1 ? "Ours runs" : `${ours} of ours`, color: colors.accent }
+      ? { text: `${ours} entered`, color: colors.good }
       : race.status === "run"
         ? { text: "Result", color: colors.label }
         : declared

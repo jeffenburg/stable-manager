@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useMemo, useState } from "react";
+import { useLocalSearchParams } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { EntriesCalendar } from "../../components/racing/EntriesCalendar";
@@ -8,6 +9,7 @@ import { RaceList } from "../../components/racing/RaceList";
 import {
   activeFilterCount,
   DEFAULT_FILTERS,
+  distancesIn,
   filterRaces,
   groupByDate,
   type RaceFilters,
@@ -18,9 +20,9 @@ import { usePlayerHorses } from "../../state/selectors";
 import { useWorldStore } from "../../state/world-store";
 import {
   Button,
+  Caption,
   colors,
   DisplayText,
-  NumberText,
   Screen,
   shadow,
   space,
@@ -35,12 +37,21 @@ export default function RacingScreen() {
   const [filters, setFilters] = useState<RaceFilters>(DEFAULT_FILTERS);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [view, setView] = useState<"races" | "entries">("races");
+  const { fixture } = useLocalSearchParams<{ fixture?: string }>();
+
+  // Home's "Local this week" opens one meeting: the finder narrowed to that fixture.
+  useEffect(() => {
+    if (!fixture) return;
+    setFilters({ ...DEFAULT_FILTERS, fixtureId: fixture });
+    setView("races");
+  }, [fixture]);
 
   const all = useMemo(
     () => (world ? upcomingRaces(world, world.current_date, horses) : []),
     [world, horses],
   );
   const tracks = useMemo(() => tracksIn(all), [all]);
+  const distances = useMemo(() => distancesIn(all), [all]);
   const filtered = useMemo(() => filterRaces(all, filters), [all, filters]);
   const groups = useMemo(() => groupByDate(filtered, world ?? undefined), [filtered, world]);
 
@@ -66,12 +77,6 @@ export default function RacingScreen() {
           Racing
         </DisplayText>
         <View style={styles.right}>
-          <View style={styles.count}>
-            <NumberText value={filtered.length} size={type.headline} style={shadow.text} />
-            <DisplayText size={type.sectionTab} color={colors.label} style={shadow.text}>
-              {" races"}
-            </DisplayText>
-          </View>
           {view === "races" ? (
             <Button
               label={active > 0 ? `Filter · ${active}` : "Filter"}
@@ -89,7 +94,12 @@ export default function RacingScreen() {
           ) : null}
         </View>
       </View>
-      <TabStrip items={views} value={view} onChange={setView} />
+      <TabStrip items={views} value={view} onChange={setView} align="left" />
+      {filters.fixtureId ? (
+        <Caption style={shadow.text}>
+          One meeting · {filtered.length} races · clear it from Filter
+        </Caption>
+      ) : null}
     </View>
   );
 
@@ -107,6 +117,7 @@ export default function RacingScreen() {
         visible={sheetOpen}
         filters={filters}
         tracks={tracks}
+        distances={distances}
         onChange={setFilters}
         onClose={() => setSheetOpen(false)}
       />
@@ -115,9 +126,8 @@ export default function RacingScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { paddingBottom: space[1], gap: space[3] },
+  header: { paddingBottom: space[3], gap: space[3] },
   calendar: { flex: 1, gap: space[3] },
   titleRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
   right: { alignItems: "flex-end", gap: 6 },
-  count: { flexDirection: "row", alignItems: "baseline" },
 });

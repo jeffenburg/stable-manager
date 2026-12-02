@@ -1,9 +1,11 @@
 import {
+  type AgeCondition,
   formatDistance,
   type Horse,
   type IsoDate,
   isEligible,
   type Race,
+  type RaceType,
   type Track,
   type World,
 } from "@stable/sim";
@@ -27,19 +29,50 @@ export const CLASS_BANDS = [
 ] as const;
 export type ClassBand = (typeof CLASS_BANDS)[number]["key"];
 
+/** Race types grouped the way a trainer thinks of them. */
+export const RACE_TYPE_GROUPS = [
+  { key: "all", label: "All", types: [] as RaceType[] },
+  { key: "maiden", label: "Maiden", types: ["maiden"] as RaceType[] },
+  { key: "novice", label: "Novice", types: ["novice"] as RaceType[] },
+  { key: "handicap", label: "Handicap", types: ["handicap"] as RaceType[] },
+  { key: "conditions", label: "Conditions", types: ["conditions"] as RaceType[] },
+  { key: "pattern", label: "Listed / Group", types: ["listed", "group"] as RaceType[] },
+  { key: "selling", label: "Seller / Claimer", types: ["seller", "claimer"] as RaceType[] },
+  { key: "auction", label: "Auction", types: ["auction", "median_auction"] as RaceType[] },
+] as const;
+export type RaceTypeGroup = (typeof RACE_TYPE_GROUPS)[number]["key"];
+
+export const AGE_OPTIONS: ReadonlyArray<{ key: AgeCondition | "all"; label: string }> = [
+  { key: "all", label: "All" },
+  { key: "2yo", label: "2yo" },
+  { key: "3yo", label: "3yo" },
+  { key: "3yo+", label: "3yo+" },
+  { key: "4yo+", label: "4yo+" },
+];
+
 export interface RaceFilters {
   distance: DistanceBand;
+  /** One distance in furlongs, or null for the band above. */
+  exactDistance: number | null;
   classBand: ClassBand;
+  raceType: RaceTypeGroup;
+  age: AgeCondition | "all";
   /** Null means every track. */
   trackId: string | null;
+  /** One meeting (a fixture id), or null. Set from Home's "Local this week". */
+  fixtureId: string | null;
   /** Only races that still take an entry today. */
   openOnly: boolean;
 }
 
 export const DEFAULT_FILTERS: RaceFilters = {
   distance: "all",
+  exactDistance: null,
   classBand: "all",
+  raceType: "all",
+  age: "all",
   trackId: null,
+  fixtureId: null,
   openOnly: false,
 };
 
@@ -47,10 +80,19 @@ export const DEFAULT_FILTERS: RaceFilters = {
 export function activeFilterCount(f: RaceFilters): number {
   let n = 0;
   if (f.distance !== "all") n++;
+  if (f.exactDistance !== null) n++;
   if (f.classBand !== "all") n++;
+  if (f.raceType !== "all") n++;
+  if (f.age !== "all") n++;
   if (f.trackId !== null) n++;
+  if (f.fixtureId !== null) n++;
   if (f.openOnly) n++;
   return n;
+}
+
+/** Every distance that appears in the list, in furlongs, ascending. */
+export function distancesIn(list: readonly UpcomingRace[]): number[] {
+  return [...new Set(list.map((r) => r.race.distance_f))].sort((a, b) => a - b);
 }
 
 export interface UpcomingRace {
@@ -126,13 +168,18 @@ export function upcomingRaces(
 export function filterRaces(list: readonly UpcomingRace[], f: RaceFilters): UpcomingRace[] {
   const d = DISTANCE_BANDS.find((b) => b.key === f.distance) ?? DISTANCE_BANDS[0];
   const c = CLASS_BANDS.find((b) => b.key === f.classBand) ?? CLASS_BANDS[0];
+  const group = RACE_TYPE_GROUPS.find((g) => g.key === f.raceType) ?? RACE_TYPE_GROUPS[0];
   return list.filter(
     ({ race, open }) =>
       race.distance_f >= d.min &&
       race.distance_f <= d.max &&
+      (f.exactDistance === null || race.distance_f === f.exactDistance) &&
       race.class >= c.min &&
       race.class <= c.max &&
+      (group.types.length === 0 || group.types.includes(race.race_type)) &&
+      (f.age === "all" || race.conditions.age === f.age) &&
       (f.trackId === null || race.track_id === f.trackId) &&
+      (f.fixtureId === null || race.fixture_id === f.fixtureId) &&
       (!f.openOnly || open),
   );
 }
