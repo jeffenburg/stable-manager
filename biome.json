@@ -34,6 +34,14 @@
       "style": {
         "noNonNullAssertion": "warn",
         "useConst": "error"
+      },
+      "correctness": {
+        "noReactNativeRawText": {
+          "level": "error",
+          "options": {
+            "skip": ["DisplayText", "BodyText", "Caption", "Label", "NumberText"]
+          }
+        }
       }
     }
   },

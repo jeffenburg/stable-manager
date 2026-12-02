@@ -1,9 +1,23 @@
 import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
 import { WorldGate } from "../components/WorldGate";
+import { colors, useAppFonts } from "../ui";
 
-/** Root layout. Dark everywhere; nothing renders until the world exists. */
+// Keep the native splash up until the fonts are in, so nothing renders in a fallback face.
+void SplashScreen.preventAutoHideAsync();
+
+/** Root layout. Dark everywhere; fonts first, then the world, then the app. */
 export default function RootLayout() {
+  const fontsReady = useAppFonts();
+
+  useEffect(() => {
+    if (fontsReady) void SplashScreen.hideAsync();
+  }, [fontsReady]);
+
+  if (!fontsReady) return null;
+
   return (
     <>
       <StatusBar style="light" />
@@ -11,7 +25,7 @@ export default function RootLayout() {
         <Stack
           screenOptions={{
             headerShown: false,
-            contentStyle: { backgroundColor: "#0d110e" },
+            contentStyle: { backgroundColor: colors.bg },
           }}
         />
       </WorldGate>

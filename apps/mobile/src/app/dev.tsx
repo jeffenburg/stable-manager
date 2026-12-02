@@ -101,6 +101,11 @@ export default function DevScreen() {
       <Text style={styles.body}>Player stable: {playerStableId ?? "—"}</Text>
       <Text style={styles.body}>Date: {world?.current_date ?? "—"}</Text>
 
+      <Text style={styles.section}>Design system</Text>
+      <Link href="/ui" style={styles.back}>
+        <Text style={styles.backLabel}>Open the UI gallery ›</Text>
+      </Link>
+
       <Text style={styles.section}>API</Text>
       <Text style={styles.mono}>{API_URL}</Text>
       <View style={styles.row}>
