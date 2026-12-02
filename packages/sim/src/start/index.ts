@@ -43,3 +43,13 @@ export {
   spentAtSale,
   startingSales,
 } from "./sales";
+export {
+  isUnracedLot,
+  lotGoing,
+  lotReading,
+  lotSubtitle,
+  lotTags,
+  lotTitle,
+  lotTrip,
+  pressCaption,
+} from "./words";

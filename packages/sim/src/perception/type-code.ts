@@ -56,6 +56,11 @@ export function describeGoing(p: PerceivedAttributes): string {
   return "Good";
 }
 
+/** 5 → "5f", 8 → "1m", 10 → "1m2f". */
+export function furlongWords(f: number): string {
+  return furlongs(f);
+}
+
 function furlongs(f: number): string {
   const miles = Math.floor(f / 8);
   const rest = f - miles * 8;
