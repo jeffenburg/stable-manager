@@ -98,6 +98,9 @@ Secondary button (glass):
   muted when inactive, off-white with a 3px orange underline when active.
   The same component switches sections on a horse (Profile · Form · Training ·
   Staff · Finance), sorts the Yard, and filters races.
+- **Group header**: the date (or any section) as a prominent divider in the list: condensed
+  uppercase 20px title with an optional right-hand slot, a hairline rule beneath, 16px above.
+  Sub-headers within a group (a meeting under a date) are 10px uppercase labels.
 - **Headline strip**: 4–5 big numbers in one panel, separated by hairlines,
   label underneath in 10px uppercase.
 - **Attribute table**: two columns of `label … number`, 6px row padding,
