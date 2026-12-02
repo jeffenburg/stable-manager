@@ -63,7 +63,6 @@ describe("tracks.json", () => {
         expect(c.code).toBe("flat");
         const sorted = [...c.distances_f].sort((a, b) => a - b);
         expect(c.distances_f).toEqual(sorted);
-        for (const bias of c.draw_bias) expect(c.distances_f).toContain(bias.distance_f);
         if (c.handedness === "straight") {
           expect(c.straight_length_f).toBeGreaterThanOrEqual(Math.max(...c.distances_f) - 0.01);
         }

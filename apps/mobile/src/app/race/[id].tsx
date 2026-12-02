@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { isEligible } from "@stable/sim";
+import { courseCharacterWords, isEligible } from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -78,7 +78,7 @@ export default function RaceScreen() {
 
   const { race, fixture, track, course, jurisdiction, eligibility } = data;
   const prizes = prizeBreakdown(race.prize_fund, jurisdiction.rules.prize_distribution);
-  const drawNote = course.draw_bias.find((d) => d.distance_f === race.distance_f);
+  const courseNote = `${describeCourse(course.handedness, course.straight_length_f)} ${courseCharacterWords(course, race.distance_f, fixture.going ?? undefined)}`;
   const eligibleCount = eligibility.filter((e) => e.result.eligible).length;
 
   return (
@@ -145,12 +145,7 @@ export default function RaceScreen() {
           <DisplayText size={13} weight={700} uppercase tracking={0.05}>
             Course{" "}
           </DisplayText>
-          {describeCourse(course.handedness, course.straight_length_f, track.topography)}
-          {drawNote && drawNote.favours !== "none"
-            ? ` Draw: ${drawNote.favours} numbers favoured over this trip (about ${drawNote.lb} lb).`
-            : drawNote
-              ? " Draw bias depends on the ground and the rail."
-              : ""}
+          {courseNote}
         </BodyText>
       </Pane>
 
@@ -213,21 +208,11 @@ export default function RaceScreen() {
   );
 }
 
-function describeCourse(
-  handedness: "left" | "right" | "straight",
-  straightF: number,
-  topography: readonly string[],
-): string {
-  const hand =
-    handedness === "straight"
-      ? "Straight course"
-      : `${handedness === "left" ? "Left" : "Right"}-handed`;
-  const straight =
-    handedness === "straight"
-      ? ""
-      : `, ${straightF % 1 === 0 ? straightF : straightF.toFixed(1)}f home straight`;
-  const topo = topography.length ? `; ${topography.join(", ").replace(/_/g, " ")}.` : ".";
-  return `${hand}${straight}${topo}`;
+/** "Left-handed, 4.5f home straight." The ratings do the rest in courseCharacterWords. */
+function describeCourse(handedness: "left" | "right" | "straight", straightF: number): string {
+  if (handedness === "straight") return "Straight course.";
+  const hand = handedness === "left" ? "Left" : "Right";
+  return `${hand}-handed, ${straightF % 1 === 0 ? straightF : straightF.toFixed(1)}f home straight.`;
 }
 
 const styles = StyleSheet.create({

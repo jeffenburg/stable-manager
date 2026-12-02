@@ -116,10 +116,6 @@ is a fact, a ticked placeholder stays here only if it is still a guess.
 
 ## COURSE-NOTES.md (owner's ratings, authoritative)
 
-- [ ] `COURSE-NOTES.md` holds the owner's course-character ratings for the 12
-      tracks: `stiffness`, `tightness`, `pace_bias`, `traffic_risk`,
-      `ground_sensitivity`, and a richer `draw_bias` (distance ranges,
-      `pace_side`, a `soft` condition). None of these fields exist on the
-      `Track` / `Course` Zod schemas yet. Add them in Phase 1 alongside the
-      race engine that consumes them, and then reconcile `tracks.json`
-      (topography tags, draw bias) with the notes, which take precedence.
+- [x] Applied to every course in `tracks.json` in Session 5 step 1. A test
+      (`packages/sim/src/racing/course.test.ts`) holds the same table and fails
+      if the two drift. Edit the notes, then the JSON, then the test.

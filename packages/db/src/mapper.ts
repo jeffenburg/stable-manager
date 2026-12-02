@@ -87,7 +87,9 @@ export function worldToRows(w: World, meta: WorldMeta): WorldRows {
       jurisdictions: w.jurisdictions,
     },
     tracks: w.tracks.map(({ courses: _courses, ...t }) => ({ world_id, ...t })),
-    courses: w.tracks.flatMap((t) => t.courses.map((c) => ({ world_id, ...c }))),
+    courses: w.tracks.flatMap((t) =>
+      t.courses.map((c) => ({ world_id, ...c, stiffness_soft: c.stiffness_soft ?? null })),
+    ),
     stables: w.stables.map((s) => ({ world_id, ...s })),
     people: w.people.map((p) => personToRow(world_id, p)),
     horses: w.horses.map((h) => ({ world_id, ...h })),
@@ -147,9 +149,10 @@ export interface WorldRowsInput {
 
 export function rowsToWorld(rows: WorldRowsInput): World {
   const coursesByTrack = new Map<string, Track["courses"]>();
-  for (const { world_id: _w, ...c } of rows.courses) {
+  for (const { world_id: _w, stiffness_soft, ...c } of rows.courses) {
     const list = coursesByTrack.get(c.track_id) ?? [];
-    list.push(c);
+    // Optional in the sim schema: a null column must not become an explicit undefined key.
+    list.push(stiffness_soft == null ? c : { ...c, stiffness_soft });
     coursesByTrack.set(c.track_id, list);
   }
 

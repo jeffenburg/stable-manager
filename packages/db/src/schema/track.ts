@@ -54,6 +54,13 @@ export const course = pgTable(
     handedness: text("handedness").$type<Handedness>().notNull(),
     distances_f: jsonb("distances_f").$type<number[]>().notNull(),
     straight_length_f: doublePrecision("straight_length_f").notNull(),
+    /** Course character ratings 1–5 (COURSE-NOTES.md); pace_bias is −2..2. */
+    stiffness: integer("stiffness").notNull(),
+    stiffness_soft: integer("stiffness_soft"),
+    tightness: integer("tightness").notNull(),
+    pace_bias: integer("pace_bias").notNull(),
+    traffic_risk: integer("traffic_risk").notNull(),
+    ground_sensitivity: integer("ground_sensitivity").notNull(),
     draw_bias: jsonb("draw_bias").$type<DrawBias[]>().notNull(),
   },
   (t) => [

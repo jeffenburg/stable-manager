@@ -25,14 +25,24 @@ export const TopographySchema = z.enum([
 ]);
 export type Topography = z.infer<typeof TopographySchema>;
 
-/** Draw effect over a given distance (DESIGN.md §17 target: 1–3 lb where it exists). */
+/**
+ * Draw effect over a band of distances (DESIGN.md §4 "Course character").
+ * `pace_side` means the bias is real but follows wherever the early leaders
+ * go, so it is not predictable from the stall number alone. `condition`
+ * limits the bias to soft ground.
+ */
 export const DrawBiasSchema = z.strictObject({
-  distance_f: FurlongsSchema,
-  favours: z.enum(["low", "high", "middle", "none"]),
-  /** Size of the effect in lb between best and worst stall. */
-  lb: z.number().min(0).max(10),
+  /** Inclusive distance band in furlongs. */
+  distance_f: z.tuple([FurlongsSchema, FurlongsSchema]),
+  favoured: z.enum(["low", "high", "pace_side"]),
+  /** 0 (none) to 3 (decisive). About 1 lb per point between best and worst stall. */
+  strength: z.number().min(0).max(3),
+  condition: z.enum(["soft"]).optional(),
 });
 export type DrawBias = z.infer<typeof DrawBiasSchema>;
+
+/** 1–5 course ratings (packages/content/COURSE-NOTES.md "Scales"). */
+const RatingSchema = z.number().int().min(1).max(5);
 
 /** A course variant at a track: Round, Straight, Inner, Hurdle, Chase, AW. */
 export const CourseSchema = z.strictObject({
@@ -47,6 +57,18 @@ export const CourseSchema = z.strictObject({
   distances_f: z.array(FurlongsSchema).min(1),
   /** Length of the home straight in furlongs (2.5 at Chester, 5+ at Newmarket). */
   straight_length_f: z.number().min(0),
+  /** 1 = speed track, flat finish; 5 = stamina-sapping, uphill finish. */
+  stiffness: RatingSchema,
+  /** Stiffness on soft or heavy ground where it differs (Haydock: 2 on good, 4 on soft). */
+  stiffness_soft: RatingSchema.optional(),
+  /** 1 = wide, galloping; 5 = sharp, constantly turning. */
+  tightness: RatingSchema,
+  /** −2 = hold-up horses favoured (long straight); +2 = front-runners favoured. */
+  pace_bias: z.number().int().min(-2).max(2),
+  /** 1 = hard-luck stories rare; 5 = a clear run is a real variable. */
+  traffic_risk: RatingSchema,
+  /** How much the course's character changes when the ground goes soft (turf only). */
+  ground_sensitivity: RatingSchema,
   draw_bias: z.array(DrawBiasSchema),
 });
 export type Course = z.infer<typeof CourseSchema>;
