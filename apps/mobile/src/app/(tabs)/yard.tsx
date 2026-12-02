@@ -69,11 +69,11 @@ export default function YardScreen() {
 
       <Caption style={[styles.legend, shadow.text]}>
         {view === "general"
-          ? "Regime: BR box rest · EA easy · RC routine · WK work · SW strong work · SM swimming · AD away day"
+          ? "SP sprinter · SM sprinter-miler · M miler · MD middle · ST stayer · AW all-weather · ? unknown"
           : view === "attributes"
             ? "Perceived means, banded by colour · ? where the yard's band is still wide · tap a header to sort"
             : view === "fitness"
-              ? "Arrows show the change since this morning"
+              ? "Arrows show the change since this morning · BR box rest · EA easy · RC routine · WK work · SW strong · SM swimming · AD away day"
               : "Tap a column header to sort, again to reverse"}
       </Caption>
     </Screen>

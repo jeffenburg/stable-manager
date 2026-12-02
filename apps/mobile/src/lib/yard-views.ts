@@ -214,7 +214,6 @@ export const COLUMNS: Record<YardView, Column[]> = {
       sortValue: (h) => flatMark(h),
       defaultDir: "desc",
     },
-    regime,
     {
       key: "next",
       label: "Next",
