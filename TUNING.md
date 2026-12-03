@@ -373,3 +373,14 @@ In priority order. Each needs a harness measurement before and after, like the e
 4. **Effective spread ~15 lb.** Now 21 lb, ability plus fitness plus weight; look at the fitness
    term (±7.7 lb) and whether synthetic fields are too wide in class before touching the rating.
 5. **Survivorship of older horses** and **`overallAbility` favours stayers** (open items above).
+
+## 2026-12-03 — the testing slice: 28 tracks, 1,844 races, 3,000 horses
+Constant: `packages/sim/src/generate/world.ts` / `DEFAULT_WORLD_OPTIONS.horses` 1500 → 3000, `.stables` 40 → 64;
+`packages/content/src/fixtures/summer-16.json` 95 meetings / 570 races → 290 / 1,844 (19 generated weekly
+meetings over the 16 added tracks, `packages/content/scripts/build-fixtures.mjs`).
+Why: more races to test the engine and the race screens on; the horse pool is doubled so the AI stables can
+fill the fuller calendar at realistic field sizes rather than running every horse every ten days.
+Harness: 42 ticked days of seed 42 before → after: 191 races run → 670; mean field 12.2 (median 12) → 11.8 (median 12); runs per horse in
+training 1.58 (one every 27 days) → 2.68 (one every 16 days); a ticked day on the laptop 130 ms → 784 ms, then
+228 ms after the AI regime chooser, race money, perceived marks and the busy-horse check stopped rescanning the
+world per horse and per entry (`regimeIndex`, `pointEstimate` memo, `dayNumber`). World generation 0.26 s.

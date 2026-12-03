@@ -57,7 +57,7 @@ V1 is one jurisdiction, one full season, playable end to end, with the data mode
 | Race presentation | Text commentary, sectional times, result, stewards' notes | Any 2D/3D race visuals |
 | Platform | iOS and Android (Expo), cloud save | Web client, tablet layouts |
 
-**Size of the vertical slice** (the first thing to build, before the full v1): one code (flat), 12 tracks, a 16-week summer season, 40 AI stables, 1,500 horses, the full economy. If this is fun for 10 hours, the rest is content.
+**Size of the vertical slice** (the first thing to build, before the full v1): one code (flat), 12 tracks, a 16-week summer season, 40 AI stables, 1,500 horses, the full economy. If this is fun for 10 hours, the rest is content. **Widened for testing (decided 3 Dec 2026):** 28 tracks, about 18 meetings a week (290 meetings and 1,844 races over the 16 weeks), 64 AI stables and 3,000 horses, so that fields stay honest on the fuller calendar (a horse in training runs about every two to three weeks). The sixteen tracks added for testing (Epsom, Newbury, Windsor, Leicester, Nottingham, Pontefract, Beverley, Redcar, Ripon, Great Yarmouth, Bath, Brighton, Salisbury, Newcastle AW, Southwell AW, Chelmsford City AW) carry estimated course ratings, marked as such in `packages/content/COURSE-NOTES.md` until the owner rates them. The festivals and their fixed-name pattern races stay hand-written; the ordinary weekly meetings are generated from a spec (track, weekday, weeks, meeting type, tier) by `packages/content/scripts/build-fixtures.mjs`, which writes the template JSON the sim reads, so the shape of a week is one table.
 
 ## 4. Game world
 
@@ -665,6 +665,7 @@ After Session 5: wire save and load through the API once there is a game state w
 - [x] A new career runs Welcome → Who you are (name, stable, region, silks) → How you start (sales or first owner) → Day one; the player's own horses are owned by their trainer person and carry the registered silks (§10, §14) (decided 2 Dec 2026)
 - [x] Saves are local first: SQLite on the device, one row per career, the World as JSON in its Zod shape, race logs in their own table; the app opens on a Careers screen; cloud sync later reuses the serialisation (§14, §15) (decided 2 Dec 2026)
 - [x] Continue runs the day tick behind an overlay whose log comes from the sim's tick events and which stops only for things that need the player (§4, §14) (decided 2 Dec 2026)
+- [x] The testing slice is wider than the vertical slice: 28 tracks, ~18 meetings a week, 64 stables, 3,000 horses (§3); the ordinary meetings come from a generator over a spec table, the festivals stay hand-written (decided 3 Dec 2026)
 
 ### The small-upside path
 

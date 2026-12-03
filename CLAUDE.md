@@ -39,7 +39,9 @@ A world is one save game / career; all world tables cascade from it.
   - `apps/harness` — Node CLI for generating worlds, running races, tuning stats.
   - `packages/sim` — `@stable/sim`, pure game logic.
   - `packages/content` — `@stable/content`, JSON data: tracks, fixture templates,
-    archetypes, name lists, text templates.
+    archetypes, name lists, text templates. The ordinary weekly meetings in the season
+    template are generated: edit the spec in `packages/content/scripts/build-fixtures.mjs`
+    and run `pnpm --filter @stable/content run fixtures`; never edit a `_reg` fixture by hand.
   - `packages/db` — `@stable/db`, Drizzle schema and migrations.
 - Database: Supabase Postgres. Serverless functions use the Supavisor
   transaction-mode pooler (port 6543) with `prepare: false`; migrations use the
