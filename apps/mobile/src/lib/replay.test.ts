@@ -10,11 +10,14 @@ import { describe, expect, it } from "vitest";
 import {
   boundariesPassed,
   cameraLeft,
+  easedAfterLine,
+  easedPhaseAfterLine,
   fieldSpeedAt,
   furlongsLeftAt,
   leaderAt,
   leaderIndexAt,
   orderAtTime,
+  PRE_ROLL_S,
   PX_PER_FURLONG,
   replayModel,
   sampleAt,
@@ -96,6 +99,26 @@ describe("replayModel", () => {
     expect(slotY(0, 10, 140)).toBe(10);
     expect(slotY(15, 10, 140)).toBe(140);
     expect(slotY(7.5, 10, 140)).toBe(75);
+  });
+
+  it("eases the field after the line from racing speed to a canter, stride lengthening", () => {
+    const v = 0.08;
+    expect(easedAfterLine(v, 0).dist).toBe(0);
+    expect(easedAfterLine(v, 0).speed).toBeCloseTo(v, 9);
+    expect(easedAfterLine(v, VIEW.easeS).speed).toBeCloseTo(v * VIEW.canterSpeed, 9);
+    expect(easedAfterLine(v, VIEW.easeS).dist).toBeLessThan(v * VIEW.easeS);
+    expect(easedAfterLine(v, VIEW.easeS).dist).toBeGreaterThan(v * VIEW.canterSpeed * VIEW.easeS);
+    expect(easedAfterLine(v, VIEW.easeS + 1).dist - easedAfterLine(v, VIEW.easeS).dist).toBeCloseTo(
+      v * VIEW.canterSpeed,
+      9,
+    );
+    // Cadence starts at the gallop's and ends at the canter's.
+    const early = easedPhaseAfterLine(v, 0.1) / 0.1;
+    const late = (easedPhaseAfterLine(v, VIEW.easeS + 1) - easedPhaseAfterLine(v, VIEW.easeS)) / 1;
+    expect(early).toBeCloseTo(v / VIEW.strideLengthF, 1);
+    expect(late).toBeCloseTo((v * VIEW.canterSpeed) / VIEW.canterStrideF, 9);
+    expect(1 / early).toBeLessThan(1 / late);
+    expect(PRE_ROLL_S).toBeLessThan(0);
   });
 
   it("counts boundaries passed and furlongs left as the race unfolds", () => {

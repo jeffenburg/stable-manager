@@ -3,7 +3,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
-  interpolateColor,
   runOnJS,
   type SharedValue,
   useAnimatedReaction,
@@ -17,10 +16,14 @@ import { type Coat, GAIT, GAIT_BLEND_MS, gaitTarget, poseAt } from "../../lib/ga
 import {
   boundariesPassed,
   cameraLeft,
+  cameraLeftAfterLine,
+  easedAfterLine,
+  easedPhaseAfterLine,
   FAR_SCALE,
   fieldSpeedAt,
   leaderAt,
   leaderIndexAt,
+  PRE_ROLL_S,
   PX_PER_FURLONG,
   type ReplayModel,
   sampleAt,
@@ -47,9 +50,12 @@ export interface RaceViewRunner {
 }
 
 export interface RaceViewHandle {
-  /** Jump to the frozen finish. */
+  /** Jump to the line; the field then eases down as it would. */
   skip: () => void;
 }
+
+/** Where the view is: cantering to post, in the stalls, racing, or easing down past the line. */
+export type RaceViewStage = "going_behind" | "loading" | "running" | "eased";
 
 interface RaceViewProps {
   model: ReplayModel;
@@ -59,7 +65,7 @@ interface RaceViewProps {
   prestige?: number;
   playing: boolean;
   speed: number;
-  /** Start frozen on the line (the result view). */
+  /** Start eased down past the line (the result view). */
   startAtLine?: boolean;
   /** The leader has passed another segment boundary (0 at the gate). */
   onBoundary?: (passed: number) => void;
@@ -67,8 +73,8 @@ interface RaceViewProps {
   onClock?: (tenths: number) => void;
   /** The leader has reached the line. */
   onLine?: () => void;
-  /** Experiment: an energy bar under each runner (DESIGN.md §8). */
-  showEnergy?: boolean;
+  /** The stage has changed. */
+  onStage?: (stage: RaceViewStage) => void;
   /** The procedural runner sprites; off shows the numbered discs (dev toggle). */
   showSprites?: boolean;
 }
@@ -102,21 +108,31 @@ const TRAIL_EFFORT_BONUS = 10;
 /** The trail streams back from the saddlecloth (sprite-local px). */
 const TRAIL_X = 29;
 const TRAIL_Y = 20;
-const ENERGY_BAR_W = 24;
 /** Labouring starts as the logged energy falls through this and is full at the lower. */
 const LABOUR_FROM = 55;
 const LABOUR_FULL = 20;
+/** How far (furlongs) the field canters back to the start before the Off. */
+const CANTER_IN_F = VIEW.canterSpeed * 0.08 * VIEW.canterToPostS;
+
+function stageAt(t: number, total: number): RaceViewStage {
+  "worklet";
+  if (t < -VIEW.loadS) return "going_behind";
+  if (t < 0) return "loading";
+  if (t < total) return "running";
+  return "eased";
+}
 
 /**
- * The rolling race view (DESIGN.md §8 "Presentation"). A camera window of
- * about 50 m follows the leader, easing toward it and zooming in over the
- * last two furlongs; the sky and the stands' side scenery sit above the far
- * rail and scroll at half the track's speed, the stand arriving with the post;
- * rails, posts, stripes and markers scroll past; every runner is interpolated
- * between the log's samples on the UI thread and reads as a horse under
- * effort: a gait from its speed and the effort tags, labouring as its energy
- * goes, a trail when it quickens, a check when blocked, a slide when switched,
- * a dim when it weakens.
+ * The rolling race view (DESIGN.md §8 "Presentation"). Race time runs from the pre-race
+ * canter (the field comes right to left to the start, then stands in the stalls) through
+ * the race to the ease-down past the line. A camera window of about 50 m follows the
+ * leader, easing toward it and zooming in over the last two furlongs, then follows the
+ * winner out as the field drops to a canter; the sky and the stands' side scenery sit
+ * above the far rail and scroll at half the track's speed, the stand arriving with the
+ * post; rails, posts, stripes and markers scroll past; every runner is interpolated between
+ * the log's samples on the UI thread and reads as a horse under effort: a gait from its
+ * speed and the effort tags, labouring as its energy goes, a trail when it quickens, a
+ * check when blocked, a slide when switched, a dim when it weakens.
  */
 export const RaceView = forwardRef<RaceViewHandle, RaceViewProps>(function RaceView(
   {
@@ -130,14 +146,16 @@ export const RaceView = forwardRef<RaceViewHandle, RaceViewProps>(function RaceV
     onBoundary,
     onClock,
     onLine,
-    showEnergy = true,
+    onStage,
     showSprites = true,
   },
   ref,
 ) {
   const [width, setWidth] = useState(0);
   const widthSv = useSharedValue(0);
-  const t = useSharedValue(startAtLine ? model.total : 0);
+  const total = model.total;
+  const end = total + VIEW.easeS;
+  const t = useSharedValue(startAtLine ? end : PRE_ROLL_S);
   const playingSv = useSharedValue(playing);
   const speedSv = useSharedValue(speed);
   /** The eased camera, the zoom, and the kick-for-home shake, all driven per frame. */
@@ -145,7 +163,6 @@ export const RaceView = forwardRef<RaceViewHandle, RaceViewProps>(function RaceV
   const scale = useSharedValue(startAtLine ? VIEW.zoomMax : 1);
   const shake = useSharedValue(0);
   const slowMo = useSharedValue(0);
-  const total = model.total;
 
   useEffect(() => {
     playingSv.value = playing;
@@ -164,26 +181,40 @@ export const RaceView = forwardRef<RaceViewHandle, RaceViewProps>(function RaceV
     },
   }));
 
+  // The leader's position, running on past the line as it eases down.
+  const leaderPosAt = (now: number): number => {
+    "worklet";
+    const lead = leaderAt(model.pos, model.times, now);
+    if (now <= total) return lead;
+    const li = leaderIndexAt(model.pos, model.times, total);
+    const v = li >= 0 ? speedAt(model.pos[li] ?? [], model.times, total) : 0;
+    return lead + easedAfterLine(v, now - total).dist;
+  };
+
   useFrameCallback((frame) => {
     const dt = (frame.timeSincePreviousFrame ?? 16) / 1000;
     const w = widthSv.value;
     if (w <= 0) return;
-    // Race time: half speed for the last 50 m of a tight finish.
-    let lead = leaderAt(model.pos, model.times, t.value);
+    // Race time: half speed for the last 50 m of a tight finish. The ease-down past the
+    // line always plays out, paused or not.
+    let lead = leaderPosAt(t.value);
     const tightNow = model.tightFinish && lead > model.distance_f - VIEW.slowMoFurlongs;
     slowMo.value = tightNow && t.value < total ? 1 : 0;
-    if (playingSv.value && t.value < total) {
+    if ((playingSv.value || t.value >= total) && t.value < end) {
       const mult = speedSv.value * (tightNow ? VIEW.slowMoFactor : 1);
-      t.value = Math.min(t.value + dt * mult, total);
-      lead = leaderAt(model.pos, model.times, t.value);
+      t.value = Math.min(t.value + dt * mult, end);
+      lead = leaderPosAt(t.value);
     }
     // Zoom and camera ease toward their targets; the first frame snaps.
     const left = model.distance_f - lead;
     const targetZoom = zoomAt(left);
-    const target = cameraLeft(lead, w, model.distance_f, scale.value);
+    const target =
+      t.value > total
+        ? cameraLeftAfterLine(lead, w, scale.value)
+        : cameraLeft(lead, w, model.distance_f, scale.value);
     if (Number.isNaN(cam.value)) {
       scale.value = targetZoom;
-      cam.value = cameraLeft(lead, w, model.distance_f, scale.value);
+      cam.value = target;
     } else {
       scale.value += (targetZoom - scale.value) * Math.min(1, dt * VIEW.zoomEase);
       cam.value += (target - cam.value) * Math.min(1, dt * VIEW.cameraEase);
@@ -205,6 +236,7 @@ export const RaceView = forwardRef<RaceViewHandle, RaceViewProps>(function RaceV
   const boundary = useCallback((n: number) => onBoundary?.(n), [onBoundary]);
   const clock = useCallback((n: number) => onClock?.(n), [onClock]);
   const line = useCallback(() => onLine?.(), [onLine]);
+  const stage = useCallback((s: RaceViewStage) => onStage?.(s), [onStage]);
 
   useAnimatedReaction(
     () => boundariesPassed(model.times, t.value),
@@ -213,7 +245,7 @@ export const RaceView = forwardRef<RaceViewHandle, RaceViewProps>(function RaceV
     },
   );
   useAnimatedReaction(
-    () => Math.floor(t.value * 10),
+    () => Math.max(0, Math.floor(Math.min(total, t.value) * 10)),
     (n, prev) => {
       if (n !== prev) runOnJS(clock)(n);
     },
@@ -222,6 +254,12 @@ export const RaceView = forwardRef<RaceViewHandle, RaceViewProps>(function RaceV
     () => t.value >= total,
     (done, prev) => {
       if (done && prev === false) runOnJS(line)();
+    },
+  );
+  useAnimatedReaction(
+    () => stageAt(t.value, total),
+    (s, prev) => {
+      if (s !== prev) runOnJS(stage)(s);
     },
   );
 
@@ -283,7 +321,6 @@ export const RaceView = forwardRef<RaceViewHandle, RaceViewProps>(function RaceV
                 scale={scale}
                 leader={leader}
                 fieldSpeed={fieldSpeed}
-                showEnergy={showEnergy}
                 sprites={showSprites}
               />
             ))
@@ -488,7 +525,6 @@ function RunnerMarker({
   scale,
   leader,
   fieldSpeed,
-  showEnergy,
   sprites,
 }: {
   index: number;
@@ -499,7 +535,6 @@ function RunnerMarker({
   scale: SharedValue<number>;
   leader: SharedValue<number>;
   fieldSpeed: SharedValue<number>;
-  showEnergy: boolean;
   sprites: boolean;
 }) {
   const size = runner.ours ? VIEW.ourDisc : VIEW.disc;
@@ -509,6 +544,7 @@ function RunnerMarker({
   const energy = model.energy[index] ?? [];
   const events = model.event[index] ?? [];
   const times = model.times;
+  const total = model.total;
   const phaseOffset = index * 0.37;
   const top = sprites ? SPRITE_TOP : DISC_TOP;
   const bottom = sprites ? SPRITE_BOTTOM : DISC_BOTTOM;
@@ -516,7 +552,7 @@ function RunnerMarker({
   // Everything a frame needs about this runner, computed once per frame on the UI thread.
   const frame = useDerivedValue(() => {
     const now = t.value;
-    const p = sampleAt(pos, times, now, false);
+    let p = sampleAt(pos, times, now, false);
     const s = sampleAt(slot, times, now, true);
     const k = segmentAt(times, now);
     const age = now - (times[k] ?? 0);
@@ -526,17 +562,33 @@ function RunnerMarker({
     const vf = fieldSpeed.value;
     const tired = 1 - e / 100;
     const isLeader = p >= leader.value - 1e-6 && now > 0.5;
-    const finalFurlong = model.distance_f - leader.value <= 1 && now < model.total;
-    const running = now > 0 && now < model.total && v > 0;
+    const finalFurlong = model.distance_f - leader.value <= 1 && now < total;
+    const running = now > 0 && now < total && v > 0;
+    // Before the Off: cantering right to left to the start, then standing in the stalls.
+    const toPost = now < -VIEW.loadS;
+    const loading = now >= -VIEW.loadS && now < 0;
+    // The sprites' stride: one per stride length of ground covered, so the tempo follows
+    // the speed and never jumps.
+    let phase = p / VIEW.strideLengthF + phaseOffset;
+    if (toPost) {
+      // 1 at the start of the roll, 0 at the stalls; the canter counts strides as it comes.
+      const u = (-VIEW.loadS - now) / VIEW.canterToPostS;
+      p = CANTER_IN_F * u;
+      phase = ((1 - u) * CANTER_IN_F) / VIEW.canterStrideF + phaseOffset;
+    } else if (now > total) {
+      // Past the line: easing down from racing speed to a canter, the stride lengthening.
+      const vLine = speedAt(pos, times, total);
+      const tau = now - total;
+      const atLine = sampleAt(pos, times, total, false);
+      p = atLine + easedAfterLine(vLine, tau).dist;
+      phase = atLine / VIEW.strideLengthF + phaseOffset + easedPhaseAfterLine(vLine, tau);
+    }
     // The discs' bob: tempo from speed, longer and heavier as energy goes.
     const strideHz = v / (VIEW.strideLengthF * (1 + 0.25 * tired));
     const bobPhase = now * strideHz + phaseOffset;
     const bobAmp = 1.2 * (1 + tired);
     const bobY = running ? -Math.abs(Math.sin(Math.PI * bobPhase)) * bobAmp : 0;
     const surgeX = running ? Math.cos(2 * Math.PI * bobPhase) * 0.8 : 0;
-    // The sprites' stride: one per stride length of ground covered, so the tempo follows
-    // the speed and never jumps.
-    const phase = p / VIEW.strideLengthF + phaseOffset;
     // Effort and its opposite.
     const effort =
       ev === RACE_EVENT.kicked || ev === RACE_EVENT.challenged || (finalFurlong && v >= vf);
@@ -574,27 +626,35 @@ function RunnerMarker({
       effort: effort && running,
       weak,
       trail,
-      energy: e,
       phase,
       gait,
       labour,
+      facingLeft: toPost,
+      standing: loading,
     };
   });
 
-  // The gait and the jockey's drive blend over a few tenths so nothing pops.
+  // The gait, the jockey's drive and standing still blend over a few tenths so nothing pops.
   const gaitSv = useSharedValue<number>(GAIT.canter);
   const pushedSv = useSharedValue(0);
+  const standSv = useSharedValue(0);
   useAnimatedReaction(
-    () => ({ gait: frame.value.gait, pushed: frame.value.effort ? 1 : 0 }),
+    () => ({
+      gait: frame.value.gait,
+      pushed: frame.value.effort ? 1 : 0,
+      stand: frame.value.standing ? 1 : 0,
+    }),
     (cur, prev) => {
       if (!prev || cur.gait !== prev.gait)
         gaitSv.value = withTiming(cur.gait, { duration: GAIT_BLEND_MS });
       if (!prev || cur.pushed !== prev.pushed)
         pushedSv.value = withTiming(cur.pushed, { duration: 300 });
+      if (!prev || cur.stand !== prev.stand)
+        standSv.value = withTiming(cur.stand, { duration: GAIT_BLEND_MS });
     },
   );
   const pose = useDerivedValue(() =>
-    poseAt(frame.value.phase, gaitSv.value, frame.value.labour, pushedSv.value),
+    poseAt(frame.value.phase, gaitSv.value, frame.value.labour, pushedSv.value, standSv.value),
   );
 
   const discWrapStyle = useAnimatedStyle(() => ({
@@ -602,7 +662,7 @@ function RunnerMarker({
   }));
   // The sprite stands with its hooves on the slot's line and its chest at the logged
   // position, scaled about that point: nearer the camera it is larger and drawn over
-  // those further across.
+  // those further across. Going to post it faces the other way.
   const spriteWrapStyle = useAnimatedStyle(() => {
     const k = VIEW.spriteScale * (1 - (1 - FAR_SCALE) * frame.value.depth) * frame.value.zoom;
     return {
@@ -612,6 +672,7 @@ function RunnerMarker({
         { translateX: frame.value.x - SPRITE_FRONT },
         { translateY: frame.value.y - SPRITE_H },
         { scale: k },
+        { scaleX: frame.value.facingLeft ? -1 : 1 },
       ],
     };
   });
@@ -625,16 +686,6 @@ function RunnerMarker({
     width: frame.value.trail,
     opacity: frame.value.trail > 0 ? (frame.value.effort ? 0.8 : 0.45) : 0,
     transform: [{ translateX: -frame.value.trail }],
-  }));
-  // The energy bar: what the horse has left, green to amber to red as it drains.
-  const barWidth = sprites ? ENERGY_BAR_W : size;
-  const energyStyle = useAnimatedStyle(() => ({
-    width: (barWidth * Math.max(0, Math.min(100, frame.value.energy))) / 100,
-    backgroundColor: interpolateColor(
-      frame.value.energy,
-      [0, 35, 65, 100],
-      [colors.bad, colors.warn, colors.good, colors.good],
-    ),
   }));
 
   if (sprites) {
@@ -657,16 +708,6 @@ function RunnerMarker({
           number={runner.number}
           ours={runner.ours}
         />
-        {showEnergy ? (
-          <View
-            style={[
-              styles.energyTrack,
-              { top: SPRITE_H + 1, left: SPRITE_FRONT - ENERGY_BAR_W - 6, width: ENERGY_BAR_W },
-            ]}
-          >
-            <Animated.View style={[styles.energyFill, energyStyle]} />
-          </View>
-        ) : null}
       </Animated.View>
     );
   }
@@ -679,11 +720,6 @@ function RunnerMarker({
       <Animated.View
         style={[styles.trail, { backgroundColor: runner.colour, top: half - 2 }, trailStyle]}
       />
-      {showEnergy ? (
-        <View style={[styles.energyTrack, { top: size + 1, width: size }]}>
-          <Animated.View style={[styles.energyFill, energyStyle]} />
-        </View>
-      ) : null}
       <Animated.View
         style={[
           styles.disc,
@@ -820,15 +856,6 @@ const styles = StyleSheet.create({
   runner: { position: "absolute", top: 0, left: 0, alignItems: "center" },
   spriteWrap: { width: SPRITE_W, height: SPRITE_H, transformOrigin: "88% 100%" },
   trail: { position: "absolute", left: 0, height: 4, borderRadius: 2 },
-  energyTrack: {
-    position: "absolute",
-    left: 0,
-    height: 3,
-    borderRadius: 1.5,
-    backgroundColor: "rgba(0,0,0,0.45)",
-    overflow: "hidden",
-  },
-  energyFill: { height: 3, borderRadius: 1.5 },
   disc: {
     alignItems: "center",
     justifyContent: "center",

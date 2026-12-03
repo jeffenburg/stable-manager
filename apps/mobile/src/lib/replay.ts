@@ -25,9 +25,9 @@ export const VIEW = {
   /** Marker sizes. */
   disc: 22,
   ourDisc: 28,
-  /** Hold on the frozen finish before the result: tight finish, and ordinary. */
-  holdTightMs: 1500,
-  holdMs: 600,
+  /** Hold after the line before the result, while the field eases down: tight finish, and ordinary. */
+  holdTightMs: 3200,
+  holdMs: 2600,
   /** Two runners within this many lengths at the line is a tight finish. */
   tightLengths: 0.3,
   /** Second pass (DESIGN.md §8): a racing stride is about 7 m, so 0.035 f; at 16 m/s that is 0.44 s a stride. */
@@ -42,7 +42,21 @@ export const VIEW = {
   /** How fast the camera and the zoom ease toward their targets, per second. */
   cameraEase: 6,
   zoomEase: 3,
+  /**
+   * Before the Off (DESIGN.md §8 "Gaits"): the field canters right to left to the start for
+   * this long, then stands in the stalls for this long. Race time runs from minus their sum.
+   */
+  canterToPostS: 3,
+  loadS: 1.5,
+  /** The canter's speed as a share of racing speed, and its stride length in furlongs. */
+  canterSpeed: 0.45,
+  canterStrideF: 0.02,
+  /** After the line the field eases from racing speed to the canter over this long. */
+  easeS: 2.5,
 } as const;
+
+/** Race time at which the pre-race canter begins. */
+export const PRE_ROLL_S = -(VIEW.canterToPostS + VIEW.loadS);
 
 /** Pixels per furlong at the view's scale. */
 export const PX_PER_FURLONG = VIEW.pxPerLength / LENGTH_F;
@@ -213,6 +227,49 @@ export function cameraLeft(
   const left = leaderPos - VIEW.anchor * windowF;
   const max = distance_f - VIEW.postAnchor * windowF;
   return Math.min(left, max);
+}
+
+/**
+ * After the line: how far (furlongs) a runner at racing speed `v` has run `tau` seconds past it,
+ * easing from `v` to the canter over `easeS`, and its speed then.
+ */
+export function easedAfterLine(v: number, tau: number): { dist: number; speed: number } {
+  "worklet";
+  const T = VIEW.easeS;
+  const u = Math.max(0, Math.min(T, tau));
+  const drop = 1 - VIEW.canterSpeed;
+  const dist =
+    v * (u - (drop * u * u) / (2 * T)) + (tau > T ? v * VIEW.canterSpeed * (tau - T) : 0);
+  const speed = v * (1 - (drop * u) / T);
+  return { dist, speed };
+}
+
+/**
+ * Stride phase after the line: the stride lengthens from the gallop's to the canter's as
+ * the horse eases, so the cadence slows without a jump. A short fixed-step integral.
+ */
+export function easedPhaseAfterLine(v: number, tau: number): number {
+  "worklet";
+  const T = VIEW.easeS;
+  const end = Math.min(T, Math.max(0, tau));
+  const steps = 8;
+  const h = end / steps;
+  let phase = 0;
+  for (let i = 0; i < steps; i++) {
+    const m = (i + 0.5) * h;
+    const speed = v * (1 - ((1 - VIEW.canterSpeed) * m) / T);
+    const stride = VIEW.strideLengthF + (VIEW.canterStrideF - VIEW.strideLengthF) * (m / T);
+    phase += (speed / stride) * h;
+  }
+  if (tau > T) phase += ((v * VIEW.canterSpeed) / VIEW.canterStrideF) * (tau - T);
+  return phase;
+}
+
+/** The camera after the line: it follows the leader out with the post at the post anchor. */
+export function cameraLeftAfterLine(leaderPos: number, widthPx: number, scale = 1): number {
+  "worklet";
+  const windowF = widthPx / (PX_PER_FURLONG * scale);
+  return leaderPos - VIEW.postAnchor * windowF;
 }
 
 /**
