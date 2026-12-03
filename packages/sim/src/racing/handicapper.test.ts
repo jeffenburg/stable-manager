@@ -55,6 +55,7 @@ const run = (over: Partial<Run>): Run => ({
   fitness_change: 0,
   staff_note: null,
   ...over,
+  stewards_flag: over.stewards_flag ?? false,
 });
 
 describe("the handicapper's arithmetic", () => {

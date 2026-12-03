@@ -240,6 +240,8 @@ export const HorseStateSchema = z.strictObject({
   handicap_marks: z.array(HandicapMarkSchema),
   /** The regime the yard has the horse on; routine canters when unset. */
   regime: RegimeSchema.optional(),
+  /** A stewards' ban runs to this date inclusive (DESIGN.md §9); unset or null when free to run. */
+  banned_until: IsoDateSchema.nullable().optional(),
   /** When the work rider last reported, and when the vet last warned. */
   last_work_report: IsoDateSchema.optional(),
   last_vet_warning: IsoDateSchema.optional(),

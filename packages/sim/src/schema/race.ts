@@ -201,5 +201,7 @@ export const RunSchema = z.strictObject({
   fitness_change: z.number(),
   /** The holding yard's note after the race (what they learned). Null when nothing changed. */
   staff_note: z.string().nullable(),
+  /** The stewards noted the running (DESIGN.md §9): below the yard's own estimate while fit and well placed. */
+  stewards_flag: z.boolean().default(false),
 });
 export type Run = z.infer<typeof RunSchema>;

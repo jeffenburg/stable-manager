@@ -166,6 +166,11 @@ export function FormTab({ horse, world, ours }: { horse: Horse; world: World; ou
                   {run.staff_note}
                 </Caption>
               ) : null}
+              {run.stewards_flag ? (
+                <Caption color={colors.bad} style={styles.note}>
+                  Running noted by the stewards
+                </Caption>
+              ) : null}
             </View>
             <MarkMove horse={horse} raceId={run.race_id} />
             <Ionicons

@@ -71,6 +71,13 @@
       "when": 1796261792662,
       "tag": "0009_owner_arrears",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796336008229,
+      "tag": "0010_stewards_flag",
+      "breakpoints": true
     }
   ]
 }

@@ -105,13 +105,15 @@ export default function MessageScreen() {
               ? ` · ${formatPersonShort(from.first_name, from.last_name)}`
               : message.kind === "vet_warning"
                 ? " · The vet"
-                : message.kind === "welcome"
-                  ? " · The yard"
-                  : message.kind === "statement" ||
-                      message.kind === "game_over" ||
-                      message.kind === "owner_late"
-                    ? " · The bank"
-                    : ""}
+                : message.kind === "stewards"
+                  ? " · The stewards"
+                  : message.kind === "welcome"
+                    ? " · The yard"
+                    : message.kind === "statement" ||
+                        message.kind === "game_over" ||
+                        message.kind === "owner_late"
+                      ? " · The bank"
+                      : ""}
             {role ? `, ${role}` : ""}
           </DisplayText>
           <DisplayText size={type.screenTitleLong} weight={800} uppercase style={shadow.text}>

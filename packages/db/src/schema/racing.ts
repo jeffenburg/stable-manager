@@ -171,6 +171,8 @@ export const run = pgTable(
     fatigue_added: doublePrecision("fatigue_added").notNull(),
     fitness_change: doublePrecision("fitness_change").notNull(),
     staff_note: text("staff_note"),
+    /** The stewards noted the running (DESIGN.md §9). */
+    stewards_flag: boolean("stewards_flag").notNull().default(false),
   },
   (t) => [
     primaryKey({ columns: [t.world_id, t.id] }),

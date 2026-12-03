@@ -9,6 +9,7 @@ import { simulateRace } from "./engine";
 import { setupFromEntries } from "./entries";
 import { yardVoice } from "./messages";
 import { surfaceFamily } from "./rating";
+import { applyStewards, nonTrierFlag } from "./stewards";
 
 /**
  * Running a race and writing the result back (DESIGN.md §8 "Outputs"): the
@@ -188,9 +189,43 @@ export function runRace(
       fatigue_added: fatigueAdded,
       fitness_change: round1(fitnessAfter - horse.state.fitness),
       staff_note: note,
+      stewards_flag: false,
     });
     if (world.player_stable_id !== null && entry.stable_id === world.player_stable_id) {
       ourIds.push(horse.id);
+    }
+  }
+
+  // The stewards watch our runners: a flag for a run far below the yard's own estimate
+  // while fit, well placed and unhampered (DESIGN.md §9).
+  const markBefore = (id: string) =>
+    horses.get(id)?.state.handicap_marks.find((m) => m.code === race.code)?.mark ?? null;
+  const flagged: Run[] = [];
+  if (world.player_stable_id !== null) {
+    for (let i = 0; i < runs.length; i++) {
+      const r = runs[i] as Run;
+      if (r.stable_id !== world.player_stable_id) continue;
+      const horse = horses.get(r.horse_id);
+      const runnerIndex = log.runners.indexOf(r.horse_id);
+      const runner = setup.runners[runnerIndex];
+      if (!horse || !runner || runnerIndex < 0) continue;
+      const flag = nonTrierFlag({
+        horse,
+        fitnessAtOff: horse.state.fitness,
+        race,
+        course: setup.course,
+        going: setup.going,
+        weight_lb: runner.weight_lb,
+        run: r,
+        runsInRace: runs,
+        log,
+        runnerIndex,
+        markOf: markBefore,
+      });
+      if (flag) {
+        runs[i] = { ...r, stewards_flag: true };
+        flagged.push(runs[i] as Run);
+      }
     }
   }
 
@@ -245,8 +280,11 @@ export function runRace(
     race_logs: sortById([...world.race_logs, { id: race.id, log }]),
     messages: [...world.messages, ...messages],
   };
+  const theFlow = flow ?? emptyFlow();
+  const paid = raceMoney(written, race, log, [...entriesByHorse.values()], date, theFlow);
+  const stewards = applyStewards(paid, flagged, date, theFlow);
   return {
-    world: raceMoney(written, race, log, [...entriesByHorse.values()], date, flow ?? emptyFlow()),
+    world: { ...stewards.world, messages: [...stewards.world.messages, ...stewards.messages] },
     log,
     event: {
       type: "race_run",

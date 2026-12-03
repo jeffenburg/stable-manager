@@ -247,6 +247,7 @@ export function rowsToWorld(rows: WorldRowsInput): World {
         ...r,
         pattern_level: r.pattern_level ?? null,
         staff_note: r.staff_note ?? null,
+        stewards_flag: r.stewards_flag ?? false,
       })),
     ),
     race_logs: sortById(rows.race_logs.map(({ world_id: _w, ...r }) => r)),

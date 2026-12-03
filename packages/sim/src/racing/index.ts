@@ -81,6 +81,15 @@ export {
   runRace,
 } from "./results";
 export {
+  applyStewards,
+  fineFor,
+  isBanned,
+  nonTrierFlag,
+  STEWARDS,
+  seasonOf,
+  troubleCount,
+} from "./stewards";
+export {
   allotWeights,
   baseWeight,
   claimsApply,

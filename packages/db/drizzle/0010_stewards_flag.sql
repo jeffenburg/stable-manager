@@ -1,0 +1,1 @@
+ALTER TABLE "run" ADD COLUMN "stewards_flag" boolean DEFAULT false NOT NULL;

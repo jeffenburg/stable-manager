@@ -26,6 +26,8 @@ export const TransactionCategorySchema = z.enum([
   "penalty",
   /** Bloodstock: a horse bought or sold. */
   "bloodstock",
+  /** A stewards' fine. */
+  "fine",
 ]);
 export type TransactionCategory = z.infer<typeof TransactionCategorySchema>;
 

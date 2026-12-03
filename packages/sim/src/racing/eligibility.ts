@@ -30,6 +30,8 @@ export function isEligible(horse: Horse, race: Race, ctx: EligibilityContext): E
   const mark = record?.mark ?? null;
 
   if (horse.status !== "in_training") reasons.push(statusReason(horse.status));
+  const banned = horse.state.banned_until;
+  if (banned && ctx.raceDate <= banned) reasons.push(`banned by the stewards until ${banned}`);
 
   switch (race.conditions.age) {
     case "2yo":
