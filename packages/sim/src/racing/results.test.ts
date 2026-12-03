@@ -259,6 +259,19 @@ describe("commentary from the log", () => {
     expect(raceCommentary(log, names)).toEqual(lines);
   });
 
+  it("gives fillies and mares their own pronouns", () => {
+    const all = new Set(log.runners.map((_, i) => i));
+    const strip = (t: string) => names.reduce((s, nm) => s.split(nm).join("X"), t);
+    const hers = raceCommentary(log, names, new Set(), all)
+      .map((l) => strip(l.text))
+      .join(" ");
+    expect(hers).not.toMatch(/\b(his|him)\b/);
+    const his = raceCommentary(log, names, new Set(), new Set())
+      .map((l) => strip(l.text))
+      .join(" ");
+    expect(his).not.toMatch(/\bher\b/);
+  });
+
   it("keeps an eye on our horse when told which it is", () => {
     const S = log.segments.length;
     const mine = log.result.order[log.result.order.length - 1] ?? 0;

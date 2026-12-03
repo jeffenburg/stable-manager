@@ -113,7 +113,11 @@ export default function LiveRaceScreen() {
       const j = jockeyId ? world.people.find((p) => p.id === jockeyId) : undefined;
       return j ? formatPersonShort(j.first_name, j.last_name) : "";
     });
-    const commentary = raceCommentary(log, names, ours);
+    const fillies = new Set<number>();
+    horses.forEach((h, i) => {
+      if (h && (h.sex === "filly" || h.sex === "mare")) fillies.add(i);
+    });
+    const commentary = raceCommentary(log, names, ours, fillies);
     const model = replayModel(log);
     const viewRunners = horses.map((h, i) => ({
       number: i + 1,

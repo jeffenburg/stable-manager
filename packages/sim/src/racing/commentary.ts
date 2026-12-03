@@ -193,14 +193,14 @@ const SLOW_START = [
 ];
 const EARLY_CLEAR = [
   "{L} has gone {G} clear early",
-  "{L} is out on his own, {G} up on {S}",
+  "{L} is out on {his} own, {G} up on {S}",
   "{L} has opened up a lead of {G}",
   "{L} kicks on early and leads by {G}",
   "{L} is already {G} clear of {S}",
 ];
 const EARLY_NARROW = [
   "{L} leads from {S}",
-  "{L} settles in front, {S} on his heels",
+  "{L} settles in front, {S} on {his} heels",
   "{L} has the rail and the lead, {S} second",
   "{L} takes them along from {S}",
   "{L} is setting the pace, {S} sits second",
@@ -235,12 +235,12 @@ const MIDDLE_HOLD = [
   "{L} leads them along, {S} tracking",
   "In front it's {L}, then {S}",
   "{L} has them strung out, {G} up on {S}",
-  "{L} is still in command, {S} his nearest pursuer",
+  "{L} is still in command, {S} {his} nearest pursuer",
   "{L} gallops on in front, {S} the closest",
   "{L} is still there in front, {G} ahead of {S}",
   "No change at the head of affairs: {L} from {S}",
   "{L} goes on at the same tempo, {S} sitting second",
-  "It's {L} who leads, {S} going well behind him",
+  "It's {L} who leads, {S} going well behind {him}",
 ];
 const MIDDLE_CHANGE = [
   "{L} has taken over from {S}",
@@ -276,11 +276,11 @@ const SPREAD_TIGHT = [
 ];
 const THREE_OUT_HOLD = [
   "Three to run, and {L} leads from {S}",
-  "{L} turns in in front with {S} on his outside",
+  "{L} turns in in front with {S} on {his} outside",
   "Into the straight: {L} from {S}",
   "{L} leads with three to run, {G} ahead of {S}",
   "They're into the home straight and {L} still leads",
-  "Straightening up, {L} is in front, {S} going after him",
+  "Straightening up, {L} is in front, {S} going after {him}",
 ];
 const THREE_OUT_CHANGE = [
   "{L} has swept into the lead",
@@ -310,7 +310,7 @@ const TWO_OUT_CHANGE = [
 ];
 const BETWEEN_CLOSE = [
   "{L} and {S} are still at it with a furlong and a half to run",
-  "{S} won't go away: {L} has him to beat",
+  "{S} won't go away: {L} has {S_him} to beat",
   "{L} and {S} have the race between them",
   "{L} holds a narrow lead over {S} with a furlong and a half left",
 ];
@@ -348,11 +348,11 @@ const YARDS_CLOSE = [
   "{L} and {S} stride for stride, a hundred yards to go",
   "It's going to be close between {L} and {S}",
   "{S} is throwing everything at {L} in the last hundred yards",
-  "Fifty yards to go and {L} just has his head in front of {S}",
+  "Fifty yards to go and {L} just has {his} head in front of {S}",
 ];
 const YARDS_CLEAR = [
   "{L} is {G} clear with a hundred yards to run",
-  "{L} is nearly there, {S} can't get to him",
+  "{L} is nearly there, {S} can't get to {him}",
   "{L} is going to win this comfortably",
   "A hundred yards out and {L} has it won",
 ];
@@ -401,7 +401,7 @@ const MOVER = [
   "{N} improves into {P}",
   "{N} is picking them off one by one",
   "{N} is staying on strongly",
-  "{N} has started to make his move",
+  "{N} has started to make {N_his} move",
   "{N} is closing from {P}",
 ];
 const DROPPING = [
@@ -612,11 +612,12 @@ export function raceCommentary(
   log: RaceLog,
   names: readonly string[],
   ours: ReadonlySet<number> = new Set(),
+  she: ReadonlySet<number> = new Set(),
 ): CommentaryLine[] {
   const marks = commentaryMarks(log);
   const lines: CommentaryLine[] = [{ covered: 0, text: offLine(log, names) }];
   marks.forEach((m, i) => {
-    lines.push({ covered: m.covered, text: compose(log, marks, i, names, ours, true).text });
+    lines.push({ covered: m.covered, text: compose(log, marks, i, names, ours, she, true).text });
   });
   return lines;
 }
@@ -627,12 +628,13 @@ export function segmentCommentary(
   k: number,
   names: readonly string[],
   ours: ReadonlySet<number> = new Set(),
+  she: ReadonlySet<number> = new Set(),
 ): string {
   if (k === 0) return offLine(log, names);
   const marks = commentaryMarks(log);
   const i = marks.findIndex((m) => m.k === k && m.end);
   if (i < 0) return "";
-  return compose(log, marks, i, names, ours, true).text;
+  return compose(log, marks, i, names, ours, she, true).text;
 }
 
 /** The off: who broke well and who did not, from the first furlong's order. */
@@ -665,6 +667,7 @@ function compose(
   mi: number,
   names: readonly string[],
   ours: ReadonlySet<number>,
+  she: ReadonlySet<number>,
   lookBack: boolean,
 ): { text: string; extras: number[] } {
   const mark = marks[mi];
@@ -693,6 +696,9 @@ function compose(
   const gap = second.behind;
   const changed = prev !== null && prevLeader !== lead.runner;
   const third = order[2];
+  // Pronouns follow the horse: colts and geldings "his"/"him", fillies and mares "her".
+  const his = (i: number) => (she.has(i) ? "her" : "his");
+  const him = (i: number) => (she.has(i) ? "her" : "him");
   const fill = (t: string, who?: RunnerPosition) =>
     t
       .replace(/\{L\}/g, name(lead.runner))
@@ -701,7 +707,11 @@ function compose(
       .replace(/\{G\}/g, gapWords(gap))
       .replace(/\{N\}/g, who ? name(who.runner) : "")
       .replace(/\{P\}/g, who ? positionWords(who.rank, n) : "")
-      .replace(/\{B\}/g, who ? gapWords(who.behind) : "");
+      .replace(/\{B\}/g, who ? gapWords(who.behind) : "")
+      .replace(/\{his\}/g, his(lead.runner))
+      .replace(/\{him\}/g, him(lead.runner))
+      .replace(/\{S_him\}/g, him(second.runner))
+      .replace(/\{N_his\}/g, who ? his(who.runner) : "");
 
   const mentioned = new Set<number>([lead.runner, second.runner]);
   const parts: string[] = [];
@@ -960,7 +970,7 @@ function compose(
   // A horse the last line talked about steps back unless it is in trouble or tailed off.
   const prevExtras =
     lookBack && mi > 0
-      ? new Set(compose(log, marks, mi - 1, names, ours, false).extras)
+      ? new Set(compose(log, marks, mi - 1, names, ours, she, false).extras)
       : new Set<number>();
   for (const c of extras)
     if (c.runner >= 0 && prevExtras.has(c.runner) && c.priority < 5) c.priority -= 2;

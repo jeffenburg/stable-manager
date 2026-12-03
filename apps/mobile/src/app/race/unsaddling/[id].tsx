@@ -190,7 +190,9 @@ export default function UnsaddlingScreen() {
               <Label>Afterwards</Label>
               <BodyText size={type.row}>
                 {row.condition}
-                {row.sharpened ? " The run will have sharpened him up." : ""}
+                {row.sharpened
+                  ? ` The run will have sharpened ${row.horse.sex === "filly" || row.horse.sex === "mare" ? "her" : "him"} up.`
+                  : ""}
                 {row.run.staff_note ? ` ${row.run.staff_note}` : ""}
               </BodyText>
             </Pane>
