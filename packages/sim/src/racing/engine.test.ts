@@ -215,6 +215,62 @@ describe("simulateRace", () => {
     expect(simulateRace(setup, "rail")).toEqual(log);
   });
 
+  it("a horse goes round the one in front, never through it", () => {
+    let passes = 0;
+    for (const seed of ["pass-1", "pass-2", "pass-3"]) {
+      const setup = fieldFor(10, 12, seed);
+      const log = simulateRace(setup, seed);
+      const S = log.segments.length;
+      const n = log.runners.length;
+      const at = (arr: readonly number[], i: number, k: number) => arr[i * S + k] ?? 0;
+      for (let k = 1; k < S; k++) {
+        for (let i = 0; i < n; i++) {
+          for (let j = 0; j < n; j++) {
+            if (i === j) continue;
+            const wasBehind = at(log.position, i, k - 1) < at(log.position, j, k - 1);
+            const nowAhead = at(log.position, i, k) > at(log.position, j, k);
+            if (wasBehind && nowAhead) {
+              passes++;
+              // The passer ends the furlong outside the slot the passed horse kept.
+              expect(at(log.slot, i, k), `${seed} segment ${k}: ${i} passed ${j}`).not.toBe(
+                at(log.slot, j, k),
+              );
+            }
+          }
+        }
+      }
+    }
+    expect(passes).toBeGreaterThan(20);
+  });
+
+  it("a horse goes round the one in front, never through it", () => {
+    let passes = 0;
+    for (const seed of ["pass-1", "pass-2", "pass-3"]) {
+      const setup = fieldFor(10, 12, seed);
+      const log = simulateRace(setup, seed);
+      const S = log.segments.length;
+      const n = log.runners.length;
+      const at = (arr: readonly number[], i: number, k: number) => arr[i * S + k] ?? 0;
+      for (let k = 1; k < S; k++) {
+        for (let i = 0; i < n; i++) {
+          for (let j = 0; j < n; j++) {
+            if (i === j) continue;
+            const wasBehind = at(log.position, i, k - 1) < at(log.position, j, k - 1);
+            const nowAhead = at(log.position, i, k) > at(log.position, j, k);
+            if (wasBehind && nowAhead) {
+              passes++;
+              // The passer ends the furlong outside the slot the passed horse kept.
+              expect(at(log.slot, i, k), `${seed} segment ${k}: ${i} passed ${j}`).not.toBe(
+                at(log.slot, j, k),
+              );
+            }
+          }
+        }
+      }
+    }
+    expect(passes).toBeGreaterThan(20);
+  });
+
   it("runs a 16-runner race in a sane time (the 5 ms gate is `pnpm harness speed`)", () => {
     const field = fieldFor(7, 16, "speed");
     for (let i = 0; i < 20; i++) simulateRace(field, `warm-${i}`); // warm up

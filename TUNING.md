@@ -431,3 +431,9 @@ take. Probe, 30 real 1m2f fields of 12 (seed 42, 5 runs each), by furlong 1–12
 Also tried alongside 1.0 (max 4 and 6): the field becomes single file with ~10 of 12 on the rail by the line, a
 procession; 1.5 keeps a second rank. Results and times are unchanged by construction (the pass only writes slots).
 The DESIGN.md text already said "within a length and a half" while the code had 2.5; they agree now.
+Model change the same day: placement order is the order at the START of the furlong and a horse passed this
+furlong holds its slot against the passer, so overtaking happens on the outside (before, the passer was placed
+first by its new time, took the rail, and the passed horse was pushed out: a pass through a horse on screen).
+Slots only; results and times unchanged. Found on the way: the pass ordered and spaced runners by raw time while the
+log's positions are measured at each runner's own speed, so a slower horse read a length closer than its time said and
+two horses could be "not alongside" by time yet overlapping on screen; the pass now works on the logged positions.

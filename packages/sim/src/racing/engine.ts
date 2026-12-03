@@ -394,44 +394,6 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
     // rail. Placed leader first, each takes the lowest slot no runner alongside it already
     // holds, at most two slots a furlong, so the field strings out along the rail with the
     // rest fanned outside it and never two abreast in one slot.
-    if (k >= ENGINE.railDriftFromSegment) {
-      const order = runners
-        .map((_, i) => i)
-        .sort(
-          (x, y) => (runners[x] as RunnerState).time - (runners[y] as RunnerState).time || x - y,
-        );
-      // Runners blocked or switching this furlong hold their ground and are placed first, so
-      // nobody takes the slot they keep.
-      const holds = (i: number) => {
-        const tag = event[i * S + k];
-        return tag === RACE_EVENT.blocked || tag === RACE_EVENT.switched;
-      };
-      const placed: RunnerState[] = order.filter(holds).map((i) => runners[i] as RunnerState);
-      for (const i of order) {
-        const r = runners[i] as RunnerState;
-        if (!holds(i)) {
-          const held = new Set<number>();
-          for (const o of placed) {
-            if ((Math.abs(o.time - r.time) * r.lastSpeed) / LENGTH_F <= ENGINE.alongsideLengths) {
-              held.add(o.slot);
-            }
-          }
-          let target = 0;
-          while (held.has(target)) target++;
-          const step = Math.max(
-            -ENGINE.maxLateralPerFurlong,
-            Math.min(ENGINE.maxLateralPerFurlong, target - r.slot),
-          );
-          const wobble = r.jitter.int(-1, 1);
-          let next = Math.max(0, Math.min(LATERAL_SLOTS - 1, r.slot + step + wobble));
-          while (held.has(next) && next < LATERAL_SLOTS - 1) next++;
-          r.slot = next;
-        }
-        placed.push(r);
-      }
-    }
-    for (let i = 0; i < n; i++) slot[i * S + k] = (runners[i] as RunnerState).slot;
-
     // Positions relative to the leader at this boundary.
     let tMin = Number.POSITIVE_INFINITY;
     for (const r of runners) tMin = Math.min(tMin, r.time);
@@ -444,6 +406,53 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
       if (r.time === tMin && event[i * S + k] === RACE_EVENT.none)
         event[i * S + k] = RACE_EVENT.led;
     }
+
+    // The lateral pass works on the logged positions, which are what the replay shows (a
+    // horse's distance behind the leader is measured at its own speed), never on raw times.
+    if (k >= ENGINE.railDriftFromSegment) {
+      const posNow = (i: number) => position[i * S + k] ?? 0;
+      const posBefore = (i: number) => (k > 0 ? (position[i * S + k - 1] ?? 0) : 0);
+      // Placed in the order the field held at the START of the furlong, so the horse in
+      // front keeps its slot and one coming past must take the slot outside it: nobody
+      // passes through a horse, and the passed horse is not the one that moves.
+      const order = runners.map((_, i) => i).sort((x, y) => posBefore(y) - posBefore(x) || x - y);
+      // Runners blocked or switching this furlong hold their ground and are placed first, so
+      // nobody takes the slot they keep.
+      const holds = (i: number) => {
+        const tag = event[i * S + k];
+        return tag === RACE_EVENT.blocked || tag === RACE_EVENT.switched;
+      };
+      const placed: number[] = order.filter(holds);
+      for (const i of order) {
+        const r = runners[i] as RunnerState;
+        if (!holds(i)) {
+          const held = new Set<number>();
+          for (const j of placed) {
+            const o = runners[j] as RunnerState;
+            const alongside = Math.abs(posNow(i) - posNow(j)) / LENGTH_F <= ENGINE.alongsideLengths;
+            // One went past the other this furlong (either way round: a blocked or switching
+            // horse placed first may have come past this one), so they cannot share the slot.
+            const passed =
+              (posBefore(j) > posBefore(i) && posNow(j) < posNow(i)) ||
+              (posBefore(j) < posBefore(i) && posNow(j) > posNow(i));
+            if (alongside || passed) held.add(o.slot);
+          }
+          let target = 0;
+          while (held.has(target)) target++;
+          const step = Math.max(
+            -ENGINE.maxLateralPerFurlong,
+            Math.min(ENGINE.maxLateralPerFurlong, target - r.slot),
+          );
+          const wobble = r.jitter.int(-1, 1);
+          let next = Math.max(0, Math.min(LATERAL_SLOTS - 1, r.slot + step + wobble));
+          while (held.has(next) && next < LATERAL_SLOTS - 1) next++;
+          r.slot = next;
+        }
+        placed.push(i);
+      }
+    }
+    for (let i = 0; i < n; i++) slot[i * S + k] = (runners[i] as RunnerState).slot;
+
     prevBoundary = boundary;
   }
 
