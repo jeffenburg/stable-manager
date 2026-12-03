@@ -248,7 +248,7 @@ export function easedAfterLine(v: number, tau: number): { dist: number; speed: n
  * Stride phase after the line: the stride lengthens from the gallop's to the canter's as
  * the horse eases, so the cadence slows without a jump. A short fixed-step integral.
  */
-export function easedPhaseAfterLine(v: number, tau: number): number {
+export function easedPhaseAfterLine(v: number, tau: number, strideScale = 1): number {
   "worklet";
   const T = VIEW.easeS;
   const end = Math.min(T, Math.max(0, tau));
@@ -258,10 +258,11 @@ export function easedPhaseAfterLine(v: number, tau: number): number {
   for (let i = 0; i < steps; i++) {
     const m = (i + 0.5) * h;
     const speed = v * (1 - ((1 - VIEW.canterSpeed) * m) / T);
-    const stride = VIEW.strideLengthF + (VIEW.canterStrideF - VIEW.strideLengthF) * (m / T);
+    const stride =
+      (VIEW.strideLengthF + (VIEW.canterStrideF - VIEW.strideLengthF) * (m / T)) * strideScale;
     phase += (speed / stride) * h;
   }
-  if (tau > T) phase += ((v * VIEW.canterSpeed) / VIEW.canterStrideF) * (tau - T);
+  if (tau > T) phase += ((v * VIEW.canterSpeed) / (VIEW.canterStrideF * strideScale)) * (tau - T);
   return phase;
 }
 

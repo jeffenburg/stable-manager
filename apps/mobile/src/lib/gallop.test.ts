@@ -5,7 +5,9 @@ import {
   GAIT,
   gaitTarget,
   POSE_KEYS,
+  type Pose,
   poseAt,
+  runnerVariant,
   STRIDE_SECONDS,
   strideSeconds,
 } from "./gallop";
@@ -106,6 +108,64 @@ describe("gallop poses", () => {
     expect(pushed.jockeyLean).toBeLessThan(fresh.jockeyLean);
     expect(Math.abs(fresh.arm)).toBe(0);
     expect(Math.abs(poseAt(0.125, GAIT.gallop, 0, 1).arm)).toBeGreaterThan(10);
+  });
+
+  it("the key silhouettes read apart: extension, gather and suspension are different drawings", () => {
+    const legs = ["nhU", "nhL", "fhU", "fhL", "nfU", "nfL", "ffU", "ffL"] as const;
+    const keys = [0, 0.25, 0.5, 0.75].map((p) => poseAt(p, GAIT.gallop));
+    for (let i = 0; i < keys.length; i++) {
+      for (let j = i + 1; j < keys.length; j++) {
+        let diff = 0;
+        for (const k of legs) diff += Math.abs((keys[i] as Pose)[k] - (keys[j] as Pose)[k]);
+        expect(diff, `keys ${i} and ${j}`).toBeGreaterThan(120);
+      }
+    }
+    // Shoulder and hip swing about 90° across the stride; knees and hocks fold to about 90°.
+    let foreMin = 0;
+    let foreMax = 0;
+    let hindMin = 0;
+    let hindMax = 0;
+    let kneeFold = 0;
+    let hockFold = 0;
+    let lift = 0;
+    for (let i = 0; i < 64; i++) {
+      const p = poseAt(i / 64, GAIT.gallop);
+      foreMin = Math.min(foreMin, p.nfU, p.ffU);
+      foreMax = Math.max(foreMax, p.nfU, p.ffU);
+      hindMin = Math.min(hindMin, p.nhU, p.fhU);
+      hindMax = Math.max(hindMax, p.nhU, p.fhU);
+      kneeFold = Math.min(kneeFold, p.nfL, p.ffL);
+      hockFold = Math.min(hockFold, p.nhL, p.fhL);
+      lift = Math.min(lift, p.bodyY);
+    }
+    expect(foreMax - foreMin).toBeGreaterThanOrEqual(85);
+    expect(hindMax - hindMin).toBeGreaterThanOrEqual(85);
+    expect(kneeFold).toBeLessThanOrEqual(-85);
+    expect(hockFold).toBeLessThanOrEqual(-85);
+    expect(lift).toBeLessThanOrEqual(-3);
+    // Flat out is longer in the air.
+    let flatLift = 0;
+    for (let i = 0; i < 64; i++) flatLift = Math.min(flatLift, poseAt(i / 64, GAIT.flatOut).bodyY);
+    expect(flatLift).toBeLessThan(lift);
+  });
+
+  it("gives every runner its own stride: phase, tempo within ±6%, pitch and carriage", () => {
+    const seen = new Set<string>();
+    for (let i = 1; i <= 200; i++) {
+      const v = runnerVariant(`horse_${String(i).padStart(5, "0")}`, 30 + (i % 60));
+      expect(v.phase).toBeGreaterThanOrEqual(0);
+      expect(v.phase).toBeLessThan(1);
+      expect(v.stride).toBeGreaterThanOrEqual(0.94);
+      expect(v.stride).toBeLessThanOrEqual(1.06);
+      expect(Math.abs(v.pitch)).toBeLessThanOrEqual(2);
+      expect(Math.abs(v.carriage)).toBeLessThanOrEqual(2);
+      seen.add(`${v.phase.toFixed(2)}/${v.stride.toFixed(3)}`);
+    }
+    expect(seen.size).toBeGreaterThan(150);
+    expect(runnerVariant("horse_00001", 50)).toEqual(runnerVariant("horse_00001", 50));
+    expect(runnerVariant("horse_00001", 90).stride).toBeGreaterThan(
+      runnerVariant("horse_00001", 10).stride,
+    );
   });
 
   it("standing blends every leg to straight and the arm still", () => {

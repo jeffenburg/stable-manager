@@ -106,24 +106,31 @@ const CANTER: readonly Row[] = [
  * travelling. Proportions and phases follow the standard galloping-thoroughbred sequence,
  * not any game's sprite.
  *
- *  0 far hind lands, hinds under the body, fores gathering
- *  1 near hind lands, hinds driving, fores reaching
- *  2 hinds extended behind, fores reaching full stretch, neck down and forward
- *  3 far fore lands, hinds trailing
- *  4 near fore lands, body rocking over the fores, hinds folding forward
- *  5 fores pushing off, hinds coming through
- *  6 suspension: body highest, hinds reaching, fores folded, neck gathered
- *  7 coming down toward the far hind's landing
+ * Real joint ranges (3 Dec 2026): shoulder and hip swing about 90° across the stride,
+ * knee and hock folding to about 90° in the recovery, so the three key silhouettes read
+ * apart: extension (fores reaching ~45° ahead with the lower leg straight, hinds trailing
+ * ~50° behind, nose down, neck stretched), gather (all four under the body, knees and
+ * hocks folded, back rounded, head coming up) and suspension (airborne, body lifted
+ * 3–4 px, legs mid-swing).
+ *
+ *  0 far hind lands, hinds under the body, fores folded and swinging forward
+ *  1 near hind lands, hinds driving, fores unfolding to reach
+ *  2 extension: hinds trailing behind, fores at full reach, lower legs straight, nose down
+ *  3 far fore lands, hinds trailing far back
+ *  4 near fore lands, body over the fores, hocks folding as the hinds start forward
+ *  5 gather: fores pushing off and folding back, hinds swung under the belly, back rounded
+ *  6 suspension: body highest, hinds reaching, fores folded under the chest, head up
+ *  7 coming down, hinds extended to land, fores still folded
  */
 const GALLOP: readonly Row[] = [
-  [1, -2, 5, 0, 10, 30, -35, 20, -10, 5, -60, -15, -45, 0, 0, 0],
-  [1, -1, -5, -5, 15, 15, -10, 0, -5, 35, -10, 20, -30, 0, 0, 0],
-  [0, 3, -15, -10, 25, -10, 0, -25, 5, 40, 10, 30, 5, 0.5, 0, 0],
-  [-1, 3, -10, -5, 30, -30, -10, -40, -20, 35, 15, 10, 0, 0.5, 0, 0],
-  [-1, 0, 0, 0, 20, -40, -45, -30, -60, 20, 0, -10, -5, 0, 0, 0],
-  [-2, -2, 8, 5, 10, -15, -65, 0, -70, -5, -10, -30, -20, -0.5, 0, 0],
-  [-3, -3, 12, 8, 0, 10, -60, 25, -50, -30, -40, -40, -45, -1.5, 0, 0],
-  [-1, -3, 10, 5, 5, 30, -50, 30, -25, -10, -60, -30, -60, -1, 0, 0],
+  [-1, -2, 8, 4, 8, 35, -20, 25, -10, -10, -85, 10, -70, -0.5, 0, 0],
+  [0, 0, 0, 0, 14, 20, -10, 0, 0, 25, -50, 40, -25, 0, 0, 0],
+  [0.5, 4, -14, -8, 24, -20, 0, -35, 5, 45, -10, 45, 5, 0.5, 0, 0],
+  [1, 3, -8, -4, 28, -45, 5, -50, 10, 40, 0, 20, 0, 0.5, 0, 0],
+  [1, 0, -2, 0, 20, -30, -45, -40, -35, 15, 0, -20, -10, 0, 0, 0],
+  [-1, -3, 6, 6, 10, 20, -90, 10, -85, -35, -45, -45, -60, -0.5, 0, 0],
+  [-3.5, -3, 10, 8, 0, 45, -70, 35, -60, -30, -85, -20, -90, -1.5, 0, 0],
+  [-2.5, -2, 9, 6, 4, 45, -45, 40, -30, -15, -90, 0, -90, -1, 0, 0],
 ];
 
 /**
@@ -133,7 +140,9 @@ const GALLOP: readonly Row[] = [
  * their footfall timing and blend cleanly.
  */
 const FLAT_OUT_STRETCH = {
-  stride: 1.18,
+  stride: 1.15,
+  /** Extra lift through the suspension keys (6 and 7), so the horse is longer in the air. */
+  air: 2.2,
   lower: 1.2,
   rock: 1.15,
   neck: -8,
@@ -146,8 +155,8 @@ const FLAT_OUT_STRETCH = {
 } as const;
 
 const FLAT_OUT: readonly Row[] = GALLOP.map(
-  (r): Row => [
-    r[0] * 0.8 + FLAT_OUT_STRETCH.lower,
+  (r, i): Row => [
+    r[0] * 0.8 + FLAT_OUT_STRETCH.lower - (i >= 6 ? FLAT_OUT_STRETCH.air : 0),
     r[1] * FLAT_OUT_STRETCH.rock,
     r[2] * FLAT_OUT_STRETCH.neckAmp + FLAT_OUT_STRETCH.neck,
     r[3] + FLAT_OUT_STRETCH.head,
@@ -268,6 +277,39 @@ export function poseAt(phase: number, gait = 1, labour = 0, pushed = 0, stand = 
     jockeyY: mix(13) + PUSHED.jockeyY * pushed,
     jockeyLean: mix(14) + PUSHED.lean * pushed,
     arm: Math.sin(4 * Math.PI * p) * armAmp * (1 - st),
+  };
+}
+
+/**
+ * What makes one runner move unlike the next (DESIGN.md §8 "Third pass", 3 Dec 2026): a
+ * stride phase offset at the Off, a stride tempo within ±6% (a stride length factor, so the
+ * cadence at a given speed differs), and a body pitch and head carriage a couple of degrees
+ * off the norm, so two horses in the same gait at the same speed are never frame-locked and
+ * no two silhouettes are identical even frozen. Seeded from the horse id, with the tempo
+ * leaning on the yard's view of its constitution (a stronger horse strides longer).
+ */
+export interface RunnerVariant {
+  /** Added to the stride phase, 0..1. */
+  phase: number;
+  /** Multiplies the stride length, 0.94..1.06. */
+  stride: number;
+  /** Degrees added to the body pitch, about ±2. */
+  pitch: number;
+  /** Degrees added to the head carriage, about ±2. */
+  carriage: number;
+}
+
+export function runnerVariant(horseId: string, constitution = 50): RunnerVariant {
+  let h = 2166136261;
+  for (let i = 0; i < horseId.length; i++) h = Math.imul(h ^ horseId.charCodeAt(i), 16777619) >>> 0;
+  const u = (shift: number) => ((h >>> shift) & 0xff) / 256;
+  const c = Math.max(-1, Math.min(1, (constitution - 50) / 50));
+  const stride = Math.max(0.94, Math.min(1.06, 1 + 0.035 * c + (u(8) - 0.5) * 0.05));
+  return {
+    phase: u(0),
+    stride,
+    pitch: (u(16) - 0.5) * 4,
+    carriage: (u(24) - 0.5) * 4,
   };
 }
 
