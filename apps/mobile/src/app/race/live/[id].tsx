@@ -37,6 +37,7 @@ import {
   VIEW,
 } from "../../../lib/replay";
 import { placingWords } from "../../../lib/tick-log";
+import { conditionWords } from "../../../lib/unsaddling";
 import { usePrefsStore } from "../../../state/prefs-store";
 import { usePreviewStore } from "../../../state/preview-store";
 import { useRaceLog } from "../../../state/race-log";
@@ -256,7 +257,18 @@ export default function LiveRaceScreen() {
                     router.replace({ pathname: "/race/[id]", params: { id: race.id } })
                   }
                 />
-                <Button label="Done" flex onPress={() => router.replace("/(tabs)")} />
+                <Button
+                  label={ours.size > 0 ? "Unsaddle" : "Done"}
+                  flex
+                  onPress={() =>
+                    ours.size > 0
+                      ? router.replace({
+                          pathname: "/race/unsaddling/[id]",
+                          params: { id: race.id },
+                        })
+                      : router.replace("/(tabs)")
+                  }
+                />
               </>
             )}
           </View>
@@ -629,18 +641,12 @@ function ResultPanel({
             {name} {placingWords(run.position, run.runners)}
           </BodyText>
           <BodyText size={12} color={colors.textSoft} italic>
-            {run.staff_note ?? fatigueWords(run.fatigue_added)}
+            {run.staff_note ?? conditionWords(run.fatigue_added)}
           </BodyText>
         </Pane>
       ))}
     </>
   );
-}
-
-function fatigueWords(added: number): string {
-  if (added >= 40) return "That took plenty out. A quiet fortnight.";
-  if (added >= 30) return "A hard race. Ten days before anything strenuous.";
-  return "Hardly blew. Could run again soon.";
 }
 
 function trimF(f: number): string {

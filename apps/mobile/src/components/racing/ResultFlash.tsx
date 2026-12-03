@@ -107,6 +107,53 @@ export function ResultFlash({
                 </View>
               </Animated.View>
 
+              {/* Our runners that did not win: the placing large, under the winner. */}
+              {order
+                .map((runner, place) => ({ runner, place }))
+                .filter(({ runner, place }) => place > 0 && ours.has(runner))
+                .map(({ runner, place }) => {
+                  const spec = silks[runner] ?? null;
+                  const behind = lengths[place] ?? 0;
+                  const behindWords =
+                    behind < 1
+                      ? formatLengths(behind)
+                      : `${formatLengths(behind)} length${behind < 1.4 ? "" : "s"}`;
+                  return (
+                    <Animated.View
+                      key={runner}
+                      entering={FadeIn.delay(220).duration(300)}
+                      style={styles.oursBlock}
+                    >
+                      <DisplayText
+                        size={34}
+                        weight={800}
+                        uppercase
+                        color={place < 3 ? colors.good : colors.accent}
+                      >
+                        {ordinalLabel(place + 1)}
+                      </DisplayText>
+                      {spec ? <Silks spec={spec} size={40} framed={false} /> : null}
+                      <View style={styles.flex}>
+                        <DisplayText
+                          size={type.numberMd}
+                          weight={800}
+                          color={colors.accent}
+                          numberOfLines={1}
+                        >
+                          {runner + 1}. {names[runner]}
+                        </DisplayText>
+                        <Caption numberOfLines={1}>
+                          Ours · of {order.length} · {behindWords} behind
+                          {jockeys[runner] ? ` · ${jockeys[runner]}` : ""}
+                        </Caption>
+                        {(prizes[place] ?? 0) > 0 ? (
+                          <Caption color={colors.good}>{formatMoney(prizes[place] ?? 0)}</Caption>
+                        ) : null}
+                      </View>
+                    </Animated.View>
+                  );
+                })}
+
               <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
                 {order.map((runner, place) => {
                   if (place === 0) return null;
@@ -177,6 +224,13 @@ export function ResultFlash({
   );
 }
 
+function ordinalLabel(position: number): string {
+  const v = position % 100;
+  const suffix =
+    v >= 11 && v <= 13 ? "th" : ["th", "st", "nd", "rd"][position % 10 > 3 ? 0 : position % 10];
+  return `${position}${suffix}`;
+}
+
 function formatClock(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = seconds - m * 60;
@@ -193,6 +247,15 @@ const styles = StyleSheet.create({
   centre: { width: "100%" },
   content: { gap: space[3] },
   winner: { flexDirection: "row", gap: 14, alignItems: "center" },
+  oursBlock: {
+    flexDirection: "row",
+    gap: 12,
+    alignItems: "center",
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    backgroundColor: lines.ourTint,
+  },
   winnerText: { flex: 1, gap: 2, minWidth: 0 },
   list: { maxHeight: 300 },
   listContent: { paddingVertical: 2 },
