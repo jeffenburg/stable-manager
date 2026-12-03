@@ -228,6 +228,17 @@ Secondary button (glass):
   track, commentary (newest folding in at the top), running order collapsed to
   five with our horse pinned.
 
+### Runner sprite (procedural, 3 Dec 2026)
+- 64 × 44 logical px facing right, scaled by transform (1× in the race view, up to 5× in
+  the lab). Body capsule 32 × 14 at (18, 14); shoulder pivot (45, 17); neck 19 long, base
+  52° forward; head 14 long at 100° to the neck; tail from (19, 15), base 38° back; hips at
+  (25, 24) and (45, 24), legs 9 + 9 with a 2.5 px hoof; seat pivot (35, 13), torso 11 long
+  at 58° forward, helmet r 4; saddlecloth 11 × 7 at (29, 17) with a 6 px condensed number,
+  1.2 px accent border for ours.
+- Coats: bay #7a4a24 / points #1f1611, chestnut #a85a2a / #6e3414, grey #b8bcc2 / #6b7079,
+  black #242122 / #0d0c0c, brown #4e3120 / #1c110b; far legs in a darker shade.
+- Solid fills, no outlines, no eyes. Jockey body, sleeves, cap from the silks hexes.
+
 ### Day-tick overlay
 - Dimmed screen, date rolling, one log line per tick step from the sim's events,
   stops only when something needs the player ("Our runner today" with Watch /

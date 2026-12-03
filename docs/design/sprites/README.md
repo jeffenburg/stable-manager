@@ -5,6 +5,16 @@ drawn yet; this file is the spec the assets must meet. Original art only: no ass
 or palettes from any existing game. The sheet may start from an image model, then is cleaned
 by hand to one palette and one pixel grid.
 
+## Procedural first (3 Dec 2026)
+
+Before any sheet is drawn, the runner is `apps/mobile/src/components/racing/RunnerSprite.tsx`:
+a horse and jockey built from parts in the 64 × 44 box below and posed by the joint angles
+in `apps/mobile/src/lib/gallop.ts` (eight rotary-gallop keys, interpolated; labouring and
+pushed-along blended in). Proportions follow the standard galloping-thoroughbred profile:
+body about two heads long and one head deep, neck a head and a half, legs as long as the
+body is deep. Judge it in the dev screen's **Sprite lab**. Everything below still applies to
+a drawn sheet if the procedural horse falls short.
+
 ## Reference
 
 Classic side-on racing games: flat, bold, readable at phone size. Horses face right; the
