@@ -2,7 +2,7 @@ import { type SilksSpec, silksHex } from "@stable/sim";
 import { memo, type ReactNode } from "react";
 import { StyleSheet, Text, View, type ViewStyle } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
-import Svg, { Path, Polygon } from "react-native-svg";
+import Svg, { Circle, Path, Polygon } from "react-native-svg";
 import { COAT_PALETTE, type Coat, type Pose } from "../../lib/gallop";
 import { colors, fontFamily } from "../../ui";
 
@@ -22,8 +22,8 @@ export const SPRITE_FRONT = 56;
 // Geometry, logical px, y down, ground at y = 44. Facing right.
 const BODY = { x: 18, y: 14, w: 32, h: 14 };
 const SHOULDER = { x: 45, y: 17 }; // neck pivot
-const NECK = { w: 10, len: 19, base: 52 }; // base: degrees forward of vertical
-const HEAD = { w: 8, len: 14, base: 100 }; // relative to the neck, degrees forward
+const NECK = { w: 12, len: 19, base: 52, poll: 8 }; // base: degrees forward of vertical; poll: width at the top
+const HEAD = { w: 9, len: 14, base: 100, pivot: 5 }; // relative to the neck, degrees forward; pivot: px down the head box
 const TAIL = { x: 19, y: 15, w: 6, len: 15, base: 38 }; // base: degrees back of vertical
 const HIND_HIP = { x: 25, y: 24 };
 const FORE_HIP = { x: 45, y: 24 };
@@ -263,13 +263,16 @@ export const RunnerSprite = memo(function RunnerSprite({
             h={NECK.len}
             pivot="bottom"
           >
-            {/* Broad at the shoulder, narrowing to the poll, the mane a dark strip up the back. */}
+            {/* Broad at the shoulder, narrowing a little to the poll, the mane a dark strip up the back. */}
             <Svg width={NECK.w} height={NECK.len} viewBox={`0 0 ${NECK.w} ${NECK.len}`}>
               <Polygon
-                points={`0,${NECK.len} ${NECK.w},${NECK.len} ${NECK.w - 2.5},0 2.5,0`}
+                points={`0,${NECK.len} ${NECK.w},${NECK.len} ${(NECK.w + NECK.poll) / 2},0 ${(NECK.w - NECK.poll) / 2},0`}
                 fill={palette.body}
               />
-              <Polygon points={`0,${NECK.len} 2.2,${NECK.len} 3.6,1 2.5,0`} fill={palette.points} />
+              <Polygon
+                points={`0,${NECK.len} 2.6,${NECK.len} ${(NECK.w - NECK.poll) / 2 + 1.6},0 ${(NECK.w - NECK.poll) / 2},0`}
+                fill={palette.points}
+              />
             </Svg>
           </Joint>
           <NeckHead pose={pose} palette={palette} />
@@ -388,24 +391,37 @@ function NeckHead({
     const endY = SHOULDER.y - Math.cos(rad) * NECK.len;
     return {
       left: endX - HEAD.w / 2,
-      top: endY,
+      top: endY - HEAD.pivot,
       transform: [{ rotate: `${neckDeg - HEAD.base - pose.value.head}deg` }],
     };
   });
+  const h = HEAD.len + HEAD.pivot;
+  const cx = HEAD.w / 2;
   return (
     <Animated.View
       style={[
         styles.abs,
-        { width: HEAD.w, height: HEAD.len + 3, transformOrigin: "50% 0%" },
+        { width: HEAD.w, height: h, transformOrigin: `${cx}px ${HEAD.pivot}px` },
         style,
       ]}
     >
-      <Svg width={HEAD.w} height={HEAD.len + 3} viewBox={`0 0 ${HEAD.w} ${HEAD.len + 3}`}>
-        {/* Ears: two small blades at the poll. */}
-        <Polygon points={`1.2,3 2.4,0 3.4,3`} fill={palette.points} />
-        <Polygon points={`4,3 5.2,0.4 6.2,3`} fill={palette.points} />
-        {/* The head: broad at the poll, tapering to the muzzle. */}
-        <Path d={`M0 3h${HEAD.w}l-1.2 ${HEAD.len - 2}q-2.8 2.4 -5.4 0L0 3z`} fill={palette.body} />
+      <Svg width={HEAD.w} height={h} viewBox={`0 0 ${HEAD.w} ${h}`}>
+        {/* One ear, short, just behind the poll; the far one shows as a sliver. */}
+        <Polygon
+          points={`${cx - 2.6},${HEAD.pivot - 2} ${cx - 1.4},${HEAD.pivot - 5.2} ${cx},${HEAD.pivot - 2.2}`}
+          fill={palette.points}
+        />
+        <Polygon
+          points={`${cx + 0.2},${HEAD.pivot - 2.4} ${cx + 1.2},${HEAD.pivot - 4.6} ${cx + 2.2},${HEAD.pivot - 2.2}`}
+          fill={palette.points}
+        />
+        {/* The poll: a round joint that overlaps the neck's end at any angle, so the throat never opens. */}
+        <Circle cx={cx} cy={HEAD.pivot} r={cx} fill={palette.body} />
+        {/* The head: full width at the poll, a straight nose tapering to a rounded muzzle. */}
+        <Path
+          d={`M0 ${HEAD.pivot}h${HEAD.w}l-1.6 ${HEAD.len - 2.5}q-2.9 3 -5.8 0L0 ${HEAD.pivot}z`}
+          fill={palette.body}
+        />
       </Svg>
     </Animated.View>
   );

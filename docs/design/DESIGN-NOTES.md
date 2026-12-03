@@ -230,8 +230,9 @@ Secondary button (glass):
 
 ### Runner sprite (procedural, 3 Dec 2026)
 - 64 × 44 logical px facing right, scaled by transform (1× in the race view, up to 5× in
-  the lab). Body capsule 32 × 14 at (18, 14); shoulder pivot (45, 17); neck 19 long, base
-  52° forward; head 14 long at 100° to the neck; tail from (19, 15), base 38° back; hips at
+  the lab). Body capsule 32 × 14 at (18, 14); shoulder pivot (45, 17); neck 19 long and 12 wide at the
+  shoulder, 8 at the poll, base 52° forward; head 9 wide and 14 long at 100° to the neck,
+  pivoting 5 px down a round poll that overlaps the neck at any angle, one short ear; tail from (19, 15), base 38° back; hips at
   (25, 24) and (45, 24), legs 9 + 9 with a 2.5 px hoof; seat pivot (35, 13), torso 11 long
   at 58° forward, helmet r 4; saddlecloth 11 × 7 at (29, 17) with a 6 px condensed number,
   1.2 px accent border for ours.
