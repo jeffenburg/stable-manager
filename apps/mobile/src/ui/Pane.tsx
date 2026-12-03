@@ -1,9 +1,9 @@
 import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
 import { StyleSheet, View, type ViewProps, type ViewStyle } from "react-native";
-import { gradients, lines, radius, shadow } from "./tokens";
+import { colors, gradients, lines, radius, shadow } from "./tokens";
 
-type PaneVariant = "pane" | "tabStrip" | "header" | "tabBar";
+type PaneVariant = "pane" | "tabStrip" | "header" | "tabBar" | "sheet";
 
 interface PaneProps extends ViewProps {
   variant?: PaneVariant;
@@ -42,6 +42,7 @@ export function Pane({
       {...rest}
       style={[
         styles.outer,
+        variant === "sheet" && styles.solid,
         { borderRadius: r },
         variant === "header" ? shadow.header : shadow.pane,
         style,
@@ -75,6 +76,7 @@ export function Pane({
 
 const styles = StyleSheet.create({
   outer: { backgroundColor: "rgba(11,14,12,0.96)" },
+  solid: { backgroundColor: colors.bg },
   inner: { overflow: "hidden", borderWidth: 1, borderColor: lines.pane },
   highlight: {
     position: "absolute",

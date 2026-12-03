@@ -87,7 +87,7 @@ export function EntrySheet({ ctx, fee, entered, visible, onClose }: EntrySheetPr
     <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
       <Pressable accessibilityLabel="Close" style={styles.backdrop} onPress={close} />
       <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-        <Pane padding={14} contentStyle={styles.content}>
+        <Pane variant="sheet" padding={14} contentStyle={styles.content}>
           {pending ? (
             <>
               <View>

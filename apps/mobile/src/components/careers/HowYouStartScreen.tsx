@@ -232,7 +232,7 @@ function ConfirmOwnerSheet({
       <Pressable accessibilityLabel="Close" style={styles.backdrop} onPress={onClose} />
       {option ? (
         <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-          <Pane padding={14} contentStyle={styles.sheetContent}>
+          <Pane variant="sheet" padding={14} contentStyle={styles.sheetContent}>
             <View style={styles.previewRow}>
               <Silks spec={option.owner.silks} size={48} label="Owner's silks" />
               <View style={styles.ownerText}>

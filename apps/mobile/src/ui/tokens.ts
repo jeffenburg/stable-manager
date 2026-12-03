@@ -52,6 +52,11 @@ export const gradients = {
     colors: ["rgba(48,56,50,0.95)", "rgba(22,27,23,0.95)", "rgba(11,14,12,0.96)"],
     locations: [0, 0.35, 1],
   },
+  /** The pane gradient without the glass: sheets and confirmations sit on a dim backdrop and must not show it through. */
+  sheet: {
+    colors: ["#30382f", "#161b17", "#0b0e0c"],
+    locations: [0, 0.35, 1],
+  },
   header: {
     colors: ["rgba(44,51,46,0.98)", "rgba(20,24,21,0.98)", "rgba(9,12,10,0.98)"],
     locations: [0, 0.55, 1],

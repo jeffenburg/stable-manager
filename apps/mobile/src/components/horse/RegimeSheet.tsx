@@ -54,7 +54,7 @@ export function RegimeSheet({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable accessibilityLabel="Close" style={styles.backdrop} onPress={onClose} />
       <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-        <Pane padding={14} contentStyle={styles.content}>
+        <Pane variant="sheet" padding={14} contentStyle={styles.content}>
           <View>
             <Label>Regime</Label>
             <DisplayText size={type.headline} weight={800} uppercase numberOfLines={1}>

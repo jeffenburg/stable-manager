@@ -67,6 +67,11 @@ Panel (`.pane`):
     border-radius: 12px;
     box-shadow: 0 12px 28px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.18);
 
+Sheets and confirmations (the entry sheet, the regime sheet, the filter sheet, the
+first-owner confirmation) use the same gradient without the alpha (`#30382f` →
+`#161b17` → `#0b0e0c`) over an opaque base, so the dimmed screen behind never shows
+through them.
+
 Header bar and bottom tab bar: same gradient idea, slightly more opaque (gradient
 `rgba(44,51,46,0.98)` → `rgba(9,12,10,0.98)`), with a shadow cast onto the content
 (`0 6px 18px` down from the header, `0 -6px 18px` up from the tab bar).

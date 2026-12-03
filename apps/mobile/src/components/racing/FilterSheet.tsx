@@ -48,7 +48,7 @@ export function FilterSheet({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable accessibilityLabel="Close" style={styles.backdrop} onPress={onClose} />
       <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-        <Pane padding={14} contentStyle={styles.content}>
+        <Pane variant="sheet" padding={14} contentStyle={styles.content}>
           <View style={styles.titleRow}>
             <DisplayText size={type.headline} weight={800} uppercase>
               Filter races
