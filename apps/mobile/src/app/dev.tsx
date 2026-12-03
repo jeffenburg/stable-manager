@@ -189,10 +189,10 @@ export default function DevScreen() {
       </View>
       <View style={styles.row}>
         <Text style={[styles.body, { flex: 1 }]}>
-          Energy bars under runners in the race view (experiment)
+          Energy bars in the running order under the race view (experiment)
         </Text>
         <Switch
-          accessibilityLabel="Show energy bars in the race view"
+          accessibilityLabel="Show energy bars in the running order"
           onValueChange={setShowEnergy}
           thumbColor={showEnergy ? "#f08a24" : "#8d857b"}
           trackColor={{ false: "rgba(255,255,255,0.15)", true: "rgba(240,138,36,0.4)" }}

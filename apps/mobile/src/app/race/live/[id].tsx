@@ -14,7 +14,11 @@ import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../../components/PlayerHeader";
-import { RaceView, type RaceViewHandle } from "../../../components/racing/RaceView";
+import {
+  RaceView,
+  type RaceViewHandle,
+  type RaceViewStage,
+} from "../../../components/racing/RaceView";
 import { Silks } from "../../../components/Silks";
 import { formatMoney, formatPersonShort } from "../../../lib/format";
 import { coatFor } from "../../../lib/gallop";
@@ -26,6 +30,7 @@ import {
   orderAtTime,
   replayModel,
   SURFACE_COLOUR,
+  sampleAt,
   VIEW,
 } from "../../../lib/replay";
 import { placingWords } from "../../../lib/tick-log";
@@ -122,6 +127,7 @@ export default function LiveRaceScreen() {
     mode === "result" && data ? Math.floor(data.model.total * 10) : 0,
   );
   const [expanded, setExpanded] = useState(false);
+  const [stage, setStage] = useState<RaceViewStage>(mode === "result" ? "eased" : "going_behind");
 
   // Opened straight at the result with the log still loading from the save: jump to the finish once it is in.
   useEffect(() => {
@@ -137,11 +143,13 @@ export default function LiveRaceScreen() {
     setPassed(0);
     setTenths(0);
     setExpanded(false);
+    setStage(mode === "result" ? "eased" : "going_behind");
   }, [mode]);
 
   const onBoundary = useCallback((n: number) => setPassed(n), []);
   const onClock = useCallback((n: number) => setTenths(n), []);
   const onLine = useCallback(() => setPhase((p) => (p === "running" ? "frozen" : p)), []);
+  const onStage = useCallback((s: RaceViewStage) => setStage(s), []);
 
   // The frozen finish: a long look at a tight one, a glance at the rest.
   useEffect(() => {
@@ -260,15 +268,19 @@ export default function LiveRaceScreen() {
             {shortTrackName(track.name)} · {distanceLabel(race)} · {raceTitle(race)}
           </DisplayText>
           <View style={styles.liveRow}>
-            {phase === "running" ? <View style={styles.liveDot} /> : null}
+            {phase === "running" && stage === "running" ? <View style={styles.liveDot} /> : null}
             <DisplayText size={type.screenTitleLong} weight={800} uppercase style={shadow.text}>
               {finished
                 ? "Result"
                 : phase === "frozen"
                   ? "At the line"
-                  : furlongsLeft <= 0.5
-                    ? "Final furlong"
-                    : `${trimF(Math.ceil(furlongsLeft * 2) / 2)}f to run`}
+                  : stage === "going_behind"
+                    ? "Going behind"
+                    : stage === "loading"
+                      ? "Loading"
+                      : furlongsLeft <= 0.5
+                        ? "Final furlong"
+                        : `${trimF(Math.ceil(furlongsLeft * 2) / 2)}f to run`}
             </DisplayText>
           </View>
         </View>
@@ -312,12 +324,12 @@ export default function LiveRaceScreen() {
           prestige={track.prestige}
           playing={phase === "running"}
           speed={speed}
-          showEnergy={showEnergy}
           showSprites={showSprites}
           startAtLine={mode === "result"}
           onBoundary={onBoundary}
           onClock={onClock}
           onLine={onLine}
+          onStage={onStage}
         />
         <View style={styles.bandFooter}>
           <Caption>{ourHorse ? `Orange ring = ${ourHorse.name}` : ""}</Caption>
@@ -388,6 +400,7 @@ export default function LiveRaceScreen() {
               const mine = ours.has(o.runner);
               const rank = order.indexOf(o) + 1;
               const status = runnerStatus(log, o.runner, segment);
+              const energy = sampleAt(model.energy[o.runner] ?? [], model.times, time, false);
               return (
                 <View
                   key={o.runner}
@@ -405,17 +418,6 @@ export default function LiveRaceScreen() {
                   >
                     {String(rank)}
                   </DisplayText>
-                  <View
-                    style={[
-                      styles.orderDisc,
-                      { backgroundColor: viewRunners[o.runner]?.colour ?? colors.label },
-                      mine && styles.orderDiscOurs,
-                    ]}
-                  >
-                    <DisplayText size={11} weight={800} color="#ffffff" tracking={0}>
-                      {String(o.runner + 1)}
-                    </DisplayText>
-                  </View>
                   {viewRunners[o.runner]?.silks ? (
                     <Silks
                       spec={viewRunners[o.runner]?.silks as SilksSpec}
@@ -423,15 +425,30 @@ export default function LiveRaceScreen() {
                       framed={false}
                     />
                   ) : null}
-                  <DisplayText
-                    size={type.numberMd}
-                    weight={700}
-                    color={mine ? colors.accent : colors.text}
-                    numberOfLines={1}
-                    style={styles.flex}
-                  >
-                    {names[o.runner]}
-                  </DisplayText>
+                  <View style={styles.flex}>
+                    <DisplayText
+                      size={type.numberMd}
+                      weight={700}
+                      color={mine ? colors.accent : colors.text}
+                      numberOfLines={1}
+                    >
+                      {o.runner + 1}. {names[o.runner]}
+                    </DisplayText>
+                    {showEnergy ? (
+                      <View style={styles.energyTrack}>
+                        <View
+                          style={[
+                            styles.energyFill,
+                            {
+                              width: `${Math.max(0, Math.min(100, energy))}%`,
+                              backgroundColor:
+                                energy < 35 ? colors.bad : energy < 65 ? colors.warn : colors.good,
+                            },
+                          ]}
+                        />
+                      </View>
+                    ) : null}
+                  </View>
                   <Caption color={mine ? colors.accent : colors.muted}>{status}</Caption>
                   <DisplayText
                     size={type.numberSm}
@@ -615,16 +632,16 @@ const styles = StyleSheet.create({
     marginTop: 6,
     paddingHorizontal: 4,
   },
-  orderDisc: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.35)",
+  energyTrack: {
+    height: 3,
+    borderRadius: 1.5,
+    marginTop: 3,
+    marginBottom: 2,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    overflow: "hidden",
+    maxWidth: 120,
   },
-  orderDiscOurs: { borderWidth: 2, borderColor: colors.accent },
+  energyFill: { height: 3, borderRadius: 1.5 },
   orderRow: {
     flexDirection: "row",
     alignItems: "center",

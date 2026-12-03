@@ -5,7 +5,7 @@ export interface PrefsState {
   /** Show the numeric band (mean ± sd) beside perceived attributes (DESIGN.md §5, §19). */
   showRanges: boolean;
   setShowRanges: (value: boolean) => void;
-  /** Experiment (DESIGN.md §8): an energy bar under each runner in the race view. */
+  /** Experiment (DESIGN.md §8): an energy bar under each runner in the running order. */
   showEnergy: boolean;
   setShowEnergy: (value: boolean) => void;
   /** The procedural runner sprites in the race view (DESIGN.md §8 "Third pass"); off shows the discs. */
