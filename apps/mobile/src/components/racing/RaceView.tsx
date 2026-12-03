@@ -1,11 +1,10 @@
-import { LATERAL_SLOTS, RACE_EVENT } from "@stable/sim";
+import { RACE_EVENT } from "@stable/sim";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, {
   interpolateColor,
   runOnJS,
   type SharedValue,
-  useAnimatedProps,
   useAnimatedReaction,
   useAnimatedStyle,
   useDerivedValue,
@@ -15,7 +14,6 @@ import Animated, {
 import {
   boundariesPassed,
   cameraLeft,
-  cueWord,
   fieldSpeedAt,
   leaderAt,
   leaderIndexAt,
@@ -63,7 +61,6 @@ interface RaceViewProps {
 }
 
 const BAND_HEIGHT = 150;
-const TAG_HEIGHT = 18;
 const RAIL = 2;
 /** The texture tile: mown stripes every 30 px (2.5 lengths) and a rail post every 36 px (3 lengths); 180 px repeats both. */
 const TILE = 180;
@@ -77,8 +74,6 @@ const TRAIL_PX_PER_REL = 120;
 const TRAIL_MAX = 36;
 const TRAIL_EFFORT_BONUS = 10;
 
-const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
-
 /**
  * The rolling race view (DESIGN.md §8 "Presentation"). A camera window of
  * about 80 m follows the leader, easing toward it and zooming in over the
@@ -86,7 +81,7 @@ const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
  * runner is interpolated between the log's samples on the UI thread and
  * reads as a horse under effort: a stride that shortens and labours as its
  * energy goes, a trail when it quickens, a check when blocked, a slide when
- * switched, a dim when it weakens, and a one-word cue when its event changes.
+ * switched, a dim when it weakens.
  */
 export const RaceView = forwardRef<RaceViewHandle, RaceViewProps>(function RaceView(
   {
@@ -403,8 +398,7 @@ function RunnerMarker({
     if (!running) trail = 0;
     const x = (p - camLeft.value) * PX_PER_FURLONG * scale.value - half + surgeX + check;
     const y = slotY(s, BAND_HEIGHT, INSET) - half + bobY + overshoot + wideDrift + driftY;
-    const cue = age < VIEW.cueSeconds && running ? cueWord(ev) : "";
-    return { x, y, s, isLeader, effort: effort && running, weak, trail, cue, energy: e };
+    return { x, y, s, isLeader, effort: effort && running, weak, trail, energy: e };
   });
 
   const style = useAnimatedStyle(() => ({
@@ -421,15 +415,6 @@ function RunnerMarker({
     opacity: frame.value.trail > 0 ? (frame.value.effort ? 0.8 : 0.45) : 0,
     transform: [{ translateX: -frame.value.trail }],
   }));
-  // The cue sits above the disc on the stands' half and below it on the far half, so it
-  // never clips against a rail.
-  const cueStyle = useAnimatedStyle(() => {
-    const below = frame.value.s < LATERAL_SLOTS / 2;
-    return {
-      opacity: frame.value.cue === "" ? 0 : 1,
-      transform: [{ translateY: below ? -(TAG_HEIGHT + 3) : size + 7 }],
-    };
-  });
   // The energy bar: what the horse has left, green to amber to red as it drains.
   const energyStyle = useAnimatedStyle(() => ({
     width: (size * Math.max(0, Math.min(100, frame.value.energy))) / 100,
@@ -438,10 +423,6 @@ function RunnerMarker({
       [0, 35, 65, 100],
       [colors.bad, colors.warn, colors.good, colors.good],
     ),
-  }));
-  const cueProps = useAnimatedProps(() => ({
-    text: frame.value.cue,
-    defaultValue: "",
   }));
 
   return (
@@ -457,13 +438,6 @@ function RunnerMarker({
           <Animated.View style={[styles.energyFill, energyStyle]} />
         </View>
       ) : null}
-      <Animated.View style={[styles.cue, cueStyle]}>
-        <AnimatedTextInput
-          editable={false}
-          animatedProps={cueProps}
-          style={[styles.cueText, { color: runner.ours ? colors.accent : colors.muted }]}
-        />
-      </Animated.View>
       <Animated.View
         style={[
           styles.disc,
@@ -551,28 +525,6 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   energyFill: { height: 3, borderRadius: 1.5 },
-  cue: {
-    position: "absolute",
-    top: 0,
-    height: TAG_HEIGHT,
-    width: 76,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  cueText: {
-    fontFamily: fontFamily.displayHeavy,
-    fontSize: 11,
-    letterSpacing: 0.6,
-    textTransform: "uppercase",
-    textAlign: "center",
-    padding: 0,
-    margin: 0,
-    width: 76,
-    height: TAG_HEIGHT,
-    textShadowColor: "rgba(0,0,0,0.8)",
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 2,
-  },
   disc: {
     alignItems: "center",
     justifyContent: "center",

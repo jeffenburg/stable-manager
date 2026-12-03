@@ -143,7 +143,8 @@ Secondary button (glass):
   the top; furlong markers as hairlines with a 10px label; the finish post in the accent.
   Runners are 22px discs in the silks' body colour with the racecard number in 11px
   condensed; ours 28px with a 2px accent ring; no name tag on the leader.
-  Scale 11 px per length; the camera keeps the leader at 88% of the width. Under the
+  Scale 11 px per length; the camera keeps the leader at 50% of the width until the
+  winning post reaches 92% of it, then holds while the field runs to the post. Under the
   markers a texture scrolls with the camera so the ground is seen to pass: mown stripes
   every 30 px (black at 7%) and a 2×6 px white post every 36 px on both rails. The running
   order carries each runner's racecard number as a 22 px disc in its silks colour before
@@ -217,8 +218,8 @@ Secondary button (glass):
 - Runners under effort: a stride bob (~0.45 s, 1.2–2.4 px, heavier as energy drops), a
   4 px trail in the silks colour behind a quickening runner (up to 36 px plus 10 for a
   logged kick), a white ring on effort, 72% opacity when weakening, a 3 px check when
-  blocked, a 4 px lateral overshoot when switched, 1–2 px lateral noise; an uppercase
-  11px cue word above the runner for a second on an event change. The camera eases at
+  blocked, a 4 px lateral overshoot when switched, 1–2 px lateral noise; no cue words
+  (tried and dropped 3 Dec 2026). The camera eases at
   6/s, zooms to 1.35× over the last 2f, shakes 2 px on the leader's kick, and runs at
   half speed for the last 50 m of a tight finish while the strip pulses at 7% white.
 - Energy bar (experiment, dev toggle): a 3 px track the disc's width 1 px under it,

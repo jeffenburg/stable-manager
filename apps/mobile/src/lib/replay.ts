@@ -1,4 +1,4 @@
-import { LATERAL_SLOTS, LENGTH_F, logCell, RACE_EVENT, type RaceLog } from "@stable/sim";
+import { LATERAL_SLOTS, LENGTH_F, logCell, type RaceLog } from "@stable/sim";
 
 /**
  * The replay model behind the race view (DESIGN.md §8 "Presentation"). The
@@ -11,8 +11,10 @@ import { LATERAL_SLOTS, LENGTH_F, logCell, RACE_EVENT, type RaceLog } from "@sta
 export const VIEW = {
   /** Pixels per length at the reference width; a head is about 3 px, a length 12. */
   pxPerLength: 12,
-  /** Where the leader sits across the width, so the field fills the right two-thirds. */
-  anchor: 0.88,
+  /** Where the leader sits across the width through the race. */
+  anchor: 0.5,
+  /** Where the winning post stops; from then on the field runs toward it. */
+  postAnchor: 0.92,
   /** Marker sizes. */
   disc: 22,
   ourDisc: 28,
@@ -30,8 +32,6 @@ export const VIEW = {
   slowMoFurlongs: 0.25,
   slowMoFactor: 0.5,
   tightAtPoleLengths: 1,
-  /** How long an event cue stays above a runner. */
-  cueSeconds: 1.0,
   /** How fast the camera and the zoom ease toward their targets, per second. */
   cameraEase: 6,
   zoomEase: 3,
@@ -190,19 +190,6 @@ export function zoomAt(furlongsLeft: number): number {
   return 1 + (VIEW.zoomMax - 1) * u;
 }
 
-/** Words for an event cue above a runner, or "" for nothing worth a word. */
-export function cueWord(event: number): string {
-  "worklet";
-  if (event === RACE_EVENT.kicked) return "asked";
-  if (event === RACE_EVENT.challenged) return "challenged";
-  if (event === RACE_EVENT.switched) return "switched";
-  if (event === RACE_EVENT.wide) return "wide";
-  if (event === RACE_EVENT.blocked) return "blocked";
-  if (event === RACE_EVENT.weakened) return "weakening";
-  if (event === RACE_EVENT.slow_start) return "slowly away";
-  return "";
-}
-
 /**
  * The left edge of the camera window in furlongs: the leader at the anchor
  * fraction of the width, never scrolling past the point where the line sits
@@ -217,7 +204,7 @@ export function cameraLeft(
   "worklet";
   const windowF = widthPx / (PX_PER_FURLONG * scale);
   const left = leaderPos - VIEW.anchor * windowF;
-  const max = distance_f - VIEW.anchor * windowF;
+  const max = distance_f - VIEW.postAnchor * windowF;
   return Math.min(left, max);
 }
 

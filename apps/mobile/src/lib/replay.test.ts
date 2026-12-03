@@ -10,7 +10,6 @@ import { describe, expect, it } from "vitest";
 import {
   boundariesPassed,
   cameraLeft,
-  cueWord,
   fieldSpeedAt,
   furlongsLeftAt,
   leaderAt,
@@ -85,14 +84,14 @@ describe("replayModel", () => {
     expect(order[0]?.behind).toBe(0);
   });
 
-  it("anchors the camera on the leader and stops at the line", () => {
+  it("keeps the leader mid-screen and stops when the post reaches the right edge", () => {
     const width = 390;
     const d = 5;
     const start = cameraLeft(0, width, d);
     expect(start).toBeLessThan(0);
     expect((0 - start) * PX_PER_FURLONG).toBeCloseTo(VIEW.anchor * width, 5);
     const atLine = cameraLeft(d, width, d);
-    expect((d - atLine) * PX_PER_FURLONG).toBeCloseTo(VIEW.anchor * width, 5);
+    expect((d - atLine) * PX_PER_FURLONG).toBeCloseTo(VIEW.postAnchor * width, 5);
     expect(cameraLeft(d + 1, width, d)).toBe(atLine);
     expect(slotY(0, 150, 10)).toBe(10);
     expect(slotY(15, 150, 10)).toBe(140);
@@ -152,11 +151,5 @@ describe("second pass: effort, stride and camera helpers", () => {
     expect(zoomAt(0)).toBe(VIEW.zoomMax);
     const d = 8;
     expect(cameraLeft(d, 390, d, VIEW.zoomMax)).toBeGreaterThan(cameraLeft(d, 390, d));
-  });
-
-  it("has a word for the events worth one", () => {
-    expect(cueWord(4)).toBe("asked");
-    expect(cueWord(0)).toBe("");
-    expect(cueWord(1)).toBe("");
   });
 });
