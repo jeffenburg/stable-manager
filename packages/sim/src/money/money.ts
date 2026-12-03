@@ -12,6 +12,7 @@ import type {
 } from "../schema";
 import { distanceKm } from "../start/dayone";
 import { addDays, daysBetween } from "../time/date";
+import { feeBand, feeDrift } from "./fees";
 import { goLate, maybeWithdrawHorse, OWNERS, paysLate } from "./owners";
 
 /**
@@ -200,6 +201,27 @@ export function monthEnd(
   for (const stable of world.stables) {
     const horses = w.horses.filter((h) => h.stable_id === stable.id);
     const isPlayer = stable.id === w.player_stable_id;
+    // The fee against the going rate wears or earns owners' goodwill a little each month.
+    if (isPlayer) {
+      const drift = feeDrift(stable.fee_per_day, feeBand(stable.reputation).typical);
+      if (drift !== 0) {
+        const ownerIds = new Set(horses.map((h) => h.owner_id));
+        w = {
+          ...w,
+          people: w.people.map((p) =>
+            p.role === "owner" && ownerIds.has(p.id)
+              ? {
+                  ...p,
+                  relationship_to_player: Math.max(
+                    -100,
+                    Math.min(100, p.relationship_to_player + drift),
+                  ),
+                }
+              : p,
+          ),
+        };
+      }
+    }
     const current: MonthEndLines = {
       fees_in: 0,
       recharges_in: 0,
