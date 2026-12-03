@@ -706,7 +706,7 @@
         "handedness": "left",
         "distances_f": [5, 6, 7, 8.5, 10, 12],
         "straight_length_f": 4,
-        "stiffness": 3,
+        "stiffness": 2,
         "tightness": 4,
         "pace_bias": 1,
         "traffic_risk": 4,
@@ -715,7 +715,7 @@
           {
             "distance_f": [5, 6],
             "favoured": "high",
-            "strength": 2
+            "strength": 3
           }
         ]
       }
@@ -751,16 +751,17 @@
         "handedness": "straight",
         "distances_f": [5, 6, 7, 8],
         "straight_length_f": 8,
-        "stiffness": 3,
+        "stiffness": 2,
         "tightness": 1,
-        "pace_bias": -1,
+        "pace_bias": 0,
         "traffic_risk": 1,
-        "ground_sensitivity": 3,
+        "ground_sensitivity": 2,
         "draw_bias": [
           {
             "distance_f": [5, 8],
-            "favoured": "pace_side",
-            "strength": 1
+            "favoured": "high",
+            "strength": 1,
+            "condition": "soft"
           }
         ]
       },
@@ -773,11 +774,11 @@
         "handedness": "left",
         "distances_f": [10, 11, 12, 13, 16],
         "straight_length_f": 5,
-        "stiffness": 3,
+        "stiffness": 2,
         "tightness": 1,
-        "pace_bias": -1,
+        "pace_bias": 0,
         "traffic_risk": 1,
-        "ground_sensitivity": 3,
+        "ground_sensitivity": 2,
         "draw_bias": []
       }
     ],
@@ -813,15 +814,16 @@
         "distances_f": [5, 6, 8, 10, 11.5, 12],
         "straight_length_f": 5,
         "stiffness": 1,
-        "tightness": 2,
-        "pace_bias": 1,
+        "tightness": 3,
+        "pace_bias": 0,
         "traffic_risk": 2,
-        "ground_sensitivity": 2,
+        "ground_sensitivity": 3,
         "draw_bias": [
           {
             "distance_f": [5, 6],
-            "favoured": "pace_side",
-            "strength": 1
+            "favoured": "high",
+            "strength": 1,
+            "condition": "soft"
           }
         ]
       }
@@ -846,7 +848,7 @@
     },
     "nearest_hub": "hub_newmarket",
     "handedness": "right",
-    "topography": ["undulating", "stiff_finish"],
+    "topography": ["undulating", "uphill_finish"],
     "courses": [
       {
         "id": "course_leicester_straight",
@@ -857,12 +859,19 @@
         "handedness": "straight",
         "distances_f": [5, 6, 7],
         "straight_length_f": 7,
-        "stiffness": 4,
+        "stiffness": 5,
         "tightness": 2,
-        "pace_bias": 0,
+        "pace_bias": 1,
         "traffic_risk": 2,
         "ground_sensitivity": 3,
-        "draw_bias": []
+        "draw_bias": [
+          {
+            "distance_f": [5, 7],
+            "favoured": "low",
+            "strength": 1,
+            "condition": "soft"
+          }
+        ]
       },
       {
         "id": "course_leicester_round",
@@ -873,9 +882,9 @@
         "handedness": "right",
         "distances_f": [8, 10, 12],
         "straight_length_f": 5,
-        "stiffness": 4,
+        "stiffness": 5,
         "tightness": 2,
-        "pace_bias": 0,
+        "pace_bias": 1,
         "traffic_risk": 2,
         "ground_sensitivity": 3,
         "draw_bias": []
@@ -914,7 +923,7 @@
         "straight_length_f": 4.5,
         "stiffness": 2,
         "tightness": 1,
-        "pace_bias": 0,
+        "pace_bias": -1,
         "traffic_risk": 1,
         "ground_sensitivity": 3,
         "draw_bias": []
@@ -958,9 +967,9 @@
         "ground_sensitivity": 4,
         "draw_bias": [
           {
-            "distance_f": [5, 6],
+            "distance_f": [8, 8],
             "favoured": "low",
-            "strength": 2
+            "strength": 3
           }
         ]
       }
@@ -985,7 +994,7 @@
     },
     "nearest_hub": "hub_malton",
     "handedness": "right",
-    "topography": ["undulating", "uphill_finish"],
+    "topography": ["undulating", "tight", "uphill_finish"],
     "courses": [
       {
         "id": "course_beverley",
@@ -996,14 +1005,14 @@
         "handedness": "right",
         "distances_f": [5, 7.5, 8.5, 10, 12, 16],
         "straight_length_f": 2.5,
-        "stiffness": 4,
-        "tightness": 3,
+        "stiffness": 5,
+        "tightness": 4,
         "pace_bias": 2,
         "traffic_risk": 3,
         "ground_sensitivity": 3,
         "draw_bias": [
           {
-            "distance_f": [5, 5],
+            "distance_f": [5, 8.5],
             "favoured": "low",
             "strength": 3
           }
@@ -1043,7 +1052,7 @@
         "straight_length_f": 8,
         "stiffness": 1,
         "tightness": 1,
-        "pace_bias": -1,
+        "pace_bias": 0,
         "traffic_risk": 1,
         "ground_sensitivity": 2,
         "draw_bias": [
@@ -1065,7 +1074,7 @@
         "straight_length_f": 5,
         "stiffness": 1,
         "tightness": 1,
-        "pace_bias": -1,
+        "pace_bias": 0,
         "traffic_risk": 1,
         "ground_sensitivity": 2,
         "draw_bias": []
@@ -1091,7 +1100,7 @@
     },
     "nearest_hub": "hub_middleham",
     "handedness": "right",
-    "topography": ["flat", "tight"],
+    "topography": ["undulating", "tight"],
     "courses": [
       {
         "id": "course_ripon_straight",
@@ -1103,14 +1112,14 @@
         "distances_f": [5, 6],
         "straight_length_f": 6,
         "stiffness": 2,
-        "tightness": 3,
-        "pace_bias": 1,
+        "tightness": 4,
+        "pace_bias": 2,
         "traffic_risk": 3,
         "ground_sensitivity": 2,
         "draw_bias": [
           {
             "distance_f": [5, 6],
-            "favoured": "pace_side",
+            "favoured": "high",
             "strength": 2
           }
         ]
@@ -1125,8 +1134,8 @@
         "distances_f": [8, 10, 12, 16],
         "straight_length_f": 5,
         "stiffness": 2,
-        "tightness": 3,
-        "pace_bias": 1,
+        "tightness": 4,
+        "pace_bias": 2,
         "traffic_risk": 3,
         "ground_sensitivity": 2,
         "draw_bias": []
@@ -1163,16 +1172,16 @@
         "handedness": "straight",
         "distances_f": [5, 6, 7, 8],
         "straight_length_f": 8,
-        "stiffness": 2,
-        "tightness": 1,
+        "stiffness": 1,
+        "tightness": 2,
         "pace_bias": 0,
-        "traffic_risk": 1,
+        "traffic_risk": 2,
         "ground_sensitivity": 2,
         "draw_bias": [
           {
             "distance_f": [5, 8],
             "favoured": "pace_side",
-            "strength": 1
+            "strength": 2
           }
         ]
       },
@@ -1185,10 +1194,10 @@
         "handedness": "left",
         "distances_f": [10, 12, 14, 16],
         "straight_length_f": 5,
-        "stiffness": 2,
-        "tightness": 1,
+        "stiffness": 1,
+        "tightness": 2,
         "pace_bias": 0,
-        "traffic_risk": 1,
+        "traffic_risk": 2,
         "ground_sensitivity": 2,
         "draw_bias": []
       }
@@ -1213,7 +1222,7 @@
     },
     "nearest_hub": "hub_lambourn",
     "handedness": "left",
-    "topography": ["galloping", "uphill_finish"],
+    "topography": ["undulating", "tight", "uphill_finish"],
     "courses": [
       {
         "id": "course_bath",
@@ -1224,18 +1233,12 @@
         "handedness": "left",
         "distances_f": [5, 5.5, 8, 10, 12, 13.5],
         "straight_length_f": 4,
-        "stiffness": 3,
-        "tightness": 3,
+        "stiffness": 4,
+        "tightness": 4,
         "pace_bias": 1,
         "traffic_risk": 3,
         "ground_sensitivity": 2,
-        "draw_bias": [
-          {
-            "distance_f": [5, 5.5],
-            "favoured": "low",
-            "strength": 2
-          }
-        ]
+        "draw_bias": []
       }
     ],
     "going_model": {
@@ -1258,7 +1261,7 @@
     },
     "nearest_hub": "hub_epsom",
     "handedness": "left",
-    "topography": ["undulating", "downhill", "tight"],
+    "topography": ["undulating", "downhill", "stiff_finish"],
     "courses": [
       {
         "id": "course_brighton",
@@ -1269,18 +1272,12 @@
         "handedness": "left",
         "distances_f": [5, 6, 7, 8, 10, 12],
         "straight_length_f": 3.5,
-        "stiffness": 2,
+        "stiffness": 3,
         "tightness": 4,
         "pace_bias": 1,
         "traffic_risk": 3,
         "ground_sensitivity": 3,
-        "draw_bias": [
-          {
-            "distance_f": [5, 7],
-            "favoured": "low",
-            "strength": 1
-          }
-        ]
+        "draw_bias": []
       }
     ],
     "going_model": {
@@ -1303,7 +1300,7 @@
     },
     "nearest_hub": "hub_lambourn",
     "handedness": "right",
-    "topography": ["galloping", "uphill_finish"],
+    "topography": ["undulating", "uphill_finish"],
     "courses": [
       {
         "id": "course_salisbury_straight",
@@ -1316,16 +1313,10 @@
         "straight_length_f": 8,
         "stiffness": 5,
         "tightness": 2,
-        "pace_bias": 0,
+        "pace_bias": -1,
         "traffic_risk": 2,
         "ground_sensitivity": 3,
-        "draw_bias": [
-          {
-            "distance_f": [5, 8],
-            "favoured": "high",
-            "strength": 1
-          }
-        ]
+        "draw_bias": []
       },
       {
         "id": "course_salisbury_round",
@@ -1338,7 +1329,7 @@
         "straight_length_f": 6,
         "stiffness": 5,
         "tightness": 2,
-        "pace_bias": 0,
+        "pace_bias": -1,
         "traffic_risk": 2,
         "ground_sensitivity": 3,
         "draw_bias": []
@@ -1364,7 +1355,7 @@
     },
     "nearest_hub": "hub_middleham",
     "handedness": "left",
-    "topography": ["flat", "galloping"],
+    "topography": ["flat", "galloping", "uphill_finish"],
     "courses": [
       {
         "id": "course_newcastle_aw_straight",
@@ -1375,18 +1366,12 @@
         "handedness": "straight",
         "distances_f": [5, 6, 7, 8],
         "straight_length_f": 8,
-        "stiffness": 3,
+        "stiffness": 4,
         "tightness": 1,
-        "pace_bias": -1,
+        "pace_bias": -2,
         "traffic_risk": 1,
         "ground_sensitivity": 1,
-        "draw_bias": [
-          {
-            "distance_f": [5, 8],
-            "favoured": "pace_side",
-            "strength": 1
-          }
-        ]
+        "draw_bias": []
       },
       {
         "id": "course_newcastle_aw_round",
@@ -1397,9 +1382,9 @@
         "handedness": "left",
         "distances_f": [10, 12, 14, 16],
         "straight_length_f": 6,
-        "stiffness": 3,
+        "stiffness": 4,
         "tightness": 1,
-        "pace_bias": -1,
+        "pace_bias": -2,
         "traffic_risk": 1,
         "ground_sensitivity": 1,
         "draw_bias": []
@@ -1425,29 +1410,39 @@
     },
     "nearest_hub": "hub_malton",
     "handedness": "left",
-    "topography": ["flat", "tight"],
+    "topography": ["flat", "galloping"],
     "courses": [
       {
-        "id": "course_southwell_aw",
+        "id": "course_southwell_aw_straight",
         "track_id": "track_southwell_aw",
-        "name": "Tapeta",
+        "name": "Straight Tapeta",
+        "code": "flat",
+        "surface": "tapeta",
+        "handedness": "straight",
+        "distances_f": [5],
+        "straight_length_f": 5,
+        "stiffness": 2,
+        "tightness": 2,
+        "pace_bias": -1,
+        "traffic_risk": 2,
+        "ground_sensitivity": 1,
+        "draw_bias": []
+      },
+      {
+        "id": "course_southwell_aw_round",
+        "track_id": "track_southwell_aw",
+        "name": "Round Tapeta",
         "code": "flat",
         "surface": "tapeta",
         "handedness": "left",
-        "distances_f": [5, 6, 7, 8, 11, 12, 14, 16],
-        "straight_length_f": 3,
+        "distances_f": [6, 7, 8, 11, 12, 14, 16],
+        "straight_length_f": 4,
         "stiffness": 2,
-        "tightness": 4,
-        "pace_bias": 2,
-        "traffic_risk": 3,
+        "tightness": 2,
+        "pace_bias": -1,
+        "traffic_risk": 2,
         "ground_sensitivity": 1,
-        "draw_bias": [
-          {
-            "distance_f": [5, 8],
-            "favoured": "low",
-            "strength": 2
-          }
-        ]
+        "draw_bias": []
       }
     ],
     "going_model": {
@@ -1482,15 +1477,15 @@
         "distances_f": [5, 6, 7, 8, 10, 13, 16],
         "straight_length_f": 2.5,
         "stiffness": 1,
-        "tightness": 3,
+        "tightness": 2,
         "pace_bias": 2,
         "traffic_risk": 3,
         "ground_sensitivity": 1,
         "draw_bias": [
           {
-            "distance_f": [5, 7],
+            "distance_f": [5, 8],
             "favoured": "low",
-            "strength": 1
+            "strength": 2
           }
         ]
       }

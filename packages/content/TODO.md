@@ -34,9 +34,10 @@ is a fact, a ticked placeholder stays here only if it is still a guess.
 
 - [ ] **The 16 testing tracks** (Epsom Downs, Newbury, Windsor, Leicester, Nottingham,
       Pontefract, Beverley, Redcar, Ripon, Great Yarmouth, Bath, Brighton, Salisbury,
-      Newcastle AW, Southwell AW, Chelmsford City AW; added 3 Dec 2026): every value is an
-      estimate: distances offered, straight lengths, course ratings and draw biases
-      (COURSE-NOTES.md "Estimates"), drainage, typical going, prestige and facilities.
+      Newcastle AW, Southwell AW, Chelmsford City AW; added 3 Dec 2026): the course ratings
+      and draw biases follow the owner's words (COURSE-NOTES.md, 3 Dec 2026); distances
+      offered, straight lengths, drainage, typical going, prestige and facilities are still
+      estimates. Southwell has a straight 5f chute beside the oval, as the owner says.
       Leicester's and Nottingham's nearest hub is Newmarket for want of a Midlands hub.
 - [ ] **Newmarket Rowley Mile**: straight course listed to 10f (correct), round
       Cesarewitch course distances 12/14/16/18 unverified. Right-handed bend.

@@ -24,19 +24,30 @@ const NOTES: Record<string, [number, number, number, number, number]> = {
   track_kempton_aw: [1, 3, 1, 3, 1],
   track_lingfield_aw: [1, 4, -1, 3, 1],
   track_wolverhampton_aw: [1, 4, 2, 3, 1],
+  track_epsom: [2, 4, 1, 4, 3],
+  track_newbury: [2, 1, 0, 1, 2],
+  track_windsor: [1, 3, 0, 2, 3],
+  track_leicester: [5, 2, 1, 2, 3],
+  track_nottingham: [2, 1, -1, 1, 3],
+  track_pontefract: [5, 4, 2, 3, 4],
+  track_beverley: [5, 4, 2, 3, 3],
+  track_redcar: [1, 1, 0, 1, 2],
+  track_ripon: [2, 4, 2, 3, 2],
+  track_yarmouth: [1, 2, 0, 2, 2],
+  track_bath: [4, 4, 1, 3, 2],
+  track_brighton: [3, 4, 1, 3, 3],
+  track_salisbury: [5, 2, -1, 2, 3],
+  track_newcastle_aw: [4, 1, -2, 1, 1],
+  track_southwell_aw: [2, 2, -1, 2, 1],
+  track_chelmsford_aw: [1, 2, 2, 3, 1],
 };
 
 describe("course character content", () => {
   it("every course carries all five ratings, matching COURSE-NOTES.md", () => {
-    expect(Object.keys(NOTES)).toHaveLength(12);
-    for (const id of Object.keys(NOTES))
-      expect(
-        tracks.some((t) => t.id === id),
-        id,
-      ).toBe(true);
-    // The 16 testing tracks (3 Dec 2026) carry estimates, not the owner's ratings; the schema bounds them.
+    expect(Object.keys(NOTES)).toHaveLength(28);
     for (const t of tracks) {
       const expected = NOTES[t.id];
+      expect(expected, t.id).toBeDefined();
       if (!expected) continue;
       for (const c of t.courses) {
         expect(

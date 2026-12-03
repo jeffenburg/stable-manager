@@ -42,30 +42,44 @@ Notes the engine should honour beyond the table:
 - **Newmarket July**: the front-running bias strengthens on fast summer ground.
 - **Doncaster** and **York**: the "fair track" reputation means hard-luck stories should be rare; keep `traffic_risk` at 1 even in big fields.
 
-## Estimates for the 16 testing tracks (3 Dec 2026, not owner-rated)
+## Ratings for the 16 testing tracks (from the owner's words, 3 Dec 2026)
 
-Added so the calendar could carry about 18 meetings a week. Every rating below is an
-estimate in the scales above from the tracks' general reputations; the owner's pass
-replaces them, and `packages/content/TODO.md` carries them as unverified until then.
+Read off the owner's descriptions below (Epsom to Chelmsford City) in the same scales. Where
+the words name no draw effect, none is recorded. `packages/sim/src/racing/course.test.ts`
+holds this table too and fails if the JSON drifts. Distances, straight lengths, drainage,
+prestige and facilities for these tracks are still unverified (TODO.md).
 
-| Course | Hand | Surface | stiffness | tightness | pace_bias | traffic_risk | ground_sens. | draw_bias |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Epsom Downs | LH | turf | 3 | 4 | +1 | 4 | 3 | 5–6f: `high`, strength 2 |
-| Newbury | straight / LH | turf | 3 | 1 | −1 | 1 | 3 | straight 5–8f: `pace_side`, strength 1 |
-| Windsor | RH (figure of eight) | turf | 1 | 2 | +1 | 2 | 2 | 5–6f: `pace_side`, strength 1 |
-| Leicester | straight / RH | turf | 4 | 2 | 0 | 2 | 3 | none |
-| Nottingham | LH | turf | 2 | 1 | 0 | 1 | 3 | none |
-| Pontefract | LH | turf | 5 | 4 | +2 | 3 | 4 | 5–6f: `low`, strength 2 |
-| Beverley | RH | turf | 4 | 3 | +2 | 3 | 3 | 5f: `low`, strength 3 |
-| Redcar | straight / LH | turf | 1 | 1 | −1 | 1 | 2 | straight 5–8f: `pace_side`, strength 1 |
-| Ripon | straight / RH | turf | 2 | 3 | +1 | 3 | 2 | straight 5–6f: `pace_side`, strength 2 |
-| Great Yarmouth | straight / LH | turf | 2 | 1 | 0 | 1 | 2 | straight 5–8f: `pace_side`, strength 1 |
-| Bath | LH | turf | 3 | 3 | +1 | 3 | 2 | 5–5½f: `low`, strength 2 |
-| Brighton | LH | turf | 2 | 4 | +1 | 3 | 3 | 5–7f: `low`, strength 1 |
-| Salisbury | straight / RH | turf | 5 | 2 | 0 | 2 | 3 | straight 5–8f: `high`, strength 1 |
-| Newcastle (AW) | straight / LH | tapeta | 3 | 1 | −1 | 1 | 1 | straight 5–8f: `pace_side`, strength 1 |
-| Southwell (AW) | LH | tapeta | 2 | 4 | +2 | 3 | 1 | 5–8f: `low`, strength 2 |
-| Chelmsford City (AW) | LH | polytrack | 1 | 3 | +2 | 3 | 1 | 5–7f: `low`, strength 1 |
+| Course | Hand | Surface | stiffness | tightness | pace_bias | traffic_risk | ground_sens. | draw_bias | Topography tags |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Epsom Downs | LH | turf | 2 | 4 | +1 | 4 | 3 | 5–6f: `high`, strength 3 | undulating, downhill, cambered |
+| Newbury | straight / LH | turf | 2 | 1 | 0 | 1 | 2 | straight 5–8f: `high` (stands' side), strength 1, condition `soft` | flat, galloping, long_straight |
+| Windsor | RH loop / LH straight | turf | 1 | 3 | 0 | 2 | 3 | 5–6f: `high` (stands' rail), strength 1, condition `soft` | flat, figure_of_eight |
+| Leicester | straight / RH | turf | 5 | 2 | +1 | 2 | 3 | straight 5–7f: `low`, strength 1, condition `soft` | undulating, uphill_finish |
+| Nottingham | LH | turf | 2 | 1 | −1 | 1 | 3 | none | flat, galloping, fair |
+| Pontefract | LH | turf | 5 | 4 | +2 | 3 | 4 | 8f: `low`, strength 3 | undulating, tight, uphill_finish |
+| Beverley | RH | turf | 5 | 4 | +2 | 3 | 3 | 5–8½f: `low`, strength 3 | undulating, tight, uphill_finish |
+| Redcar | straight / LH | turf | 1 | 1 | 0 | 1 | 2 | straight 5–8f: `pace_side`, strength 1 | flat, galloping, fair |
+| Ripon | straight / RH | turf | 2 | 4 | +2 | 3 | 2 | straight 5–6f: `high`, strength 2 | undulating, tight, ridges |
+| Great Yarmouth | straight / LH | turf | 1 | 2 | 0 | 2 | 2 | straight 5–8f: `pace_side`, strength 2 | flat, galloping, fast |
+| Bath | LH | turf | 4 | 4 | +1 | 3 | 2 | none | undulating, tight, uphill_finish |
+| Brighton | LH | turf | 3 | 4 | +1 | 3 | 3 | none | undulating, downhill, stiff_finish |
+| Salisbury | straight / RH | turf | 5 | 2 | −1 | 2 | 3 | none | undulating, uphill_finish, long_straight |
+| Newcastle (AW) | straight / LH | tapeta | 4 | 1 | −2 | 1 | 1 | none | flat, galloping, uphill_finish |
+| Southwell (AW) | straight 5f / LH | tapeta | 2 | 2 | −1 | 2 | 1 | none | flat, galloping, fair |
+| Chelmsford City (AW) | LH | polytrack | 1 | 2 | +2 | 3 | 1 | 5–8f: `low` (early rail position), strength 2 | flat, fast, short_straight |
+
+Notes the engine should honour beyond the table:
+
+- **Epsom**: the camber toward the stands' rail and the downhill turn make balance count
+  for more than usual; the 5f favours early speed as much as the high draw.
+- **Pontefract** and **Beverley**: the draw advantage is lost without the early speed to
+  use it, as at Chester.
+- **Newcastle (AW)**: slower and more stamina-sapping than the other synthetic tracks,
+  so strong finishers overhaul leaders; the only AW course with a hold-up lean.
+- **Southwell (AW)**: now fair and galloping on Tapeta; nothing of its deep Fibresand
+  front-runner days survives.
+- **Brighton** and **Bath**: course form matters; model as a larger-than-usual
+  handling/balance effect rather than a draw effect.
 
 ## Owner's words (verbatim, keep for reference)
 
