@@ -139,11 +139,11 @@ Secondary button (glass):
   their headers, which sort on tap (No, OR, Wt, Dr) with an arrow on the active one.
   Our horse gets a 10% orange tint.
 - **Race view**: a horizontal track band in the surface colour (turf `#3f7a3a`, Tapeta
-  `#a7855a`, Polytrack `#8b8072`, dirt `#b08a5e`) between two 2px white rails, stands' side (the
-  near rail) at the bottom; furlong markers as hairlines with a 10px label; the finish post in the accent.
+  `#a7855a`, Polytrack `#8b8072`, dirt `#b08a5e`) between two 2px white rails, stands' side at
+  the top under the sky and the stands; furlong markers as hairlines with a 10px label; the finish post in the accent.
   Runners are 22px discs in the silks' body colour with the racecard number in 11px
   condensed; ours 28px with a 2px accent ring; no name tag on the leader.
-  Scale 11 px per length; the camera keeps the leader at 50% of the width until the
+  Scale 18 px per length (3 Dec 2026); the camera keeps the leader at 50% of the width until the
   winning post reaches 92% of it, then holds while the field runs to the post. Under the
   markers a texture scrolls with the camera so the ground is seen to pass: mown stripes
   every 30 px (black at 7%) and a 2×6 px white post every 36 px on both rails. The running
@@ -211,7 +211,7 @@ Secondary button (glass):
 ### Live race view
 - Rolling camera, ~80 m window at 12 px per length, field in the right two
   thirds, furlong markers and rails scrolling right to left, post entering in the
-  last furlong. Track band in the surface colour, white rails, stands' side (near rail) at the bottom.
+  last furlong. Track band in the surface colour, white rails, stands' side at the top under the scenery.
 - Runners: numbered discs in the silks' body colour; ours larger with an accent
   ring. Smooth interpolation at all speeds; 1× is real
   time and the default; Skip goes to a frozen finish.
@@ -239,10 +239,15 @@ Secondary button (glass):
   black #242122 / #0d0c0c, brown #4e3120 / #1c110b; far legs in a darker shade.
 - Solid fills, no outlines, no eyes. Legs in the coat colour (far pair in the far shade), only
   the hooves dark. Jockey body, sleeves, cap from the silks hexes.
-- In the race (band 160 px): hooves on the slot line between y 48 (far rail) and 152 (near);
-  chest at local x 56 on the logged position; scale 1 → 0.88 near to far, times the camera
-  zoom, about the hooves at 88% of the width; trail from (29, 20); energy bar 24 px under
-  the chest. Labouring from energy 55 down to 20.
+- In the race (view 172 px): sky 0–46 (#3d6fa6 → #9fc3e3), far ground #4f8a3f to the
+  stands' rail at y 64, track to the near rail at y 168, shaded rgba(0,0,0,0.22) → 0 over the
+  top 56 px. Far layer at half the track's speed: trees #2f5a2b and hedge #3a6b33 on a 260 px
+  tile; the stand ends at the post: prestige 4–5 380 px, two tiers, 8 px roof, 46 crowd
+  pixels; 2–3 150 px one tier; 1 100 px. Sprites at 0.55, hooves between y 74 (stands' rail)
+  and 164 (near rail), chest at local x 56 on the logged position, scaled 1 → 0.88 near to
+  far times the camera zoom about the hooves at 88% of the width; trail from (29, 20); energy
+  bar 24 px under the chest. Labouring from energy 55 down to 20. Winning post: 3 × 24 px
+  white pole with an 8 px red disc on the far rail.
 - Gaits (3 Dec 2026): canter 0.6 s a stride, gallop 0.45 s, flat out 0.42 s; gait blend
   0.4 s; canter below 70% of par, flat out above 104% or when driven. Flat out is the gallop
   stretched: legs ×1.18, body 1.2 px lower, neck −8° with ×1.3 swing, head −10°, jockey
