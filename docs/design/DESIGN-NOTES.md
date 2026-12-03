@@ -164,11 +164,23 @@ Secondary button (glass):
 
 ## Screens and controls added 2 Dec 2026
 
-### Welcome
-- Photo with the lighter wash (`.bgw`); eyebrow in accent, 16px condensed caps
-  with 0.18em tracking; title 64px condensed caps; one line of promise in 14px
-  body; primary and secondary buttons at 52px; a muted meta line (last played,
-  version).
+### Welcome (hero and title, 3 Dec 2026)
+- Background: `assets/welcome-hero.png` (1376 × 768), full-bleed cover at 1.22× with the
+  horse's head (focal point 35.5%, 22% of the image) placed at 50% across and 30% down the
+  screen, clamped so no edge shows (`lib/hero.ts`). Over it a vertical gradient,
+  `rgba(9,12,10,0)` at 45% to `rgba(9,12,10,0.88)` at 100%; nothing of the old wash.
+  The course photo stays as the in-game background.
+- Title: "STABLE MANAGER" on two lines, Barlow Condensed 800 at 60px, line height 56,
+  0.6px tracking, built from layered text: a hard drop 3px down in burnt orange `#c96a1c`,
+  a 2px outline in `#1a1410` (eight offset copies), and the face in bone-gold `#f4e6c6`.
+  The masked bone-to-gold gradient face is the full treatment once a mask view is in the
+  project; the solid face is the stated fallback, never a flat title. Eyebrow "A racing
+  life" in the accent, 16px condensed caps, 0.18em tracking; promise line 14px body; 96px
+  crest slot above the title, empty.
+- Entrance: hero from 1.06 to 1.0 over 1.2 s (ease-out cubic); title up 12px and in at
+  0.3 s over 0.52 s; buttons and meta in at 0.8 s over 0.42 s. Reduced motion drops the
+  zoom and the slide. A tap anywhere settles everything at once. The crest's stamp is a
+  stubbed function called after the title. Buttons 52px; muted meta line.
 
 ### Form controls (new career)
 - **Text input**: 44px, radius 8, `rgba(0,0,0,0.35)` fill with an inset shadow,

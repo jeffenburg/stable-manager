@@ -1,6 +1,7 @@
 // The design system (docs/design/DESIGN-NOTES.md). Screens compose these and
 // never restyle them inline.
 export { type AttributeItem, AttributeTable } from "./AttributeTable";
+export { APP_ASSETS, useAppAssets } from "./assets";
 export { Button } from "./Button";
 export { useAppFonts } from "./fonts";
 export { GroupHeader, SubHeader } from "./GroupHeader";
