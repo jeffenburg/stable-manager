@@ -16,7 +16,7 @@ import type {
   Track,
   World,
 } from "../schema";
-import { daysBetween } from "../time/date";
+import { dayNumber } from "../time/date";
 import type { TrainingEvent } from "../training/regimes";
 import { isEligible } from "./eligibility";
 import { shuffle, typicalFieldSize } from "./field";
@@ -226,21 +226,25 @@ export function enterHorse(
 }
 
 /** Horse ids with an active entry in a race within the busy window of `date`. */
-function busyHorses(world: World, date: IsoDate, fixtureDates: Map<string, IsoDate>): Set<string> {
+function busyHorses(world: World, date: IsoDate, raceDays: Map<string, number>): Set<string> {
   const busy = new Set<string>();
+  const today = dayNumber(date);
   for (const e of world.entries) {
     if (e.withdrawn_reason !== null) continue;
-    const raceDate = fixtureDates.get(e.race_id);
-    if (raceDate && Math.abs(daysBetween(raceDate, date)) <= ENTRIES.busyWindowDays) {
+    const raceDay = raceDays.get(e.race_id);
+    if (raceDay !== undefined && Math.abs(raceDay - today) <= ENTRIES.busyWindowDays) {
       busy.add(e.horse_id);
     }
   }
   return busy;
 }
 
-function fixtureDateByRace(world: World): Map<string, IsoDate> {
-  const fixtures = new Map(world.fixtures.map((f) => [f.id, f.date]));
-  return new Map(world.races.map((r) => [r.id, fixtures.get(r.fixture_id) ?? r.entries_close_at]));
+/** Each race's day number (its fixture's date; the entry close when the fixture is missing). */
+function fixtureDayByRace(world: World): Map<string, number> {
+  const fixtures = new Map(world.fixtures.map((f) => [f.id, dayNumber(f.date)]));
+  return new Map(
+    world.races.map((r) => [r.id, fixtures.get(r.fixture_id) ?? dayNumber(r.entries_close_at)]),
+  );
 }
 
 /**
@@ -257,7 +261,7 @@ function aiEntries(
   date: IsoDate,
 ): Entry[] {
   const playerId = world.player_stable_id;
-  const busy = busyHorses(world, ctx.fixture.date, fixtureDateByRace(world));
+  const busy = busyHorses(world, ctx.fixture.date, fixtureDayByRace(world));
   const entered = new Set(existing.map((e) => e.horse_id));
   const going = forecastGoing(ctx.track, ctx.fixture);
 

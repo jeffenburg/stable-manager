@@ -11,7 +11,7 @@ import type {
   WorkGallop,
   World,
 } from "../schema";
-import { daysBetween, isoWeekday } from "../time/date";
+import { dayNumber, daysBetween, isoWeekday } from "../time/date";
 
 /**
  * Training regimes, minimal (DESIGN.md §6, §20). One regime per horse; the
@@ -193,23 +193,42 @@ export function weeklyRisk(daily: number): number {
  * box rest when injured, easy for five days after a run, work when a run is
  * within a fortnight, routine the rest of the time.
  */
-export function aiRegime(horse: Horse, world: World, date: IsoDate): Regime {
+export function aiRegime(
+  horse: Horse,
+  world: World,
+  date: IsoDate,
+  index: RegimeIndex = regimeIndex(world, date),
+): Regime {
   if (horse.status === "injured") return { kind: "box_rest", gallop: null };
-  const lastRun = world.runs
-    .filter((r) => r.horse_id === horse.id)
-    .reduce<string | null>(
-      (latest, r) => (latest === null || r.date > latest ? r.date : latest),
-      null,
-    );
+  const lastRun = index.lastRun.get(horse.id);
   if (lastRun && daysBetween(lastRun, date) <= 5) return { kind: "easy", gallop: null };
-  const fixtureDate = new Map(world.fixtures.map((f) => [f.id, f.date]));
-  const raceDate = new Map(world.races.map((r) => [r.id, fixtureDate.get(r.fixture_id) ?? ""]));
-  const soon = world.entries.some((e) => {
-    if (e.horse_id !== horse.id || e.withdrawn_reason !== null) return false;
-    const d = raceDate.get(e.race_id) ?? "";
-    return d >= date && daysBetween(date, d) <= 14;
-  });
-  return soon ? { kind: "work", gallop: "sustained" } : DEFAULT_REGIME;
+  return index.runningSoon.has(horse.id) ? { kind: "work", gallop: "sustained" } : DEFAULT_REGIME;
+}
+
+/** What `aiRegime` reads of the world, built once per tick rather than once per horse. */
+export interface RegimeIndex {
+  /** Each horse's latest run date. */
+  lastRun: Map<string, IsoDate>;
+  /** Horses with a live entry in the next fortnight. */
+  runningSoon: Set<string>;
+}
+
+export function regimeIndex(world: World, date: IsoDate): RegimeIndex {
+  const lastRun = new Map<string, IsoDate>();
+  for (const r of world.runs) {
+    const latest = lastRun.get(r.horse_id);
+    if (latest === undefined || r.date > latest) lastRun.set(r.horse_id, r.date);
+  }
+  const today = dayNumber(date);
+  const fixtureDay = new Map(world.fixtures.map((f) => [f.id, dayNumber(f.date)]));
+  const raceDay = new Map(world.races.map((r) => [r.id, fixtureDay.get(r.fixture_id)]));
+  const runningSoon = new Set<string>();
+  for (const e of world.entries) {
+    if (e.withdrawn_reason !== null) continue;
+    const d = raceDay.get(e.race_id);
+    if (d !== undefined && d >= today && d - today <= 14) runningSoon.add(e.horse_id);
+  }
+  return { lastRun, runningSoon };
 }
 
 export interface TrainingDay {
@@ -493,11 +512,12 @@ export function applyTraining(
   const injured: string[] = [];
   let worked = 0;
 
+  const index = regimeIndex(world, date);
   const horses = world.horses.map((horse) => {
     if (horse.stable_id === null || horse.status === "retired" || racingToday.has(horse.id))
       return horse;
     const ours = horse.stable_id === playerId;
-    const regime = ours ? regimeOf(horse) : aiRegime(horse, world, date);
+    const regime = ours ? regimeOf(horse) : aiRegime(horse, world, date, index);
     const hrng = rng.fork(horse.id);
     const day = trainHorse(horse, regime, date, hrng);
     let next = day.horse;

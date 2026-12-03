@@ -360,10 +360,11 @@ export function raceMoney(
   if (!rules) return world;
   const track = world.tracks.find((t) => t.id === race.track_id);
   const fixtureRunners = new Map<string, number>();
+  const fixtureRaces = new Set<string>();
+  for (const r of world.races) if (r.fixture_id === race.fixture_id) fixtureRaces.add(r.id);
   for (const e of world.entries) {
     if (!e.declared || e.withdrawn_reason !== null) continue;
-    const r = world.races.find((x) => x.id === e.race_id);
-    if (r?.fixture_id !== race.fixture_id) continue;
+    if (!fixtureRaces.has(e.race_id)) continue;
     fixtureRunners.set(e.stable_id, (fixtureRunners.get(e.stable_id) ?? 0) + 1);
   }
   let w = world;

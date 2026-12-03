@@ -3,6 +3,7 @@ import { learnFromRace, raceNote } from "../perception/learn";
 import { createRng } from "../rng";
 import type { Horse, IsoDate, Message, Race, RaceLog, Run, RunningStyle, World } from "../schema";
 import { logCell } from "../schema";
+import { sortById } from "../schema/ordering";
 import { debriefFor, ownerLine } from "./debrief";
 import { simulateRace } from "./engine";
 import { setupFromEntries } from "./entries";
@@ -240,7 +241,8 @@ export function runRace(
     horses: world.horses.map((h) => updated.get(h.id) ?? h),
     races: world.races.map((r) => (r.id === race.id ? { ...r, status: "run" as const } : r)),
     runs: [...world.runs, ...runs],
-    race_logs: [...world.race_logs, { id: race.id, log }],
+    // Off-time order across a day's meetings is not id order; the World keeps logs sorted by id.
+    race_logs: sortById([...world.race_logs, { id: race.id, log }]),
     messages: [...world.messages, ...messages],
   };
   return {

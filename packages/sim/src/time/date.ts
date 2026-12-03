@@ -13,9 +13,31 @@ export interface CivilDate {
 }
 
 export function parseIsoDate(iso: IsoDate): CivilDate {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!m) throw new RangeError(`Not an ISO date: ${iso}`);
-  return { year: Number(m[1]), month: Number(m[2]), day: Number(m[3]) };
+  // "YYYY-MM-DD" by character: this runs in the tick's hot loops.
+  if (iso.length === 10 && iso.charCodeAt(4) === 45 && iso.charCodeAt(7) === 45) {
+    let year = 0;
+    let month = 0;
+    let day = 0;
+    let ok = true;
+    for (let i = 0; i < 10; i++) {
+      if (i === 4 || i === 7) continue;
+      const d = iso.charCodeAt(i) - 48;
+      if (d < 0 || d > 9) {
+        ok = false;
+        break;
+      }
+      if (i < 4) year = year * 10 + d;
+      else if (i < 7) month = month * 10 + d;
+      else day = day * 10 + d;
+    }
+    if (ok) return { year, month, day };
+  }
+  throw new RangeError(`Not an ISO date: ${iso}`);
+}
+
+/** Days since 1970-01-01, for comparing many dates without re-parsing. */
+export function dayNumber(iso: IsoDate): number {
+  return daysFromCivil(parseIsoDate(iso));
 }
 
 export function formatIsoDate(d: CivilDate): IsoDate {

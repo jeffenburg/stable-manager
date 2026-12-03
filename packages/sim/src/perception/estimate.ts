@@ -7,7 +7,17 @@ import type { PerceivedAttributes, TrueAttributes } from "../schema";
  * uncertainty (sd) is deliberately dropped here; callers that want it read the
  * perceived block directly.
  */
+const ESTIMATES = new WeakMap<PerceivedAttributes, TrueAttributes>();
+
 export function pointEstimate(p: PerceivedAttributes): TrueAttributes {
+  const hit = ESTIMATES.get(p);
+  if (hit) return hit;
+  const estimate = computeEstimate(p);
+  ESTIMATES.set(p, estimate);
+  return estimate;
+}
+
+function computeEstimate(p: PerceivedAttributes): TrueAttributes {
   const curves = Object.entries(p.development_curve) as Array<
     [TrueAttributes["development_curve"], number]
   >;
