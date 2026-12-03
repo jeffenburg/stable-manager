@@ -1,4 +1,4 @@
-import { LATERAL_SLOTS, LENGTH_F, logCell, type RaceLog } from "@stable/sim";
+import { LATERAL_SLOTS, LENGTH_F, logCell, RACE_EVENT, type RaceLog } from "@stable/sim";
 
 /**
  * The replay model behind the race view (DESIGN.md §8 "Presentation"). The
@@ -21,6 +21,20 @@ export const VIEW = {
   holdMs: 600,
   /** Two runners within this many lengths at the line is a tight finish. */
   tightLengths: 0.3,
+  /** Second pass (DESIGN.md §8): a racing stride is about 7 m, so 0.035 f; at 16 m/s that is 0.44 s a stride. */
+  strideLengthF: 0.035,
+  /** The camera zooms in to this scale over the last furlongs. */
+  zoomMax: 1.35,
+  zoomFurlongs: 2,
+  /** Half speed for the last 50 m when the first two are within a length at the furlong pole. */
+  slowMoFurlongs: 0.25,
+  slowMoFactor: 0.5,
+  tightAtPoleLengths: 1,
+  /** How long an event cue stays above a runner. */
+  cueSeconds: 1.0,
+  /** How fast the camera and the zoom ease toward their targets, per second. */
+  cameraEase: 6,
+  zoomEase: 3,
 } as const;
 
 /** Pixels per furlong at the view's scale. */
@@ -36,6 +50,12 @@ export interface ReplayModel {
   slot: number[][];
   /** Winner's time: the leader reaches the line at the last sample. */
   total: number;
+  /** Per runner, energy 0–100 at each sample time (100 at the gate). */
+  energy: number[][];
+  /** Per runner, the RACE_EVENT code for each segment (one fewer than the samples). */
+  event: number[][];
+  /** The first two were within a length at the last boundary before the line. */
+  tightFinish: boolean;
 }
 
 export function replayModel(log: RaceLog): ReplayModel {
@@ -50,7 +70,27 @@ export function replayModel(log: RaceLog): ReplayModel {
     const first = logCell(log, "slot", i, 0);
     return [first, ...Array.from({ length: S }, (_, k) => logCell(log, "slot", i, k))];
   });
-  return { distance_f: log.distance_f, times, pos, slot, total: times[S] ?? 0 };
+  const energy = log.runners.map((_, i) => [
+    100,
+    ...Array.from({ length: S }, (_, k) => logCell(log, "energy", i, k)),
+  ]);
+  const event = log.runners.map((_, i) =>
+    Array.from({ length: S }, (_, k) => logCell(log, "event", i, k)),
+  );
+  // The last boundary before the line: within a length there and the finish is close.
+  const atPole = pos.map((p) => p[S - 1] ?? 0).sort((a, b) => b - a);
+  const tightFinish =
+    atPole.length >= 2 && (atPole[0] ?? 0) - (atPole[1] ?? 0) <= VIEW.tightAtPoleLengths * LENGTH_F;
+  return {
+    distance_f: log.distance_f,
+    times,
+    pos,
+    slot,
+    total: times[S] ?? 0,
+    energy,
+    event,
+    tightFinish,
+  };
 }
 
 /** Linear (or eased) interpolation of a sampled curve at time t; clamped at both ends. */
@@ -92,14 +132,90 @@ export function leaderAt(
   return best;
 }
 
+/** Which segment race time t falls in: 0 for the first, S−1 for the last; clamped. */
+export function segmentAt(times: readonly number[], t: number): number {
+  "worklet";
+  const S = times.length - 1;
+  let k = 0;
+  while (k < S - 1 && (times[k + 1] ?? 0) <= t) k++;
+  return Math.max(0, k);
+}
+
+/** A runner's speed in furlongs per second at time t: the slope of its current segment. */
+export function speedAt(samples: readonly number[], times: readonly number[], t: number): number {
+  "worklet";
+  const k = segmentAt(times, t);
+  const t0 = times[k] ?? 0;
+  const t1 = times[k + 1] ?? t0;
+  const span = t1 - t0;
+  if (span <= 0) return 0;
+  return ((samples[k + 1] ?? 0) - (samples[k] ?? 0)) / span;
+}
+
+/** The field's mean speed at time t, so a runner's trail reads relative to the race. */
+export function fieldSpeedAt(
+  pos: readonly (readonly number[])[],
+  times: readonly number[],
+  t: number,
+): number {
+  "worklet";
+  let sum = 0;
+  for (let i = 0; i < pos.length; i++) sum += speedAt(pos[i] ?? [], times, t);
+  return pos.length > 0 ? sum / pos.length : 0;
+}
+
+/** The runner index of the leader at time t. */
+export function leaderIndexAt(
+  pos: readonly (readonly number[])[],
+  times: readonly number[],
+  t: number,
+): number {
+  "worklet";
+  let best = -1;
+  let bestPos = -1;
+  for (let i = 0; i < pos.length; i++) {
+    const p = sampleAt(pos[i] ?? [], times, t, false);
+    if (p > bestPos) {
+      bestPos = p;
+      best = i;
+    }
+  }
+  return best;
+}
+
+/** The camera's zoom for the furlongs the leader has left: 1 until the last two, then in to zoomMax. */
+export function zoomAt(furlongsLeft: number): number {
+  "worklet";
+  const u = Math.min(1, Math.max(0, (VIEW.zoomFurlongs - furlongsLeft) / VIEW.zoomFurlongs));
+  return 1 + (VIEW.zoomMax - 1) * u;
+}
+
+/** Words for an event cue above a runner, or "" for nothing worth a word. */
+export function cueWord(event: number): string {
+  "worklet";
+  if (event === RACE_EVENT.kicked) return "asked";
+  if (event === RACE_EVENT.challenged) return "challenged";
+  if (event === RACE_EVENT.switched) return "switched";
+  if (event === RACE_EVENT.wide) return "wide";
+  if (event === RACE_EVENT.blocked) return "blocked";
+  if (event === RACE_EVENT.weakened) return "weakening";
+  if (event === RACE_EVENT.slow_start) return "slowly away";
+  return "";
+}
+
 /**
  * The left edge of the camera window in furlongs: the leader at the anchor
  * fraction of the width, never scrolling past the point where the line sits
- * at the anchor.
+ * at the anchor. `scale` is the zoom, which narrows the window.
  */
-export function cameraLeft(leaderPos: number, widthPx: number, distance_f: number): number {
+export function cameraLeft(
+  leaderPos: number,
+  widthPx: number,
+  distance_f: number,
+  scale = 1,
+): number {
   "worklet";
-  const windowF = widthPx / PX_PER_FURLONG;
+  const windowF = widthPx / (PX_PER_FURLONG * scale);
   const left = leaderPos - VIEW.anchor * windowF;
   const max = distance_f - VIEW.anchor * windowF;
   return Math.min(left, max);

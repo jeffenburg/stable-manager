@@ -15,6 +15,7 @@ import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../../components/PlayerHeader";
 import { RaceView, type RaceViewHandle } from "../../../components/racing/RaceView";
+import { Silks } from "../../../components/Silks";
 import { formatPersonShort } from "../../../lib/format";
 import { raceContext } from "../../../lib/racecard";
 import { distanceLabel, raceTitle, shortTrackName } from "../../../lib/races";
@@ -96,6 +97,7 @@ export default function LiveRaceScreen() {
       number: i + 1,
       name: names[i] ?? "",
       colour: silksColour(h ? silksFor(world, h) : null),
+      silks: h ? silksFor(world, h) : null,
       ours: ours.has(i),
     }));
     return { ctx, log, horses, names, ours, runs, jockeys, commentary, model, viewRunners };
@@ -365,6 +367,13 @@ export default function LiveRaceScreen() {
                       {String(o.runner + 1)}
                     </DisplayText>
                   </View>
+                  {viewRunners[o.runner]?.silks ? (
+                    <Silks
+                      spec={viewRunners[o.runner]?.silks as SilksSpec}
+                      size={22}
+                      framed={false}
+                    />
+                  ) : null}
                   <DisplayText
                     size={type.numberMd}
                     weight={700}

@@ -10,14 +10,20 @@ import { describe, expect, it } from "vitest";
 import {
   boundariesPassed,
   cameraLeft,
+  cueWord,
+  fieldSpeedAt,
   furlongsLeftAt,
   leaderAt,
+  leaderIndexAt,
   orderAtTime,
   PX_PER_FURLONG,
   replayModel,
   sampleAt,
+  segmentAt,
   slotY,
+  speedAt,
   VIEW,
+  zoomAt,
 } from "./replay";
 
 const generated = generateWorld("42");
@@ -101,5 +107,56 @@ describe("replayModel", () => {
     const half = furlongsLeftAt(m, m.total / 2);
     expect(half).toBeGreaterThan(0);
     expect(half).toBeLessThan(longer.distance_f);
+  });
+});
+
+describe("second pass: effort, stride and camera helpers", () => {
+  it("carries energy and events per runner and knows a tight finish", () => {
+    for (const log of [sprint, longer]) {
+      const m = replayModel(log);
+      const S = log.segments.length;
+      expect(m.energy).toHaveLength(log.runners.length);
+      for (const e of m.energy) {
+        expect(e).toHaveLength(S + 1);
+        expect(e[0]).toBe(100);
+      }
+      for (const ev of m.event) expect(ev).toHaveLength(S);
+      expect(typeof m.tightFinish).toBe("boolean");
+    }
+  });
+
+  it("finds the segment, the speed and the field's speed at a time", () => {
+    const m = replayModel(longer);
+    expect(segmentAt(m.times, 0)).toBe(0);
+    expect(segmentAt(m.times, m.total + 5)).toBe(m.times.length - 2);
+    const mid = m.total / 2;
+    const k = segmentAt(m.times, mid);
+    expect(m.times[k] ?? 0).toBeLessThanOrEqual(mid);
+    expect(m.times[k + 1] ?? 0).toBeGreaterThan(mid);
+    const speeds = m.pos.map((p) => speedAt(p, m.times, mid));
+    for (const v of speeds) expect(v).toBeGreaterThan(0);
+    const field = fieldSpeedAt(m.pos, m.times, mid);
+    expect(field).toBeGreaterThanOrEqual(Math.min(...speeds));
+    expect(field).toBeLessThanOrEqual(Math.max(...speeds));
+    const li = leaderIndexAt(m.pos, m.times, mid);
+    expect(sampleAt(m.pos[li] ?? [], m.times, mid, false)).toBeCloseTo(
+      leaderAt(m.pos, m.times, mid),
+      9,
+    );
+  });
+
+  it("zooms in over the last two furlongs and narrows the camera window with it", () => {
+    expect(zoomAt(5)).toBe(1);
+    expect(zoomAt(2)).toBe(1);
+    expect(zoomAt(1)).toBeCloseTo(1 + (VIEW.zoomMax - 1) / 2, 6);
+    expect(zoomAt(0)).toBe(VIEW.zoomMax);
+    const d = 8;
+    expect(cameraLeft(d, 390, d, VIEW.zoomMax)).toBeGreaterThan(cameraLeft(d, 390, d));
+  });
+
+  it("has a word for the events worth one", () => {
+    expect(cueWord(4)).toBe("asked");
+    expect(cueWord(0)).toBe("");
+    expect(cueWord(1)).toBe("");
   });
 });
