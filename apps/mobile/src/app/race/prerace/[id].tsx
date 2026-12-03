@@ -175,8 +175,8 @@ export default function PreRaceScreen() {
         </View>
       </View>
 
+      <SectionHeader title="The field" right={<Caption>{rows.length} runners</Caption>} />
       <Pane paddingVertical={10} paddingHorizontal={10}>
-        <Label style={styles.fieldLabel}>The field</Label>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -393,7 +393,6 @@ const styles = StyleSheet.create({
   back: { width: 44, height: 44, marginLeft: -12, alignItems: "center", justifyContent: "center" },
   titleText: { flex: 1, minWidth: 0 },
   subtitle: { marginTop: 4 },
-  fieldLabel: { paddingHorizontal: 4, marginBottom: 6 },
   field: { gap: 10, paddingHorizontal: 2 },
   discWrap: { alignItems: "center", width: 44, gap: 2 },
   disc: { alignItems: "center", justifyContent: "center" },
