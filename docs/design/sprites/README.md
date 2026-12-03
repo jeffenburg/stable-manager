@@ -47,6 +47,13 @@ left-facing set is a mirror.
 
 ## Motion
 
+Three gaits, blended by speed against par and the effort state (DESIGN.md §8 "Gaits"):
+canter (three-beat, collected, head high and nodding, ~0.6 s a stride) below 70% of par
+and before the Off or after the line; the racing gallop (~0.45 s) otherwise; flat out
+(stretched, frame lower, neck out and head low, jockey driving, ~0.42 s) when driven or
+above 104% of par; a 0.4 s blend between them. Labouring modifies any gait: shorter and
+choppier, head up and rolling, more bounce. In the procedural runner these are the three
+key tables in `apps/mobile/src/lib/gallop.ts`; a drawn sheet would need a cycle per gait.
 Stride phase drives the frame index. The bob and effort states the view already computes
 drive scale and the labouring and pushed frames. Trails stay as a faint streak behind the
 saddlecloth. Cue words stay. (The leader's name tag was removed on 2 Dec 2026 because it

@@ -238,6 +238,11 @@ Secondary button (glass):
 - Coats: bay #7a4a24 / points #1f1611, chestnut #a85a2a / #6e3414, grey #b8bcc2 / #6b7079,
   black #242122 / #0d0c0c, brown #4e3120 / #1c110b; far legs in a darker shade.
 - Solid fills, no outlines, no eyes. Jockey body, sleeves, cap from the silks hexes.
+- Gaits (3 Dec 2026): canter 0.6 s a stride, gallop 0.45 s, flat out 0.42 s; gait blend
+  0.4 s; canter below 70% of par, flat out above 104% or when driven. Flat out is the gallop
+  stretched: legs ×1.18, body 1.2 px lower, neck −8° with ×1.3 swing, head −10°, jockey
+  lean −12° with a 20° arm pump. Labouring: stride ×0.8, bounce ×1.7, neck +8°, head +4°
+  rolling ±10°, tail flat. Pushed: jockey lean −14°, 1.5 px lower, arm pump 28°.
 
 ### Day-tick overlay
 - Dimmed screen, date rolling, one log line per tick step from the sim's events,
