@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatMoney, formatPersonShort, formatShortDate, seasonWeek } from "../lib/format";
-import { usePlayerHorses, usePlayerStable, useUnreadCount } from "../state/selectors";
+import { usePlayerStable, useUnreadCount } from "../state/selectors";
 import { useWorldStore } from "../state/world-store";
 import {
   Button,
@@ -19,8 +19,7 @@ import {
 } from "../ui";
 
 /**
- * The player header on every screen: crest, stable name, trainer and horses
- * in training, balance, week and date, inbox, and the Continue control.
+ * The player header on every screen: crest, stable name, trainer, balance, week and date, inbox, and the Continue control.
  * Continue runs the day tick: one day on, entries close and runners are declared.
  */
 export function PlayerHeader() {
@@ -28,7 +27,6 @@ export function PlayerHeader() {
   const world = useWorldStore((s) => s.world);
   const advanceDay = useWorldStore((s) => s.advanceDay);
   const stable = usePlayerStable();
-  const horses = usePlayerHorses();
   const trainer = world?.people.find((p) => p.id === stable?.trainer_person);
   const unread = useUnreadCount();
   const router = useRouter();
@@ -56,8 +54,7 @@ export function PlayerHeader() {
             {stable?.name ?? "—"}
           </DisplayText>
           <Caption numberOfLines={1}>
-            {trainer ? formatPersonShort(trainer.first_name, trainer.last_name) : "—"} ·{" "}
-            {horses.length} in training
+            {trainer ? formatPersonShort(trainer.first_name, trainer.last_name) : "—"}
           </Caption>
         </View>
         <View style={styles.money}>
