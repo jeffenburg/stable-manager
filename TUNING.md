@@ -332,6 +332,15 @@ Harness: none yet; `owners.test.ts` forces a poor, sour owner and checks the cha
 settlement a fortnight on, and the horse leaving after two late months. `econ` in step 5
 will show how often a first owner walks in a season, which is the number to tune to.
 
+## 2026-12-02 — The training fee's band and its effect (Money moves step 4)
+Constant: `packages/sim/src/money/fees.ts` FEE — floor 30, ceiling 120, typical 35 + 0.5 × reputation,
+band typical − 10 to typical + 20, step 5, drift −1 relationship per £5 above typical and +0.5 per £5
+below, per month-end.
+Why: the generator already prices yards at 35 + 0.5 × reputation, so that is the going rate; a new
+yard (reputation ~40) sits at £55 with a £45–£75 band. Charging the top of the band costs an owner 4
+points of goodwill a month, which the late-payment rule turns into money within a season.
+Harness: none yet; `fees.test.ts` checks the band, the clamp and the drift at month-end.
+
 ## Phase 1 tuning items
 
 In priority order. Each needs a harness measurement before and after, like the entries above.
