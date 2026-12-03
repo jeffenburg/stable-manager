@@ -414,15 +414,8 @@ function RunnerMarker({
     opacity: frame.value.trail > 0 ? (frame.value.effort ? 0.8 : 0.45) : 0,
     transform: [{ translateX: -frame.value.trail }],
   }));
-  // The name tag sits below the disc on the stands' half and above it on the far half,
-  // so it never clips against a rail; the cue takes the other side.
-  const tagStyle = useAnimatedStyle(() => {
-    const below = frame.value.s < LATERAL_SLOTS / 2;
-    return {
-      opacity: frame.value.isLeader ? 1 : 0,
-      transform: [{ translateY: below ? size + 3 : -(TAG_HEIGHT + 3) }],
-    };
-  });
+  // The cue sits above the disc on the stands' half and below it on the far half, so it
+  // never clips against a rail.
   const cueStyle = useAnimatedStyle(() => {
     const below = frame.value.s < LATERAL_SLOTS / 2;
     return {
@@ -443,11 +436,6 @@ function RunnerMarker({
       <Animated.View
         style={[styles.trail, { backgroundColor: runner.colour, top: half - 2 }, trailStyle]}
       />
-      <Animated.View style={[styles.tag, tagStyle]}>
-        <DisplayText size={11} weight={700} color={colors.text} numberOfLines={1}>
-          {runner.name}
-        </DisplayText>
-      </Animated.View>
       <Animated.View style={[styles.cue, cueStyle]}>
         <AnimatedTextInput
           editable={false}
@@ -533,16 +521,6 @@ const styles = StyleSheet.create({
   markerLabel: { position: "absolute", bottom: 5, left: 4 },
   runner: { position: "absolute", top: 0, left: 0, alignItems: "center" },
   trail: { position: "absolute", left: 0, height: 4, borderRadius: 2 },
-  tag: {
-    position: "absolute",
-    top: 0,
-    height: TAG_HEIGHT,
-    justifyContent: "center",
-    paddingHorizontal: 5,
-    borderRadius: 4,
-    backgroundColor: "rgba(9,12,10,0.85)",
-    maxWidth: 120,
-  },
   cue: {
     position: "absolute",
     top: 0,

@@ -142,7 +142,7 @@ Secondary button (glass):
   `#a7855a`, Polytrack `#8b8072`, dirt `#b08a5e`) between two 2px white rails, stands' side at
   the top; furlong markers as hairlines with a 10px label; the finish post in the accent.
   Runners are 22px discs in the silks' body colour with the racecard number in 11px
-  condensed; ours 28px with a 2px accent ring; the leader carries a small dark name tag.
+  condensed; ours 28px with a 2px accent ring; no name tag on the leader.
   Scale 11 px per length; the camera keeps the leader at 88% of the width. Under the
   markers a texture scrolls with the camera so the ground is seen to pass: mown stripes
   every 30 px (black at 7%) and a 2×6 px white post every 36 px on both rails. The running
@@ -212,7 +212,7 @@ Secondary button (glass):
   thirds, furlong markers and rails scrolling right to left, post entering in the
   last furlong. Track band in the surface colour, white rails, stands' side at top.
 - Runners: numbered discs in the silks' body colour; ours larger with an accent
-  ring; leader carries a name tag. Smooth interpolation at all speeds; 1× is real
+  ring. Smooth interpolation at all speeds; 1× is real
   time and the default; Skip goes to a frozen finish.
 - Runners under effort: a stride bob (~0.45 s, 1.2–2.4 px, heavier as energy drops), a
   4 px trail in the silks colour behind a quickening runner (up to 36 px plus 10 for a
