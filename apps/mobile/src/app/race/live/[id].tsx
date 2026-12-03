@@ -354,6 +354,17 @@ export default function LiveRaceScreen() {
                   >
                     {String(rank)}
                   </DisplayText>
+                  <View
+                    style={[
+                      styles.orderDisc,
+                      { backgroundColor: viewRunners[o.runner]?.colour ?? colors.label },
+                      mine && styles.orderDiscOurs,
+                    ]}
+                  >
+                    <DisplayText size={11} weight={800} color="#ffffff" tracking={0}>
+                      {String(o.runner + 1)}
+                    </DisplayText>
+                  </View>
                   <DisplayText
                     size={type.numberMd}
                     weight={700}
@@ -542,6 +553,16 @@ const styles = StyleSheet.create({
     marginTop: 6,
     paddingHorizontal: 4,
   },
+  orderDisc: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.35)",
+  },
+  orderDiscOurs: { borderWidth: 2, borderColor: colors.accent },
   orderRow: {
     flexDirection: "row",
     alignItems: "center",

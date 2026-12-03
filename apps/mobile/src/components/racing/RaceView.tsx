@@ -55,6 +55,12 @@ interface RaceViewProps {
 const BAND_HEIGHT = 150;
 const TAG_HEIGHT = 18;
 const RAIL = 2;
+/** The texture tile: mown stripes every 30 px (2.5 lengths) and a rail post every 36 px (3 lengths); 180 px repeats both. */
+const TILE = 180;
+const STRIPE = 30;
+const POST_GAP = 36;
+const POST_W = 2;
+const POST_H = 6;
 const INSET = 14;
 
 /**
@@ -138,6 +144,7 @@ export const RaceView = forwardRef<RaceViewHandle, RaceViewProps>(function RaceV
       style={[styles.band, { backgroundColor: surfaceColour }]}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
     >
+      {width > 0 ? <TrackTexture camLeft={camLeft} width={width} /> : null}
       <View style={[styles.rail, styles.railTop]} />
       <View style={[styles.rail, styles.railBottom]} />
       <Label color="rgba(255,255,255,0.7)" style={styles.stands}>
@@ -171,6 +178,38 @@ export const RaceView = forwardRef<RaceViewHandle, RaceViewProps>(function RaceV
     </View>
   );
 });
+
+/**
+ * What moves between the furlong markers: mown stripes across the grass and
+ * posts along both rails, tiled and scrolled with the camera so the ground is
+ * seen to pass even when no marker is in view.
+ */
+function TrackTexture({ camLeft, width }: { camLeft: SharedValue<number>; width: number }) {
+  const tiles = Math.ceil(width / TILE) + 2;
+  const style = useAnimatedStyle(() => {
+    const px = camLeft.value * PX_PER_FURLONG;
+    const shift = ((px % TILE) + TILE) % TILE;
+    return { transform: [{ translateX: -shift }] };
+  });
+  const stripes = Array.from({ length: (TILE / STRIPE) * tiles }, (_, i) => i);
+  const posts = Array.from({ length: (TILE / POST_GAP) * tiles }, (_, i) => i);
+  return (
+    <Animated.View style={[styles.texture, { width: TILE * tiles }, style]} pointerEvents="none">
+      {stripes.map((i) => (
+        <View
+          key={`s${i}`}
+          style={[styles.stripe, { left: i * STRIPE }, i % 2 === 1 && styles.stripeDark]}
+        />
+      ))}
+      {posts.map((i) => (
+        <View key={`p${i}`} style={[styles.post, styles.postTop, { left: i * POST_GAP }]} />
+      ))}
+      {posts.map((i) => (
+        <View key={`q${i}`} style={[styles.post, styles.postBottom, { left: i * POST_GAP }]} />
+      ))}
+    </Animated.View>
+  );
+}
 
 function FurlongMarker({
   furlong,
@@ -293,6 +332,17 @@ const styles = StyleSheet.create({
   },
   railTop: { top: 0 },
   railBottom: { bottom: 0 },
+  texture: { position: "absolute", top: 0, bottom: 0, left: 0 },
+  stripe: { position: "absolute", top: 0, bottom: 0, width: STRIPE },
+  stripeDark: { backgroundColor: "rgba(0,0,0,0.07)" },
+  post: {
+    position: "absolute",
+    width: POST_W,
+    height: POST_H,
+    backgroundColor: "rgba(255,255,255,0.85)",
+  },
+  postTop: { top: RAIL },
+  postBottom: { bottom: RAIL },
   stands: { position: "absolute", top: 4, left: 8, letterSpacing: 0.8 },
   marker: {
     position: "absolute",

@@ -136,7 +136,11 @@ Secondary button (glass):
   the top; furlong markers as hairlines with a 10px label; the finish post in the accent.
   Runners are 22px discs in the silks' body colour with the racecard number in 11px
   condensed; ours 28px with a 2px accent ring; the leader carries a small dark name tag.
-  Scale 11 px per length; the camera keeps the leader at 88% of the width.
+  Scale 11 px per length; the camera keeps the leader at 88% of the width. Under the
+  markers a texture scrolls with the camera so the ground is seen to pass: mown stripes
+  every 30 px (black at 7%) and a 2×6 px white post every 36 px on both rails. The running
+  order carries each runner's racecard number as a 22 px disc in its silks colour before
+  the name, so the list and the track read the same way.
 - **Staff quote**: italic sentence, name underneath, 3px orange left border for
   the assistant trainer, none for others.
 - **Silks**: a 40px jockey-jacket SVG in the owner's colours, inside a 52px
