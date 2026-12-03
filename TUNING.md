@@ -319,7 +319,7 @@ drain of about £3,000 a month before prize money, so the £18,000 lasts six mon
 £10,000 overdraft another three. The sales start has no fee income and three horses' keep: about
 £6,900 a month out, so the fund left over matters. Both sit in §10's "about four months of runway
 if nothing goes right" once a few race-day costs land.
-Harness: none yet; `pnpm harness econ` arrives in step 5 and will move these numbers.
+Harness: `pnpm harness econ` (step 5) reads these; its first numbers are in the step-5 entry below.
 
 ## 2026-12-02 — Owners who pay late (Money moves step 3)
 Constant: `packages/sim/src/money/owners.ts` OWNERS — lateBase 0.04; lateWealthBelow 35;
@@ -340,6 +340,21 @@ Why: the generator already prices yards at 35 + 0.5 × reputation, so that is th
 yard (reputation ~40) sits at £55 with a £45–£75 band. Charging the top of the band costs an owner 4
 points of goodwill a month, which the late-payment rule turns into money within a season.
 Harness: none yet; `fees.test.ts` checks the band, the clamp and the drift at month-end.
+
+## 2026-12-02 — The economy run, first numbers (Money moves step 5)
+Constant: `packages/sim/src/policy/policies.ts` POLICY — minLeadDays 3, lookaheadDays 14, sensible
+minFitness 65, maxFatigue 45, localKm 150, workBelowFitness 70, easyDaysAfterRun 5.
+Why: the two v1 policies of DESIGN.md §17, scripted so the harness can measure the economy.
+Harness: `pnpm harness econ --seasons 1 --seeds 2` (seeds 42-0, 42-1; 110 s): naive 27–30 runs and 2–3
+wins a career, median balance £12,649 → £5,876 → £7,035 → £4,762 by month-end; sensible 17–27 runs
+and 2–3 wins, £12,505 → £6,086 → £4,270 → £981. Both 100% alive at four months; conservation held
+on every tick. Two readings: (1) the drain is about £3,000 a month before prize money, as the
+step-1 arithmetic said, and a season of prize money at this level does not cover it, so the §10
+"four months of runway" is honest; (2) sensible ends poorer than naive because it runs less often
+and sets the fee to the going rate, which is below the generated fee, so its care buys nothing yet:
+fitness and placement need to pay before the sensible policy can be the informed one of §17. The
+18-month bands need five seasons (about four minutes a career); run `--seasons 5 --seeds 4` when a
+quiet hour is free.
 
 ## Phase 1 tuning items
 
