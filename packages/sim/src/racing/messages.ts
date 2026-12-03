@@ -1,4 +1,4 @@
-import type { IsoDate, Message, World } from "../schema";
+import type { IsoDate, Message, Staff, World } from "../schema";
 
 /** The inbox (DESIGN.md §14 "Home"): reading and counting messages. Pure. */
 
@@ -26,6 +26,22 @@ export function inbox(world: World): Message[] {
       b.date.localeCompare(a.date) ||
       Number(a.read_at !== null) - Number(b.read_at !== null) ||
       b.id.localeCompare(a.id),
+  );
+}
+
+/**
+ * Who writes for the yard: the assistant trainer, else the head lad, else
+ * nobody (the game itself signs). A 12-box yard starts with no assistant
+ * (DESIGN.md §2, §9), so most careers hear from the head lad first.
+ */
+export function yardVoice(world: World): Staff | null {
+  const staff = world.people.filter(
+    (p): p is Staff => p.role === "staff" && p.stable_id === world.player_stable_id,
+  );
+  return (
+    staff.find((p) => p.attributes.staff_role === "assistant_trainer") ??
+    staff.find((p) => p.attributes.staff_role === "head_lad") ??
+    null
   );
 }
 

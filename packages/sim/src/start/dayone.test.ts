@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { generateWorld, startPlayerStable } from "../generate";
+import { yardVoice } from "../racing/messages";
 import { createRng } from "../rng";
 import { WorldSchema, worldOrderingViolations } from "../schema";
-import { DAY_ONE, dayOne, distanceKm, localMeetings, yardVoice } from "./dayone";
+import { DAY_ONE, dayOne, distanceKm, localMeetings } from "./dayone";
 import { chooseFirstOwner, startingOwners } from "./owners";
 import { registerPlayer } from "./player";
 import { bidOnLot, finishSales, lotInRing, settleLot, startingSales } from "./sales";

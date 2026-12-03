@@ -1,5 +1,5 @@
-import { nextMessageId } from "../racing/messages";
-import type { Fixture, Horse, LatLng, Message, Owner, Staff, Track, World } from "../schema";
+import { nextMessageId, yardVoice } from "../racing/messages";
+import type { Fixture, Horse, LatLng, Message, Owner, Track, World } from "../schema";
 import { addDays } from "../time/date";
 import { type HorseOrigin, originWords, ownerDisplayName } from "./owners";
 
@@ -69,18 +69,6 @@ function names(horses: readonly Horse[]): string {
   const list = horses.map((h) => h.name);
   if (list.length <= 1) return list[0] ?? "";
   return `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
-}
-
-/** The assistant trainer, else the head lad, else nobody. */
-export function yardVoice(world: World): Staff | null {
-  const staff = world.people.filter(
-    (p): p is Staff => p.role === "staff" && p.stable_id === world.player_stable_id,
-  );
-  return (
-    staff.find((p) => p.attributes.staff_role === "assistant_trainer") ??
-    staff.find((p) => p.attributes.staff_role === "head_lad") ??
-    null
-  );
 }
 
 /**

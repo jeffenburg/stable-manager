@@ -33,7 +33,7 @@ export {
   setInstructions,
   startRace,
 } from "./instructions";
-export { inbox, markMessageRead, nextMessageId, unreadCount } from "./messages";
+export { inbox, markMessageRead, nextMessageId, unreadCount, yardVoice } from "./messages";
 export { phraseFor } from "./phrases";
 export {
   FIT,

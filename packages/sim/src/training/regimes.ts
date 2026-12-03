@@ -487,6 +487,7 @@ export function applyTraining(
   );
   const rider = staff.find((p) => p.attributes.staff_role === "work_rider");
   const headLad = staff.find((p) => p.attributes.staff_role === "head_lad");
+  const vet = staff.find((p) => p.attributes.staff_role === "vet");
   const messages: Message[] = [];
   let msgNo = world.messages.length;
   const injured: string[] = [];
@@ -546,7 +547,7 @@ export function applyTraining(
           stable_id: playerId as string,
           date,
           kind: "vet_warning",
-          from_person: null,
+          from_person: vet?.id ?? null,
           subject: `The vet on ${horse.name}`,
           body: vetWarning(horse, regime, day.weekly_risk),
           race_id: null,

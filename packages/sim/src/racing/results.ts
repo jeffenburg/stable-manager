@@ -5,6 +5,7 @@ import { logCell } from "../schema";
 import { debriefFor, ownerLine } from "./debrief";
 import { simulateRace } from "./engine";
 import { setupFromEntries } from "./entries";
+import { yardVoice } from "./messages";
 import { surfaceFamily } from "./rating";
 
 /**
@@ -189,12 +190,7 @@ export function runRace(world: World, race: Race, date: IsoDate): RunRaceResult 
   // The debrief: one message per runner of ours, from the assistant, with the owner's line.
   const messages: Message[] = [];
   if (world.player_stable_id !== null && ourIds.length > 0) {
-    const assistant = world.people.find(
-      (p) =>
-        p.role === "staff" &&
-        p.stable_id === world.player_stable_id &&
-        p.attributes.staff_role === "assistant_trainer",
-    );
+    const assistant = yardVoice(world);
     let msgNo = world.messages.length;
     for (const horseId of ourIds) {
       const horse = horses.get(horseId);

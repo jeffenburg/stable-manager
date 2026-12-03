@@ -4,7 +4,6 @@ export {
   distanceKm,
   type LocalMeeting,
   localMeetings,
-  yardVoice,
 } from "./dayone";
 export {
   ambitionWords,
