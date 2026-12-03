@@ -33,6 +33,10 @@ export const PLAYER_START = {
   boxes: 12,
   /** The yard taken over still has to have been a going concern. */
   minYardHorses: 2,
+  /** The staff a new yard keeps: the head lad (the "one lad" of §2) and the vet and farrier on retainers. */
+  staff: ["head_lad", "vet", "farrier"] as const,
+  /** The player's starting overdraft limit (DESIGN.md §10 "The bank"). */
+  overdraft: 10_000,
 } as const;
 
 /**
@@ -60,11 +64,29 @@ export function startPlayerStable(world: World, horses: number = PLAYER_START.ho
     .sort((a, b) => (counts.get(a.id) ?? 0) - (counts.get(b.id) ?? 0) || compareIds(a.id, b.id))[0];
   const takerId = taker?.id ?? null;
 
+  // The staff beyond the start crew go with the horses; one of each kept role stays.
+  const kept = new Set<string>();
+  const staying = new Set<string>();
+  for (const p of world.people) {
+    if (p.role !== "staff" || p.stable_id !== player.id) continue;
+    const role = p.attributes.staff_role;
+    if ((PLAYER_START.staff as readonly string[]).includes(role) && !kept.has(role)) {
+      kept.add(role);
+      staying.add(p.id);
+    }
+  }
   return {
     ...world,
     player_stable_id: player.id,
     stables: world.stables.map((s) =>
-      s.id === player.id ? { ...s, box_count: PLAYER_START.boxes } : s,
+      s.id === player.id
+        ? { ...s, box_count: PLAYER_START.boxes, overdraft_limit: PLAYER_START.overdraft }
+        : s,
+    ),
+    people: world.people.map((p) =>
+      p.role === "staff" && p.stable_id === player.id && !staying.has(p.id)
+        ? { ...p, stable_id: takerId }
+        : p,
     ),
     horses: world.horses.map((h) =>
       h.stable_id === player.id && !keep.has(h.id) && surplus.some((x) => x.id === h.id)

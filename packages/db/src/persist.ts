@@ -45,6 +45,8 @@ export async function saveWorld(
       await tx.insert(schema.raceLog).values(part);
     for (const part of chunk(rows.messages, chunkSize))
       await tx.insert(schema.message).values(part);
+    for (const part of chunk(rows.transactions, chunkSize))
+      await tx.insert(schema.transaction).values(part);
   });
 }
 
@@ -65,6 +67,10 @@ export async function loadWorld(db: Db, worldId: string): Promise<World | null> 
     runs: await db.select().from(schema.run).where(eq(schema.run.world_id, worldId)),
     race_logs: await db.select().from(schema.raceLog).where(eq(schema.raceLog.world_id, worldId)),
     messages: await db.select().from(schema.message).where(eq(schema.message.world_id, worldId)),
+    transactions: await db
+      .select()
+      .from(schema.transaction)
+      .where(eq(schema.transaction.world_id, worldId)),
   });
 }
 

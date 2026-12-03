@@ -3,6 +3,7 @@ import { IdSchema, IsoDateSchema, MoneySchema, UnitSchema } from "./common";
 import { HorseSchema } from "./horse";
 import { JurisdictionSchema } from "./jurisdiction";
 import { MessageSchema } from "./message";
+import { TransactionSchema } from "./money";
 import { PersonSchema } from "./person";
 import { PlayerSchema } from "./player";
 import { EntrySchema, FixtureSchema, RaceSchema, RunSchema } from "./race";
@@ -59,5 +60,7 @@ export const WorldSchema = z.strictObject({
   race_logs: z.array(RaceLogRecordSchema),
   /** The player's inbox. */
   messages: z.array(MessageSchema),
+  /** The player's ledger (DESIGN.md §10); AI stables move money without rows. */
+  transactions: z.array(TransactionSchema),
 });
 export type World = z.infer<typeof WorldSchema>;

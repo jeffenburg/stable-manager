@@ -1,4 +1,6 @@
 import { loadWfa } from "../content";
+import type { MoneyEvent } from "../money/money";
+import { emptyFlow, MONEY, type MoneyFlow, move } from "../money/money";
 import type { Rng } from "../rng";
 import type {
   Course,
@@ -11,7 +13,6 @@ import type {
   Race,
   RaceSetup,
   RunnerSetup,
-  Stable,
   Track,
   World,
 } from "../schema";
@@ -55,6 +56,7 @@ export type DayEvent =
   | { type: "declared"; race_id: string; date: IsoDate; runners: number }
   | RaceRunEvent
   | RacePendingEvent
+  | MoneyEvent
   | TrainingEvent;
 
 export type EnterResult = { ok: true; world: World; entry: Entry } | { ok: false; reason: string };
@@ -124,15 +126,29 @@ export function withdrawEntry(world: World, entryId: string): WithdrawResult {
   if (race.status === "run" || race.status === "abandoned") {
     return { ok: false, reason: "the race has been run" };
   }
-  return {
-    ok: true,
-    world: {
-      ...world,
-      entries: world.entries.map((e) =>
-        e.id === entryId ? { ...e, withdrawn_reason: "withdrawn" } : e,
-      ),
-    },
+  let w: World = {
+    ...world,
+    entries: world.entries.map((e) =>
+      e.id === entryId ? { ...e, withdrawn_reason: "withdrawn" } : e,
+    ),
   };
+  // A declared runner taken out is a non-runner: the penalty of DESIGN.md §7.
+  if (entry.declared) {
+    const horse = world.horses.find((h) => h.id === entry.horse_id);
+    w = move(
+      w,
+      {
+        stable_id: entry.stable_id,
+        date: world.current_date,
+        category: "penalty",
+        amount: -MONEY.lateWithdrawalPenalty,
+        reference: entry.horse_id,
+        note: `Late withdrawal: ${horse?.name ?? entry.horse_id}, ${race.name}`,
+      },
+      emptyFlow(),
+    );
+  }
+  return { ok: true, world: w };
 }
 
 /** The player's (or anyone's) entry: checks, fee, new world. */
@@ -193,16 +209,20 @@ export function enterHorse(
   return {
     ok: true,
     entry,
-    world: {
-      ...world,
-      entries: [...world.entries, entry],
-      stables: chargeStable(world.stables, stable.id, fee),
-    },
+    world: move(
+      { ...world, entries: [...world.entries, entry] },
+      {
+        stable_id: stable.id,
+        date,
+        category: "entry_fee",
+        amount: -fee,
+        counterparty: horse.owner_id === stable.trainer_person ? null : horse.owner_id,
+        reference: horse.id,
+        note: `${supplementary ? "Supplementary entry" : "Entry"}: ${horse.name}, ${race.name}`,
+      },
+      emptyFlow(),
+    ),
   };
-}
-
-function chargeStable(stables: readonly Stable[], stableId: string, fee: number): Stable[] {
-  return stables.map((s) => (s.id === stableId ? { ...s, balance: s.balance - fee } : s));
 }
 
 /** Horse ids with an active entry in a race within the busy window of `date`. */
@@ -366,6 +386,7 @@ export function closeEntries(
   raceId: string,
   rng: Rng,
   date: IsoDate,
+  flow: MoneyFlow = emptyFlow(),
 ): { world: World; event: DayEvent | null } {
   const race = world.races.find((r) => r.id === raceId);
   if (!race || !isOpen(race)) return { world, event: null };
@@ -378,19 +399,51 @@ export function closeEntries(
   const horses = new Map(world.horses.map((h) => [h.id, h]));
   const out = ballotOut(all, horses, race, ctx.jurisdiction.rules.max_field_size);
 
-  let stables = world.stables;
-  for (const e of fresh) stables = chargeStable(stables, e.stable_id, e.fee);
+  // AI yards pay their fees as they enter; anyone balloted out gets the fee back.
+  let w: World = world;
+  const ownerOf = (e: Entry) => {
+    const horse = horses.get(e.horse_id);
+    const stable = w.stables.find((s) => s.id === e.stable_id);
+    return horse && stable && horse.owner_id !== stable.trainer_person ? horse.owner_id : null;
+  };
+  for (const e of fresh) {
+    w = move(
+      w,
+      {
+        stable_id: e.stable_id,
+        date,
+        category: "entry_fee",
+        amount: -e.fee,
+        counterparty: ownerOf(e),
+        reference: e.horse_id,
+        note: `Entry: ${horses.get(e.horse_id)?.name ?? e.horse_id}, ${race.name}`,
+      },
+      flow,
+    );
+  }
   const withdraw = (e: Entry): Entry => {
     if (!out.has(e.id)) return e;
-    stables = chargeStable(stables, e.stable_id, -e.fee); // the fee comes back
+    w = move(
+      w,
+      {
+        stable_id: e.stable_id,
+        date,
+        category: "entry_fee",
+        amount: e.fee,
+        counterparty: ownerOf(e),
+        reference: e.horse_id,
+        note: `Balloted out: ${horses.get(e.horse_id)?.name ?? e.horse_id}, ${race.name}; fee refunded`,
+      },
+      flow,
+    );
     return { ...e, withdrawn_reason: "balloted out" };
   };
-  const entries = [...world.entries.map(withdraw), ...fresh.map(withdraw)];
-  const races = world.races.map((r) =>
+  const entries = [...w.entries.map(withdraw), ...fresh.map(withdraw)];
+  const races = w.races.map((r) =>
     r.id === race.id ? { ...r, status: "entries_closed" as const } : r,
   );
   return {
-    world: { ...world, entries, stables, races },
+    world: { ...w, entries, races },
     event: {
       type: "entries_closed",
       race_id: race.id,

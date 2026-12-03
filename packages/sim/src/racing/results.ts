@@ -1,3 +1,4 @@
+import { emptyFlow, type MoneyFlow, raceMoney } from "../money/money";
 import { learnFromRace, raceNote } from "../perception/learn";
 import { createRng } from "../rng";
 import type { Horse, IsoDate, Message, Race, RaceLog, Run, RunningStyle, World } from "../schema";
@@ -88,7 +89,12 @@ export function observedStyle(log: RaceLog, runner: number): RunningStyle {
  * Run a declared race and write everything back. `date` is the tick's date for the
  * event; the form line carries the race's own date. Null when there is no field.
  */
-export function runRace(world: World, race: Race, date: IsoDate): RunRaceResult | null {
+export function runRace(
+  world: World,
+  race: Race,
+  date: IsoDate,
+  flow?: MoneyFlow,
+): RunRaceResult | null {
   const setup = setupFromEntries(world, race);
   if (!setup) return null;
   const log = simulateRace(setup, `${world.seed}/run`);
@@ -229,15 +235,16 @@ export function runRace(world: World, race: Race, date: IsoDate): RunRaceResult 
   }
 
   const winnerIndex = log.result.order[0] ?? 0;
+  const written: World = {
+    ...world,
+    horses: world.horses.map((h) => updated.get(h.id) ?? h),
+    races: world.races.map((r) => (r.id === race.id ? { ...r, status: "run" as const } : r)),
+    runs: [...world.runs, ...runs],
+    race_logs: [...world.race_logs, { id: race.id, log }],
+    messages: [...world.messages, ...messages],
+  };
   return {
-    world: {
-      ...world,
-      horses: world.horses.map((h) => updated.get(h.id) ?? h),
-      races: world.races.map((r) => (r.id === race.id ? { ...r, status: "run" as const } : r)),
-      runs: [...world.runs, ...runs],
-      race_logs: [...world.race_logs, { id: race.id, log }],
-      messages: [...world.messages, ...messages],
-    },
+    world: raceMoney(written, race, log, [...entriesByHorse.values()], date, flow ?? emptyFlow()),
     log,
     event: {
       type: "race_run",

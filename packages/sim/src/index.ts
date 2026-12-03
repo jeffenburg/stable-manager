@@ -2,6 +2,7 @@
 // no I/O, no Date.now(), no Math.random(). See CLAUDE.md.
 export * from "./content";
 export * from "./generate";
+export * from "./money";
 export * from "./perception";
 export * from "./racing";
 export * from "./rng";

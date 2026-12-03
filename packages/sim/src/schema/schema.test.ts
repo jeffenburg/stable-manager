@@ -370,6 +370,7 @@ const world: World = {
   },
   player_stable_id: null,
   player: null,
+  transactions: [],
   jurisdictions: [gb],
   tracks: [chester],
   stables: [stable],

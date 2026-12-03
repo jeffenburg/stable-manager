@@ -5,6 +5,7 @@ export * from "./common";
 export * from "./horse";
 export * from "./jurisdiction";
 export * from "./message";
+export * from "./money";
 export * from "./ordering";
 export * from "./person";
 export * from "./player";

@@ -48,6 +48,7 @@ describe("worldToRows / rowsToWorld", () => {
       runs: shuffled(rows.runs, "n"),
       race_logs: shuffled(rows.race_logs, "l"),
       messages: shuffled(rows.messages, "m"),
+      transactions: shuffled(rows.transactions, "x"),
     };
     expect(rowsToWorld(scrambled)).toStrictEqual(original);
   });

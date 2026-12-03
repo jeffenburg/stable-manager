@@ -1,3 +1,12 @@
+import {
+  emptyFlow,
+  isFirstOfMonth,
+  type MoneyEvent,
+  type MoneyFlow,
+  monthEnd,
+  playerBalance,
+  playerDayMoney,
+} from "../money/money";
 import { closeEntries, type DayEvent, declareRunners } from "../racing/entries";
 import { hasPlayerRunner } from "../racing/instructions";
 import { runRace } from "../racing/results";
@@ -21,6 +30,8 @@ export interface DayTick {
   world: World;
   date: IsoDate;
   events: DayEvent[];
+  /** Money that crossed the world's edge today, for the conservation check (DESIGN.md §17). */
+  flow: MoneyFlow;
 }
 
 export function tickDay(world: World): DayTick {
@@ -44,6 +55,7 @@ export function tickDay(world: World): DayTick {
     })),
   };
   const events: DayEvent[] = [];
+  const flow = emptyFlow();
 
   // Races are in id order, which is calendar order.
   for (const race of world.races) {
@@ -52,7 +64,7 @@ export function tickDay(world: World): DayTick {
       (current.status === "scheduled" || current.status === "entries_open") &&
       current.entries_close_at <= date
     ) {
-      const closed = closeEntries(w, race.id, rng.fork(`close:${race.id}`), date);
+      const closed = closeEntries(w, race.id, rng.fork(`close:${race.id}`), date, flow);
       w = closed.world;
       if (closed.event) events.push(closed.event);
       current = w.races.find((r) => r.id === race.id) ?? current;
@@ -83,7 +95,7 @@ export function tickDay(world: World): DayTick {
 
   // Leftovers first: they belong to a day already lived, before today's training.
   const runDue = (race: (typeof due)[number]) => {
-    const run = runRace(w, race, date);
+    const run = runRace(w, race, date, flow);
     if (!run) return;
     w = run.world;
     events.push(run.event);
@@ -96,6 +108,14 @@ export function tickDay(world: World): DayTick {
   const trained = applyTraining(w, date, rng.fork("training"), racing);
   w = trained.world;
   events.push(trained.event);
+
+  // The first of the month: owners pay, the yard pays (DESIGN.md §10).
+  let monthLines: MoneyEvent["month_end"] = null;
+  if (isFirstOfMonth(date)) {
+    const closed = monthEnd(w, date, flow);
+    w = closed.world;
+    monthLines = closed.lines;
+  }
 
   // Today's racing, except the races with a runner of the player's, which wait for the
   // pre-race screen.
@@ -110,5 +130,16 @@ export function tickDay(world: World): DayTick {
     }
     runDue(race);
   }
-  return { world: w, date, events };
+  const day = playerDayMoney(w, date);
+  if (monthLines || day.prize_in > 0 || day.race_costs > 0) {
+    events.push({
+      type: "money",
+      date,
+      month_end: monthLines,
+      prize_in: day.prize_in,
+      race_costs: day.race_costs,
+      balance: playerBalance(w),
+    });
+  }
+  return { world: w, date, events, flow };
 }
