@@ -1,4 +1,12 @@
-import { FEE, feeBand, feeWords, monthToDate, overdraftLine, statementsOf } from "@stable/sim";
+import {
+  FEE,
+  feeBand,
+  feeWords,
+  monthToDate,
+  overdraftLine,
+  statementsOf,
+  trainersTable,
+} from "@stable/sim";
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
@@ -53,7 +61,17 @@ export default function OfficeScreen() {
   const pnl = useMemo(() => (world ? monthToDate(world) : null), [world]);
   const statements = useMemo(() => (world ? statementsOf(world) : []), [world]);
   const bank = useMemo(() => (world ? overdraftLine(world) : null), [world]);
+  const table = useMemo(
+    () => (world ? trainersTable(world, world.current_date.slice(0, 4)) : []),
+    [world],
+  );
   if (!world || !stable || !pnl || !bank) return null;
+  const ourRank = table.findIndex((r) => r.is_player);
+  const shown = table.slice(0, 8);
+  if (ourRank >= 8) {
+    const ours = table[ourRank];
+    if (ours) shown.push(ours);
+  }
 
   const band = feeBand(stable.reputation);
   const fee = stable.fee_per_day;
@@ -80,6 +98,66 @@ export default function OfficeScreen() {
       >
         Office
       </DisplayText>
+
+      <SectionHeader
+        title={`Trainers' championship ${world.current_date.slice(0, 4)}`}
+        right={
+          <Caption>
+            {ourRank >= 0
+              ? `we are ${ourRank + 1}${ordinalSuffix(ourRank + 1)} of ${table.length}`
+              : ""}
+          </Caption>
+        }
+      />
+      <Pane paddingVertical={4} paddingHorizontal={12}>
+        {shown.map((row, i) => {
+          const rank = table.indexOf(row) + 1;
+          return (
+            <View
+              key={row.stable_id}
+              style={[
+                styles.tableRow,
+                row.is_player && styles.ourRow,
+                i === shown.length - 1 && styles.lastRow,
+              ]}
+            >
+              <DisplayText
+                size={type.numberSm}
+                weight={700}
+                color={row.is_player ? colors.accent : colors.muted}
+                style={styles.rank}
+              >
+                {String(rank)}
+              </DisplayText>
+              <DisplayText
+                size={type.numberMd}
+                weight={700}
+                color={row.is_player ? colors.accent : colors.text}
+                numberOfLines={1}
+                style={styles.flex}
+              >
+                {row.name}
+              </DisplayText>
+              <Caption style={styles.tableCell}>
+                {row.wins}-{row.places}-{row.runs}
+              </Caption>
+              <DisplayText
+                size={type.numberSm}
+                weight={700}
+                color={colors.label}
+                align="right"
+                style={styles.prize}
+              >
+                {formatMoney(row.prize)}
+              </DisplayText>
+            </View>
+          );
+        })}
+      </Pane>
+      <Caption style={styles.tableNote}>
+        Wins-places-runs and prize money won this season, gross. Integrity{" "}
+        {Math.round(stable.integrity)}.
+      </Caption>
 
       <SectionHeader
         title="The bank"
@@ -299,7 +377,21 @@ function Line({
   );
 }
 
+function ordinalSuffix(n: number): string {
+  const v = n % 100;
+  if (v >= 11 && v <= 13) return "th";
+  return ["th", "st", "nd", "rd"][n % 10 > 3 ? 0 : n % 10] ?? "th";
+}
+
 const styles = StyleSheet.create({
+  tableRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 32 },
+  ourRow: { backgroundColor: lines.ourTint, marginHorizontal: -12, paddingHorizontal: 12 },
+  lastRow: {},
+  rank: { width: 18 },
+  flex: { flex: 1, minWidth: 0 },
+  tableCell: { width: 54 },
+  prize: { width: 64 },
+  tableNote: { paddingHorizontal: 4 },
   bank: { gap: 8 },
   bankRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" },
   right: { alignItems: "flex-end" },

@@ -242,6 +242,8 @@ export const HorseStateSchema = z.strictObject({
   regime: RegimeSchema.optional(),
   /** A stewards' ban runs to this date inclusive (DESIGN.md §9); unset or null when free to run. */
   banned_until: IsoDateSchema.nullable().optional(),
+  /** When an AI yard put the horse up for sale (DESIGN.md §12); unset when not listed. */
+  listed_at: IsoDateSchema.optional(),
   /** When the work rider last reported, and when the vet last warned. */
   last_work_report: IsoDateSchema.optional(),
   last_vet_warning: IsoDateSchema.optional(),

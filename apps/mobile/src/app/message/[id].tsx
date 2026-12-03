@@ -107,13 +107,15 @@ export default function MessageScreen() {
                 ? " · The vet"
                 : message.kind === "stewards"
                   ? " · The stewards"
-                  : message.kind === "welcome"
-                    ? " · The yard"
-                    : message.kind === "statement" ||
-                        message.kind === "game_over" ||
-                        message.kind === "owner_late"
-                      ? " · The bank"
-                      : ""}
+                  : message.kind === "market"
+                    ? " · The market"
+                    : message.kind === "welcome"
+                      ? " · The yard"
+                      : message.kind === "statement" ||
+                          message.kind === "game_over" ||
+                          message.kind === "owner_late"
+                        ? " · The bank"
+                        : ""}
             {role ? `, ${role}` : ""}
           </DisplayText>
           <DisplayText size={type.screenTitleLong} weight={800} uppercase style={shadow.text}>

@@ -50,6 +50,16 @@ export {
   setInstructions,
   startRace,
 } from "./instructions";
+export {
+  claimAfterRace,
+  isMarketDay,
+  MARKET,
+  type MarketEvent,
+  marketWeek,
+  type TrainerRow,
+  trainersTable,
+  yardMedianMark,
+} from "./market";
 export { inbox, markMessageRead, nextMessageId, unreadCount, yardVoice } from "./messages";
 export { phraseFor } from "./phrases";
 export {

@@ -81,6 +81,11 @@ export function tickLogLines(world: World, events: readonly DayEvent[]): TickLog
     }
   }
 
+  const market = events.find((e) => e.type === "market");
+  if (market && market.type === "market" && (market.listed > 0 || market.sold > 0)) {
+    lines.push(`Market: ${market.listed} listed, ${market.sold} sold between the yards`);
+  }
+
   const run = events.flatMap((e) => (e.type === "race_run" ? [e] : []));
   if (run.length > 0) {
     const meetings = new Set(run.map((e) => races.get(e.race_id)?.fixture_id));

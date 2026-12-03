@@ -1,0 +1,370 @@
+import { emptyFlow, type MoneyFlow, move } from "../money/money";
+import type { Rng } from "../rng";
+import type {
+  Horse,
+  IsoDate,
+  Message,
+  Race,
+  RaceLog,
+  Stable,
+  TrainerPersonality,
+  World,
+} from "../schema";
+import { daysBetween, isoWeekday, racingAge } from "../time/date";
+import { perceivedMark } from "./placing";
+
+/**
+ * The AI market (DESIGN.md §12; built 3 Dec 2026, Phase 6.3): once a week the AI yards
+ * sell horses that no longer suit them and buy ones that do, and after every claiming
+ * race they claim what looks worth the price. Horses move between yards, money moves
+ * between balances, and the player's yard is on the receiving end of claims like anyone
+ * else. The player's own listing and buying come with the Market screen later; its horses
+ * for sale are left alone here.
+ */
+export const MARKET = {
+  weekday: 1,
+  /** A yard lists at most this many a week. */
+  listingsPerWeek: 1,
+  /** A horse this far below its yard's median mark no longer suits it; traders are quicker, classic yards slower. */
+  belowMedianLb: {
+    trader: 12,
+    all_weather_specialist: 16,
+    balanced: 20,
+    plotter: 20,
+    festival_targeter: 22,
+    classic_yard: 25,
+  } as Record<TrainerPersonality, number>,
+  /** An older horse without a win this season is sold from this far below. */
+  oldAge: 7,
+  oldBelowMedianLb: 10,
+  /** How readily each yard buys, per suitable horse per week. */
+  buyChance: {
+    trader: 0.6,
+    all_weather_specialist: 0.35,
+    balanced: 0.3,
+    plotter: 0.25,
+    festival_targeter: 0.2,
+    classic_yard: 0.15,
+  } as Record<TrainerPersonality, number>,
+  /** A buyer wants this much balance over the price, and a horse no more than this far below its own median. */
+  buyerBalanceFactor: 1.5,
+  buyerBelowMedianLb: 10,
+  buyerMaxAge: 6,
+  /** Unsold after this long, a horse goes back into training. */
+  delistAfterDays: 56,
+  /** Claims: a horse worth this many times the claiming price is worth claiming. */
+  claimValueFactor: 1.25,
+  claimBalanceFactor: 2,
+  claimChance: {
+    trader: 0.3,
+    all_weather_specialist: 0.2,
+    balanced: 0.15,
+    plotter: 0.15,
+    festival_targeter: 0.08,
+    classic_yard: 0.05,
+  } as Record<TrainerPersonality, number>,
+} as const;
+
+export interface MarketEvent {
+  type: "market";
+  date: IsoDate;
+  listed: number;
+  sold: number;
+  claimed: number;
+}
+
+export function isMarketDay(date: IsoDate): boolean {
+  return isoWeekday(date) === MARKET.weekday;
+}
+
+/** Each stable's trainer personality. */
+function personalities(world: World): Map<string, TrainerPersonality> {
+  const trainers = new Map(
+    world.people.flatMap((p) => (p.role === "trainer" ? [[p.id, p.attributes.personality]] : [])),
+  );
+  return new Map(world.stables.map((s) => [s.id, trainers.get(s.trainer_person) ?? "balanced"]));
+}
+
+/** The median of a yard's perceived marks, 60 for an empty yard. */
+export function yardMedianMark(horses: readonly Horse[]): number {
+  const marks = horses.map((h) => perceivedMark(h)).sort((a, b) => a - b);
+  if (marks.length === 0) return 60;
+  return marks[Math.floor(marks.length / 2)] ?? 60;
+}
+
+function wonThisSeason(world: World, horseId: string, date: IsoDate): boolean {
+  const season = date.slice(0, 4);
+  return world.runs.some(
+    (r) => r.horse_id === horseId && r.position === 1 && r.date.slice(0, 4) === season,
+  );
+}
+
+/** Move a horse to a new yard, owned by that yard's trainer; the money follows inside the world. */
+function transfer(
+  world: World,
+  horse: Horse,
+  to: Stable,
+  price: number,
+  date: IsoDate,
+  flow: MoneyFlow,
+  note: string,
+): World {
+  let w = world;
+  if (horse.stable_id) {
+    w = move(
+      w,
+      {
+        stable_id: horse.stable_id,
+        date,
+        category: "bloodstock",
+        amount: price,
+        counterparty: to.trainer_person,
+        note,
+      },
+      flow,
+      false,
+    );
+  }
+  w = move(
+    w,
+    {
+      stable_id: to.id,
+      date,
+      category: "bloodstock",
+      amount: -price,
+      counterparty: horse.owner_id,
+      note,
+    },
+    flow,
+    false,
+  );
+  return {
+    ...w,
+    horses: w.horses.map((h) =>
+      h.id === horse.id
+        ? {
+            ...h,
+            stable_id: to.id,
+            owner_id: to.trainer_person,
+            status: "in_training",
+            state: { ...h.state, listed_at: undefined, regime: undefined },
+          }
+        : h,
+    ),
+  };
+}
+
+/**
+ * The Monday pass: each AI yard lists what no longer suits it, buyers take what does,
+ * and stale listings go back into work. Pure and deterministic from `rng`.
+ */
+export function marketWeek(
+  world: World,
+  date: IsoDate,
+  rng: Rng,
+  flow: MoneyFlow = emptyFlow(),
+): { world: World; event: MarketEvent } {
+  const playerId = world.player_stable_id;
+  const kinds = personalities(world);
+  let w = world;
+  let listed = 0;
+  let sold = 0;
+
+  // Stale listings back into training (the player's are theirs to manage).
+  w = {
+    ...w,
+    horses: w.horses.map((h) =>
+      h.status === "for_sale" &&
+      h.stable_id !== null &&
+      h.stable_id !== playerId &&
+      h.state.listed_at &&
+      daysBetween(h.state.listed_at, date) >= MARKET.delistAfterDays
+        ? { ...h, status: "in_training", state: { ...h.state, listed_at: undefined } }
+        : h,
+    ),
+  };
+
+  // Listings.
+  const byStable = new Map<string, Horse[]>();
+  for (const h of w.horses) {
+    if (h.stable_id === null || h.status === "retired") continue;
+    const list = byStable.get(h.stable_id);
+    if (list) list.push(h);
+    else byStable.set(h.stable_id, [h]);
+  }
+  const listings = new Set<string>();
+  for (const stable of w.stables) {
+    if (stable.id === playerId) continue;
+    const horses = (byStable.get(stable.id) ?? []).filter((h) => h.status === "in_training");
+    if (horses.length === 0) continue;
+    const kind = kinds.get(stable.id) ?? "balanced";
+    const median = yardMedianMark(horses);
+    const over = (byStable.get(stable.id) ?? []).length - stable.box_count;
+    const candidates = horses
+      .map((h) => ({ h, mark: perceivedMark(h), age: racingAge(h.dob, date) }))
+      .filter(
+        ({ h, mark, age }) =>
+          over > 0 ||
+          (age >= 4 && mark < median - MARKET.belowMedianLb[kind]) ||
+          (age >= MARKET.oldAge &&
+            mark < median - MARKET.oldBelowMedianLb &&
+            !wonThisSeason(w, h.id, date)),
+      )
+      .sort((a, b) => a.mark - b.mark || a.h.id.localeCompare(b.h.id));
+    for (const { h } of candidates.slice(0, MARKET.listingsPerWeek)) {
+      listings.add(h.id);
+      listed++;
+    }
+  }
+  if (listings.size > 0) {
+    w = {
+      ...w,
+      horses: w.horses.map((h) =>
+        listings.has(h.id)
+          ? { ...h, status: "for_sale", state: { ...h.state, listed_at: date } }
+          : h,
+      ),
+    };
+  }
+
+  // Buyers: every AI yard with a box free looks at what is for sale, cheapest first.
+  const forSale = w.horses
+    .filter((h) => h.status === "for_sale" && h.stable_id !== playerId)
+    .sort((a, b) => a.value - b.value || a.id.localeCompare(b.id));
+  const taken = new Set<string>();
+  for (const stable of w.stables) {
+    if (stable.id === playerId) continue;
+    const kind = kinds.get(stable.id) ?? "balanced";
+    const mine = w.horses.filter((h) => h.stable_id === stable.id && h.status !== "retired");
+    if (mine.length >= stable.box_count) continue;
+    const median = yardMedianMark(mine.filter((h) => h.status === "in_training"));
+    const srng = rng.fork(`buy:${stable.id}`);
+    for (const h of forSale) {
+      if (taken.has(h.id) || h.stable_id === stable.id) continue;
+      const price = h.value;
+      if (stable.balance < price * MARKET.buyerBalanceFactor) continue;
+      if (racingAge(h.dob, date) > MARKET.buyerMaxAge) continue;
+      if (perceivedMark(h) < median - MARKET.buyerBelowMedianLb) continue;
+      if (srng.next() >= MARKET.buyChance[kind]) continue;
+      const current = w.horses.find((x) => x.id === h.id) ?? h;
+      w = transfer(w, current, stable, price, date, flow, `${h.name}: private sale`);
+      taken.add(h.id);
+      sold++;
+      break; // one a week per yard
+    }
+  }
+
+  return { world: w, event: { type: "market", date, listed, sold, claimed: 0 } };
+}
+
+/**
+ * After a claiming race: the AI yards may claim any runner at the claiming price, the
+ * player's included. The claimant pays the price to the horse's yard; the player hears
+ * when it is one of theirs. Deterministic from `rng`.
+ */
+export function claimAfterRace(
+  world: World,
+  race: Race,
+  log: RaceLog,
+  date: IsoDate,
+  rng: Rng,
+  flow: MoneyFlow = emptyFlow(),
+): { world: World; claimed: number; messages: Message[] } {
+  const price = race.conditions.claiming_price;
+  if (race.race_type !== "claimer" || price === null || price <= 0) {
+    return { world, claimed: 0, messages: [] };
+  }
+  const playerId = world.player_stable_id;
+  const kinds = personalities(world);
+  const stables = new Map(world.stables.map((s) => [s.id, s]));
+  let w = world;
+  let claimed = 0;
+  const messages: Message[] = [];
+  let msgNo = w.messages.length;
+  const boxesUsed = new Map<string, number>();
+  for (const h of w.horses) {
+    if (h.stable_id && h.status !== "retired")
+      boxesUsed.set(h.stable_id, (boxesUsed.get(h.stable_id) ?? 0) + 1);
+  }
+  for (const horseId of log.runners) {
+    const horse = w.horses.find((h) => h.id === horseId);
+    if (!horse || horse.stable_id === null) continue;
+    if (horse.value < price * MARKET.claimValueFactor) continue;
+    const hrng = rng.fork(horseId);
+    // Interested yards in id order, so the result is the same every time.
+    for (const stable of w.stables) {
+      if (stable.id === horse.stable_id || stable.id === playerId) continue;
+      if ((boxesUsed.get(stable.id) ?? 0) >= stable.box_count) continue;
+      if (stable.balance < price * MARKET.claimBalanceFactor) continue;
+      const kind = kinds.get(stable.id) ?? "balanced";
+      if (hrng.next() >= MARKET.claimChance[kind]) continue;
+      const from = horse.stable_id;
+      w = transfer(w, horse, stable, price, date, flow, `${horse.name}: claimed`);
+      boxesUsed.set(stable.id, (boxesUsed.get(stable.id) ?? 0) + 1);
+      boxesUsed.set(from, Math.max(0, (boxesUsed.get(from) ?? 1) - 1));
+      claimed++;
+      if (playerId !== null && from === playerId) {
+        const buyer = stables.get(stable.id);
+        messages.push({
+          id: `msg_${String(++msgNo).padStart(6, "0")}`,
+          stable_id: playerId,
+          date,
+          kind: "market",
+          from_person: null,
+          subject: `${horse.name} claimed for £${price.toLocaleString("en-GB")}`,
+          body: `${horse.name} was claimed out of the race by ${buyer?.name ?? "another yard"} for £${price.toLocaleString("en-GB")}. The money is in the account; the box is empty.`,
+          race_id: race.id,
+          horse_id: horse.id,
+          actions: [],
+          read_at: null,
+        });
+      }
+      break;
+    }
+  }
+  return { world: w, claimed, messages };
+}
+
+export interface TrainerRow {
+  stable_id: string;
+  name: string;
+  runs: number;
+  wins: number;
+  places: number;
+  prize: number;
+  is_player: boolean;
+}
+
+/** The trainers' championship for a season (calendar year): prize money won, gross, by yard. */
+export function trainersTable(world: World, season: string): TrainerRow[] {
+  const races = new Map(world.races.map((r) => [r.id, r]));
+  const tracks = new Map(world.tracks.map((t) => [t.id, t]));
+  const rules = new Map(world.jurisdictions.map((j) => [j.code, j.rules.prize_distribution]));
+  const rows = new Map<string, TrainerRow>();
+  for (const s of world.stables) {
+    rows.set(s.id, {
+      stable_id: s.id,
+      name: s.name,
+      runs: 0,
+      wins: 0,
+      places: 0,
+      prize: 0,
+      is_player: s.id === world.player_stable_id,
+    });
+  }
+  for (const run of world.runs) {
+    if (run.date.slice(0, 4) !== season) continue;
+    const row = rows.get(run.stable_id);
+    const race = races.get(run.race_id);
+    const track = tracks.get(run.track_id);
+    if (!row || !race || !track) continue;
+    row.runs++;
+    if (run.position === 1) row.wins++;
+    else if (run.position <= 3) row.places++;
+    const share = rules.get(track.jurisdiction)?.[run.position - 1] ?? 0;
+    row.prize += Math.round(race.prize_fund * share);
+  }
+  return [...rows.values()].sort(
+    (a, b) => b.prize - a.prize || b.wins - a.wins || a.name.localeCompare(b.name),
+  );
+}

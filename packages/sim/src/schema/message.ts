@@ -24,6 +24,8 @@ export const MessageKindSchema = z.enum([
   "mark_change",
   /** The stewards: a note, an enquiry with a fine, or a ban. */
   "stewards",
+  /** The market: one of ours claimed out of a race. */
+  "market",
 ]);
 export type MessageKind = z.infer<typeof MessageKindSchema>;
 

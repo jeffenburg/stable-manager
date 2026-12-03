@@ -23,6 +23,7 @@ import { isEligible } from "./eligibility";
 import { shuffle, typicalFieldSize } from "./field";
 import { forecastGoing } from "./going";
 import type { MarksEvent } from "./handicapper";
+import type { MarketEvent } from "./market";
 import { FIT, perceivedMark, type RaceFit, raceFit, raceStandard } from "./placing";
 import type { RacePendingEvent, RaceRunEvent } from "./results";
 import { allotWeights, markFor } from "./weights";
@@ -61,7 +62,8 @@ export type DayEvent =
   | MoneyEvent
   | TrainingEvent
   | MarksEvent
-  | DevelopmentEvent;
+  | DevelopmentEvent
+  | MarketEvent;
 
 export type EnterResult = { ok: true; world: World; entry: Entry } | { ok: false; reason: string };
 

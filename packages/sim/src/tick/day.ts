@@ -12,6 +12,7 @@ import { settleArrears } from "../money/owners";
 import { closeEntries, type DayEvent, declareRunners } from "../racing/entries";
 import { handicapperDay } from "../racing/handicapper";
 import { hasPlayerRunner } from "../racing/instructions";
+import { isMarketDay, marketWeek } from "../racing/market";
 import { runRace } from "../racing/results";
 import { createRng } from "../rng";
 import type { IsoDate, World } from "../schema";
@@ -125,6 +126,12 @@ export function tickDay(world: World): DayTick {
     );
     w = developed.world;
     events.push(developed.event);
+  }
+  // Monday too: the AI market, horses that no longer suit a yard sold to one they do.
+  if (isMarketDay(date)) {
+    const market = marketWeek(w, date, rng.fork("market"), flow);
+    w = market.world;
+    events.push(market.event);
   }
   const trained = applyTraining(w, date, rng.fork("training"), racing);
   w = trained.world;

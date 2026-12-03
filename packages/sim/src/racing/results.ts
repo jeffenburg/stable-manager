@@ -7,6 +7,7 @@ import { sortById } from "../schema/ordering";
 import { debriefFor, ownerLine } from "./debrief";
 import { simulateRace } from "./engine";
 import { setupFromEntries } from "./entries";
+import { claimAfterRace } from "./market";
 import { yardVoice } from "./messages";
 import { surfaceFamily } from "./rating";
 import { applyStewards, nonTrierFlag } from "./stewards";
@@ -283,8 +284,21 @@ export function runRace(
   const theFlow = flow ?? emptyFlow();
   const paid = raceMoney(written, race, log, [...entriesByHorse.values()], date, theFlow);
   const stewards = applyStewards(paid, flagged, date, theFlow);
+  const afterStewards: World = {
+    ...stewards.world,
+    messages: [...stewards.world.messages, ...stewards.messages],
+  };
+  // A claiming race: the AI yards may take any runner at the price.
+  const claims = claimAfterRace(
+    afterStewards,
+    race,
+    log,
+    date,
+    createRng(`${world.seed}/claim:${race.id}`),
+    theFlow,
+  );
   return {
-    world: { ...stewards.world, messages: [...stewards.world.messages, ...stewards.messages] },
+    world: { ...claims.world, messages: [...claims.world.messages, ...claims.messages] },
     log,
     event: {
       type: "race_run",
