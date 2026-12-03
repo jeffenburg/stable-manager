@@ -106,7 +106,7 @@ export default function LiveRaceScreen() {
       const j = jockeyId ? world.people.find((p) => p.id === jockeyId) : undefined;
       return j ? formatPersonShort(j.first_name, j.last_name) : "";
     });
-    const commentary = log.segments.map((_, k) => segmentCommentary(log, k, names));
+    const commentary = log.segments.map((_, k) => segmentCommentary(log, k, names, ours));
     const model = replayModel(log);
     const viewRunners = horses.map((h, i) => ({
       number: i + 1,

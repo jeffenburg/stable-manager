@@ -3,7 +3,7 @@ import { generateWorld } from "../generate/world";
 import { pressEstimate } from "../perception/press";
 import type { World } from "../schema";
 import { tickDay } from "../tick/day";
-import { segmentCommentary, trainerAside } from "./commentary";
+import { orderAt, segmentCommentary, trainerAside } from "./commentary";
 import { fatigueFor, formFor, runRace } from "./results";
 
 const generated = generateWorld("42");
@@ -166,6 +166,36 @@ describe("commentary from the log", () => {
 
   it("reads the same twice", () => {
     expect(segmentCommentary(log, 3, names)).toBe(segmentCommentary(log, 3, names));
+  });
+
+  it("varies: no lead sentence shape twice running, and the field beyond the leaders gets a mention", () => {
+    const S = log.segments.length;
+    const lines = Array.from({ length: S }, (_, k) => segmentCommentary(log, k, names));
+    // Strip names so the shape of each line can be compared.
+    const shapes = lines.map((l) => names.reduce((s, nm) => s.split(nm).join("{}"), l));
+    for (let k = 1; k < S; k++) {
+      expect(shapes[k], `segments ${k - 1} and ${k}`).not.toBe(shapes[k - 1]);
+    }
+    expect(new Set(shapes).size).toBeGreaterThanOrEqual(Math.ceil(S * 0.8));
+    // Horses outside the first two are named somewhere in the race.
+    const firstTwo = new Set<string>();
+    for (let k = 0; k < S; k++) {
+      const order = orderAt(log, k);
+      firstTwo.add(names[order[0]?.runner ?? 0] ?? "");
+      firstTwo.add(names[order[1]?.runner ?? 0] ?? "");
+    }
+    const others = names.filter((nm) => !firstTwo.has(nm));
+    const mentionedOthers = others.filter((nm) => lines.some((l) => l.includes(nm)));
+    expect(mentionedOthers.length).toBeGreaterThan(0);
+  });
+
+  it("keeps an eye on our horse when told which it is", () => {
+    const S = log.segments.length;
+    const mine = log.result.order[log.result.order.length - 1] ?? 0;
+    const lines = Array.from({ length: S }, (_, k) =>
+      segmentCommentary(log, k, names, new Set([mine])),
+    );
+    expect(lines.some((l) => l.includes(names[mine] ?? "?"))).toBe(true);
   });
 
   it("gives the trainer a verdict on the line", () => {
