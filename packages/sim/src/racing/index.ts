@@ -60,7 +60,14 @@ export {
   trainersTable,
   yardMedianMark,
 } from "./market";
-export { inbox, markMessageRead, nextMessageId, unreadCount, yardVoice } from "./messages";
+export {
+  inbox,
+  markAllRead,
+  markMessageRead,
+  nextMessageId,
+  unreadCount,
+  yardVoice,
+} from "./messages";
 export { phraseFor } from "./phrases";
 export {
   FIT,

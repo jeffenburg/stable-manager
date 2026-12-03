@@ -1,8 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
-import { addDays, inbox, localMeetings } from "@stable/sim";
+import { addDays, inbox } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { MessageRow } from "../../components/MessageRow";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { RunnerRow } from "../../components/racing/RunnerRow";
@@ -16,7 +16,6 @@ import {
   colors,
   DisplayText,
   HeadlineStrip,
-  lines,
   Pane,
   Screen,
   SectionHeader,
@@ -27,8 +26,8 @@ import {
 const INBOX_ROWS = 6;
 
 /**
- * Home: the day's front page (DESIGN.md §14). Today's runners with their
- * results, this week's upcoming runners, then the inbox.
+ * Home: the day's front page (DESIGN.md §14). Our entries, today's runners with
+ * their results first, then the inbox.
  */
 export default function HomeScreen() {
   const router = useRouter();
@@ -37,7 +36,6 @@ export default function HomeScreen() {
   const horses = usePlayerHorses();
   const runners = useMemo(() => (world ? upcomingRunners(world) : []), [world]);
   const messages = useMemo(() => (world ? inbox(world) : []), [world]);
-  const nearby = useMemo(() => (world ? localMeetings(world) : []), [world]);
 
   const today = useMemo(() => {
     if (!world) return { meetings: 0, races: 0, open: 0 };
@@ -56,8 +54,8 @@ export default function HomeScreen() {
   const date = world.current_date;
   const weekEnd = addDays(date, 7);
   const todays = runners.filter((r) => r.date <= date);
-  const thisWeek = runners.filter((r) => r.date > date && r.date <= weekEnd);
-  const later = runners.length - todays.length - thisWeek.length;
+  const soon = runners.filter((r) => r.date <= weekEnd);
+  const later = runners.length - soon.length;
   const unread = messages.filter((m) => m.read_at === null).length;
 
   return (
@@ -102,81 +100,34 @@ export default function HomeScreen() {
       />
 
       <SectionHeader
-        title="Today"
+        title="Entries"
         right={
           <Caption>
             {today.races === 0
-              ? "No meetings"
-              : `${today.races} races at ${today.meetings} ${today.meetings === 1 ? "meeting" : "meetings"}`}
+              ? "No meetings today"
+              : `${today.races} races at ${today.meetings} ${today.meetings === 1 ? "meeting" : "meetings"} today`}
           </Caption>
         }
       />
       <Pane>
-        {todays.length === 0 ? (
+        {soon.length === 0 ? (
           <View style={styles.emptyRow}>
-            <BodyText color={colors.muted}>No runners of ours today.</BodyText>
+            <BodyText color={colors.muted}>
+              {later > 0
+                ? `Nothing running this week · ${later} entered later`
+                : "Nothing entered. Find a race from a horse, or in Racing."}
+            </BodyText>
           </View>
         ) : null}
-        {todays.map((r, i) => (
-          <RunnerRow key={r.entry.id} runner={r} last={i === todays.length - 1} />
+        {soon.map((r, i) => (
+          <RunnerRow key={r.entry.id} runner={r} last={i === soon.length - 1} />
         ))}
+        {soon.length > 0 && later > 0 ? (
+          <Caption color={colors.faint} style={styles.more}>
+            and {later} entered later
+          </Caption>
+        ) : null}
       </Pane>
-
-      {nearby.length > 0 ? (
-        <>
-          <SectionHeader title="Local this week" right={<Caption>within 150 km</Caption>} />
-          <Pane>
-            {nearby.map((m, i) => (
-              <Pressable
-                key={m.fixture.id}
-                accessibilityRole="button"
-                accessibilityLabel={`${formatShortDate(m.fixture.date)}, ${m.track.name}, ${m.races} races`}
-                onPress={() =>
-                  router.push({ pathname: "/(tabs)/racing", params: { fixture: m.fixture.id } })
-                }
-                android_ripple={{ color: "rgba(255,255,255,0.08)" }}
-                style={({ pressed }) => [
-                  styles.meetingRow,
-                  pressed && styles.pressed,
-                  i === nearby.length - 1 && styles.lastRow,
-                ]}
-              >
-                <DisplayText size={type.numberSm} weight={700} style={styles.meetingDay}>
-                  {formatShortDate(m.fixture.date).slice(0, 3)}
-                </DisplayText>
-                <View style={styles.meetingText}>
-                  <DisplayText size={type.numberMd} weight={700} numberOfLines={1}>
-                    {m.track.name}
-                  </DisplayText>
-                  <Caption>
-                    {formatShortDate(m.fixture.date).slice(4)} · {m.races} races · {m.km} km
-                  </Caption>
-                </View>
-                <Ionicons name="chevron-forward" size={16} color={colors.faint} />
-              </Pressable>
-            ))}
-          </Pane>
-        </>
-      ) : null}
-
-      {thisWeek.length > 0 || later > 0 ? (
-        <>
-          <SectionHeader
-            title="Entries"
-            right={<Caption>{later > 0 ? `this week · ${later} more later` : "this week"}</Caption>}
-          />
-          <Pane>
-            {thisWeek.length === 0 ? (
-              <View style={styles.emptyRow}>
-                <BodyText color={colors.muted}>Nothing else entered this week.</BodyText>
-              </View>
-            ) : null}
-            {thisWeek.map((r, i) => (
-              <RunnerRow key={r.entry.id} runner={r} last={i === thisWeek.length - 1} />
-            ))}
-          </Pane>
-        </>
-      ) : null}
 
       <SectionHeader
         title="Inbox"
@@ -220,19 +171,6 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  meetingRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    minHeight: 44,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderBottomWidth: 1,
-    borderBottomColor: lines.row,
-  },
-  meetingDay: { width: 34 },
-  meetingText: { flex: 1, minWidth: 0 },
-  lastRow: { borderBottomWidth: 0 },
   titleRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
   inbox: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
   inboxIcon: {
@@ -247,5 +185,4 @@ const styles = StyleSheet.create({
   emptyRow: { padding: 14 },
   more: { paddingHorizontal: 10, paddingVertical: 6 },
   hint: { paddingHorizontal: 2 },
-  pressed: { backgroundColor: "rgba(255,255,255,0.04)" },
 });

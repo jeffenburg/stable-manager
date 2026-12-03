@@ -6,7 +6,7 @@ import { tickDay } from "../tick/day";
 import { debriefFor, ownerLine } from "./debrief";
 import { enterHorse } from "./entries";
 import { startRace } from "./instructions";
-import { inbox, markMessageRead, unreadCount } from "./messages";
+import { inbox, markAllRead, markMessageRead, unreadCount } from "./messages";
 
 const generated = generateWorld("42");
 const player = generated.stables[0];
@@ -102,6 +102,12 @@ describe("the race debrief", () => {
       ],
     };
     expect(inbox(two).map((x) => x.id)).toEqual(["msg_999998", "msg_999999", m.id]);
+    // Mark all read: every unread message dated today, the read ones untouched, inert when nothing is unread.
+    const all = markAllRead(two);
+    expect(unreadCount(all)).toBe(0);
+    expect(all.messages.find((x) => x.id === "msg_999998")?.read_at).toBe(two.current_date);
+    expect(all.messages.find((x) => x.id === "msg_999999")?.read_at).toBe(after.current_date);
+    expect(markAllRead(all)).toBe(all);
   });
 
   it("explains the run from the log and ends with what comes next", () => {

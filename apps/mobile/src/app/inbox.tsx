@@ -5,13 +5,15 @@ import { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { MessageRow } from "../components/MessageRow";
 import { PlayerHeader } from "../components/PlayerHeader";
+import { showToast } from "../state/toast-store";
 import { useWorldStore } from "../state/world-store";
-import { BodyText, Caption, colors, DisplayText, Pane, Screen, shadow, type } from "../ui";
+import { BodyText, Button, Caption, colors, DisplayText, Pane, Screen, shadow, type } from "../ui";
 
 /** The whole inbox, newest first, from the header's envelope. Home shows the top of it. */
 export default function InboxScreen() {
   const router = useRouter();
   const world = useWorldStore((s) => s.world);
+  const markAllRead = useWorldStore((s) => s.markAllRead);
   const messages = useMemo(() => (world ? inbox(world) : []), [world]);
   if (!world) return null;
   const unread = messages.filter((m) => m.read_at === null).length;
@@ -43,6 +45,17 @@ export default function InboxScreen() {
               : `${messages.length} ${messages.length === 1 ? "message" : "messages"}${unread > 0 ? ` · ${unread} unread` : ""}`}
           </Caption>
         </View>
+        {unread > 0 ? (
+          <Button
+            label="Mark all read"
+            variant="secondary"
+            height={36}
+            onPress={() => {
+              markAllRead();
+              showToast("Inbox", `${unread} marked read`);
+            }}
+          />
+        ) : null}
       </View>
       <Pane>
         {messages.length === 0 ? (
@@ -67,7 +80,7 @@ export default function InboxScreen() {
 }
 
 const styles = StyleSheet.create({
-  titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   back: { width: 44, height: 44, marginLeft: -12, alignItems: "center", justifyContent: "center" },
   titleText: { flex: 1, minWidth: 0 },
   empty: { padding: 14 },

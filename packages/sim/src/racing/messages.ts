@@ -2,6 +2,15 @@ import type { IsoDate, Message, Staff, World } from "../schema";
 
 /** The inbox (DESIGN.md §14 "Home"): reading and counting messages. Pure. */
 
+/** Mark every unread message read, dated today. */
+export function markAllRead(world: World, date: IsoDate = world.current_date): World {
+  if (!world.messages.some((m) => m.read_at === null)) return world;
+  return {
+    ...world,
+    messages: world.messages.map((m) => (m.read_at === null ? { ...m, read_at: date } : m)),
+  };
+}
+
 export function markMessageRead(
   world: World,
   messageId: string,

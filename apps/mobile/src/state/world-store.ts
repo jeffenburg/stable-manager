@@ -23,6 +23,7 @@ import {
   settleLot,
   decideInjury as simDecideInjury,
   enterHorse as simEnterHorse,
+  markAllRead as simMarkAllRead,
   setFee as simSetFee,
   setInstructions as simSetInstructions,
   setPlanMode as simSetPlanMode,
@@ -168,6 +169,8 @@ export interface WorldState {
   startRace: (raceId: string) => { ok: boolean };
   /** Opening a message marks it read. */
   markRead: (messageId: string) => void;
+  /** Every unread message read, from the inbox's button. */
+  markAllRead: () => void;
   /** The training regime for one of our horses. */
   setRegime: (horseId: string, regime: Regime) => void;
   /** Hand a horse to the assistant trainer, or take it into the trainer's hands. */
@@ -635,6 +638,12 @@ export const useWorldStore = create<WorldState>((set, get) => {
       const { world } = get();
       if (!world) return;
       commit(markMessageRead(world, messageId));
+    },
+
+    markAllRead: () => {
+      const { world } = get();
+      if (!world) return;
+      commit(simMarkAllRead(world));
     },
 
     startRace: (raceId) => {
