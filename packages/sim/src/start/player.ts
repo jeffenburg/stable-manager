@@ -43,6 +43,8 @@ export function registerPlayer(world: World, input: PlayerRegistration): World {
     region: input.region,
     silks: input.silks,
     start: null,
+    months_past_limit: 0,
+    game_over_on: null,
   };
   return {
     ...world,

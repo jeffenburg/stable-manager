@@ -1,4 +1,17 @@
 export {
+  type BankOutcome,
+  bankMonth,
+  type CareerSummary,
+  careerSummary,
+  careerSummaryWords,
+  isGameOver,
+  type StatementTotals,
+  secretaryOf,
+  statementMonth,
+  statementTotals,
+  verdict,
+} from "./bank";
+export {
   conservationGap,
   emptyFlow,
   isFirstOfMonth,

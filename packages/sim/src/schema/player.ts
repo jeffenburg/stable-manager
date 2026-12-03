@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { IsoDateSchema } from "./common";
 import { SilksSpecSchema } from "./silks";
 
 /**
@@ -21,6 +22,10 @@ export const PlayerSchema = z.strictObject({
   region: RegionSchema,
   silks: SilksSpecSchema,
   start: StartModeSchema.nullable(),
+  /** Consecutive month-ends past the overdraft limit (DESIGN.md §10 "The bank"); three end the game. */
+  months_past_limit: z.number().int().min(0).default(0),
+  /** The day the bank called it; the save is then read-only. */
+  game_over_on: IsoDateSchema.nullable().default(null),
 });
 export type Player = z.infer<typeof PlayerSchema>;
 

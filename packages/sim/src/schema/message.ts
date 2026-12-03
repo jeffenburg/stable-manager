@@ -15,6 +15,9 @@ export const MessageKindSchema = z.enum([
   /** Day one: the assistant's welcome and the first owner's note (DESIGN.md §14). */
   "welcome",
   "owner_note",
+  /** The bank: the monthly statement and the end of the game. */
+  "statement",
+  "game_over",
 ]);
 export type MessageKind = z.infer<typeof MessageKindSchema>;
 

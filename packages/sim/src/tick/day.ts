@@ -1,3 +1,4 @@
+import { bankMonth } from "../money/bank";
 import {
   emptyFlow,
   isFirstOfMonth,
@@ -115,6 +116,11 @@ export function tickDay(world: World): DayTick {
     const closed = monthEnd(w, date, flow);
     w = closed.world;
     monthLines = closed.lines;
+    // The statement, the count against the limit, and the end of the game at three.
+    if (monthLines) {
+      const bank = bankMonth(w, date, monthLines);
+      if (bank) w = bank.world;
+    }
   }
 
   // Today's racing, except the races with a runner of the player's, which wait for the
