@@ -108,6 +108,16 @@ describe("gallop poses", () => {
     expect(Math.abs(poseAt(0.125, GAIT.gallop, 0, 1).arm)).toBeGreaterThan(10);
   });
 
+  it("standing blends every leg to straight and the arm still", () => {
+    const standing = poseAt(0.3, GAIT.canter, 0, 1, 1);
+    for (const k of ["nhU", "nhL", "fhU", "fhL", "nfU", "nfL", "ffU", "ffL"] as const)
+      expect(standing[k]).toBe(0);
+    expect(Math.abs(standing.arm)).toBe(0);
+    const half = poseAt(0.3, GAIT.canter, 0, 0, 0.5);
+    const moving = poseAt(0.3, GAIT.canter);
+    expect(half.nfU).toBeCloseTo(moving.nfU / 2, 9);
+  });
+
   it("strides take longer cantering than galloping, and least flat out", () => {
     expect(strideSeconds(GAIT.canter)).toBe(STRIDE_SECONDS[0]);
     expect(strideSeconds(GAIT.gallop)).toBe(STRIDE_SECONDS[1]);

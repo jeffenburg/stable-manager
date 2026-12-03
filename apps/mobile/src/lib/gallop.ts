@@ -140,8 +140,8 @@ const FLAT_OUT_STRETCH = {
   neckAmp: 1.3,
   head: -10,
   tail: 1.1,
-  jockeyY: 1,
-  jockeyLean: -12,
+  jockeyY: 0.6,
+  jockeyLean: -6,
   armAmp: 20,
 } as const;
 
@@ -186,7 +186,10 @@ export const FLAT_OUT_ABOVE = 1.04;
  */
 const LABOUR = { stride: 0.8, neck: 8, head: 4, roll: 10, bounce: 1.7, tail: -1 } as const;
 /** Pushed along: the jockey drops lower and pumps. Blended in by `pushed`. */
-const PUSHED = { lean: -14, armAmp: 28, jockeyY: 1.5 } as const;
+const PUSHED = { lean: -6, armAmp: 28, jockeyY: 0.8 } as const;
+
+/** Standing in the stalls: legs straight under the body, head up, the jockey sitting up. */
+const STAND: Row = [0, 0, 18, 6, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 0];
 
 function smooth(f: number): number {
   "worklet";
@@ -218,10 +221,11 @@ export function gaitTarget(relSpeed: number, driving: boolean, racing = true): G
 
 /**
  * The pose at stride `phase` (0..1, wrapping) and `gait` (0 canter .. 1 gallop .. 2 flat
- * out, fractional between), with `labour` and `pushed` each 0..1. Adjacent keys are blended
- * with a smoothstep so the motion has no corners; adjacent gaits are blended linearly.
+ * out, fractional between), with `labour`, `pushed` and `stand` each 0..1. Adjacent keys
+ * are blended with a smoothstep so the motion has no corners; adjacent gaits are blended
+ * linearly; `stand` blends the whole pose toward standing still.
  */
-export function poseAt(phase: number, gait = 1, labour = 0, pushed = 0): Pose {
+export function poseAt(phase: number, gait = 1, labour = 0, pushed = 0, stand = 0): Pose {
   "worklet";
   const n = GALLOP.length;
   const p = ((phase % 1) + 1) % 1;
@@ -236,10 +240,12 @@ export function poseAt(phase: number, gait = 1, labour = 0, pushed = 0): Pose {
   const a1 = ta[(i + 1) % n] as Row;
   const b0 = tb[i] as Row;
   const b1 = tb[(i + 1) % n] as Row;
+  const st = Math.max(0, Math.min(1, stand));
   const mix = (k: number) => {
     const a = (a0[k] as number) + ((a1[k] as number) - (a0[k] as number)) * f;
     const b = (b0[k] as number) + ((b1[k] as number) - (b0[k] as number)) * f;
-    return a + (b - a) * gf;
+    const moving = a + (b - a) * gf;
+    return moving + ((STAND[k] as number) - moving) * st;
   };
   const stride = 1 - (1 - LABOUR.stride) * labour;
   const bounce = 1 + (LABOUR.bounce - 1) * labour;
@@ -261,7 +267,7 @@ export function poseAt(phase: number, gait = 1, labour = 0, pushed = 0): Pose {
     ffL: mix(12) * stride,
     jockeyY: mix(13) + PUSHED.jockeyY * pushed,
     jockeyLean: mix(14) + PUSHED.lean * pushed,
-    arm: Math.sin(4 * Math.PI * p) * armAmp,
+    arm: Math.sin(4 * Math.PI * p) * armAmp * (1 - st),
   };
 }
 
