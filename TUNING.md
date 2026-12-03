@@ -306,6 +306,21 @@ Harness: `pnpm harness speed --seed 42` → 0.24 ms per race (PASS). The same ca
 inside Vitest on the same machine, so the suite's number was mostly vite-node overhead; the
 harness figure is the one to tune against.
 
+## 2026-12-02 — Money, first values (Money moves step 1)
+Constant: `packages/sim/src/money/money.ts` MONEY — rentPerBoxPerMonth 90; feedPerHorsePerDay 18;
+routinePerHorsePerMonth 150; horseboxPerMile 2.20 over road miles = straight line × 1.25;
+jockeyFee 150; lateWithdrawalPenalty 150; playerOverdraft 10,000; monthsPastLimit 3. The
+jurisdiction's prize table (60/20/10/5/3/2, trainer 10%, jockey 7%/3.5%) is unchanged.
+`generate/player.ts` PLAYER_START.staff = head lad, vet, farrier (the rest go with the horses).
+Why: DESIGN.md §10's cash-flow game with the mockup's £18,000. For the seed-42 first-owner
+start (two horses at £56/day, head lad £2,800, vet £900, farrier £600, 12 boxes): fees in about
+£3,400 a month, bills about £6,500 (wages £4,300, rent £1,080, feed £1,080, routine £300), a
+drain of about £3,000 a month before prize money, so the £18,000 lasts six months and the
+£10,000 overdraft another three. The sales start has no fee income and three horses' keep: about
+£6,900 a month out, so the fund left over matters. Both sit in §10's "about four months of runway
+if nothing goes right" once a few race-day costs land.
+Harness: none yet; `pnpm harness econ` arrives in step 5 and will move these numbers.
+
 ## Phase 1 tuning items
 
 In priority order. Each needs a harness measurement before and after, like the entries above.

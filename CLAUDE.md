@@ -79,6 +79,9 @@ A world is one save game / career; all world tables cascade from it.
   first owner, day one). Everything it generates for the start (lots, owners, their horses)
   takes ids after the generated world's, is never lifted out of an AI stable, and is appended
   with `sortById`, so the world fingerprint never moves when the player chooses.
+- Money goes through `move` in `packages/sim/src/money/money.ts`, never by editing a balance:
+  it writes the player's ledger row and tallies the flow. Entry fees, the penalty, race-day
+  money and month-end all use it.
 - Saves are local SQLite (`expo-sqlite`, `apps/mobile/src/db/careers.ts`): one `career`
   row per save with the World as JSON in its Zod shape, race logs in a `race_log` table
   loaded on demand. `packages/sim/src/schema/version.ts` `SCHEMA_VERSION` is stored
@@ -108,8 +111,11 @@ A world is one save game / career; all world tables cascade from it.
 - **Day tick order** (`packages/sim/src/tick/day.ts`): date + 1 → snapshot every horse's
   state as `yesterday` → close the entries that close today, and any that fell due before the
   save (catch-up) → declare → run leftover due races → training for every horse not racing
-  today → today's races in off-time order, except those with a player runner, which are left
-  pending (`race_pending`) for the pre-race screen → events. A pending race left unstarted
+  today → month-end on the first (owners' invoices, rent, wages, feed, routine vet and farrier)
+  → today's races in off-time order, except those with a player runner, which are left
+  pending (`race_pending`) for the pre-race screen → a `money` event summarising the
+  player's day → events. `tickDay` also returns the day's `flow` (money in and out of the
+  world); tests and the harness assert `conservationGap(before, after, flow) === 0`. A pending race left unstarted
   runs at the next tick with the last-set instructions.
 - **Where entries happen.** The player enters from the race card (`enterHorse`, which checks
   eligibility and the fee); AI stables enter inside the tick during the same window. Entries
