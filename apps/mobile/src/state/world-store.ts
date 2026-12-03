@@ -20,6 +20,7 @@ import {
   type SilksSpec,
   settleLot,
   enterHorse as simEnterHorse,
+  setFee as simSetFee,
   setInstructions as simSetInstructions,
   setRegime as simSetRegime,
   startRace as simStartRace,
@@ -155,6 +156,8 @@ export interface WorldState {
   setInstructions: (entryId: string, patch: InstructionPatch) => void;
   /** Take one of our runners out, any time before the off. */
   withdraw: (entryId: string) => { ok: true } | { ok: false; reason: string };
+  /** The training fee per horse per day, within the band the yard's reputation allows. */
+  setFee: (fee: number) => void;
   /** Start a pending race now: the same result the tick would have produced. */
   startRace: (raceId: string) => { ok: boolean };
   /** Opening a message marks it read. */
@@ -574,6 +577,13 @@ export const useWorldStore = create<WorldState>((set, get) => {
       const { world } = get();
       if (!world) return;
       commit(simSetInstructions(world, entryId, patch));
+    },
+
+    setFee: (fee) => {
+      const { world } = get();
+      if (!world) return;
+      const next = simSetFee(world, fee);
+      if (next !== world) commit(next);
     },
 
     withdraw: (entryId) => {

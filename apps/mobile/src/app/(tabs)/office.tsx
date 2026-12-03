@@ -1,12 +1,74 @@
+import { FEE, feeBand, feeWords, monthToDate, overdraftLine, statementsOf } from "@stable/sim";
 import { useRouter } from "expo-router";
+import { useMemo } from "react";
+import { StyleSheet, View } from "react-native";
+import { MessageRow } from "../../components/MessageRow";
 import { PlayerHeader } from "../../components/PlayerHeader";
+import { formatMoney, formatShortDate } from "../../lib/format";
+import { usePlayerStable } from "../../state/selectors";
+import { showToast } from "../../state/toast-store";
 import { useWorldStore } from "../../state/world-store";
-import { DisplayText, ListRow, Pane, Screen, shadow, type } from "../../ui";
+import {
+  BodyText,
+  Button,
+  Caption,
+  colors,
+  DisplayText,
+  Label,
+  ListRow,
+  lines,
+  Pane,
+  Screen,
+  SectionHeader,
+  shadow,
+  type,
+} from "../../ui";
 
-/** Office: finances, staff, owners and facilities come later; the dev screen lives here. */
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
+
+/**
+ * Office (DESIGN.md §10 "The Office tab"): the bank line, this month's profit
+ * and loss, the fee within its band, the statements, then the rooms that are
+ * not built yet and the developer's door.
+ */
 export default function OfficeScreen() {
   const router = useRouter();
+  const world = useWorldStore((s) => s.world);
+  const setFee = useWorldStore((s) => s.setFee);
   const closeCareer = useWorldStore((s) => s.closeCareer);
+  const stable = usePlayerStable();
+  const pnl = useMemo(() => (world ? monthToDate(world) : null), [world]);
+  const statements = useMemo(() => (world ? statementsOf(world) : []), [world]);
+  const bank = useMemo(() => (world ? overdraftLine(world) : null), [world]);
+  if (!world || !stable || !pnl || !bank) return null;
+
+  const band = feeBand(stable.reputation);
+  const fee = stable.fee_per_day;
+  const monthName = MONTHS[Number(pnl.month.slice(5, 7)) - 1] ?? pnl.month;
+  // The overdraft bar: balance from −limit (empty) to +limit (full), the limit at the left edge.
+  const span = bank.limit * 2;
+  const fill = Math.min(1, Math.max(0, (bank.balance + bank.limit) / span));
+  const past = bank.balance < -bank.limit;
+  const changeFee = (next: number) => {
+    const before = fee;
+    setFee(next);
+    const after = Math.min(band.max, Math.max(band.min, Math.round(next / FEE.step) * FEE.step));
+    if (after !== before) showToast(`Fee · ${formatMoney(after)} a day`, feeWords(after, band));
+  };
+
   return (
     <Screen header={<PlayerHeader />} topInset={false}>
       <DisplayText
@@ -18,10 +80,157 @@ export default function OfficeScreen() {
       >
         Office
       </DisplayText>
+
+      <SectionHeader
+        title="The bank"
+        right={
+          <Caption color={past ? colors.bad : undefined}>
+            {past
+              ? `past the limit · month ${bank.months_past_limit} of 3`
+              : `${formatMoney(bank.headroom)} before the limit`}
+          </Caption>
+        }
+      />
+      <Pane paddingVertical={10} paddingHorizontal={14} contentStyle={styles.bank}>
+        <View style={styles.bankRow}>
+          <View>
+            <Label>Balance</Label>
+            <DisplayText
+              size={type.numberLg}
+              weight={800}
+              color={bank.balance < 0 ? colors.warn : colors.text}
+            >
+              {formatMoney(bank.balance)}
+            </DisplayText>
+          </View>
+          <View style={styles.right}>
+            <Label>Overdraft limit</Label>
+            <DisplayText size={type.numberLg} weight={800} align="right">
+              {formatMoney(bank.limit)}
+            </DisplayText>
+          </View>
+        </View>
+        <View style={styles.bar}>
+          <View
+            style={[
+              styles.barFill,
+              { width: `${fill * 100}%` },
+              { backgroundColor: past ? colors.bad : bank.balance < 0 ? colors.warn : colors.good },
+            ]}
+          />
+          <View style={[styles.barZero, { left: "50%" }]} />
+        </View>
+        <View style={styles.bankRow}>
+          <Caption>−{formatMoney(bank.limit)}</Caption>
+          <Caption>0</Caption>
+          <Caption>+{formatMoney(bank.limit)}</Caption>
+        </View>
+      </Pane>
+
+      <SectionHeader
+        title={`${monthName} so far`}
+        right={
+          <Caption color={pnl.net >= 0 ? colors.good : colors.bad}>
+            net {pnl.net >= 0 ? "+" : "−"}
+            {formatMoney(Math.abs(pnl.net))}
+          </Caption>
+        }
+      />
+      <Pane paddingVertical={6} paddingHorizontal={14}>
+        {pnl.income.length === 0 && pnl.costs.length === 0 ? (
+          <BodyText color={colors.muted} style={styles.empty}>
+            Nothing has moved yet this month.
+          </BodyText>
+        ) : null}
+        {pnl.income.map((l) => (
+          <Line key={l.label} label={l.label} amount={l.amount} tone={colors.good} />
+        ))}
+        {pnl.income.length > 0 ? (
+          <Line label="Income" amount={pnl.income_total} tone={colors.good} total />
+        ) : null}
+        {pnl.costs.map((l) => (
+          <Line key={l.label} label={l.label} amount={-l.amount} />
+        ))}
+        {pnl.costs.length > 0 ? <Line label="Costs" amount={-pnl.costs_total} total /> : null}
+      </Pane>
+
+      <SectionHeader title="Training fee" right={<Caption>per horse per day</Caption>} />
+      <Pane paddingVertical={12} paddingHorizontal={14} contentStyle={styles.fee}>
+        <View style={styles.feeRow}>
+          <Button
+            label="−"
+            variant="secondary"
+            height={44}
+            accessibilityLabel="Lower the fee by five pounds"
+            disabled={fee - FEE.step < band.min}
+            onPress={() => changeFee(fee - FEE.step)}
+          />
+          <View style={styles.feeValue}>
+            <DisplayText size={30} weight={800} tracking={0}>
+              {formatMoney(fee)}
+            </DisplayText>
+            <Caption>
+              band {formatMoney(band.min)}–{formatMoney(band.max)} · going rate{" "}
+              {formatMoney(band.typical)}
+            </Caption>
+          </View>
+          <Button
+            label="+"
+            variant="secondary"
+            height={44}
+            accessibilityLabel="Raise the fee by five pounds"
+            disabled={fee + FEE.step > band.max}
+            onPress={() => changeFee(fee + FEE.step)}
+          />
+        </View>
+        <View style={styles.bandTrack}>
+          <View
+            style={[
+              styles.bandMark,
+              { left: `${((band.typical - band.min) / Math.max(1, band.max - band.min)) * 100}%` },
+            ]}
+          />
+          <View
+            style={[
+              styles.bandThumb,
+              { left: `${((fee - band.min) / Math.max(1, band.max - band.min)) * 100}%` },
+            ]}
+          />
+        </View>
+        <Caption>{feeWords(fee, band)}</Caption>
+        <Caption color={colors.faint}>
+          The band follows the yard's reputation ({Math.round(stable.reputation)}). A new fee
+          applies from the next invoice.
+        </Caption>
+      </Pane>
+
+      <SectionHeader
+        title="Statements"
+        right={
+          <Caption>{statements.length === 0 ? "first on the 1st" : `${statements.length}`}</Caption>
+        }
+      />
       <Pane>
-        <ListRow title="Finances" subtitle="Monthly P&L, fees and prize money" />
-        <ListRow title="Staff" subtitle="Hiring and contracts" />
-        <ListRow title="Owners" subtitle="Who sends you horses" />
+        {statements.length === 0 ? (
+          <BodyText color={colors.muted} style={styles.empty}>
+            The secretary writes on the first of each month.
+          </BodyText>
+        ) : null}
+        {statements.slice(0, 6).map((m, i) => (
+          <MessageRow
+            key={m.id}
+            message={m}
+            from={m.from_person ? (world.people.find((p) => p.id === m.from_person) ?? null) : null}
+            last={i === Math.min(statements.length, 6) - 1}
+            onPress={() => router.push({ pathname: "/message/[id]", params: { id: m.id } })}
+          />
+        ))}
+      </Pane>
+
+      <SectionHeader title="The yard" />
+      <Pane>
+        <ListRow title="Staff" subtitle="Hiring and contracts come with the next phase" />
+        <ListRow title="Owners" subtitle="Who sends you horses, and how they feel" />
         <ListRow
           title="Careers"
           subtitle="Save and switch career, or start another"
@@ -36,6 +245,101 @@ export default function OfficeScreen() {
           last
         />
       </Pane>
+      <Caption color={colors.faint} style={shadow.text}>
+        Today {formatShortDate(world.current_date)}
+      </Caption>
     </Screen>
   );
 }
+
+function Line({
+  label,
+  amount,
+  tone,
+  total = false,
+}: {
+  label: string;
+  amount: number;
+  tone?: string;
+  total?: boolean;
+}) {
+  return (
+    <View style={[styles.line, total && styles.lineTotal]}>
+      <BodyText
+        size={type.row}
+        color={total ? colors.text : colors.label}
+        weight={total ? 700 : 400}
+      >
+        {label}
+      </BodyText>
+      <DisplayText
+        size={total ? type.numberMd : type.numberSm}
+        weight={total ? 800 : 700}
+        color={tone ?? (amount < 0 ? colors.textSoft : colors.text)}
+        tracking={0}
+      >
+        {amount < 0 ? "−" : ""}
+        {formatMoney(Math.abs(amount))}
+      </DisplayText>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bank: { gap: 8 },
+  bankRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" },
+  right: { alignItems: "flex-end" },
+  bar: {
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    overflow: "hidden",
+  },
+  barFill: { height: 10, borderRadius: 5 },
+  barZero: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    width: 2,
+    marginLeft: -1,
+    backgroundColor: "rgba(255,255,255,0.7)",
+  },
+  empty: { paddingVertical: 10 },
+  line: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: lines.row,
+  },
+  lineTotal: { borderBottomWidth: 0, paddingBottom: 10 },
+  fee: { gap: 10 },
+  feeRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  feeValue: { flex: 1, alignItems: "center" },
+  bandTrack: {
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    marginHorizontal: 6,
+  },
+  bandMark: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    width: 2,
+    marginLeft: -1,
+    backgroundColor: "rgba(255,255,255,0.5)",
+  },
+  bandThumb: {
+    position: "absolute",
+    top: -4,
+    width: 18,
+    height: 18,
+    marginLeft: -9,
+    borderRadius: 9,
+    backgroundColor: colors.accent,
+    borderWidth: 2,
+    borderColor: "#ffffff",
+  },
+});
