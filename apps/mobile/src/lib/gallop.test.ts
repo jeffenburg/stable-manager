@@ -1,32 +1,129 @@
 import { describe, expect, it } from "vitest";
-import { COATS, coatFor, POSE_KEYS, poseAt } from "./gallop";
+import {
+  COATS,
+  coatFor,
+  GAIT,
+  gaitTarget,
+  POSE_KEYS,
+  poseAt,
+  STRIDE_SECONDS,
+  strideSeconds,
+} from "./gallop";
+
+const GAITS = [GAIT.canter, GAIT.gallop, GAIT.flatOut, 0.5, 1.5];
+
+const legSwing = (p: ReturnType<typeof poseAt>) =>
+  Math.abs(p.nhU) + Math.abs(p.fhU) + Math.abs(p.nfU) + Math.abs(p.ffU);
 
 describe("gallop poses", () => {
-  it("wraps: the pose at the end of the stride is the pose at the start", () => {
-    const a = poseAt(0);
-    const b = poseAt(1);
-    for (const k of POSE_KEYS) expect(b[k]).toBeCloseTo(a[k], 6);
-    expect(poseAt(-0.25)).toEqual(poseAt(0.75));
-  });
-
-  it("moves without corners: neighbouring phases differ by a little", () => {
-    for (let i = 0; i < 200; i++) {
-      const a = poseAt(i / 200);
-      const b = poseAt((i + 1) / 200);
-      for (const k of POSE_KEYS) expect(Math.abs(b[k] - a[k]), k).toBeLessThan(4);
+  it("wraps: the pose at the end of the stride is the pose at the start, in every gait", () => {
+    for (const g of GAITS) {
+      const a = poseAt(0, g);
+      const b = poseAt(1, g);
+      for (const k of POSE_KEYS) expect(b[k]).toBeCloseTo(a[k], 6);
+      expect(poseAt(-0.25, g)).toEqual(poseAt(0.75, g));
     }
   });
 
-  it("labouring drops the head and shortens the stride; pushing drops the jockey and pumps", () => {
+  it("moves without corners: neighbouring phases differ by a little, in every gait and state", () => {
+    for (const g of GAITS) {
+      for (let i = 0; i < 200; i++) {
+        const a = poseAt(i / 200, g, 1, 1);
+        const b = poseAt((i + 1) / 200, g, 1, 1);
+        for (const k of POSE_KEYS)
+          expect(Math.abs(b[k] - a[k]), `${k} at gait ${g}`).toBeLessThan(4);
+      }
+    }
+  });
+
+  it("blends between gaits: a half gait is between its neighbours", () => {
+    for (let i = 0; i < 8; i++) {
+      const p = i / 8 + 0.03;
+      const c = poseAt(p, GAIT.canter);
+      const g = poseAt(p, GAIT.gallop);
+      const h = poseAt(p, 0.5);
+      for (const k of POSE_KEYS) expect(h[k]).toBeCloseTo((c[k] + g[k]) / 2, 6);
+    }
+  });
+
+  it("the canter is collected and the flat-out gallop stretched", () => {
+    let canterSwing = 0;
+    let gallopSwing = 0;
+    let flatSwing = 0;
+    let canterNeck = 0;
+    let gallopNeck = 0;
+    let flatNeck = 0;
+    let canterBounce = 0;
+    let gallopBounce = 0;
+    const N = 64;
+    for (let i = 0; i < N; i++) {
+      const p = i / N;
+      const c = poseAt(p, GAIT.canter);
+      const g = poseAt(p, GAIT.gallop);
+      const f = poseAt(p, GAIT.flatOut);
+      canterSwing += legSwing(c);
+      gallopSwing += legSwing(g);
+      flatSwing += legSwing(f);
+      canterNeck += c.neck;
+      gallopNeck += g.neck;
+      flatNeck += f.neck;
+      canterBounce = Math.max(canterBounce, c.bodyY) - Math.min(0, c.bodyY);
+      gallopBounce = Math.max(gallopBounce, g.bodyY) - Math.min(0, g.bodyY);
+    }
+    expect(canterSwing).toBeLessThan(gallopSwing);
+    expect(gallopSwing).toBeLessThan(flatSwing);
+    expect(canterNeck / N).toBeGreaterThan(gallopNeck / N);
+    expect(gallopNeck / N).toBeGreaterThan(flatNeck / N);
+    expect(canterBounce).toBeGreaterThan(gallopBounce);
+    // The jockey sits up cantering and lies along the neck flat out, driving.
+    expect(poseAt(0.3, GAIT.canter).jockeyLean).toBeGreaterThan(
+      poseAt(0.3, GAIT.gallop).jockeyLean,
+    );
+    expect(poseAt(0.3, GAIT.flatOut).jockeyLean).toBeLessThan(poseAt(0.3, GAIT.gallop).jockeyLean);
+    expect(Math.abs(poseAt(0.3, GAIT.gallop).arm)).toBe(0);
+    expect(Math.abs(poseAt(0.125, GAIT.flatOut).arm)).toBeGreaterThan(10);
+  });
+
+  it("labouring shortens the stride and brings the head up; pushing drops the jockey and pumps", () => {
     const fresh = poseAt(0.3);
-    const tired = poseAt(0.3, 1);
-    expect(tired.head).toBeLessThan(fresh.head);
-    expect(tired.neck).toBeLessThan(fresh.neck);
+    const tired = poseAt(0.3, GAIT.gallop, 1);
+    expect(tired.neck).toBeGreaterThan(fresh.neck);
     expect(Math.abs(tired.nfU)).toBeLessThan(Math.abs(fresh.nfU));
-    const pushed = poseAt(0.3, 0, 1);
+    // The head rolls through the stride when labouring and is steady when fresh.
+    const roll = (labour: number) => {
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (let i = 0; i < 32; i++) {
+        const d = poseAt(i / 32, GAIT.gallop, labour).head - poseAt(i / 32).head;
+        lo = Math.min(lo, d);
+        hi = Math.max(hi, d);
+      }
+      return hi - lo;
+    };
+    expect(roll(0)).toBe(0);
+    expect(roll(1)).toBeGreaterThan(15);
+    const pushed = poseAt(0.3, GAIT.gallop, 0, 1);
     expect(pushed.jockeyLean).toBeLessThan(fresh.jockeyLean);
     expect(Math.abs(fresh.arm)).toBe(0);
-    expect(Math.abs(poseAt(0.125, 0, 1).arm)).toBeGreaterThan(10);
+    expect(Math.abs(poseAt(0.125, GAIT.gallop, 0, 1).arm)).toBeGreaterThan(10);
+  });
+
+  it("strides take longer cantering than galloping, and least flat out", () => {
+    expect(strideSeconds(GAIT.canter)).toBe(STRIDE_SECONDS[0]);
+    expect(strideSeconds(GAIT.gallop)).toBe(STRIDE_SECONDS[1]);
+    expect(strideSeconds(GAIT.flatOut)).toBe(STRIDE_SECONDS[2]);
+    expect(strideSeconds(0.5)).toBeCloseTo((STRIDE_SECONDS[0] + STRIDE_SECONDS[1]) / 2, 9);
+    expect(strideSeconds(-1)).toBe(STRIDE_SECONDS[0]);
+    expect(strideSeconds(3)).toBe(STRIDE_SECONDS[2]);
+  });
+
+  it("picks the gait from speed against par and the effort state", () => {
+    expect(gaitTarget(1, false, false)).toBe(GAIT.canter);
+    expect(gaitTarget(0.5, true)).toBe(GAIT.canter);
+    expect(gaitTarget(0.9, false)).toBe(GAIT.gallop);
+    expect(gaitTarget(1.0, false)).toBe(GAIT.gallop);
+    expect(gaitTarget(0.9, true)).toBe(GAIT.flatOut);
+    expect(gaitTarget(1.08, false)).toBe(GAIT.flatOut);
   });
 
   it("gives every horse one coat, the same each time", () => {

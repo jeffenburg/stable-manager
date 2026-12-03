@@ -1,14 +1,16 @@
 /**
  * The procedural horse's motion (DESIGN.md §8 "Third pass: pixel-art runners", decided
- * 3 Dec 2026; spec in docs/design/sprites/README.md). Eight key poses of a rotary gallop
- * as joint angles, interpolated by stride phase, with the labouring and pushed-along
- * variants blended in. Pure, and `poseAt` is a worklet so the UI thread can call it every
- * frame for every runner.
+ * 3 Dec 2026; gaits decided the same day; spec in docs/design/sprites/README.md). Three
+ * gaits, each eight key poses as joint angles interpolated by stride phase, blended by a
+ * continuous gait value (0 canter, 1 racing gallop, 2 flat out), with labouring and
+ * pushed-along layered on whichever gait is active. Pure, and `poseAt` is a worklet so the
+ * UI thread can call it every frame for every runner.
  *
  * Angles are degrees. Legs: `U` the upper segment from the hip or shoulder, `L` the lower
  * from the knee or hock, both positive when the foot swings FORWARD (toward the nose).
  * `neck` and `head` positive when raised; `tail` positive when lifted. `bodyY` and
- * `jockeyY` in logical px, positive down. `arm` is the jockey's arm pump.
+ * `jockeyY` in logical px, positive down. `jockeyLean` positive sits the jockey up, negative
+ * lays him along the neck. `arm` is the jockey's arm pump.
  */
 export interface Pose {
   bodyY: number;
@@ -67,10 +69,42 @@ type Row = [
   arm: number,
 ];
 
+/** The gaits as values of the continuous gait blend. */
+export const GAIT = { canter: 0, gallop: 1, flatOut: 2 } as const;
+export type Gait = (typeof GAIT)[keyof typeof GAIT];
+export const GAIT_NAMES = ["canter", "gallop", "flat out"] as const;
+
 /**
- * The rotary gallop, right lead, seen from the near side. Footfalls: far hind, near hind,
- * far fore, near fore, then the suspension with all four feet off the ground. Proportions
- * and phases follow the standard galloping-thoroughbred sequence, not any game's sprite.
+ * The canter, right lead, seen from the near side: three beats (far hind; near hind and
+ * far fore together; near fore, the leading leg) then a short suspension. Collected: short
+ * stride, body more upright and rocking, head carried high and nodding, tail swinging, the
+ * jockey sitting up. Going to post, pulling up, and a keen horse restrained early.
+ *
+ *  0 far hind lands, body rocking back, fores gathered in the air
+ *  1 near hind and far fore land together, body level
+ *  2 near fore lands reaching, hinds pushing
+ *  3 body rocks forward over the leading fore, hinds leave the ground and fold
+ *  4 near fore pushes off, suspension begins
+ *  5 suspension: body highest, hinds reaching under, fores folded
+ *  6 coming down, far hind reaching for the ground
+ *  7 far hind about to land
+ */
+const CANTER: readonly Row[] = [
+  [1.5, -3, 15, 8, 12, 15, -10, 25, -15, -5, -40, -20, -30, 0, 10, 0],
+  [0.5, -1, 10, 4, 15, 5, -5, 0, -5, 20, -10, 10, -25, 0, 10, 0],
+  [0, 2, 5, 0, 20, -10, -5, -20, 0, 30, 10, 0, -5, 0.5, 10, 0],
+  [-0.5, 3, 8, 2, 22, -25, -25, -30, -35, 15, 5, -15, -15, 0.5, 10, 0],
+  [-2, 0, 15, 8, 15, -15, -50, -10, -55, -5, -10, -25, -30, -0.5, 10, 0],
+  [-3.5, -3, 20, 12, 5, 10, -45, 20, -40, -20, -35, -30, -40, -1.5, 10, 0],
+  [-2.5, -4, 22, 12, 2, 20, -30, 30, -25, -15, -45, -25, -40, -1, 10, 0],
+  [0, -4, 18, 10, 8, 20, -15, 30, -15, -10, -45, -22, -35, -0.5, 10, 0],
+];
+
+/**
+ * The racing gallop, right lead, seen from the near side: four beats (far hind, near hind,
+ * far fore, near fore) then a short suspension. Long and flat, head level, the horse
+ * travelling. Proportions and phases follow the standard galloping-thoroughbred sequence,
+ * not any game's sprite.
  *
  *  0 far hind lands, hinds under the body, fores gathering
  *  1 near hind lands, hinds driving, fores reaching
@@ -81,7 +115,7 @@ type Row = [
  *  6 suspension: body highest, hinds reaching, fores folded, neck gathered
  *  7 coming down toward the far hind's landing
  */
-const KEYS: readonly Row[] = [
+const GALLOP: readonly Row[] = [
   [1, -2, 5, 0, 10, 30, -35, 20, -10, 5, -60, -15, -45, 0, 0, 0],
   [1, -1, -5, -5, 15, 15, -10, 0, -5, 35, -10, 20, -30, 0, 0, 0],
   [0, 3, -15, -10, 25, -10, 0, -25, 5, 40, 10, 30, 5, 0.5, 0, 0],
@@ -92,8 +126,65 @@ const KEYS: readonly Row[] = [
   [-1, -3, 10, 5, 5, 30, -50, 30, -25, -10, -60, -30, -60, -1, 0, 0],
 ];
 
-/** Labouring: shorter stride, head lower, more bounce, tail flat. Blended in by `labour`. */
-const LABOUR = { stride: 0.8, neck: -10, head: -14, bounce: 1.7, tail: -1 } as const;
+/**
+ * Flat out: the gallop stretched. Longer stride and a longer, flatter suspension, the whole
+ * frame lower, the neck fully extended and the head pushed forward and low on every reach,
+ * the jockey flat along the neck and driving. Derived from the gallop keys so the two share
+ * their footfall timing and blend cleanly.
+ */
+const FLAT_OUT_STRETCH = {
+  stride: 1.18,
+  lower: 1.2,
+  rock: 1.15,
+  neck: -8,
+  neckAmp: 1.3,
+  head: -10,
+  tail: 1.1,
+  jockeyY: 1,
+  jockeyLean: -12,
+  armAmp: 20,
+} as const;
+
+const FLAT_OUT: readonly Row[] = GALLOP.map(
+  (r): Row => [
+    r[0] * 0.8 + FLAT_OUT_STRETCH.lower,
+    r[1] * FLAT_OUT_STRETCH.rock,
+    r[2] * FLAT_OUT_STRETCH.neckAmp + FLAT_OUT_STRETCH.neck,
+    r[3] + FLAT_OUT_STRETCH.head,
+    r[4] * FLAT_OUT_STRETCH.tail,
+    r[5] * FLAT_OUT_STRETCH.stride,
+    r[6] * FLAT_OUT_STRETCH.stride,
+    r[7] * FLAT_OUT_STRETCH.stride,
+    r[8] * FLAT_OUT_STRETCH.stride,
+    r[9] * FLAT_OUT_STRETCH.stride,
+    r[10] * FLAT_OUT_STRETCH.stride,
+    r[11] * FLAT_OUT_STRETCH.stride,
+    r[12] * FLAT_OUT_STRETCH.stride,
+    r[13] * 0.7 + FLAT_OUT_STRETCH.jockeyY,
+    FLAT_OUT_STRETCH.jockeyLean,
+    0,
+  ],
+);
+
+const TABLES: readonly (readonly Row[])[] = [CANTER, GALLOP, FLAT_OUT];
+
+/** Seconds per stride at each gait: about 0.6 cantering, 0.45 at racing speed, 0.42 flat out. */
+export const STRIDE_SECONDS = [0.6, 0.45, 0.42] as const;
+
+/** How long a change of gait takes to blend, so it never pops. */
+export const GAIT_BLEND_MS = 400;
+
+/** Below this fraction of the field's par speed a horse is cantering. */
+export const CANTER_BELOW = 0.7;
+/** Above this fraction of par a horse is flat out even without an effort tag. */
+export const FLAT_OUT_ABOVE = 1.04;
+
+/**
+ * Labouring, layered on any gait: shorter and choppier, the head coming up and rolling,
+ * more bounce, tail flat. Blended in by `labour`. A horse flat out and labouring is the
+ * beaten horse in the last furlong.
+ */
+const LABOUR = { stride: 0.8, neck: 8, head: 4, roll: 10, bounce: 1.7, tail: -1 } as const;
 /** Pushed along: the jockey drops lower and pumps. Blended in by `pushed`. */
 const PUSHED = { lean: -14, armAmp: 28, jockeyY: 1.5 } as const;
 
@@ -102,26 +193,63 @@ function smooth(f: number): number {
   return f * f * (3 - 2 * f);
 }
 
-/**
- * The pose at stride `phase` (0..1, wrapping), with `labour` and `pushed` each 0..1.
- * Adjacent keys are blended with a smoothstep so the motion has no corners.
- */
-export function poseAt(phase: number, labour = 0, pushed = 0): Pose {
+/** Seconds per stride at a (possibly fractional) gait. */
+export function strideSeconds(gait: number): number {
   "worklet";
-  const n = KEYS.length;
+  const g = Math.max(0, Math.min(2, gait));
+  const i = Math.min(1, Math.floor(g));
+  const a = STRIDE_SECONDS[i] as number;
+  const b = STRIDE_SECONDS[i + 1] as number;
+  return a + (b - a) * (g - i);
+}
+
+/**
+ * Which gait a runner should be in: cantering before the Off, after the line, or below
+ * ~70% of par; flat out when driven (the finish, kicked, challenged, a leader pressed) or
+ * clearly above par; the racing gallop otherwise. The caller blends toward it over
+ * `GAIT_BLEND_MS`.
+ */
+export function gaitTarget(relSpeed: number, driving: boolean, racing = true): Gait {
+  "worklet";
+  if (!racing || relSpeed < CANTER_BELOW) return GAIT.canter;
+  if (driving || relSpeed > FLAT_OUT_ABOVE) return GAIT.flatOut;
+  return GAIT.gallop;
+}
+
+/**
+ * The pose at stride `phase` (0..1, wrapping) and `gait` (0 canter .. 1 gallop .. 2 flat
+ * out, fractional between), with `labour` and `pushed` each 0..1. Adjacent keys are blended
+ * with a smoothstep so the motion has no corners; adjacent gaits are blended linearly.
+ */
+export function poseAt(phase: number, gait = 1, labour = 0, pushed = 0): Pose {
+  "worklet";
+  const n = GALLOP.length;
   const p = ((phase % 1) + 1) % 1;
   const i = Math.floor(p * n);
   const f = smooth(p * n - i);
-  const a = KEYS[i] as Row;
-  const b = KEYS[(i + 1) % n] as Row;
-  const mix = (k: number) => (a[k] as number) + ((b[k] as number) - (a[k] as number)) * f;
+  const g = Math.max(0, Math.min(2, gait));
+  const gi = Math.min(1, Math.floor(g));
+  const gf = g - gi;
+  const ta = TABLES[gi] as readonly Row[];
+  const tb = TABLES[gi + 1] as readonly Row[];
+  const a0 = ta[i] as Row;
+  const a1 = ta[(i + 1) % n] as Row;
+  const b0 = tb[i] as Row;
+  const b1 = tb[(i + 1) % n] as Row;
+  const mix = (k: number) => {
+    const a = (a0[k] as number) + ((a1[k] as number) - (a0[k] as number)) * f;
+    const b = (b0[k] as number) + ((b1[k] as number) - (b0[k] as number)) * f;
+    return a + (b - a) * gf;
+  };
   const stride = 1 - (1 - LABOUR.stride) * labour;
   const bounce = 1 + (LABOUR.bounce - 1) * labour;
+  const drive = Math.max(0, g - 1);
+  const armAmp = Math.min(32, FLAT_OUT_STRETCH.armAmp * drive + PUSHED.armAmp * pushed);
   return {
     bodyY: mix(0) * bounce,
     bodyRot: mix(1),
     neck: mix(2) + LABOUR.neck * labour,
-    head: mix(3) + LABOUR.head * labour,
+    head: mix(3) + (LABOUR.head + Math.sin(2 * Math.PI * p) * LABOUR.roll) * labour,
     tail: mix(4) * (1 + LABOUR.tail * labour),
     nhU: mix(5) * stride,
     nhL: mix(6) * stride,
@@ -133,7 +261,7 @@ export function poseAt(phase: number, labour = 0, pushed = 0): Pose {
     ffL: mix(12) * stride,
     jockeyY: mix(13) + PUSHED.jockeyY * pushed,
     jockeyLean: mix(14) + PUSHED.lean * pushed,
-    arm: Math.sin(4 * Math.PI * p) * PUSHED.armAmp * pushed,
+    arm: Math.sin(4 * Math.PI * p) * armAmp,
   };
 }
 

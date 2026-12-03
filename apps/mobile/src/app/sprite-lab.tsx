@@ -1,26 +1,40 @@
 import { SILKS_COLOURS, type SilksSpec } from "@stable/sim";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
-import { type LayoutChangeEvent, Pressable, StyleSheet, Switch, View } from "react-native";
+import {
+  type GestureResponderEvent,
+  type LayoutChangeEvent,
+  StyleSheet,
+  Switch,
+  View,
+} from "react-native";
 import Animated, {
-  cancelAnimation,
-  Easing,
   type SharedValue,
   useAnimatedStyle,
   useDerivedValue,
+  useFrameCallback,
   useSharedValue,
-  withRepeat,
   withTiming,
 } from "react-native-reanimated";
 import { RunnerSprite } from "../components/racing/RunnerSprite";
-import { COATS, type Coat, poseAt } from "../lib/gallop";
+import {
+  COATS,
+  type Coat,
+  GAIT_BLEND_MS,
+  GAIT_NAMES,
+  gaitTarget,
+  poseAt,
+  strideSeconds,
+} from "../lib/gallop";
 import { useWorldStore } from "../state/world-store";
 import { BodyText, Button, Caption, colors, Label, OptionPill, Pane, Screen, space } from "../ui";
 
-/** A racing stride at full speed is about 0.44 s (replay.ts VIEW.strideLengthF). */
-const STRIDE_MS = 440;
 /** The eight key poses, as marks along the stride bar. */
 const TICKS = [0, 12.5, 25, 37.5, 50, 62.5, 75, 87.5];
+/** The speed slider's range, as a fraction of the field's par speed. */
+const SPEED = { min: 0.4, max: 1.15 } as const;
+/** Marks on the speed bar where the gait changes (DESIGN.md §8 "Gaits"). */
+const SPEED_TICKS = [0.7, 1.0, 1.04];
 
 const PRESET_SILKS: Array<{ label: string; spec: SilksSpec }> = [
   {
@@ -74,46 +88,51 @@ const PRESET_SILKS: Array<{ label: string; spec: SilksSpec }> = [
 ];
 
 /**
- * Sprite lab (dev; DESIGN.md §8 "Third pass"): one procedural runner, large, on a plain
- * ground, with the stride under the thumb and the coat, silks and effort states to hand,
- * so the drawing can be judged before it goes into a race.
+ * Sprite lab (dev; DESIGN.md §8 "Third pass" and "Gaits"): one procedural runner, large, on
+ * a plain ground, with the stride under the thumb, a speed slider that takes it from a canter
+ * through the racing gallop to flat out, and the coat, silks and effort states to hand, so
+ * the drawing can be judged before it goes into a race.
  */
 export default function SpriteLabScreen() {
   const playerSilks = useWorldStore((s) => s.world?.player?.silks ?? null);
   const [playing, setPlaying] = useState(true);
-  const [tempo, setTempo] = useState(1);
+  const [speed, setSpeed] = useState(0.95);
+  const [driving, setDriving] = useState(false);
   const [labour, setLabour] = useState(false);
   const [pushed, setPushed] = useState(false);
   const [coat, setCoat] = useState<Coat>("bay");
   const [silksIndex, setSilksIndex] = useState(0);
   const [scale, setScale] = useState(5);
   const [ours, setOurs] = useState(true);
-  const [barWidth, setBarWidth] = useState(1);
 
   const phase = useSharedValue(0);
+  const gaitV = useSharedValue(1);
   const labourV = useSharedValue(0);
   const pushedV = useSharedValue(0);
-  const pose = useDerivedValue(() => poseAt(phase.value, labourV.value, pushedV.value));
+  const pose = useDerivedValue(() =>
+    poseAt(phase.value, gaitV.value, labourV.value, pushedV.value),
+  );
 
+  const target = gaitTarget(speed, driving);
+  useEffect(() => {
+    gaitV.value = withTiming(target, { duration: GAIT_BLEND_MS });
+  }, [target, gaitV]);
   useEffect(() => {
     labourV.value = withTiming(labour ? 1 : 0, { duration: 300 });
   }, [labour, labourV]);
   useEffect(() => {
     pushedV.value = withTiming(pushed ? 1 : 0, { duration: 300 });
   }, [pushed, pushedV]);
+
+  // The stride clock: the phase advances at the active gait's tempo, so the horse slows
+  // into a canter and quickens flat out without the cycle ever jumping.
+  const clock = useFrameCallback((info) => {
+    const dt = Math.min(0.05, (info.timeSincePreviousFrame ?? 16) / 1000);
+    phase.value = (phase.value + dt / strideSeconds(gaitV.value)) % 1;
+  }, false);
   useEffect(() => {
-    if (!playing) {
-      cancelAnimation(phase);
-      return;
-    }
-    phase.value = phase.value % 1;
-    phase.value = withRepeat(
-      withTiming(phase.value + 1, { duration: STRIDE_MS / tempo, easing: Easing.linear }),
-      -1,
-      false,
-    );
-    return () => cancelAnimation(phase);
-  }, [playing, tempo, phase]);
+    clock.setActive(playing);
+  }, [playing, clock]);
 
   const silksOptions = playerSilks
     ? [{ label: "Mine", spec: playerSilks }, ...PRESET_SILKS]
@@ -122,7 +141,7 @@ export default function SpriteLabScreen() {
 
   const scrub = (x: number) => {
     setPlaying(false);
-    phase.value = Math.min(0.999, Math.max(0, x / barWidth));
+    phase.value = Math.min(0.999, Math.max(0, x));
   };
 
   return (
@@ -133,7 +152,7 @@ export default function SpriteLabScreen() {
       <Label>Sprite lab</Label>
       <Caption>
         The procedural runner, drawn from parts and posed by joint angles. Scrub the stride or let
-        it run; the tempo is relative to racing speed.
+        it run; the speed slider takes it from a canter through the racing gallop to flat out.
       </Caption>
 
       <View style={styles.stage}>
@@ -150,20 +169,21 @@ export default function SpriteLabScreen() {
       </View>
 
       <Pane padding={12} contentStyle={styles.controls}>
+        <View style={styles.row}>
+          <Label>Speed</Label>
+          <Caption>
+            {Math.round(speed * 100)}% of par · {GAIT_NAMES[target]}
+          </Caption>
+        </View>
+        <Bar
+          label="Speed against par"
+          value={(speed - SPEED.min) / (SPEED.max - SPEED.min)}
+          ticks={SPEED_TICKS.map((s) => ((s - SPEED.min) / (SPEED.max - SPEED.min)) * 100)}
+          onChange={(f) => setSpeed(SPEED.min + f * (SPEED.max - SPEED.min))}
+        />
+
         <Label>Stride</Label>
-        <Pressable
-          accessibilityRole="adjustable"
-          accessibilityLabel="Stride phase"
-          onLayout={(e: LayoutChangeEvent) => setBarWidth(Math.max(1, e.nativeEvent.layout.width))}
-          onPressIn={(e) => scrub(e.nativeEvent.locationX)}
-          onPress={(e) => scrub(e.nativeEvent.locationX)}
-          style={styles.bar}
-        >
-          <PhaseMarker phase={phase} width={barWidth} />
-          {TICKS.map((pct) => (
-            <View key={pct} style={[styles.tick, { left: `${pct}%` }]} />
-          ))}
-        </Pressable>
+        <Bar label="Stride phase" marker={phase} ticks={TICKS} onChange={scrub} />
         <View style={styles.row}>
           <Button
             label={playing ? "Pause" : "Play"}
@@ -171,35 +191,16 @@ export default function SpriteLabScreen() {
             variant={playing ? "primary" : "secondary"}
             onPress={() => setPlaying((p) => !p)}
           />
-          {[0.5, 1, 1.5].map((t) => (
-            <OptionPill
-              key={t}
-              label={`${t}×`}
-              selected={tempo === t}
-              onPress={() => {
-                setTempo(t);
-                setPlaying(true);
-              }}
-            />
-          ))}
         </View>
 
         <Label>Effort</Label>
         <View style={styles.row}>
+          <Caption>Driving</Caption>
+          <Toggle value={driving} onChange={setDriving} />
           <Caption>Labouring</Caption>
-          <Switch
-            value={labour}
-            onValueChange={setLabour}
-            thumbColor={labour ? colors.accent : "#8d857b"}
-            trackColor={{ false: "rgba(255,255,255,0.15)", true: "rgba(240,138,36,0.4)" }}
-          />
-          <Caption>Pushed along</Caption>
-          <Switch
-            value={pushed}
-            onValueChange={setPushed}
-            thumbColor={pushed ? colors.accent : "#8d857b"}
-            trackColor={{ false: "rgba(255,255,255,0.15)", true: "rgba(240,138,36,0.4)" }}
-          />
+          <Toggle value={labour} onChange={setLabour} />
+          <Caption>Pushed</Caption>
+          <Toggle value={pushed} onChange={setPushed} />
         </View>
 
         <Label>Coat</Label>
@@ -234,6 +235,7 @@ export default function SpriteLabScreen() {
           ))}
         </View>
         <Caption>
+          Driving forces flat out at any speed, as the finish, a kick or a challenge does in a race.{" "}
           {SILKS_COLOURS.length} silks colours; coats are a hash of the horse id until the schema
           carries one. At 1× this is the race-view size.
         </Caption>
@@ -242,9 +244,63 @@ export default function SpriteLabScreen() {
   );
 }
 
-function PhaseMarker({ phase, width }: { phase: SharedValue<number>; width: number }) {
+function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <Switch
+      value={value}
+      onValueChange={onChange}
+      thumbColor={value ? colors.accent : "#8d857b"}
+      trackColor={{ false: "rgba(255,255,255,0.15)", true: "rgba(240,138,36,0.4)" }}
+    />
+  );
+}
+
+/**
+ * A bar the thumb can press or drag along. `value` (0..1) places a static marker; `marker`
+ * places one from a shared value on the UI thread. `onChange` gets the fraction along the bar.
+ */
+function Bar({
+  label,
+  value,
+  marker,
+  ticks,
+  onChange,
+}: {
+  label: string;
+  value?: number;
+  marker?: SharedValue<number>;
+  ticks: number[];
+  onChange: (fraction: number) => void;
+}) {
+  const [width, setWidth] = useState(1);
+  const at = (e: GestureResponderEvent) =>
+    onChange(Math.min(1, Math.max(0, e.nativeEvent.locationX / width)));
+  return (
+    <View
+      accessibilityRole="adjustable"
+      accessibilityLabel={label}
+      onLayout={(e: LayoutChangeEvent) => setWidth(Math.max(1, e.nativeEvent.layout.width))}
+      onStartShouldSetResponder={() => true}
+      onMoveShouldSetResponder={() => true}
+      onResponderGrant={at}
+      onResponderMove={at}
+      style={styles.bar}
+    >
+      {marker ? (
+        <SharedMarker value={marker} width={width} />
+      ) : (
+        <View style={[styles.marker, { left: (value ?? 0) * width - 1 }]} />
+      )}
+      {ticks.map((pct) => (
+        <View key={pct} style={[styles.tick, { left: `${pct}%` }]} />
+      ))}
+    </View>
+  );
+}
+
+function SharedMarker({ value, width }: { value: SharedValue<number>; width: number }) {
   const style = useAnimatedStyle(() => ({
-    transform: [{ translateX: (((phase.value % 1) + 1) % 1) * width - 1 }],
+    transform: [{ translateX: (((value.value % 1) + 1) % 1) * width - 1 }],
   }));
   return <Animated.View style={[styles.marker, style]} />;
 }
