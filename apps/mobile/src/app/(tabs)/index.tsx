@@ -166,8 +166,8 @@ export default function HomeScreen() {
       {thisWeek.length > 0 || later > 0 ? (
         <>
           <SectionHeader
-            title="This week"
-            right={later > 0 ? <Caption>{later} more later</Caption> : undefined}
+            title="Entries"
+            right={<Caption>{later > 0 ? `this week · ${later} more later` : "this week"}</Caption>}
           />
           <Pane>
             {thisWeek.length === 0 ? (
