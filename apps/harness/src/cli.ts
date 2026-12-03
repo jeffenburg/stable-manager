@@ -11,6 +11,7 @@ import {
   type World,
 } from "@stable/sim";
 import { dbRoundtrip } from "./db-roundtrip";
+import { formatEcon, runEcon } from "./econ";
 import { loadEnv, requireEnv } from "./env";
 import { formatRoundtrip, formatStats, formatWorldStats, table } from "./format";
 import { formatRaceCard, formatResult, formatRunningOrder } from "./race-print";
@@ -24,6 +25,7 @@ import { worldStats } from "./stats";
  *   pnpm harness race --seed 42 --race race_00001
  *   pnpm harness stats --races 10000
  *   pnpm harness speed
+ *   pnpm harness econ --seasons 3 --seeds 4
  *   pnpm harness tick --days 7
  *   pnpm harness db:roundtrip --seed 42
  */
@@ -35,6 +37,7 @@ Commands:
   race            Run one race: card, per-furlong running order, result and phrases
   stats           Run many races and report against the DESIGN.md §17 bands
   speed           The speed gate: 1,000 16-runner races, must average under 5 ms each (exit 2 if not)
+  econ            AI-piloted player on the naive and sensible policies: survival and median balance by month
   tick            Run the day tick for N days: entries close, fields form, runners declared, races run
   db:roundtrip    Write a world to Postgres, read it back, compare, delete
 
@@ -48,6 +51,9 @@ Options:
   --race-seed <s> Seed for the race itself (default: the world seed) [race]
   --races <n>     Races to run (default: 10000)              [stats]
   --days <n>      Days to advance (default: 7)               [tick]
+  --seasons <n>   Seasons to run (default: 3)                 [econ]
+  --seeds <n>     Careers per policy (default: 4)             [econ]
+  --policy <p>    naive | sensible | both (default: both)     [econ]
   --race <id>     Declared race whose card to print (default: the first) [tick]
   --direct        Use DIRECT_DATABASE_URL instead of the pooler [db:roundtrip]
   --chunk <n>     Rows per INSERT (default: 500)             [db:roundtrip]
@@ -65,6 +71,9 @@ interface Values {
   "race-seed"?: string;
   races?: string;
   days?: string;
+  seasons?: string;
+  seeds?: string;
+  policy?: string;
   direct?: boolean;
   chunk?: string;
   json?: boolean;
@@ -85,6 +94,9 @@ async function main(argv: string[]): Promise<number> {
       "race-seed": { type: "string" },
       races: { type: "string" },
       days: { type: "string" },
+      seasons: { type: "string" },
+      seeds: { type: "string" },
+      policy: { type: "string" },
       direct: { type: "boolean", default: false },
       chunk: { type: "string" },
       json: { type: "boolean", default: false },
@@ -107,6 +119,8 @@ async function main(argv: string[]): Promise<number> {
       return stats(values);
     case "speed":
       return speed(values);
+    case "econ":
+      return econ(values);
     case "tick":
       return tick(values);
     case "db:roundtrip":
@@ -115,6 +129,35 @@ async function main(argv: string[]): Promise<number> {
       process.stderr.write(`Unknown command "${command}"\n\n${USAGE}`);
       return 1;
   }
+}
+
+/** The economy run: survival and median balance by month, conservation on every tick. */
+function econ(values: Values): number {
+  const seasons = values.seasons !== undefined ? parseCount(values.seasons, "--seasons") : 3;
+  const seeds = values.seeds !== undefined ? parseCount(values.seeds, "--seeds") : 4;
+  const which = values.policy ?? "both";
+  const policies =
+    which === "naive"
+      ? ["naive" as const]
+      : which === "sensible"
+        ? ["sensible" as const]
+        : ["naive" as const, "sensible" as const];
+  const report = runEcon({ seeds, seasons, policies, seedBase: values.seed ?? "42" }, (run) => {
+    if (!values.json) {
+      process.stderr.write(
+        `  ${run.policy.padEnd(8)} ${run.seed}: ${run.months.length} months, ${run.runs} runs, ${run.wins} wins, ${(run.ms / 1000).toFixed(1)} s${run.months.some((m) => !m.alive) ? "  (bank called it)" : ""}\n`,
+      );
+    }
+  });
+  if (values.json) {
+    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+  } else {
+    process.stdout.write(formatEcon(report));
+  }
+  const failed = report.bands
+    ? report.bands.naive_ok === false || report.bands.sensible_ok === false
+    : false;
+  return failed ? 2 : 0;
 }
 
 /** Milliseconds per 16-runner race the engine must stay under (DESIGN.md §18 Phase 1 gate). */
