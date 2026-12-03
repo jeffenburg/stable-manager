@@ -298,7 +298,7 @@ export function WhoYouAreScreen({ onBack }: { onBack: () => void }) {
           }
         />
         <Caption align="center" color={colors.faint}>
-          About a second. 1,500 horses, 40 yards, a season of racing.
+          A few seconds. 3,000 horses, 64 yards, a season of racing.
         </Caption>
       </View>
     </Screen>

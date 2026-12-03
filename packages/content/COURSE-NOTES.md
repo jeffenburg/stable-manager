@@ -42,6 +42,31 @@ Notes the engine should honour beyond the table:
 - **Newmarket July**: the front-running bias strengthens on fast summer ground.
 - **Doncaster** and **York**: the "fair track" reputation means hard-luck stories should be rare; keep `traffic_risk` at 1 even in big fields.
 
+## Estimates for the 16 testing tracks (3 Dec 2026, not owner-rated)
+
+Added so the calendar could carry about 18 meetings a week. Every rating below is an
+estimate in the scales above from the tracks' general reputations; the owner's pass
+replaces them, and `packages/content/TODO.md` carries them as unverified until then.
+
+| Course | Hand | Surface | stiffness | tightness | pace_bias | traffic_risk | ground_sens. | draw_bias |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Epsom Downs | LH | turf | 3 | 4 | +1 | 4 | 3 | 5–6f: `high`, strength 2 |
+| Newbury | straight / LH | turf | 3 | 1 | −1 | 1 | 3 | straight 5–8f: `pace_side`, strength 1 |
+| Windsor | RH (figure of eight) | turf | 1 | 2 | +1 | 2 | 2 | 5–6f: `pace_side`, strength 1 |
+| Leicester | straight / RH | turf | 4 | 2 | 0 | 2 | 3 | none |
+| Nottingham | LH | turf | 2 | 1 | 0 | 1 | 3 | none |
+| Pontefract | LH | turf | 5 | 4 | +2 | 3 | 4 | 5–6f: `low`, strength 2 |
+| Beverley | RH | turf | 4 | 3 | +2 | 3 | 3 | 5f: `low`, strength 3 |
+| Redcar | straight / LH | turf | 1 | 1 | −1 | 1 | 2 | straight 5–8f: `pace_side`, strength 1 |
+| Ripon | straight / RH | turf | 2 | 3 | +1 | 3 | 2 | straight 5–6f: `pace_side`, strength 2 |
+| Great Yarmouth | straight / LH | turf | 2 | 1 | 0 | 1 | 2 | straight 5–8f: `pace_side`, strength 1 |
+| Bath | LH | turf | 3 | 3 | +1 | 3 | 2 | 5–5½f: `low`, strength 2 |
+| Brighton | LH | turf | 2 | 4 | +1 | 3 | 3 | 5–7f: `low`, strength 1 |
+| Salisbury | straight / RH | turf | 5 | 2 | 0 | 2 | 3 | straight 5–8f: `high`, strength 1 |
+| Newcastle (AW) | straight / LH | tapeta | 3 | 1 | −1 | 1 | 1 | straight 5–8f: `pace_side`, strength 1 |
+| Southwell (AW) | LH | tapeta | 2 | 4 | +2 | 3 | 1 | 5–8f: `low`, strength 2 |
+| Chelmsford City (AW) | LH | polytrack | 1 | 3 | +2 | 3 | 1 | 5–7f: `low`, strength 1 |
+
 ## Owner's words (verbatim, keep for reference)
 
 - Newmarket (Rowley Mile): Wide, galloping, and undulating straight with a famous dip before a stiff uphill finish. Suits long-striding, prominent racers, while the draw on the straight course often splits into distinct groups depending on where the pace is.

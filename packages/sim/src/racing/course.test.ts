@@ -29,9 +29,14 @@ const NOTES: Record<string, [number, number, number, number, number]> = {
 describe("course character content", () => {
   it("every course carries all five ratings, matching COURSE-NOTES.md", () => {
     expect(Object.keys(NOTES)).toHaveLength(12);
+    for (const id of Object.keys(NOTES))
+      expect(
+        tracks.some((t) => t.id === id),
+        id,
+      ).toBe(true);
+    // The 16 testing tracks (3 Dec 2026) carry estimates, not the owner's ratings; the schema bounds them.
     for (const t of tracks) {
       const expected = NOTES[t.id];
-      expect(expected, t.id).toBeDefined();
       if (!expected) continue;
       for (const c of t.courses) {
         expect(

@@ -14,6 +14,22 @@ const EXPECTED_TRACKS = [
   "Wolverhampton (AW)",
   "Chester",
   "Haydock Park",
+  "Epsom Downs",
+  "Newbury",
+  "Windsor",
+  "Leicester",
+  "Nottingham",
+  "Pontefract",
+  "Beverley",
+  "Redcar",
+  "Ripon",
+  "Great Yarmouth",
+  "Bath",
+  "Brighton",
+  "Salisbury",
+  "Newcastle (AW)",
+  "Southwell (AW)",
+  "Chelmsford City (AW)",
 ];
 
 describe("jurisdictions.json", () => {
@@ -35,7 +51,7 @@ describe("tracks.json", () => {
   const tracks = loadTracks();
   const gb = loadJurisdiction("GB");
 
-  it("parses against TrackSchema with exactly the first 12 GB flat tracks", () => {
+  it("parses against TrackSchema with the 28 GB flat tracks", () => {
     expect(tracks.map((t) => t.name)).toEqual(EXPECTED_TRACKS);
   });
 

@@ -19,12 +19,16 @@ const silks = {
 } as const;
 
 function careerWorld(): World {
-  const base = registerPlayer(startPlayerStable(generateWorld("42")), {
-    name: "Mark Knight",
-    stable_name: "Knight Lodge",
-    region: "newmarket",
-    silks,
-  });
+  // The vertical-slice world (1,500 horses): these tests tick seventy days, and the economy does not care how many yards there are.
+  const base = registerPlayer(
+    startPlayerStable(generateWorld("42", { horses: 1500, stables: 40 })),
+    {
+      name: "Mark Knight",
+      stable_name: "Knight Lodge",
+      region: "newmarket",
+      silks,
+    },
+  );
   const option = startingOwners(base, createRng("o"))[0];
   if (!option) throw new Error("no owner");
   return chooseFirstOwner(base, option);

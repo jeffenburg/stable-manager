@@ -26,7 +26,7 @@ import { weightedPick } from "./util";
 
 /**
  * generateWorld(seed): the Phase 0 gate (DESIGN.md §18). Produces the
- * vertical-slice world: 12 tracks, 40 stables, 1,500 horses with owners,
+ * vertical-slice world: 28 tracks, 64 stables, 3,000 horses with owners,
  * jockeys and staff, and a 16-week summer calendar. Same seed, same world.
  *
  * Every entity draws from a fork named after the entity, so adding a draw to
@@ -45,8 +45,8 @@ export interface WorldGenOptions {
 }
 
 export const DEFAULT_WORLD_OPTIONS: Required<Omit<WorldGenOptions, "id">> = {
-  stables: 40,
-  horses: 1500,
+  stables: 64,
+  horses: 3000,
   season_start: "2026-04-27",
   jurisdiction: "GB",
   difficulty: {

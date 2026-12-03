@@ -81,8 +81,8 @@ describe("filters and grouping", () => {
     expect(activeFilterCount({ ...DEFAULT_FILTERS, openOnly: true, distance: "mile" })).toBe(2);
   });
 
-  it("lists the twelve tracks", () => {
-    expect(tracksIn(all)).toHaveLength(12);
+  it("lists the 28 tracks", () => {
+    expect(tracksIn(all)).toHaveLength(28);
   });
 });
 

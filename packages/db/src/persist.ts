@@ -11,7 +11,8 @@ import * as schema from "./schema";
  * Writes are chunked multi-row INSERTs (500 rows each by default) inside one
  * transaction, in foreign-key order. 500 × 19 columns stays far below the
  * Postgres limit of 65,535 bind parameters per statement, and a 1,500-horse
- * world lands in about 1.6 s over the transaction pooler.
+ * world landed in about 1.6 s over the transaction pooler (the default world has had
+ * 3,000 horses since 3 Dec 2026).
  */
 
 export const DEFAULT_CHUNK_SIZE = 500;

@@ -156,6 +156,22 @@ export const TRACK_ABBREV: Record<string, string> = {
   track_wolverhampton_aw: "Wolv",
   track_chester: "Ches",
   track_haydock: "Hayd",
+  track_epsom: "Epsm",
+  track_newbury: "Nbry",
+  track_windsor: "Wind",
+  track_leicester: "Leic",
+  track_nottingham: "Nott",
+  track_pontefract: "Pont",
+  track_beverley: "Bev",
+  track_redcar: "Redc",
+  track_ripon: "Ripon",
+  track_yarmouth: "Yarm",
+  track_bath: "Bath",
+  track_brighton: "Brig",
+  track_salisbury: "Salis",
+  track_newcastle_aw: "Newc",
+  track_southwell_aw: "Sthl",
+  track_chelmsford_aw: "Chel",
 };
 
 /** "3-1-5": the last six placings, oldest first, 0 for tenth or worse. */

@@ -119,8 +119,8 @@ export function FrontDoor() {
 }
 
 const BUILD_LINES = [
-  "Foaling 1,500 horses and naming them",
-  "Opening 40 yards and hiring their people",
+  "Foaling 3,000 horses and naming them",
+  "Opening 64 yards and hiring their people",
   "Drawing up a season of racing",
   "Registering your silks",
   "Opening the sales catalogue",

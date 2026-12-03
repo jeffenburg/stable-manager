@@ -10,17 +10,17 @@ describe("worldStats", () => {
 
   it("reports the headline counts", () => {
     expect(stats.seed).toBe("42");
-    expect(stats.counts.tracks).toBe(12);
-    expect(stats.counts.stables).toBe(40);
-    expect(stats.counts.horses).toBe(1500);
-    expect(stats.counts.trainers).toBe(40);
+    expect(stats.counts.tracks).toBe(28);
+    expect(stats.counts.stables).toBe(64);
+    expect(stats.counts.horses).toBe(3000);
+    expect(stats.counts.trainers).toBe(64);
     expect(stats.counts.races).toBeGreaterThan(stats.counts.fixtures);
     expect(stats.counts.pattern_races).toBeGreaterThan(0);
   });
 
   it("covers every horse in the age and archetype breakdowns", () => {
-    expect(stats.by_age.reduce((n, r) => n + r.count, 0)).toBe(1500);
-    expect(stats.by_archetype.reduce((n, r) => n + r.count, 0)).toBe(1500);
+    expect(stats.by_age.reduce((n, r) => n + r.count, 0)).toBe(3000);
+    expect(stats.by_archetype.reduce((n, r) => n + r.count, 0)).toBe(3000);
     expect(stats.by_archetype).toHaveLength(ArchetypeSchema.options.length);
     expect(stats.by_age[0]?.age).toBe(2);
     expect(stats.by_age.every((r) => r.mean_potential >= r.mean_ability - 1)).toBe(true);

@@ -43,8 +43,8 @@ Commands:
 
 Options:
   --seed <s>      World seed (default: 42)
-  --stables <n>   Number of AI stables (default: 40)         [generate]
-  --horses <n>    Number of horses (default: 1500)           [generate]
+  --stables <n>   Number of AI stables (default: 64)         [generate]
+  --horses <n>    Number of horses (default: 3000)           [generate]
   --race <id>     Race id, e.g. race_00007 (default: first 7f race)  [race]
   --runners <n>   Field size (default: 12)                   [race]
   --going <1-7>   Going index (default: track typical)       [race]

@@ -50,21 +50,21 @@ describe("generateWorld determinism (Phase 0 gate)", () => {
 });
 
 describe("generateWorld counts", () => {
-  it("has 12 tracks, 40 stables and 1,500 horses", () => {
-    expect(world.tracks).toHaveLength(12);
-    expect(world.stables).toHaveLength(40);
-    expect(world.horses).toHaveLength(1500);
+  it("has 28 tracks, 64 stables and 3,000 horses", () => {
+    expect(world.tracks).toHaveLength(28);
+    expect(world.stables).toHaveLength(64);
+    expect(world.horses).toHaveLength(3000);
     expect(world.jurisdictions).toHaveLength(1);
     expect(world.entries).toHaveLength(0);
   });
 
   it("has people in sensible proportions", () => {
     const byRole = (role: string) => world.people.filter((p) => p.role === role);
-    expect(byRole("trainer")).toHaveLength(40);
+    expect(byRole("trainer")).toHaveLength(64);
     expect(byRole("jockey").length).toBeGreaterThanOrEqual(50);
-    expect(byRole("owner").length).toBeGreaterThan(300);
-    expect(byRole("owner").length).toBeLessThan(600);
-    expect(byRole("staff").length).toBeGreaterThan(400);
+    expect(byRole("owner").length).toBeGreaterThan(600);
+    expect(byRole("owner").length).toBeLessThan(1200);
+    expect(byRole("staff").length).toBeGreaterThan(800);
     expect(byRole("staff").every((p) => p.stable_id !== null)).toBe(true);
     expect(byRole("jockey").every((p) => p.stable_id === null)).toBe(true);
   });
@@ -150,7 +150,7 @@ describe("generateWorld distributions", () => {
     );
     expect(Math.min(...counts)).toBeLessThan(15);
     expect(Math.max(...counts)).toBeGreaterThan(60);
-    expect(counts.reduce((a, b) => a + b, 0)).toBe(1500);
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(3000);
   });
 
   it("mean ability rises from two to five then falls", () => {

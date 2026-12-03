@@ -27,12 +27,16 @@ const silks = {
 } as const;
 
 function careerWorld() {
-  const base = registerPlayer(startPlayerStable(generateWorld("42")), {
-    name: "Mark Knight",
-    stable_name: "Knight Lodge",
-    region: "newmarket",
-    silks,
-  });
+  // The vertical-slice world (1,500 horses): these tests tick seventy days, and the economy does not care how many yards there are.
+  const base = registerPlayer(
+    startPlayerStable(generateWorld("42", { horses: 1500, stables: 40 })),
+    {
+      name: "Mark Knight",
+      stable_name: "Knight Lodge",
+      region: "newmarket",
+      silks,
+    },
+  );
   const option = startingOwners(base, createRng("o"))[0];
   if (!option) throw new Error("no owner");
   return { world: chooseFirstOwner(base, option), option };
@@ -92,7 +96,9 @@ describe("money", () => {
     let { world } = careerWorld();
     let sawMonthEnd = false;
     let sawRaceMoney = false;
-    for (let i = 0; i < 40; i++) {
+    // A fortnight covers the first month-end (1 May) and the first race days; the econ harness
+    // asserts the same on every tick of whole seasons.
+    for (let i = 0; i < 14; i++) {
       const before = world;
       const tick = tickDay(world);
       expect(conservationGap(before, tick.world, tick.flow)).toBe(0);
