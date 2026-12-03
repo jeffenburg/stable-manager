@@ -1,6 +1,6 @@
 import { RACE_EVENT, type SilksSpec } from "@stable/sim";
 import { LinearGradient } from "expo-linear-gradient";
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } from "react";
+import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
   runOnJS,
@@ -148,206 +148,220 @@ function stageAt(t: number, total: number): RaceViewStage {
  * speed and the effort tags, labouring as its energy goes, a trail when it quickens, a
  * check when blocked, a slide when switched, a dim when it weakens.
  */
-export const RaceView = forwardRef<RaceViewHandle, RaceViewProps>(function RaceView(
-  {
-    model,
-    runners,
-    surfaceColour,
-    prestige = 3,
-    playing,
-    speed,
-    startAtLine = false,
-    onBoundary,
-    onClock,
-    onLine,
-    onStage,
-    showSprites = true,
-  },
-  ref,
-) {
-  const [width, setWidth] = useState(0);
-  const widthSv = useSharedValue(0);
-  const total = model.total;
-  const end = total + VIEW.easeS;
-  const t = useSharedValue(startAtLine ? end : PRE_ROLL_S);
-  const playingSv = useSharedValue(playing);
-  const speedSv = useSharedValue(speed);
-  /** The eased camera, the zoom, and the kick-for-home shake, all driven per frame. */
-  const cam = useSharedValue(Number.NaN);
-  const scale = useSharedValue(startAtLine ? VIEW.zoomMax : 1);
-  const shake = useSharedValue(0);
-  const slowMo = useSharedValue(0);
-
-  useEffect(() => {
-    playingSv.value = playing;
-  }, [playing, playingSv]);
-  useEffect(() => {
-    speedSv.value = speed;
-  }, [speed, speedSv]);
-  useEffect(() => {
-    widthSv.value = width;
-  }, [width, widthSv]);
-
-  useImperativeHandle(ref, () => ({
-    skip: () => {
-      t.value = total;
-      cam.value = Number.NaN;
+// Memoised at every level (3 Dec 2026): the live screen re-renders ten times a second for
+// its clock, and nothing in here should re-render for that; the UI thread owns the motion.
+export const RaceView = memo(
+  forwardRef<RaceViewHandle, RaceViewProps>(function RaceView(
+    {
+      model,
+      runners,
+      surfaceColour,
+      prestige = 3,
+      playing,
+      speed,
+      startAtLine = false,
+      onBoundary,
+      onClock,
+      onLine,
+      onStage,
+      showSprites = true,
     },
-  }));
+    ref,
+  ) {
+    const [width, setWidth] = useState(0);
+    const widthSv = useSharedValue(0);
+    const total = model.total;
+    const end = total + VIEW.easeS;
+    const t = useSharedValue(startAtLine ? end : PRE_ROLL_S);
+    const playingSv = useSharedValue(playing);
+    const speedSv = useSharedValue(speed);
+    /** The eased camera, the zoom, and the kick-for-home shake, all driven per frame. */
+    const cam = useSharedValue(Number.NaN);
+    const scale = useSharedValue(startAtLine ? VIEW.zoomMax : 1);
+    const shake = useSharedValue(0);
+    const slowMo = useSharedValue(0);
 
-  // The leader's position, running on past the line as it eases down.
-  const leaderPosAt = (now: number): number => {
-    "worklet";
-    const lead = leaderAt(model.pos, model.times, now);
-    if (now <= total) return lead;
-    const li = leaderIndexAt(model.pos, model.times, total);
-    const v = li >= 0 ? speedAt(model.pos[li] ?? [], model.times, total) : 0;
-    return lead + easedAfterLine(v, now - total).dist;
-  };
+    useEffect(() => {
+      playingSv.value = playing;
+    }, [playing, playingSv]);
+    useEffect(() => {
+      speedSv.value = speed;
+    }, [speed, speedSv]);
+    useEffect(() => {
+      widthSv.value = width;
+    }, [width, widthSv]);
 
-  useFrameCallback((frame) => {
-    const dt = (frame.timeSincePreviousFrame ?? 16) / 1000;
-    const w = widthSv.value;
-    if (w <= 0) return;
-    // Race time: half speed for the last 50 m of a tight finish. The ease-down past the
-    // line always plays out, paused or not.
-    let lead = leaderPosAt(t.value);
-    const tightNow = model.tightFinish && lead > model.distance_f - VIEW.slowMoFurlongs;
-    slowMo.value = tightNow && t.value < total ? 1 : 0;
-    if ((playingSv.value || t.value >= total) && t.value < end) {
-      const mult = speedSv.value * (tightNow ? VIEW.slowMoFactor : 1);
-      t.value = Math.min(t.value + dt * mult, end);
-      lead = leaderPosAt(t.value);
-    }
-    // Zoom and camera ease toward their targets; the first frame snaps.
-    const left = model.distance_f - lead;
-    const targetZoom = zoomAt(left);
-    const target =
-      t.value > total
-        ? cameraLeftAfterLine(lead, w, scale.value)
-        : cameraLeft(lead, w, model.distance_f, scale.value);
-    if (Number.isNaN(cam.value)) {
-      scale.value = targetZoom;
-      cam.value = target;
-    } else {
-      scale.value += (targetZoom - scale.value) * Math.min(1, dt * VIEW.zoomEase);
-      cam.value += (target - cam.value) * Math.min(1, dt * VIEW.cameraEase);
-    }
-    // A slight shake when the leader kicks for home inside the last three furlongs.
-    const k = segmentAt(model.times, t.value);
-    const li = leaderIndexAt(model.pos, model.times, t.value);
-    const leaderEvent = li >= 0 ? (model.event[li]?.[k] ?? 0) : 0;
-    const age = t.value - (model.times[k] ?? 0);
-    shake.value =
-      leaderEvent === RACE_EVENT.kicked && left <= 3 && age < 0.4 && t.value < total
-        ? 2 * (1 - age / 0.4)
-        : 0;
-  });
+    useImperativeHandle(ref, () => ({
+      skip: () => {
+        t.value = total;
+        cam.value = Number.NaN;
+      },
+    }));
 
-  const leader = useDerivedValue(() => leaderAt(model.pos, model.times, t.value));
-  const fieldSpeed = useDerivedValue(() => fieldSpeedAt(model.pos, model.times, t.value));
+    // The leader's position, running on past the line as it eases down.
+    const leaderPosAt = (now: number): number => {
+      "worklet";
+      const lead = leaderAt(model.pos, model.times, now);
+      if (now <= total) return lead;
+      const li = leaderIndexAt(model.pos, model.times, total);
+      const v = li >= 0 ? speedAt(model.pos[li] ?? [], model.times, total) : 0;
+      return lead + easedAfterLine(v, now - total).dist;
+    };
 
-  const boundary = useCallback((n: number) => onBoundary?.(n), [onBoundary]);
-  const clock = useCallback((n: number) => onClock?.(n), [onClock]);
-  const line = useCallback(() => onLine?.(), [onLine]);
-  const stage = useCallback((s: RaceViewStage) => onStage?.(s), [onStage]);
+    useFrameCallback((frame) => {
+      const dt = (frame.timeSincePreviousFrame ?? 16) / 1000;
+      const w = widthSv.value;
+      if (w <= 0) return;
+      // Race time: half speed for the last 50 m of a tight finish. The ease-down past the
+      // line always plays out, paused or not.
+      let lead = leaderPosAt(t.value);
+      const tightNow = model.tightFinish && lead > model.distance_f - VIEW.slowMoFurlongs;
+      slowMo.value = tightNow && t.value < total ? 1 : 0;
+      if ((playingSv.value || t.value >= total) && t.value < end) {
+        const mult = speedSv.value * (tightNow ? VIEW.slowMoFactor : 1);
+        t.value = Math.min(t.value + dt * mult, end);
+        lead = leaderPosAt(t.value);
+      }
+      // Zoom and camera ease toward their targets; the first frame snaps.
+      const left = model.distance_f - lead;
+      const targetZoom = zoomAt(left);
+      const target =
+        t.value > total
+          ? cameraLeftAfterLine(lead, w, scale.value)
+          : cameraLeft(lead, w, model.distance_f, scale.value);
+      if (Number.isNaN(cam.value)) {
+        scale.value = targetZoom;
+        cam.value = target;
+      } else {
+        scale.value += (targetZoom - scale.value) * Math.min(1, dt * VIEW.zoomEase);
+        cam.value += (target - cam.value) * Math.min(1, dt * VIEW.cameraEase);
+      }
+      // A slight shake when the leader kicks for home inside the last three furlongs.
+      const k = segmentAt(model.times, t.value);
+      const li = leaderIndexAt(model.pos, model.times, t.value);
+      const leaderEvent = li >= 0 ? (model.event[li]?.[k] ?? 0) : 0;
+      const age = t.value - (model.times[k] ?? 0);
+      shake.value =
+        leaderEvent === RACE_EVENT.kicked && left <= 3 && age < 0.4 && t.value < total
+          ? 2 * (1 - age / 0.4)
+          : 0;
+    });
 
-  useAnimatedReaction(
-    () => boundariesPassed(model.times, t.value),
-    (n, prev) => {
-      if (n !== prev) runOnJS(boundary)(n);
-    },
-  );
-  useAnimatedReaction(
-    () => Math.max(0, Math.floor(Math.min(total, t.value) * 10)),
-    (n, prev) => {
-      if (n !== prev) runOnJS(clock)(n);
-    },
-  );
-  useAnimatedReaction(
-    () => t.value >= total,
-    (done, prev) => {
-      if (done && prev === false) runOnJS(line)();
-    },
-  );
-  useAnimatedReaction(
-    () => stageAt(t.value, total),
-    (s, prev) => {
-      if (s !== prev) runOnJS(stage)(s);
-    },
-  );
+    const leader = useDerivedValue(() => leaderAt(model.pos, model.times, t.value));
+    const fieldSpeed = useDerivedValue(() => fieldSpeedAt(model.pos, model.times, t.value));
 
-  const shakeStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: shake.value * Math.sin(t.value * 97) },
-      { translateY: shake.value * Math.cos(t.value * 131) },
-    ],
-  }));
-  // The strip breathes with the stride during the slow-motion finish.
-  const pulseStyle = useAnimatedStyle(() => {
-    const phase = (t.value / 0.45) * Math.PI * 2;
-    return { opacity: slowMo.value * 0.07 * (0.5 + 0.5 * Math.sin(phase)) };
-  });
+    const boundary = useCallback((n: number) => onBoundary?.(n), [onBoundary]);
+    const clock = useCallback((n: number) => onClock?.(n), [onClock]);
+    const line = useCallback(() => onLine?.(), [onLine]);
+    const stage = useCallback((s: RaceViewStage) => onStage?.(s), [onStage]);
 
-  const furlongs: number[] = [];
-  for (let f = 0; f <= Math.floor(model.distance_f + 1e-9); f++) furlongs.push(f);
-  if (model.distance_f % 1 !== 0) furlongs.push(model.distance_f);
+    useAnimatedReaction(
+      () => boundariesPassed(model.times, t.value),
+      (n, prev) => {
+        if (n !== prev) runOnJS(boundary)(n);
+      },
+    );
+    useAnimatedReaction(
+      () => Math.max(0, Math.floor(Math.min(total, t.value) * 10)),
+      (n, prev) => {
+        if (n !== prev) runOnJS(clock)(n);
+      },
+    );
+    useAnimatedReaction(
+      () => t.value >= total,
+      (done, prev) => {
+        if (done && prev === false) runOnJS(line)();
+      },
+    );
+    useAnimatedReaction(
+      () => stageAt(t.value, total),
+      (s, prev) => {
+        if (s !== prev) runOnJS(stage)(s);
+      },
+    );
 
-  return (
-    <View style={styles.view} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      <Animated.View style={[StyleSheet.absoluteFill, shakeStyle]}>
-        <LinearGradient colors={["#3d6fa6", "#9fc3e3"]} style={styles.sky} />
-        <View style={styles.farGround} />
-        {width > 0 ? (
-          <FarLayer camLeft={cam} width={width} distance={model.distance_f} prestige={prestige} />
-        ) : null}
-        <View style={[styles.track, { backgroundColor: surfaceColour }]}>
-          {width > 0 ? <TrackTexture camLeft={cam} scale={scale} width={width} /> : null}
-          <LinearGradient
-            colors={["rgba(0,0,0,0.22)", "rgba(0,0,0,0)"]}
-            style={styles.trackShade}
-            pointerEvents="none"
-          />
-        </View>
-        <View style={[styles.rail, { top: FAR_RAIL_Y }]} />
-        <View style={[styles.rail, { top: NEAR_RAIL_Y }]} />
-        {width > 0
-          ? furlongs.map((f) => (
-              <FurlongMarker
-                key={f}
-                furlong={f}
-                distance={model.distance_f}
-                camLeft={cam}
-                scale={scale}
-                width={width}
-                t={t}
-              />
-            ))
-          : null}
-        {width > 0
-          ? runners.map((r, i) => (
-              <RunnerMarker
-                key={r.number}
-                index={i}
-                runner={r}
-                model={model}
-                t={t}
-                camLeft={cam}
-                scale={scale}
-                leader={leader}
-                fieldSpeed={fieldSpeed}
-                sprites={showSprites}
-              />
-            ))
-          : null}
-      </Animated.View>
-      <Animated.View
-        style={[StyleSheet.absoluteFill, styles.pulse, pulseStyle]}
-        pointerEvents="none"
-      />
-    </View>
-  );
-});
+    const shakeStyle = useAnimatedStyle(() => ({
+      transform: [
+        { translateX: shake.value * Math.sin(t.value * 97) },
+        { translateY: shake.value * Math.cos(t.value * 131) },
+      ],
+    }));
+    // The strip breathes with the stride during the slow-motion finish.
+    const pulseStyle = useAnimatedStyle(() => {
+      const phase = (t.value / 0.45) * Math.PI * 2;
+      return { opacity: slowMo.value * 0.07 * (0.5 + 0.5 * Math.sin(phase)) };
+    });
+
+    const furlongs: number[] = [];
+    for (let f = 0; f <= Math.floor(model.distance_f + 1e-9); f++) furlongs.push(f);
+    if (model.distance_f % 1 !== 0) furlongs.push(model.distance_f);
+
+    return (
+      <View style={styles.view} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        <Animated.View style={[StyleSheet.absoluteFill, shakeStyle]}>
+          <LinearGradient colors={["#3d6fa6", "#9fc3e3"]} style={styles.sky} />
+          <View style={styles.farGround} />
+          {width > 0 ? (
+            <FarLayerMemo
+              camLeft={cam}
+              width={width}
+              distance={model.distance_f}
+              prestige={prestige}
+            />
+          ) : null}
+          <View style={[styles.track, { backgroundColor: surfaceColour }]}>
+            {width > 0 ? <TrackTextureMemo camLeft={cam} scale={scale} width={width} /> : null}
+            <LinearGradient
+              colors={["rgba(0,0,0,0.22)", "rgba(0,0,0,0)"]}
+              style={styles.trackShade}
+              pointerEvents="none"
+            />
+          </View>
+          <View style={[styles.rail, { top: FAR_RAIL_Y }]} />
+          <View style={[styles.rail, { top: NEAR_RAIL_Y }]} />
+          {width > 0
+            ? furlongs.map((f) => (
+                <FurlongMarkerMemo
+                  key={f}
+                  furlong={f}
+                  distance={model.distance_f}
+                  camLeft={cam}
+                  scale={scale}
+                  width={width}
+                  t={t}
+                />
+              ))
+            : null}
+          {width > 0
+            ? runners.map((r, i) => (
+                <RunnerMarkerMemo
+                  key={r.number}
+                  index={i}
+                  runner={r}
+                  model={model}
+                  t={t}
+                  camLeft={cam}
+                  scale={scale}
+                  leader={leader}
+                  fieldSpeed={fieldSpeed}
+                  sprites={showSprites}
+                />
+              ))
+            : null}
+        </Animated.View>
+        <Animated.View
+          style={[StyleSheet.absoluteFill, styles.pulse, pulseStyle]}
+          pointerEvents="none"
+        />
+      </View>
+    );
+  }),
+);
+
+const FarLayerMemo = memo(FarLayer);
+const TrackTextureMemo = memo(TrackTexture);
+const FurlongMarkerMemo = memo(FurlongMarker);
+const RunnerMarkerMemo = memo(RunnerMarker);
 
 /**
  * The stands' side beyond the far rail, scrolling at half the track's speed: a tiled line
@@ -717,18 +731,19 @@ function RunnerMarker({
   const pushedSv = useSharedValue(0);
   const standSv = useSharedValue(0);
   useAnimatedReaction(
-    () => ({
-      gait: frame.value.gait,
-      pushed: frame.value.effort ? 1 : 0,
-      stand: frame.value.standing ? 1 : 0,
-    }),
+    // One number, so the reaction only fires when something changes.
+    () => frame.value.gait * 100 + (frame.value.effort ? 10 : 0) + (frame.value.standing ? 1 : 0),
     (cur, prev) => {
-      if (!prev || cur.gait !== prev.gait)
-        gaitSv.value = withTiming(cur.gait, { duration: GAIT_BLEND_MS });
-      if (!prev || cur.pushed !== prev.pushed)
-        pushedSv.value = withTiming(cur.pushed, { duration: 300 });
-      if (!prev || cur.stand !== prev.stand)
-        standSv.value = withTiming(cur.stand, { duration: GAIT_BLEND_MS });
+      const gait = Math.floor(cur / 100);
+      const pushed = Math.floor((cur % 100) / 10);
+      const stand = cur % 10;
+      const was = prev ?? -1;
+      if (was < 0 || gait !== Math.floor(was / 100))
+        gaitSv.value = withTiming(gait, { duration: GAIT_BLEND_MS });
+      if (was < 0 || pushed !== Math.floor((was % 100) / 10))
+        pushedSv.value = withTiming(pushed, { duration: 300 });
+      if (was < 0 || stand !== was % 10)
+        standSv.value = withTiming(stand, { duration: GAIT_BLEND_MS });
     },
   );
   const pose = useDerivedValue(() => {
@@ -752,7 +767,8 @@ function RunnerMarker({
   const spriteWrapStyle = useAnimatedStyle(() => {
     const k = VIEW.spriteScale * (1 - (1 - FAR_SCALE) * frame.value.depth) * frame.value.zoom;
     return {
-      zIndex: Math.round((1 - frame.value.depth) * 100),
+      // Four draw layers across the track, so the order rarely changes mid-race.
+      zIndex: Math.round((1 - frame.value.depth) * 4),
       opacity: frame.value.weak ? 0.8 : 1,
       transform: [
         { translateX: frame.value.x - SPRITE_FRONT },

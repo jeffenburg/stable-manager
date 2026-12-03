@@ -149,14 +149,14 @@ describe("gallop poses", () => {
     expect(flatLift).toBeLessThan(lift);
   });
 
-  it("gives every runner its own stride: phase, tempo within ±6%, pitch and carriage", () => {
+  it("gives every runner its own stride: phase, tempo within ±8%, pitch and carriage", () => {
     const seen = new Set<string>();
     for (let i = 1; i <= 200; i++) {
       const v = runnerVariant(`horse_${String(i).padStart(5, "0")}`, 30 + (i % 60));
       expect(v.phase).toBeGreaterThanOrEqual(0);
       expect(v.phase).toBeLessThan(1);
-      expect(v.stride).toBeGreaterThanOrEqual(0.94);
-      expect(v.stride).toBeLessThanOrEqual(1.06);
+      expect(v.stride).toBeGreaterThanOrEqual(0.92);
+      expect(v.stride).toBeLessThanOrEqual(1.08);
       expect(Math.abs(v.pitch)).toBeLessThanOrEqual(2);
       expect(Math.abs(v.carriage)).toBeLessThanOrEqual(2);
       seen.add(`${v.phase.toFixed(2)}/${v.stride.toFixed(3)}`);

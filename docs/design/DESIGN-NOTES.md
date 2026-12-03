@@ -249,8 +249,8 @@ Secondary button (glass):
   far times the camera zoom about the hooves at 88% of the width; trail from (29, 20); Labouring from energy 55 down to 20. Energy bars are in the running order (3 px, max
   120 px, green/amber/red at 65/35), not under the sprites. Winning post: 3 × 24 px
   white pole with an 8 px red disc on the far rail.
-- Per runner (3 Dec 2026): phase offset 0..1, stride length ×0.94..1.06 (±3.5% from perceived
-  constitution, ±2.5% from the id), body pitch and head carriage ±2°, all from an FNV hash of
+- Per runner (3 Dec 2026): phase offset 0..1, stride length ×0.92..1.08 (±4.5% from perceived
+  constitution, ±3.5% from the id), body pitch and head carriage ±2°, all from an FNV hash of
   the horse id. Gallop ranges: fore upper −45..+45, hind upper −50..+45, knee and hock to
   −90, suspension lift −3.5 px (flat out −3.8 lower than its raised frame).
 - Ground texture (3 Dec 2026): 64 specks per 180 px tile, 2–4 × 1.5 px, dark rgba(0,0,0,0.24)

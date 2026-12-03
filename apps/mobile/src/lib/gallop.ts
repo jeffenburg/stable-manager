@@ -282,7 +282,7 @@ export function poseAt(phase: number, gait = 1, labour = 0, pushed = 0, stand = 
 
 /**
  * What makes one runner move unlike the next (DESIGN.md §8 "Third pass", 3 Dec 2026): a
- * stride phase offset at the Off, a stride tempo within ±6% (a stride length factor, so the
+ * stride phase offset at the Off, a stride tempo within ±8% (a stride length factor, so the
  * cadence at a given speed differs), and a body pitch and head carriage a couple of degrees
  * off the norm, so two horses in the same gait at the same speed are never frame-locked and
  * no two silhouettes are identical even frozen. Seeded from the horse id, with the tempo
@@ -291,7 +291,7 @@ export function poseAt(phase: number, gait = 1, labour = 0, pushed = 0, stand = 
 export interface RunnerVariant {
   /** Added to the stride phase, 0..1. */
   phase: number;
-  /** Multiplies the stride length, 0.94..1.06. */
+  /** Multiplies the stride length, 0.92..1.08. */
   stride: number;
   /** Degrees added to the body pitch, about ±2. */
   pitch: number;
@@ -304,7 +304,7 @@ export function runnerVariant(horseId: string, constitution = 50): RunnerVariant
   for (let i = 0; i < horseId.length; i++) h = Math.imul(h ^ horseId.charCodeAt(i), 16777619) >>> 0;
   const u = (shift: number) => ((h >>> shift) & 0xff) / 256;
   const c = Math.max(-1, Math.min(1, (constitution - 50) / 50));
-  const stride = Math.max(0.94, Math.min(1.06, 1 + 0.035 * c + (u(8) - 0.5) * 0.05));
+  const stride = Math.max(0.92, Math.min(1.08, 1 + 0.045 * c + (u(8) - 0.5) * 0.07));
   return {
     phase: u(0),
     stride,
