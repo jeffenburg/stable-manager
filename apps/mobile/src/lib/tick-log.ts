@@ -130,6 +130,10 @@ export function tickLogLines(world: World, events: readonly DayEvent[]): TickLog
         `Bills paid: ${pounds(out)} (rent ${pounds(m.rent)}, wages ${pounds(m.wages)}, feed ${pounds(m.feed)}, vet and farrier ${pounds(m.routine)})`,
       );
     }
+    if (money.month_end && money.month_end.late_owners.length > 0) {
+      lines.push(`Not paid: ${money.month_end.late_owners.join(", ")}`);
+    }
+    if (money.late_in > 0) lines.push(`Late payment in: ${pounds(money.late_in)}`);
     if (money.prize_in > 0) lines.push(`Prize money: ${pounds(money.prize_in)}`);
     if (money.race_costs > 0) lines.push(`Race-day costs: ${pounds(money.race_costs)}`);
     if (money.month_end) lines.push(`Balance: ${pounds(money.balance)}`);

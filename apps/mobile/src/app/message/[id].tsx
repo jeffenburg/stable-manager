@@ -107,7 +107,9 @@ export default function MessageScreen() {
                 ? " · The vet"
                 : message.kind === "welcome"
                   ? " · The yard"
-                  : message.kind === "statement" || message.kind === "game_over"
+                  : message.kind === "statement" ||
+                      message.kind === "game_over" ||
+                      message.kind === "owner_late"
                     ? " · The bank"
                     : ""}
             {role ? `, ${role}` : ""}
