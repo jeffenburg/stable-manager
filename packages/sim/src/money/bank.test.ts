@@ -80,7 +80,8 @@ describe("the bank", () => {
     expect(summary.horses).toBe(2);
     // Deterministic: the same five days again land on the same world (the full 66 is too slow for the suite).
     expect(tickTo(broke, 5)).toEqual(afterOne);
-  });
+    // Seventy-one days of ticking: 14 s alone, 40 s when every package's suite runs beside it.
+  }, 120_000);
 
   it("the verdict reads the month", () => {
     expect(verdict(3000, 20000, 10000, 0)).toContain("good month");
