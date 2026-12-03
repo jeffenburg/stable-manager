@@ -6,7 +6,6 @@ import {
   type RidePosition,
   type RunningInstruction,
   silksFor,
-  silksHex,
   type World,
 } from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -45,6 +44,7 @@ import {
   DisplayText,
   HeadlineStrip,
   Label,
+  lines,
   Pane,
   Pill,
   Screen,
@@ -354,26 +354,18 @@ export default function PreRaceScreen() {
   );
 }
 
+/** One runner in the field strip: the silks, the racecard number under them, the first name beneath. */
 function Disc({ row, world }: { row: RacecardRow; world: World }) {
   const spec = silksFor(world, row.horse);
-  const colour = spec ? silksHex(spec.body_colour) : colors.label;
-  const size = row.ours ? 34 : 28;
   return (
-    <View style={styles.discWrap}>
-      <View
-        style={[
-          styles.disc,
-          {
-            width: size,
-            height: size,
-            borderRadius: size / 2,
-            backgroundColor: colour,
-            borderWidth: row.ours ? 2.5 : 1,
-            borderColor: row.ours ? colors.accent : "rgba(0,0,0,0.45)",
-          },
-        ]}
-      >
-        <DisplayText size={row.ours ? 14 : 12} weight={800} color="#ffffff" tracking={0}>
+    <View style={[styles.discWrap, row.ours && styles.discOurs]}>
+      {spec ? (
+        <Silks spec={spec} size={row.ours ? 40 : 34} framed={false} label={row.horse.name} />
+      ) : (
+        <View style={styles.discBlank} />
+      )}
+      <View style={[styles.discNumber, row.ours && styles.discNumberOurs]}>
+        <DisplayText size={11} weight={800} color="#ffffff" tracking={0}>
           {String(row.number)}
         </DisplayText>
       </View>
@@ -444,8 +436,24 @@ const styles = StyleSheet.create({
   titleText: { flex: 1, minWidth: 0 },
   subtitle: { marginTop: 4 },
   field: { gap: 10, paddingHorizontal: 2 },
-  discWrap: { alignItems: "center", width: 44, gap: 2 },
-  disc: { alignItems: "center", justifyContent: "center" },
+  discWrap: { alignItems: "center", width: 48, gap: 2, paddingTop: 2 },
+  discOurs: {
+    borderRadius: 8,
+    backgroundColor: lines.ourTint,
+    borderWidth: 1,
+    borderColor: "rgba(240,138,36,0.5)",
+  },
+  discBlank: { width: 34, height: 34 },
+  discNumber: {
+    minWidth: 20,
+    height: 18,
+    paddingHorizontal: 5,
+    borderRadius: 9,
+    backgroundColor: "rgba(9,12,10,0.85)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  discNumberOurs: { backgroundColor: colors.accent },
   discName: { fontSize: 10 },
   block: { gap: space[3] },
   runnerHead: { flexDirection: "row", alignItems: "center", gap: 12 },

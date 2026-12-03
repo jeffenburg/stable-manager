@@ -202,7 +202,7 @@ Secondary button (glass):
   primary **Bid £x**, text link **Let him go**.
 
 ### Pre-race screen
-- Field as a strip of silks discs; going, course note, our horse's headline;
+- Field as a strip of the runners' silks (34px jackets, 40px for ours on an accent tint) with the racecard number in a dark pill beneath; going, course note, our horse's headline;
   **Jockey instructions** as three option-pill rows (Tactics / Effort / Position)
   with a one-line reading of what they mean on this course; a big **Start race**
   primary button and **Skip to result** secondary.
