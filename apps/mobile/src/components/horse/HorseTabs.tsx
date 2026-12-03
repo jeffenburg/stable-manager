@@ -202,6 +202,7 @@ export function FormTab({ horse, world, ours }: { horse: Horse; world: World; ou
 
 /** TRAINING: the four dynamic states with their day-on-day trend, the regime, and the sheet to change it. */
 export function TrainingTab({ horse, world }: { horse: Horse; world: World }) {
+  const router = useRouter();
   const s = horse.state;
   const setRegime = useWorldStore((st) => st.setRegime);
   const setPlanMode = useWorldStore((st) => st.setPlanMode);
@@ -361,7 +362,25 @@ export function TrainingTab({ horse, world }: { horse: Horse; world: World }) {
             </Caption>
           </Pane>
         </>
-      ) : null}
+      ) : (
+        <>
+          <SectionHeader title="Build-up" right={<Caption>no target</Caption>} />
+          <Pane paddingVertical={12} paddingHorizontal={14} contentStyle={styles.build}>
+            <BodyText size={type.row} color={colors.textSoft}>
+              Aim {horse.sex === "filly" || horse.sex === "mare" ? "her" : "him"} at a race from its
+              card, weeks out, and the assistant plans the work back from the day. The strip here
+              shows the plan and whether{" "}
+              {horse.sex === "filly" || horse.sex === "mare" ? "she" : "he"} will be fit in time.
+            </BodyText>
+            <Button
+              label="Find a race to aim at"
+              variant="secondary"
+              height={44}
+              onPress={() => router.push({ pathname: "/races", params: { horse: horse.id } })}
+            />
+          </Pane>
+        </>
+      )}
       {lastReport ? (
         <Quote
           text={lastReport.body.split(" — ")[0] ?? lastReport.body}
