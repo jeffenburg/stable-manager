@@ -1,4 +1,5 @@
 import { RACE_EVENT, type SilksSpec } from "@stable/sim";
+import { LinearGradient } from "expo-linear-gradient";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
@@ -54,6 +55,8 @@ interface RaceViewProps {
   model: ReplayModel;
   runners: readonly RaceViewRunner[];
   surfaceColour: string;
+  /** The track's prestige (1–5): a grandstand at 4 and 5, a small stand below. */
+  prestige?: number;
   playing: boolean;
   speed: number;
   /** Start frozen on the line (the result view). */
@@ -70,44 +73,57 @@ interface RaceViewProps {
   showSprites?: boolean;
 }
 
-const BAND_HEIGHT = 160;
+// The picture, top to bottom (DESIGN.md §8 "Third pass"): sky, the far layer (trees and
+// the stand on the stands' side), the stands' rail, the track, the near rail.
+const SKY_H = 46;
+const FAR_GROUND_Y = 56;
+const FAR_RAIL_Y = 64;
+const NEAR_RAIL_Y = 168;
+const VIEW_H = 172;
 const RAIL = 2;
-/** With sprites, the far rail's hooves sit this far down the band and the near rail's this far up. */
-const SPRITE_TOP = 48;
-const SPRITE_BOTTOM = 8;
-/** The trail streams back from the saddlecloth. */
+/** Hooves on the stands' rail sit this far below it; on the near rail this far above. */
+const SPRITE_TOP = FAR_RAIL_Y + 10;
+const SPRITE_BOTTOM = NEAR_RAIL_Y - 4;
+/** The discs' band. */
+const DISC_TOP = FAR_RAIL_Y + 14;
+const DISC_BOTTOM = NEAR_RAIL_Y - 12;
+/** The texture tile: mown stripes every 30 px (1.7 lengths) and a rail post every 36 px (2 lengths); 180 px repeats both. */
+const TILE = 180;
+const STRIPE = 30;
+const POST_GAP = 36;
+const POST_W = 2;
+const POST_H = 6;
+/** The far layer's tile of trees and hedge. */
+const FAR_TILE = 260;
+/** Effort trail: pixels per unit of speed above the field, and its cap. */
+const TRAIL_PX_PER_REL = 120;
+const TRAIL_MAX = 36;
+const TRAIL_EFFORT_BONUS = 10;
+/** The trail streams back from the saddlecloth (sprite-local px). */
 const TRAIL_X = 29;
 const TRAIL_Y = 20;
 const ENERGY_BAR_W = 24;
 /** Labouring starts as the logged energy falls through this and is full at the lower. */
 const LABOUR_FROM = 55;
 const LABOUR_FULL = 20;
-/** The texture tile: mown stripes every 30 px (2.5 lengths) and a rail post every 36 px (3 lengths); 180 px repeats both. */
-const TILE = 180;
-const STRIPE = 30;
-const POST_GAP = 36;
-const POST_W = 2;
-const POST_H = 6;
-const INSET = 14;
-/** Effort trail: pixels per unit of speed above the field, and its cap. */
-const TRAIL_PX_PER_REL = 120;
-const TRAIL_MAX = 36;
-const TRAIL_EFFORT_BONUS = 10;
 
 /**
  * The rolling race view (DESIGN.md §8 "Presentation"). A camera window of
- * about 80 m follows the leader, easing toward it and zooming in over the
- * last two furlongs; rails, posts, stripes and markers scroll past; every
- * runner is interpolated between the log's samples on the UI thread and
- * reads as a horse under effort: a stride that shortens and labours as its
- * energy goes, a trail when it quickens, a check when blocked, a slide when
- * switched, a dim when it weakens.
+ * about 50 m follows the leader, easing toward it and zooming in over the
+ * last two furlongs; the sky and the stands' side scenery sit above the far
+ * rail and scroll at half the track's speed, the stand arriving with the post;
+ * rails, posts, stripes and markers scroll past; every runner is interpolated
+ * between the log's samples on the UI thread and reads as a horse under
+ * effort: a gait from its speed and the effort tags, labouring as its energy
+ * goes, a trail when it quickens, a check when blocked, a slide when switched,
+ * a dim when it weakens.
  */
 export const RaceView = forwardRef<RaceViewHandle, RaceViewProps>(function RaceView(
   {
     model,
     runners,
     surfaceColour,
+    prestige = 3,
     playing,
     speed,
     startAtLine = false,
@@ -226,17 +242,23 @@ export const RaceView = forwardRef<RaceViewHandle, RaceViewProps>(function RaceV
   if (model.distance_f % 1 !== 0) furlongs.push(model.distance_f);
 
   return (
-    <View
-      style={[styles.band, { backgroundColor: surfaceColour }]}
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-    >
+    <View style={styles.view} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       <Animated.View style={[StyleSheet.absoluteFill, shakeStyle]}>
-        {width > 0 ? <TrackTexture camLeft={cam} scale={scale} width={width} /> : null}
-        <View style={[styles.rail, styles.railTop]} />
-        <View style={[styles.rail, styles.railBottom]} />
-        <Label color="rgba(255,255,255,0.7)" style={styles.stands}>
-          Stands' side
-        </Label>
+        <LinearGradient colors={["#3d6fa6", "#9fc3e3"]} style={styles.sky} />
+        <View style={styles.farGround} />
+        {width > 0 ? (
+          <FarLayer camLeft={cam} width={width} distance={model.distance_f} prestige={prestige} />
+        ) : null}
+        <View style={[styles.track, { backgroundColor: surfaceColour }]}>
+          {width > 0 ? <TrackTexture camLeft={cam} scale={scale} width={width} /> : null}
+          <LinearGradient
+            colors={["rgba(0,0,0,0.22)", "rgba(0,0,0,0)"]}
+            style={styles.trackShade}
+            pointerEvents="none"
+          />
+        </View>
+        <View style={[styles.rail, { top: FAR_RAIL_Y }]} />
+        <View style={[styles.rail, { top: NEAR_RAIL_Y }]} />
         {width > 0
           ? furlongs.map((f) => (
               <FurlongMarker
@@ -276,7 +298,111 @@ export const RaceView = forwardRef<RaceViewHandle, RaceViewProps>(function RaceV
 });
 
 /**
- * What moves between the furlong markers: mown stripes across the grass and
+ * The stands' side beyond the far rail, scrolling at half the track's speed: a tiled line
+ * of trees and hedge, and the stand, which arrives with the winning post and stops where
+ * the camera stops. A grandstand (two tiers, a roof, a crowd along its front) for the big
+ * tracks, a small stand for the rest.
+ */
+function FarLayer({
+  camLeft,
+  width,
+  distance,
+  prestige,
+}: {
+  camLeft: SharedValue<number>;
+  width: number;
+  distance: number;
+  prestige: number;
+}) {
+  const par = VIEW.farParallax;
+  const tiles = Math.ceil(width / FAR_TILE) + 2;
+  const tileStyle = useAnimatedStyle(() => {
+    const px = camLeft.value * PX_PER_FURLONG * par;
+    const shift = ((px % FAR_TILE) + FAR_TILE) % FAR_TILE;
+    return { transform: [{ translateX: -shift }] };
+  });
+  // The stand's right end meets the post where the camera stops at the line.
+  const camFinal = cameraLeft(distance, width, distance, VIEW.zoomMax);
+  const standRight = VIEW.postAnchor * width + camFinal * PX_PER_FURLONG * par;
+  const stand = standFor(prestige);
+  const standStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: standRight - stand.width - camLeft.value * PX_PER_FURLONG * par }],
+  }));
+  const trees = Array.from({ length: tiles }, (_, i) => i);
+  return (
+    <View style={styles.far} pointerEvents="none">
+      <Animated.View style={[styles.farTiles, { width: FAR_TILE * tiles }, tileStyle]}>
+        {trees.map((i) => (
+          <View key={i} style={[styles.farTile, { left: i * FAR_TILE }]}>
+            <View style={[styles.tree, { left: 12, width: 34, height: 26, borderRadius: 14 }]} />
+            <View style={[styles.tree, { left: 60, width: 22, height: 18, borderRadius: 10 }]} />
+            <View style={[styles.hedge, { left: 90, width: 70 }]} />
+            <View style={[styles.tree, { left: 170, width: 40, height: 30, borderRadius: 16 }]} />
+            <View style={[styles.tree, { left: 216, width: 26, height: 20, borderRadius: 12 }]} />
+          </View>
+        ))}
+      </Animated.View>
+      <Animated.View style={[styles.stand, { width: stand.width }, standStyle]}>
+        <Stand spec={stand} />
+      </Animated.View>
+    </View>
+  );
+}
+
+interface StandSpec {
+  width: number;
+  tiers: number;
+  roof: number;
+  crowd: number;
+}
+
+function standFor(prestige: number): StandSpec {
+  if (prestige >= 4) return { width: 380, tiers: 2, roof: 8, crowd: 46 };
+  if (prestige >= 2) return { width: 150, tiers: 1, roof: 6, crowd: 18 };
+  return { width: 100, tiers: 1, roof: 5, crowd: 12 };
+}
+
+/** The crowd's colours: a mix of clothes, drawn as pixels along the stand's front. */
+const CROWD = ["#e8e2d4", "#b94a3a", "#3b5a8a", "#d9a441", "#5c7a44", "#2b2a2e", "#c77aa0"];
+
+function Stand({ spec }: { spec: StandSpec }) {
+  const tierH = 11;
+  const bodyH = spec.tiers * tierH + 6;
+  const windows = Array.from({ length: Math.floor((spec.width - 8) / 10) }, (_, i) => i);
+  const crowd = Array.from({ length: spec.crowd }, (_, i) => i);
+  return (
+    <View style={{ width: spec.width, height: bodyH + spec.roof + 4 }}>
+      <View style={[styles.roof, { height: spec.roof }]} />
+      <View style={[styles.standBody, { height: bodyH }]}>
+        {Array.from({ length: spec.tiers }, (_, tier) => 3 + tier * tierH).map((top) => (
+          <View key={top} style={[styles.tier, { top, height: tierH - 3 }]}>
+            {windows.map((w) => (
+              <View key={w} style={[styles.window, { left: 4 + w * 10 }]} />
+            ))}
+          </View>
+        ))}
+      </View>
+      <View style={styles.crowdRow}>
+        {crowd.map((i) => (
+          <View
+            key={i}
+            style={[
+              styles.person,
+              {
+                left: 3 + i * ((spec.width - 8) / spec.crowd),
+                height: 3 + ((i * 7) % 3),
+                backgroundColor: CROWD[(i * 5) % CROWD.length],
+              },
+            ]}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * What moves between the furlong markers: mown stripes across the track and
  * posts along both rails, tiled and scrolled with the camera so the ground is
  * seen to pass even when no marker is in view.
  */
@@ -341,6 +467,11 @@ function FurlongMarker({
   return (
     <Animated.View style={[styles.marker, style]} pointerEvents="none">
       <View style={[styles.markerLine, isPost && styles.postLine, isStart && styles.startLine]} />
+      {isPost ? (
+        <View style={styles.winningPost}>
+          <View style={styles.winningPostDisc} />
+        </View>
+      ) : null}
       <Label color={isPost ? colors.accent : "rgba(255,255,255,0.75)"} style={styles.markerLabel}>
         {isPost ? "Post" : isStart ? "Start" : `${left % 1 === 0 ? left : left.toFixed(1)}f`}
       </Label>
@@ -379,8 +510,8 @@ function RunnerMarker({
   const events = model.event[index] ?? [];
   const times = model.times;
   const phaseOffset = index * 0.37;
-  const top = sprites ? SPRITE_TOP : INSET;
-  const bottom = BAND_HEIGHT - (sprites ? SPRITE_BOTTOM : INSET);
+  const top = sprites ? SPRITE_TOP : DISC_TOP;
+  const bottom = sprites ? SPRITE_BOTTOM : DISC_BOTTOM;
 
   // Everything a frame needs about this runner, computed once per frame on the UI thread.
   const frame = useDerivedValue(() => {
@@ -397,13 +528,14 @@ function RunnerMarker({
     const isLeader = p >= leader.value - 1e-6 && now > 0.5;
     const finalFurlong = model.distance_f - leader.value <= 1 && now < model.total;
     const running = now > 0 && now < model.total && v > 0;
-    // Stride: one per stride length of ground covered, so the tempo follows the speed and
-    // never jumps; longer and heavier as energy goes (the discs' bob).
+    // The discs' bob: tempo from speed, longer and heavier as energy goes.
     const strideHz = v / (VIEW.strideLengthF * (1 + 0.25 * tired));
     const bobPhase = now * strideHz + phaseOffset;
     const bobAmp = 1.2 * (1 + tired);
     const bobY = running ? -Math.abs(Math.sin(Math.PI * bobPhase)) * bobAmp : 0;
     const surgeX = running ? Math.cos(2 * Math.PI * bobPhase) * 0.8 : 0;
+    // The sprites' stride: one per stride length of ground covered, so the tempo follows
+    // the speed and never jumps.
     const phase = p / VIEW.strideLengthF + phaseOffset;
     // Effort and its opposite.
     const effort =
@@ -414,7 +546,8 @@ function RunnerMarker({
       ev === RACE_EVENT.switched && age < 0.6
         ? 4 * Math.sin((Math.PI * age) / 0.6) * Math.exp(-age * 2)
         : 0;
-    const wideDrift = ev === RACE_EVENT.wide ? -3 : 0; // outward is up the band now
+    // Wide is away from the stands' rail: down the picture.
+    const wideDrift = ev === RACE_EVENT.wide ? 3 : 0;
     // Micro-drift: more when wide or switching, none for the leader on the rail.
     const driftAmp =
       ev === RACE_EVENT.wide || ev === RACE_EVENT.switched ? 2 : isLeader && s < 1 ? 0 : 1;
@@ -468,9 +601,10 @@ function RunnerMarker({
     transform: [{ translateX: frame.value.x - half }, { translateY: frame.value.y - half }],
   }));
   // The sprite stands with its hooves on the slot's line and its chest at the logged
-  // position; nearer the stands it is larger and drawn over those further across.
+  // position, scaled about that point: nearer the camera it is larger and drawn over
+  // those further across.
   const spriteWrapStyle = useAnimatedStyle(() => {
-    const k = (1 - (1 - FAR_SCALE) * frame.value.depth) * frame.value.zoom;
+    const k = VIEW.spriteScale * (1 - (1 - FAR_SCALE) * frame.value.depth) * frame.value.zoom;
     return {
       zIndex: Math.round((1 - frame.value.depth) * 100),
       opacity: frame.value.weak ? 0.8 : 1,
@@ -580,11 +714,54 @@ function RunnerMarker({
 }
 
 const styles = StyleSheet.create({
-  band: {
-    height: BAND_HEIGHT,
+  view: {
+    height: VIEW_H,
     overflow: "hidden",
     borderRadius: 6,
+    backgroundColor: "#9fc3e3",
   },
+  sky: { position: "absolute", top: 0, left: 0, right: 0, height: SKY_H },
+  farGround: {
+    position: "absolute",
+    top: SKY_H,
+    left: 0,
+    right: 0,
+    height: FAR_RAIL_Y - SKY_H,
+    backgroundColor: "#4f8a3f",
+  },
+  far: { position: "absolute", top: 0, left: 0, right: 0, height: FAR_RAIL_Y },
+  farTiles: { position: "absolute", left: 0, bottom: FAR_RAIL_Y - FAR_GROUND_Y, height: 40 },
+  farTile: { position: "absolute", bottom: 0, width: FAR_TILE, height: 40 },
+  tree: { position: "absolute", bottom: 0, backgroundColor: "#2f5a2b" },
+  hedge: {
+    position: "absolute",
+    bottom: 0,
+    height: 9,
+    borderRadius: 3,
+    backgroundColor: "#3a6b33",
+  },
+  stand: { position: "absolute", left: 0, bottom: FAR_RAIL_Y - FAR_GROUND_Y },
+  roof: { backgroundColor: "#3b3f46", borderTopLeftRadius: 2, borderTopRightRadius: 2 },
+  standBody: { backgroundColor: "#d9d3c4" },
+  tier: { position: "absolute", left: 0, right: 0, backgroundColor: "#8d9aa6" },
+  window: {
+    position: "absolute",
+    top: 1,
+    width: 6,
+    bottom: 1,
+    backgroundColor: "#41526a",
+  },
+  crowdRow: { height: 5, backgroundColor: "#6f6a5e" },
+  person: { position: "absolute", bottom: 1, width: 2 },
+  track: {
+    position: "absolute",
+    top: FAR_RAIL_Y,
+    left: 0,
+    right: 0,
+    height: NEAR_RAIL_Y - FAR_RAIL_Y + RAIL,
+    overflow: "hidden",
+  },
+  trackShade: { position: "absolute", top: 0, left: 0, right: 0, height: 56 },
   pulse: { backgroundColor: "#ffffff" },
   rail: {
     position: "absolute",
@@ -593,8 +770,6 @@ const styles = StyleSheet.create({
     height: RAIL,
     backgroundColor: "rgba(255,255,255,0.9)",
   },
-  railTop: { top: 0 },
-  railBottom: { bottom: 0 },
   texture: { position: "absolute", top: 0, bottom: 0, left: 0 },
   stripe: { position: "absolute", top: 0, bottom: 0, width: STRIPE },
   stripeDark: { backgroundColor: "rgba(0,0,0,0.07)" },
@@ -606,7 +781,6 @@ const styles = StyleSheet.create({
   },
   postTop: { top: RAIL },
   postBottom: { bottom: RAIL },
-  stands: { position: "absolute", bottom: 4, left: 8, letterSpacing: 0.8 },
   marker: {
     position: "absolute",
     top: 0,
@@ -617,15 +791,32 @@ const styles = StyleSheet.create({
   },
   markerLine: {
     position: "absolute",
-    top: RAIL,
-    bottom: RAIL,
+    top: FAR_RAIL_Y + RAIL,
+    bottom: VIEW_H - NEAR_RAIL_Y,
     left: 0,
     width: 1,
     backgroundColor: "rgba(255,255,255,0.45)",
   },
   postLine: { width: 3, backgroundColor: colors.accent },
   startLine: { width: 2, backgroundColor: "rgba(255,255,255,0.8)" },
-  markerLabel: { position: "absolute", bottom: 5, left: 4 },
+  winningPost: {
+    position: "absolute",
+    left: 0,
+    top: FAR_RAIL_Y - 24,
+    width: 3,
+    height: 24,
+    backgroundColor: "#f4f1ea",
+    alignItems: "center",
+  },
+  winningPostDisc: {
+    position: "absolute",
+    top: -4,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.bad,
+  },
+  markerLabel: { position: "absolute", bottom: VIEW_H - NEAR_RAIL_Y + 3, left: 5 },
   runner: { position: "absolute", top: 0, left: 0, alignItems: "center" },
   spriteWrap: { width: SPRITE_W, height: SPRITE_H, transformOrigin: "88% 100%" },
   trail: { position: "absolute", left: 0, height: 4, borderRadius: 2 },

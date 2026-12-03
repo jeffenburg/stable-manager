@@ -9,8 +9,15 @@ import { LATERAL_SLOTS, LENGTH_F, logCell, type RaceLog } from "@stable/sim";
  */
 
 export const VIEW = {
-  /** Pixels per length at the reference width; a head is about 3 px, a length 12. */
-  pxPerLength: 12,
+  /**
+   * Pixels per length at the reference width; a head is about 4.5 px, a length 18, and the
+   * ground passes at about 120 px/s at racing speed (3 Dec 2026: 12 felt slow with sprites).
+   */
+  pxPerLength: 18,
+  /** The runner sprite's scale in the race view (64 × 44 logical px drawn at this). */
+  spriteScale: 0.55,
+  /** The far layer (trees, the stand) scrolls at this share of the track's speed. */
+  farParallax: 0.5,
   /** Where the leader sits across the width through the race. */
   anchor: 0.5,
   /** Where the winning post stops; from then on the field runs toward it. */
@@ -209,20 +216,20 @@ export function cameraLeft(
 }
 
 /**
- * Vertical position of a slot between the far rail at `top` and the near rail at `bottom`
- * (px). The camera is in the stands, so the stands' rail (slot 0) is the near one, at the
- * bottom, and the far side of the track is up the band (decided 3 Dec 2026, for the
- * sprites' pseudo-depth).
+ * Vertical position of a slot between the stands' rail at `top` and the near rail at
+ * `bottom` (px). The stands, the crowd and the sky are at the top of the picture, so the
+ * stands' rail (slot 0) is the far one and the camera looks across the track from the
+ * inside (decided 3 Dec 2026).
  */
 export function slotY(slot: number, top: number, bottom: number): number {
   "worklet";
-  return bottom - (slot / (LATERAL_SLOTS - 1)) * (bottom - top);
+  return top + (slot / (LATERAL_SLOTS - 1)) * (bottom - top);
 }
 
-/** How far across the track a slot is: 0 at the near (stands') rail, 1 at the far rail. */
+/** How far across the track a slot is: 0 at the near rail (the bottom), 1 at the stands' rail. */
 export function slotDepth(slot: number): number {
   "worklet";
-  return Math.max(0, Math.min(1, slot / (LATERAL_SLOTS - 1)));
+  return 1 - Math.max(0, Math.min(1, slot / (LATERAL_SLOTS - 1)));
 }
 
 /** The sprites' pseudo-depth scale: full size at the near rail, this at the far rail. */

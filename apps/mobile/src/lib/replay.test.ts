@@ -70,11 +70,11 @@ describe("replayModel", () => {
     expect(sampleAt(s, m.times, m.total + 5, true)).toBe(s[s.length - 1]);
   });
 
-  it("keeps a sprint field readable: a length is 12 px and the window is about 80 m", () => {
+  it("keeps a sprint field readable: a length is 18 px and the window is about 50 m", () => {
     const width = 390;
     const windowMetres = (width / PX_PER_FURLONG) * 201.168;
-    expect(windowMetres).toBeGreaterThan(60);
-    expect(windowMetres).toBeLessThan(90);
+    expect(windowMetres).toBeGreaterThan(45);
+    expect(windowMetres).toBeLessThan(65);
     const m = replayModel(sprint);
     const order = orderAtTime(m, m.total);
     const second = order[1];
@@ -93,8 +93,8 @@ describe("replayModel", () => {
     const atLine = cameraLeft(d, width, d);
     expect((d - atLine) * PX_PER_FURLONG).toBeCloseTo(VIEW.postAnchor * width, 5);
     expect(cameraLeft(d + 1, width, d)).toBe(atLine);
-    expect(slotY(0, 10, 140)).toBe(140);
-    expect(slotY(15, 10, 140)).toBe(10);
+    expect(slotY(0, 10, 140)).toBe(10);
+    expect(slotY(15, 10, 140)).toBe(140);
     expect(slotY(7.5, 10, 140)).toBe(75);
   });
 

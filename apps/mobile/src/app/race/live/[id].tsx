@@ -309,6 +309,7 @@ export default function LiveRaceScreen() {
           model={model}
           runners={viewRunners}
           surfaceColour={SURFACE_COLOUR[course.surface]}
+          prestige={track.prestige}
           playing={phase === "running"}
           speed={speed}
           showEnergy={showEnergy}
@@ -319,9 +320,7 @@ export default function LiveRaceScreen() {
           onLine={onLine}
         />
         <View style={styles.bandFooter}>
-          <Caption>
-            {ourHorse ? `Orange ring = ${ourHorse.name}` : "Numbers as on the card"}
-          </Caption>
+          <Caption>{ourHorse ? `Orange ring = ${ourHorse.name}` : ""}</Caption>
           <Caption>{course.name}</Caption>
         </View>
       </Pane>
