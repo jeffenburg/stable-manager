@@ -437,3 +437,14 @@ first by its new time, took the rail, and the passed horse was pushed out: a pas
 Slots only; results and times unchanged. Found on the way: the pass ordered and spaced runners by raw time while the
 log's positions are measured at each runner's own speed, so a slower horse read a length closer than its time said and
 two horses could be "not alongside" by time yet overlapping on screen; the pass now works on the logged positions.
+
+## 2026-12-03 — Phase 6.3 performance: the AI world ticks
+Measured on the laptop (`pnpm harness tick`, seed 42, the testing world of 64 stables and 3,000 horses, with the
+handicapper, the stewards, weekly development, the AI regime library, the weekly market and claiming all on):
+- 14 day ticks from the start: 2.7–3.5 s (190–250 ms a day; the first day carries the catch-up of every entry
+  and declaration that fell due before the save, so the first fortnight reads high).
+- 112 day ticks, a sixteen-week season: 20.3 s, 182 ms a day.
+Budget (DESIGN.md §12): a day under 500 ms with 40 stables, a season under two minutes. Both met with half as
+many stables again. A CPU profile of 14 days shows no hotspot: entries, declarations, eligibility, the races and
+the money each take a few per cent; the weekly passes (handicapper, development, market) do not show in the top
+twenty. Nothing was tuned for speed in this phase.
