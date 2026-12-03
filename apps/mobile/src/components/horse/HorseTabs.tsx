@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import {
   confidenceDots,
   describeGoing,
@@ -14,8 +15,9 @@ import {
   type World,
   yardVoice,
 } from "@stable/sim";
+import { useRouter } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { formatDayMonth, formatMoney } from "../../lib/format";
 import { signOff } from "../../lib/people";
 import { attributeRows, describeSurfaces, rangeText, STYLE_LABEL } from "../../lib/perceived";
@@ -85,6 +87,7 @@ export function ProfileTab({
 
 /** FORM: the public form lines, latest first, with the yard's note under our own runs. */
 export function FormTab({ horse, world, ours }: { horse: Horse; world: World; ours: boolean }) {
+  const router = useRouter();
   const runs = formFor(world, horse.id);
   const tracks = new Map(world.tracks.map((t) => [t.id, t]));
   const jurisdiction = world.jurisdictions[0];
@@ -118,7 +121,23 @@ export function FormTab({ horse, world, ours }: { horse: Horse; world: World; ou
           </View>
         ) : null}
         {runs.map((run, i) => (
-          <View key={run.id} style={[styles.formRow, i < runs.length - 1 && styles.formDivider]}>
+          <Pressable
+            key={run.id}
+            accessibilityRole="button"
+            accessibilityLabel={`${placingWords(run.position, run.runners)} on ${formatDayMonth(run.date)}, open the race`}
+            onPress={() =>
+              router.push({
+                pathname: "/race/live/[id]",
+                params: { id: run.race_id, mode: "result" },
+              })
+            }
+            android_ripple={{ color: "rgba(255,255,255,0.08)" }}
+            style={({ pressed }) => [
+              styles.formRow,
+              i < runs.length - 1 && styles.formDivider,
+              pressed && styles.pressed,
+            ]}
+          >
             <View style={[styles.placing, run.position === 1 && styles.placingWon]}>
               <DisplayText
                 size={type.numberMd}
@@ -143,7 +162,13 @@ export function FormTab({ horse, world, ours }: { horse: Horse; world: World; ou
                 </Caption>
               ) : null}
             </View>
-          </View>
+            <Ionicons
+              name="chevron-forward"
+              size={16}
+              color={colors.faint}
+              style={styles.chevron}
+            />
+          </Pressable>
         ))}
       </Pane>
       <Pane paddingVertical={10} paddingHorizontal={14} contentStyle={styles.spread}>
@@ -384,6 +409,8 @@ const styles = StyleSheet.create({
   barCell: { width: "45%" },
   pressNote: { paddingHorizontal: 4 },
   formRow: { flexDirection: "row", alignItems: "flex-start", gap: 10, paddingVertical: 9 },
+  pressed: { backgroundColor: "rgba(255,255,255,0.04)" },
+  chevron: { marginTop: 4 },
   formDivider: { borderBottomWidth: 1, borderBottomColor: lines.row },
   placing: {
     width: 30,
