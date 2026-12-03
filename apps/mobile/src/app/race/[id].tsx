@@ -226,7 +226,7 @@ export default function RaceScreen() {
           {
             value: distanceLabel(race),
             label: SURFACE_LABEL[course.surface],
-            color: SURFACE_COLOUR[course.surface],
+            dot: SURFACE_COLOUR[course.surface],
           },
           { value: goingShort(goingTerm(ctx)), label: ctx.goingAnnounced ? "Going" : "Forecast" },
           { value: formatMoneyCompact(prizes[0]?.amount ?? 0), label: "Winner" },
