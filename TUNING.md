@@ -321,6 +321,17 @@ drain of about £3,000 a month before prize money, so the £18,000 lasts six mon
 if nothing goes right" once a few race-day costs land.
 Harness: none yet; `pnpm harness econ` arrives in step 5 and will move these numbers.
 
+## 2026-12-02 — Owners who pay late (Money moves step 3)
+Constant: `packages/sim/src/money/owners.ts` OWNERS — lateBase 0.04; lateWealthBelow 35;
+latePerWealthPoint 0.012; unhappyBelow −20; lateUnhappy 0.30; graceDays 14;
+withdrawAfterLateMonths 2; withdrawChance 0.6.
+Why: DESIGN.md §10's simplest owner behaviour. A hobby owner (wealth ~25) is late about one month
+in seven; a sour one about one in two; a businessman almost never. The seed-42 farmer-breeder
+(wealth ~40, relationship 0) sits at the 4% floor until results sour him.
+Harness: none yet; `owners.test.ts` forces a poor, sour owner and checks the chase, the
+settlement a fortnight on, and the horse leaving after two late months. `econ` in step 5
+will show how often a first owner walks in a season, which is the number to tune to.
+
 ## Phase 1 tuning items
 
 In priority order. Each needs a harness measurement before and after, like the entries above.
