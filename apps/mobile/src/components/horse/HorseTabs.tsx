@@ -12,10 +12,12 @@ import {
   type Stable,
   staffOpinion,
   type World,
+  yardVoice,
 } from "@stable/sim";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { formatDayMonth, formatMoney } from "../../lib/format";
+import { signOff } from "../../lib/people";
 import { attributeRows, describeSurfaces, rangeText, STYLE_LABEL } from "../../lib/perceived";
 import { goingShort } from "../../lib/racecard";
 import { shortTrackName } from "../../lib/races";
@@ -252,6 +254,8 @@ export function StaffTab({ horse, world, stable }: { horse: Horse; world: World;
     (p) => p.role === "staff" && p.attributes.staff_role === "assistant_trainer",
   );
   const headLad = staff.find((p) => p.role === "staff" && p.attributes.staff_role === "head_lad");
+  // Whoever speaks for the yard signs the debrief: the assistant, else the head lad.
+  const voice = yardVoice(world);
   const name = (person: { first_name: string; last_name: string } | undefined, fallback: string) =>
     person ? `${person.first_name} ${person.last_name}` : fallback;
   return (
@@ -259,13 +263,13 @@ export function StaffTab({ horse, world, stable }: { horse: Horse; world: World;
       {debrief ? (
         <Quote
           text={debrief.body.split("\n\n")[0] ?? debrief.body}
-          who={`${name(assistant, "The yard")}, after the race on ${formatDayMonth(debrief.date)}`}
+          who={`${voice ? signOff(voice) : "The yard"}, after the race on ${formatDayMonth(debrief.date)}`}
           accent
         />
       ) : null}
       <Quote
         text={opinion.assistant}
-        who={`${name(assistant, "No assistant trainer")}${assistant ? ", assistant trainer" : " — the trainer's own view"}`}
+        who={assistant ? signOff(assistant) : "Your own read; no assistant trainer yet"}
         accent
       />
       <Quote text={opinion.headLad} who={`${name(headLad, "Head lad")}, head lad`} />

@@ -195,8 +195,8 @@ export default function HomeScreen() {
             <View style={styles.inboxText}>
               <BodyText weight={600}>Nothing needs you today</BodyText>
               <Caption>
-                Your assistant writes after each of our runs. Entries closing, staff reports and
-                owners' messages follow.
+                The yard writes after each of our runs. Entries closing, staff reports and owners'
+                messages follow.
               </Caption>
             </View>
           </View>

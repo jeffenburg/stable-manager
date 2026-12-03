@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { formatPersonShort, formatShortDate } from "../../lib/format";
+import { personRoleWords, signOff } from "../../lib/people";
 import { useWorldStore } from "../../state/world-store";
 import {
   BodyText,
@@ -50,12 +51,7 @@ export default function MessageScreen() {
     );
   }
 
-  const role =
-    from?.role === "staff"
-      ? from.attributes.staff_role === "assistant_trainer"
-        ? "assistant trainer"
-        : "head lad"
-      : (from?.role ?? "");
+  const role = from ? personRoleWords(from) : "";
 
   return (
     <Screen
@@ -130,11 +126,7 @@ export default function MessageScreen() {
             {para}
           </BodyText>
         ))}
-        {from ? (
-          <Caption style={styles.sign}>
-            — {from.first_name} {from.last_name}
-          </Caption>
-        ) : null}
+        {from ? <Caption style={styles.sign}>— {signOff(from)}</Caption> : null}
       </Pane>
       <View style={{ height: space[2] }} />
     </Screen>
