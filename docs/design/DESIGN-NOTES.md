@@ -230,6 +230,14 @@ Secondary button (glass):
   stops only when something needs the player ("Our runner today" with Watch /
   Skip to result), otherwise closes itself. 600 ms minimum display.
 
+### Game over
+- Full screen, no header: the date in the critical colour as the eyebrow, "The bank has
+  called it" as the title, one line of why, then a pane with the career in two headline
+  strips (weeks · runs · wins · places; prize money · fees in · closing balance in the
+  critical colour), a caption on what read-only means, and two 48px buttons: Keep the
+  save to read (secondary) and Back to careers (primary). In read-only the header's play
+  button becomes a padlock, disabled.
+
 ### Public horse page
 - Same profile layout as our horses, with a "Press view" pill, Profile · Form ·
   Press tabs, and a caption "the trainer knows more". Never shows another yard's
