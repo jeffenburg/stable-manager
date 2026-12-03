@@ -125,6 +125,11 @@ export const OwnerSchema = PersonBaseSchema.extend({
   attributes: OwnerAttributesSchema,
   /** Registered colours, unique within the world (DESIGN.md §9 "Silks"). */
   silks: SilksSpecSchema,
+  /** Months in a row the owner has paid the player late (DESIGN.md §10 "Owners' payment behaviour"). */
+  late_months: z.number().int().min(0).default(0),
+  /** What they owe the player's yard, and when it is due. */
+  arrears: MoneySchema.min(0).default(0),
+  arrears_due: IsoDateSchema.nullable().default(null),
 });
 export type Owner = z.infer<typeof OwnerSchema>;
 

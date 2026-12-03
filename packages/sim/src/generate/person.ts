@@ -169,6 +169,9 @@ export function generatePerson(rng: Rng, role: Role, ctx: PersonGenContext): Per
         contract: null,
         // Sound on its own; generateWorld swaps in world-unique silks.
         silks: drawSilks(rng.fork("silks")),
+        late_months: 0,
+        arrears: 0,
+        arrears_due: null,
         attributes: {
           wealth: normalClamped(attrRng, wealthMean, wealthSd, 1, 100),
           patience: normalClamped(attrRng, 50, 18, 1, 100),

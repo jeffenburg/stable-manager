@@ -4,6 +4,7 @@ import {
   doublePrecision,
   foreignKey,
   index,
+  integer,
   jsonb,
   pgTable,
   primaryKey,
@@ -36,6 +37,10 @@ export const person = pgTable(
     ambition: doublePrecision("ambition"),
     /** Owners only (DESIGN.md §9 "Silks"). */
     silks: jsonb("silks").$type<SilksSpec>(),
+    /** Owners only (DESIGN.md §10 "Owners' payment behaviour"). */
+    late_months: integer("late_months"),
+    arrears: doublePrecision("arrears"),
+    arrears_due: date("arrears_due", { mode: "string" }),
   },
   (t) => [
     primaryKey({ columns: [t.world_id, t.id] }),

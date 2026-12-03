@@ -1,3 +1,4 @@
+import { createRng, type Rng } from "../rng";
 import type {
   Entry,
   IsoDate,
@@ -11,6 +12,7 @@ import type {
 } from "../schema";
 import { distanceKm } from "../start/dayone";
 import { addDays, daysBetween } from "../time/date";
+import { goLate, maybeWithdrawHorse, OWNERS, paysLate } from "./owners";
 
 /**
  * Money (DESIGN.md §10 "v1 money implementation"): the stable as a business.
@@ -154,6 +156,8 @@ export function overdraftFor(reputation: number): number {
 export interface MonthEndLines {
   fees_in: number;
   recharges_in: number;
+  /** Owners who did not pay this month, by name. */
+  late_owners: string[];
   rent: number;
   wages: number;
   feed: number;
@@ -169,6 +173,8 @@ export type MoneyEvent = {
   prize_in: number;
   /** Costs the player's stable paid today outside the month-end. */
   race_costs: number;
+  /** Late payments that landed today. */
+  late_in: number;
   /** The player's balance after the day. */
   balance: number;
 };
@@ -182,6 +188,7 @@ export function monthEnd(
   world: World,
   date: IsoDate,
   flow: MoneyFlow,
+  rng: Rng = createRng("owners"),
 ): { world: World; lines: MonthEndLines | null } {
   const from = maxDate(addDays(monthStart(addDays(date, -1)), 0), careerStart(world));
   const days = Math.max(0, daysBetween(from, date));
@@ -196,6 +203,7 @@ export function monthEnd(
     const current: MonthEndLines = {
       fees_in: 0,
       recharges_in: 0,
+      late_owners: [],
       rent: 0,
       wages: 0,
       feed: 0,
@@ -211,6 +219,23 @@ export function monthEnd(
     for (const [ownerId, count] of byOwner) {
       const owner = owners.get(ownerId);
       const fee = Math.round(count * days * stable.fee_per_day);
+      const recharge = isPlayer ? recharges(w, stable.id, ownerId, from, date) : 0;
+      // The player's owners can pay late: the invoice goes into arrears instead of the account.
+      if (isPlayer && owner && fee + recharge > 0 && paysLate(owner, rng.fork(`late:${ownerId}`))) {
+        current.late_owners.push(`${owner.first_name} ${owner.last_name}`);
+        w = goLate(w, owner, fee + recharge, date, addDays(date, OWNERS.graceDays));
+        const after = w.people.find((p): p is Owner => p.id === ownerId && p.role === "owner");
+        if (after) w = maybeWithdrawHorse(w, after, date, rng.fork(`withdraw:${ownerId}`));
+        continue;
+      }
+      if (isPlayer && owner && owner.late_months > 0) {
+        w = {
+          ...w,
+          people: w.people.map((p) =>
+            p.id === ownerId && p.role === "owner" ? { ...p, late_months: 0 } : p,
+          ),
+        };
+      }
       if (fee > 0) {
         current.fees_in += fee;
         w = move(
@@ -227,7 +252,6 @@ export function monthEnd(
         );
       }
       if (isPlayer) {
-        const recharge = recharges(w, stable.id, ownerId, from, date);
         if (recharge > 0) {
           current.recharges_in += recharge;
           w = move(
@@ -400,16 +424,23 @@ function placeWord(place: number): string {
 export function playerDayMoney(
   world: World,
   date: IsoDate,
-): { prize_in: number; race_costs: number } {
+): { prize_in: number; race_costs: number; late_in: number } {
   let prize_in = 0;
   let race_costs = 0;
+  let late_in = 0;
   for (const t of world.transactions) {
     if (t.date !== date || t.stable_id !== world.player_stable_id) continue;
-    if (t.category === "prize_money") prize_in += t.amount;
+    if (t.category === "training_fee" && t.note.endsWith("late payment received"))
+      late_in += t.amount;
+    else if (t.category === "prize_money") prize_in += t.amount;
     else if (t.category === "jockey_fee" || t.category === "transport" || t.category === "penalty")
       race_costs += -t.amount;
   }
-  return { prize_in: Math.round(prize_in), race_costs: Math.round(race_costs) };
+  return {
+    prize_in: Math.round(prize_in),
+    race_costs: Math.round(race_costs),
+    late_in: Math.round(late_in),
+  };
 }
 
 /** The player's balance, or 0 with no player. */

@@ -151,9 +151,20 @@ function personToRow(world_id: string, p: Person): PersonInsert {
     contract: p.contract,
     attributes: p.attributes,
   };
-  if (p.role === "staff") return { ...base, morale: p.morale, ambition: p.ambition, silks: null };
-  if (p.role === "owner") return { ...base, morale: null, ambition: null, silks: p.silks };
-  return { ...base, morale: null, ambition: null, silks: null };
+  const none = { silks: null, late_months: null, arrears: null, arrears_due: null };
+  if (p.role === "staff") return { ...base, morale: p.morale, ambition: p.ambition, ...none };
+  if (p.role === "owner") {
+    return {
+      ...base,
+      morale: null,
+      ambition: null,
+      silks: p.silks,
+      late_months: p.late_months,
+      arrears: p.arrears,
+      arrears_due: p.arrears_due,
+    };
+  }
+  return { ...base, morale: null, ambition: null, ...none };
 }
 
 // ---------------------------------------------------------------------------
@@ -282,6 +293,9 @@ function rowToPerson(row: PersonInsert): Person {
         role: "owner",
         attributes: row.attributes as Owner["attributes"],
         silks: row.silks,
+        late_months: row.late_months ?? 0,
+        arrears: row.arrears ?? 0,
+        arrears_due: row.arrears_due ?? null,
       };
     }
     case "staff": {

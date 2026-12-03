@@ -255,6 +255,9 @@ const owner: Person = {
     cap: "plain",
     cap_colour: "white",
   },
+  late_months: 0,
+  arrears: 0,
+  arrears_due: null,
 };
 
 const workRider: Person = {

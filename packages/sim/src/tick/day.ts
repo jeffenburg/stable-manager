@@ -8,6 +8,7 @@ import {
   playerBalance,
   playerDayMoney,
 } from "../money/money";
+import { settleArrears } from "../money/owners";
 import { closeEntries, type DayEvent, declareRunners } from "../racing/entries";
 import { hasPlayerRunner } from "../racing/instructions";
 import { runRace } from "../racing/results";
@@ -110,10 +111,13 @@ export function tickDay(world: World): DayTick {
   w = trained.world;
   events.push(trained.event);
 
+  // Late owners whose grace period ends today settle up.
+  w = settleArrears(w, date, flow);
+
   // The first of the month: owners pay, the yard pays (DESIGN.md §10).
   let monthLines: MoneyEvent["month_end"] = null;
   if (isFirstOfMonth(date)) {
-    const closed = monthEnd(w, date, flow);
+    const closed = monthEnd(w, date, flow, rng.fork("owners"));
     w = closed.world;
     monthLines = closed.lines;
     // The statement, the count against the limit, and the end of the game at three.
@@ -137,13 +141,14 @@ export function tickDay(world: World): DayTick {
     runDue(race);
   }
   const day = playerDayMoney(w, date);
-  if (monthLines || day.prize_in > 0 || day.race_costs > 0) {
+  if (monthLines || day.prize_in > 0 || day.race_costs > 0 || day.late_in > 0) {
     events.push({
       type: "money",
       date,
       month_end: monthLines,
       prize_in: day.prize_in,
       race_costs: day.race_costs,
+      late_in: day.late_in,
       balance: playerBalance(w),
     });
   }

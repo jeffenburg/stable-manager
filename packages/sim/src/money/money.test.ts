@@ -50,7 +50,16 @@ describe("money", () => {
   });
 
   it("month-end bills the yard and invoices the owner for the days since the start", () => {
-    const { world, option } = careerWorld();
+    const { world: fresh, option } = careerWorld();
+    // A rich, content owner never pays late; lateness has its own tests.
+    const world = {
+      ...fresh,
+      people: fresh.people.map((p) =>
+        p.role === "owner" && p.id === option.owner.id
+          ? { ...p, relationship_to_player: 50, attributes: { ...p.attributes, wealth: 90 } }
+          : p,
+      ),
+    };
     // The world starts on 27 April; the first month-end is 1 May: four days.
     const first = `${world.current_date.slice(0, 5)}05-01`;
     const flow = emptyFlow();

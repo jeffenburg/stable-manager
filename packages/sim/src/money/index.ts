@@ -32,3 +32,12 @@ export {
   totalBalances,
   transportCost,
 } from "./money";
+export {
+  goLate,
+  lateChance,
+  maybeWithdrawHorse,
+  OWNERS,
+  ownerName,
+  paysLate,
+  settleArrears,
+} from "./owners";
