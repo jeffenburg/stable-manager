@@ -393,3 +393,26 @@ Why: every runner drifted into slots 6–9 by the mile and the field stacked int
 stopped two horses holding the same slot. Real fields string out along the rail.
 Harness: engine test, 14 runners over 1m: mean slot at the line 2.08 (40 synthetic 14-runner fields over 1m–1m2f; it was about 7.5 before); no two runners within a length share a
 slot. Speeds and results are unchanged by construction (the lateral pass reads times, never writes them).
+
+## 2026-12-03 — settling: the field strings out with the trip
+Constants: `packages/sim/src/racing/engine.ts` `settleShare` 0.25, `settleSlowPerFurlong` 0.003 (new; the early
+phase was two furlongs flat and horses not setting the pace ran at par pace × (1 + pressure × intent), so the
+spread at halfway was about 5 L at every trip). Now the early phase is a quarter of the trip (at least two
+furlongs) and a horse drops back 0.3% speed per furlong of trip beyond 5f per unit of intent below the
+pace-setter's; it creeps the whole lag back through the middle of the race (`settleLag`), so the finish is
+run from the same positions as before and the pace-setter's speed, hence race times, is untouched.
+Why: the owner, watching the race view: "not enough variation from the jump. Everyone comes out in a
+line - kinda fine for 5f but not a 1m4f where you have much more pronounced positioning."
+Probe, realistic 12-runner fields (seed 42, 40 races × 10 runs per trip), spread leader-to-last at halfway and
+win share by declared style (FR / P / M / H, with each style's share of runners in brackets):
+- before: 8f 4.5 L, 12 / 35 / 41 / 13 (9 / 35 / 41 / 15); 12f 5.4 L, 8 / 39 / 37 / 16 (8 / 34 / 47 / 12);
+  16f 6.4 L, 5 / 36 / 38 / 22 (7 / 32 / 51 / 9).
+- after: 8f 4.9 L, 12 / 37 / 40 / 11; 12f 8.2 L, 11 / 45 / 31 / 13; 16f 12.9 L, 9 / 45 / 30 / 17.
+Even 8-horse field (the §17 probe) is harsher on hold-ups at 12f (16% → 3%) because any systematic length
+given away decides an even race; with real attribute spread the styles stay viable. Tried 0.004 first (12f
+17 L at halfway, hold-ups shut out) and recovering only part of the lag (0 / 0.25 / 0.5: hold-ups worse still,
+because the lag not recovered is lost outright). Harness `stats --races 4000`: front-runner share 5f 18.2 →
+18.3%, 1m4f 12.7 → 13.0% (in band), mean winning distance 1m handicap 1.91 → 1.95 L, 9–12f 2.91 → 3.02 L.
+Open: the hold-up style is still the weakest at 12f+ in an even field; the energy model's convexity
+(`energyBetaPerFurlong` × distance) makes any uneven pace expensive, which is what keeps closers from
+getting back what they give away. Revisit with the finish model.

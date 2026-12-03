@@ -93,6 +93,18 @@ export const ENGINE = {
   earlyClassShare: 0,
   /** Early speed per 50 points of `gate`, as a fraction. */
   gateEarlySpeed: 0.005,
+  /**
+   * Settling (DESIGN.md §8, 3 Dec 2026): the early phase lasts this fraction of the trip
+   * (at least two furlongs), and over it horses not setting the pace drop back by this much
+   * speed per furlong of trip beyond 5f per unit of intent below the pace-setter's, so a
+   * 1m4f field strings out where a sprint stays within five lengths. Through the middle of
+   * the race they creep back what they gave away, so the field closes up again toward the
+   * three-furlong pole and the finish is decided as before.
+   */
+  settleShare: 0.25,
+  settleSlowPerFurlong: 0.003,
+  /** The share of the settling lag crept back before the three-furlong pole; the rest is for the finish. */
+  settleRecover: 1,
 
   /** Finish-phase cost per stiffness point above 3; soft-ground cost per index above 4, × sensitivity/3. */
   stiffnessCostPerPoint: 0.06,
@@ -164,6 +176,8 @@ interface RunnerState {
   slot: number;
   blockedCount: number;
   lastSpeed: number;
+  /** Furlongs given away while settling, to be crept back through the middle of the race. */
+  settleLag: number;
   jitter: Rng;
   traffic: Rng;
   kickStartAt: number;
@@ -201,6 +215,7 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
       slot: positionedSlot(slotFromDraw(r.draw, n), r.position),
       blockedCount: 0,
       lastSpeed: v,
+      settleLag: 0,
       jitter: horse.fork("jitter"),
       traffic: horse.fork("traffic"),
       kickStartAt: jockeyQuality < ENGINE.jockeyEarlyKickBelow ? 3 : 2,
@@ -244,10 +259,15 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
   }
 
   // Early speed: par pace plus style, gate and a share of class. The keenest sets the gallop.
+  const keenest = Math.max(...runners.map((r) => r.intent));
+  const settleSlow = ENGINE.settleSlowPerFurlong * Math.max(0, d - 5);
+  const settleSegments = Math.max(2, Math.round(ENGINE.settleShare * d));
+  const midFurlongs = Math.max(1, d - 3 - settleSegments);
   const earlySpeed = (r: RunnerState) =>
     vPar *
     (1 +
-      pressure * r.intent +
+      pressure * r.intent -
+      settleSlow * (keenest - r.intent) +
       (ENGINE.gateEarlySpeed * (r.setup.true_attributes.gate - 50)) / 50 +
       ENGINE.earlyClassShare * ENGINE.lbSpeed * (r.rating - ENGINE.parRating));
   const paceSpeed = Math.max(...runners.map(earlySpeed));
@@ -270,7 +290,7 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
     const segLen = boundary - prevBoundary;
     const furlongsLeft = d - prevBoundary;
     const phase: "early" | "mid" | "finish" =
-      furlongsLeft <= 3 ? "finish" : k < 2 ? "early" : "mid";
+      furlongsLeft <= 3 ? "finish" : k < settleSegments ? "early" : "mid";
     rankByTime(runners, ranks);
     const timesAtStart = runners.map((r) => r.time);
 
@@ -286,13 +306,16 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
 
       if (phase === "early") {
         mult *= earlySpeed(r) / r.v;
+        r.settleLag += settleSlow * (keenest - r.intent) * segLen;
         if (k === 0 && r.blockedCount === -1) {
           tag = RACE_EVENT.slow_start;
           r.blockedCount = 0;
         }
       } else if (phase === "mid") {
-        // Hold station at the gallop, unless the horse cannot live with it.
-        const target = Math.min(paceSpeed, r.vCruise * (1 + ENGINE.maxOverCruise));
+        // Hold station at the gallop, creeping back what settling gave away, unless the
+        // horse cannot live with it.
+        const creep = 1 + (ENGINE.settleRecover * r.settleLag) / midFurlongs;
+        const target = Math.min(paceSpeed * creep, r.vCruise * (1 + ENGINE.maxOverCruise));
         // Station-keeping is not exact: a little drift either way each furlong.
         mult *= (target / r.v) * (1 + r.jitter.normal(0, ENGINE.midDrift));
         if (target < paceSpeed - 1e-9) tag = RACE_EVENT.outpaced;
