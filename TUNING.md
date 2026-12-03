@@ -416,3 +416,18 @@ because the lag not recovered is lost outright). Harness `stats --races 4000`: f
 Open: the hold-up style is still the weakest at 12f+ in an even field; the energy model's convexity
 (`energyBetaPerFurlong` × distance) makes any uneven pace expensive, which is what keeps closers from
 getting back what they give away. Revisit with the finish model.
+
+## 2026-12-03 — the lateral model, second pass: horses take the rail when there is room
+Constants: `packages/sim/src/racing/engine.ts` `railDriftFromSegment` 2 → 1, `alongsideLengths` 2.5 → 1.5,
+`maxLateralPerFurlong` 2 → 4. Why: the owner, watching a 1m2f race: "it looks like one of those roll-a-ball horse
+racing games at a carnival - where everyone stays in their lane … Horses should move stand side when they have
+space to." A furlong is about twelve seconds, so two slots a furlong from the third furlong meant a wide draw spent
+most of the race edging over, and with anyone within 2.5 L holding a slot a bunched field had no free slots to
+take. Probe, 30 real 1m2f fields of 12 (seed 42, 5 runs each), by furlong 1–12:
+- before: mean slot 7.5 7.5 6.0 4.8 4.1 3.8 3.9 3.2 2.6 2.1 1.8 1.6; runners in slots 0–1: 2.0 2.0 2.6 3.2 3.4
+  3.4 3.5 4.0 4.9 5.6 6.4 6.9; width 15 15 13 11 10 9 9 8 7 6 5 5 slots.
+- after: mean slot 7.5 4.6 2.8 2.1 2.1 2.2 2.5 1.7 1.3 1.1 1.0 1.0; in slots 0–1: 2.0 3.5 4.8 5.5 5.7 5.5 5.3 6.6
+  7.6 8.2 8.6 8.9; width 15 11 7 5 6 6 6 5 4 4 3 3: two or three wide from the third furlong.
+Also tried alongside 1.0 (max 4 and 6): the field becomes single file with ~10 of 12 on the rail by the line, a
+procession; 1.5 keeps a second rank. Results and times are unchanged by construction (the pass only writes slots).
+The DESIGN.md text already said "within a length and a half" while the code had 2.5; they agree now.

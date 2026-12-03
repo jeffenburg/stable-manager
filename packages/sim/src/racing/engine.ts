@@ -155,11 +155,11 @@ export const ENGINE = {
   insideMaxSlot: 3,
   wideMinSlot: 12,
   /** Lateral model (DESIGN.md §8): runners want the rail from this segment on. */
-  railDriftFromSegment: 2,
+  railDriftFromSegment: 1,
   /** Two runners within this many lengths cannot hold the same slot. */
-  alongsideLengths: 2.5,
-  /** The most a runner moves across the track in one furlong, in slots. */
-  maxLateralPerFurlong: 2,
+  alongsideLengths: 1.5,
+  /** The most a runner moves across the track in one furlong (about twelve seconds), in slots. */
+  maxLateralPerFurlong: 4,
 } as const;
 
 interface RunnerState {
