@@ -142,7 +142,7 @@ describe("gallop poses", () => {
     expect(hindMax - hindMin).toBeGreaterThanOrEqual(85);
     expect(kneeFold).toBeLessThanOrEqual(-85);
     expect(hockFold).toBeLessThanOrEqual(-85);
-    expect(lift).toBeLessThanOrEqual(-3);
+    expect(lift).toBeLessThanOrEqual(-2);
     // Flat out is longer in the air.
     let flatLift = 0;
     for (let i = 0; i < 64; i++) flatLift = Math.min(flatLift, poseAt(i / 64, GAIT.flatOut).bodyY);

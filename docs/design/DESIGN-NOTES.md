@@ -267,6 +267,9 @@ Secondary button (glass):
   left, top and zIndex each force a shadow-tree commit on the new architecture; the trail is
   a 36 px bar scaled from its right end, the head is placed by translate, and the draw layer
   (four across the track) is React state set when it changes. Before: 7 fps on the UI thread.
+- Ride (3 Dec 2026): the gallop's body rise and fall is drawn at 0.6 of the keys and its
+  pitch at 0.7 (the canter keeps the full amount); flat out frame 0.6 px lower with 1.6 px
+  extra air; labouring bounce ×1.4 (was ×1.7). The field bounced like rocking horses before.
 - Gaits (3 Dec 2026): canter 0.6 s a stride, gallop 0.45 s, flat out 0.42 s; gait blend
   0.4 s; canter below 70% of par, flat out above 104% or when driven. Flat out is the gallop
   stretched: legs ×1.18, body 1.2 px lower, neck −8° with ×1.3 swing, head −10°, jockey

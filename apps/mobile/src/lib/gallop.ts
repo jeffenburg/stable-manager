@@ -122,16 +122,31 @@ const CANTER: readonly Row[] = [
  *  6 suspension: body highest, hinds reaching, fores folded under the chest, head up
  *  7 coming down, hinds extended to land, fores still folded
  */
-const GALLOP: readonly Row[] = [
-  [-1, -2, 8, 4, 8, 35, -20, 25, -10, -10, -85, 10, -70, -0.5, 0, 0],
-  [0, 0, 0, 0, 14, 20, -10, 0, 0, 25, -50, 40, -25, 0, 0, 0],
-  [0.5, 4, -14, -8, 24, -20, 0, -35, 5, 45, -10, 45, 5, 0.5, 0, 0],
-  [1, 3, -8, -4, 28, -45, 5, -50, 10, 40, 0, 20, 0, 0.5, 0, 0],
-  [1, 0, -2, 0, 20, -30, -45, -40, -35, 15, 0, -20, -10, 0, 0, 0],
-  [-1, -3, 6, 6, 10, 20, -90, 10, -85, -35, -45, -45, -60, -0.5, 0, 0],
-  [-3.5, -3, 10, 8, 0, 45, -70, 35, -60, -30, -85, -20, -90, -1.5, 0, 0],
-  [-2.5, -2, 9, 6, 4, 45, -45, 40, -30, -15, -90, 0, -90, -1, 0, 0],
-];
+/**
+ * The gallops ride flatter than the keys are drawn (3 Dec 2026: at full gallop the field
+ * bounced like a row of rocking horses): the body's rise and fall and its pitch in the
+ * gallop keys are scaled to these; the canter keeps its full bounce.
+ */
+const RIDE = { bounce: 0.6, pitch: 0.7 } as const;
+
+const GALLOP: readonly Row[] = (
+  [
+    [-1, -2, 8, 4, 8, 35, -20, 25, -10, -10, -85, 10, -70, -0.5, 0, 0],
+    [0, 0, 0, 0, 14, 20, -10, 0, 0, 25, -50, 40, -25, 0, 0, 0],
+    [0.5, 4, -14, -8, 24, -20, 0, -35, 5, 45, -10, 45, 5, 0.5, 0, 0],
+    [1, 3, -8, -4, 28, -45, 5, -50, 10, 40, 0, 20, 0, 0.5, 0, 0],
+    [1, 0, -2, 0, 20, -30, -45, -40, -35, 15, 0, -20, -10, 0, 0, 0],
+    [-1, -3, 6, 6, 10, 20, -90, 10, -85, -35, -45, -45, -60, -0.5, 0, 0],
+    [-3.5, -3, 10, 8, 0, 45, -70, 35, -60, -30, -85, -20, -90, -1.5, 0, 0],
+    [-2.5, -2, 9, 6, 4, 45, -45, 40, -30, -15, -90, 0, -90, -1, 0, 0],
+  ] as Row[]
+).map(
+  (r): Row => [
+    r[0] * RIDE.bounce,
+    r[1] * RIDE.pitch,
+    ...(r.slice(2) as Row extends [number, number, ...infer T] ? T : never),
+  ],
+);
 
 /**
  * Flat out: the gallop stretched. Longer stride and a longer, flatter suspension, the whole
@@ -142,8 +157,8 @@ const GALLOP: readonly Row[] = [
 const FLAT_OUT_STRETCH = {
   stride: 1.15,
   /** Extra lift through the suspension keys (6 and 7), so the horse is longer in the air. */
-  air: 2.2,
-  lower: 1.2,
+  air: 1.6,
+  lower: 0.6,
   rock: 1.15,
   neck: -8,
   neckAmp: 1.3,
@@ -193,7 +208,8 @@ export const FLAT_OUT_ABOVE = 1.04;
  * more bounce, tail flat. Blended in by `labour`. A horse flat out and labouring is the
  * beaten horse in the last furlong.
  */
-const LABOUR = { stride: 0.8, neck: 8, head: 4, roll: 10, bounce: 1.7, tail: -1 } as const;
+const LABOUR = { stride: 0.8, neck: 8, head: 4, roll: 10, bounce: 1.4, tail: -1 } as const;
+
 /** Pushed along: the jockey drops lower and pumps. Blended in by `pushed`. */
 const PUSHED = { lean: -6, armAmp: 28, jockeyY: 0.8 } as const;
 
