@@ -23,6 +23,8 @@ export {
   enterHorse,
   entryFee,
   setupFromEntries,
+  type WithdrawResult,
+  withdrawEntry,
 } from "./entries";
 export { type FieldOptions, flatMark, syntheticField, typicalFieldSize } from "./field";
 export { forecastGoing, type GoingStep } from "./going";

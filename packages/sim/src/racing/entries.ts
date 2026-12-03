@@ -108,6 +108,33 @@ function isOpen(race: Race): boolean {
   return race.status === "scheduled" || race.status === "entries_open";
 }
 
+export type WithdrawResult = { ok: true; world: World } | { ok: false; reason: string };
+
+/**
+ * Take a runner out (DESIGN.md §7): allowed at any time until the race is
+ * run, by the trainer's choice. The fee stays paid; the non-runner penalty
+ * comes with the economy. A withdrawn entry leaves every list and count.
+ */
+export function withdrawEntry(world: World, entryId: string): WithdrawResult {
+  const entry = world.entries.find((e) => e.id === entryId);
+  if (!entry) return { ok: false, reason: "entry not found" };
+  if (entry.withdrawn_reason !== null) return { ok: false, reason: "already withdrawn" };
+  const race = world.races.find((r) => r.id === entry.race_id);
+  if (!race) return { ok: false, reason: "race not found" };
+  if (race.status === "run" || race.status === "abandoned") {
+    return { ok: false, reason: "the race has been run" };
+  }
+  return {
+    ok: true,
+    world: {
+      ...world,
+      entries: world.entries.map((e) =>
+        e.id === entryId ? { ...e, withdrawn_reason: "withdrawn" } : e,
+      ),
+    },
+  };
+}
+
 /** The player's (or anyone's) entry: checks, fee, new world. */
 export function enterHorse(
   world: World,
