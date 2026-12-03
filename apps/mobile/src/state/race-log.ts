@@ -2,14 +2,19 @@ import type { RaceLog } from "@stable/sim";
 import { useEffect, useState } from "react";
 import { readRaceLog } from "../db/careers";
 import { deserialiseRaceLog } from "../lib/saves";
+import { usePreviewStore } from "./preview-store";
 import { useWorldStore } from "./world-store";
 
 /**
  * The log of one race: from the World when the race ran this session, else
  * from the race_log table (DESIGN.md §15 "Local saves"). `undefined` while the
- * table is being read, `null` when the race has no log.
+ * table is being read, `null` when the race has no log. A race the dev screen opened
+ * for a look comes from the preview store instead.
  */
 export function useRaceLog(raceId: string | undefined): RaceLog | null | undefined {
+  const previewLog = usePreviewStore((s) =>
+    s.preview && s.preview.raceId === raceId ? s.preview.log : null,
+  );
   const inMemory = useWorldStore(
     (s) => s.world?.race_logs.find((l) => l.id === raceId)?.log ?? null,
   );
@@ -17,7 +22,7 @@ export function useRaceLog(raceId: string | undefined): RaceLog | null | undefin
   const [stored, setStored] = useState<{ raceId: string; log: RaceLog | null } | null>(null);
 
   useEffect(() => {
-    if (inMemory || !raceId || !careerId) return;
+    if (previewLog || inMemory || !raceId || !careerId) return;
     let live = true;
     readRaceLog(careerId, raceId)
       .then((json) => {
@@ -30,8 +35,9 @@ export function useRaceLog(raceId: string | undefined): RaceLog | null | undefin
     return () => {
       live = false;
     };
-  }, [inMemory, raceId, careerId]);
+  }, [previewLog, inMemory, raceId, careerId]);
 
+  if (previewLog) return previewLog;
   if (inMemory) return inMemory;
   if (stored && stored.raceId === raceId) return stored.log;
   return undefined;

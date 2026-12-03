@@ -1,10 +1,12 @@
-import { Link } from "expo-router";
+import { Link, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { API_URL, DEFAULT_SEED } from "../config";
+import { previewRace, previewSeed } from "../lib/preview-race";
 import { DEFAULT_SILKS } from "../lib/silks-picker";
 import { usePrefsStore } from "../state/prefs-store";
+import { usePreviewStore } from "../state/preview-store";
 import { useWorldStore } from "../state/world-store";
 
 interface HealthResult {
@@ -20,6 +22,8 @@ interface HealthResult {
  */
 export default function DevScreen() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const setPreview = usePreviewStore((s) => s.setPreview);
   const status = useWorldStore((s) => s.status);
   const seed = useWorldStore((s) => s.seed);
   const generationMs = useWorldStore((s) => s.generationMs);
@@ -142,6 +146,31 @@ export default function DevScreen() {
           style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
         >
           <Text style={styles.buttonLabel}>Save now</Text>
+        </Pressable>
+      </View>
+
+      <Text style={styles.section}>Race view</Text>
+      <Text style={styles.body}>
+        A random scheduled race on a synthetic field, straight into the live view, to judge the
+        look. Nothing is written to the world.
+      </Text>
+      <View style={styles.row}>
+        <Pressable
+          accessibilityRole="button"
+          disabled={!world}
+          onPress={() => {
+            if (!world) return;
+            const preview = previewRace(world, previewSeed());
+            if (!preview) return;
+            setPreview(preview);
+            router.push({
+              pathname: "/race/live/[id]",
+              params: { id: preview.raceId, mode: "preview" },
+            });
+          }}
+          style={({ pressed }) => [styles.button, (pressed || !world) && styles.buttonPressed]}
+        >
+          <Text style={styles.buttonLabel}>Random race</Text>
         </Pressable>
       </View>
 

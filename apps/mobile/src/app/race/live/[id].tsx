@@ -17,6 +17,7 @@ import { PlayerHeader } from "../../../components/PlayerHeader";
 import { RaceView, type RaceViewHandle } from "../../../components/racing/RaceView";
 import { Silks } from "../../../components/Silks";
 import { formatMoney, formatPersonShort } from "../../../lib/format";
+import { previewRace, previewSeed } from "../../../lib/preview-race";
 import { raceContext } from "../../../lib/racecard";
 import { distanceLabel, prizeBreakdown, raceTitle, shortTrackName } from "../../../lib/races";
 import {
@@ -28,6 +29,7 @@ import {
 } from "../../../lib/replay";
 import { placingWords } from "../../../lib/tick-log";
 import { usePrefsStore } from "../../../state/prefs-store";
+import { usePreviewStore } from "../../../state/preview-store";
 import { useRaceLog } from "../../../state/race-log";
 import { usePlayerStable } from "../../../state/selectors";
 import { useWorldStore } from "../../../state/world-store";
@@ -75,6 +77,9 @@ export default function LiveRaceScreen() {
   const view = useRef<RaceViewHandle>(null);
   const showEnergy = usePrefsStore((s) => s.showEnergy);
   const storedLog = useRaceLog(id);
+  // A race opened from the dev screen for a look: its jockeys come from the synthetic field.
+  const preview = usePreviewStore((s) => (s.preview && s.preview.raceId === id ? s.preview : null));
+  const setPreview = usePreviewStore((s) => s.setPreview);
 
   const data = useMemo(() => {
     if (!world || !id) return null;
@@ -90,7 +95,8 @@ export default function LiveRaceScreen() {
     const runs = world.runs.filter((r) => r.race_id === id);
     const jockeys = log.runners.map((hid) => {
       const run = runs.find((r) => r.horse_id === hid);
-      const j = run ? world.people.find((p) => p.id === run.jockey_person) : undefined;
+      const jockeyId = run?.jockey_person ?? preview?.jockeys[hid];
+      const j = jockeyId ? world.people.find((p) => p.id === jockeyId) : undefined;
       return j ? formatPersonShort(j.first_name, j.last_name) : "";
     });
     const commentary = log.segments.map((_, k) => segmentCommentary(log, k, names));
@@ -103,7 +109,7 @@ export default function LiveRaceScreen() {
       ours: ours.has(i),
     }));
     return { ctx, log, horses, names, ours, runs, jockeys, commentary, model, viewRunners };
-  }, [world, id, playerStableId, storedLog]);
+  }, [world, id, playerStableId, storedLog, preview]);
 
   const S = data?.log.segments.length ?? 1;
   const [phase, setPhase] = useState<Phase>(mode === "result" ? "result" : "running");
@@ -120,6 +126,15 @@ export default function LiveRaceScreen() {
     setPassed(data.log.segments.length);
     setTenths(Math.floor(data.model.total * 10));
   }, [mode, data]);
+
+  // "Another" replaces the route with a new race id: start that one from the off.
+  useEffect(() => {
+    setPhase(mode === "result" ? "result" : "running");
+    setSpeed(1);
+    setPassed(0);
+    setTenths(0);
+    setExpanded(false);
+  }, [mode]);
 
   const onBoundary = useCallback((n: number) => setPassed(n), []);
   const onClock = useCallback((n: number) => setTenths(n), []);
@@ -185,13 +200,37 @@ export default function LiveRaceScreen() {
       footer={
         finished ? (
           <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-            <Button
-              label="Race card"
-              variant="secondary"
-              flex
-              onPress={() => router.replace({ pathname: "/race/[id]", params: { id: race.id } })}
-            />
-            <Button label="Done" flex onPress={() => router.replace("/(tabs)")} />
+            {mode === "preview" ? (
+              <>
+                <Button
+                  label="Another"
+                  variant="secondary"
+                  flex
+                  onPress={() => {
+                    const next = previewRace(world, previewSeed());
+                    if (!next) return;
+                    setPreview(next);
+                    router.replace({
+                      pathname: "/race/live/[id]",
+                      params: { id: next.raceId, mode: "preview" },
+                    });
+                  }}
+                />
+                <Button label="Done" flex onPress={() => router.replace("/dev")} />
+              </>
+            ) : (
+              <>
+                <Button
+                  label="Race card"
+                  variant="secondary"
+                  flex
+                  onPress={() =>
+                    router.replace({ pathname: "/race/[id]", params: { id: race.id } })
+                  }
+                />
+                <Button label="Done" flex onPress={() => router.replace("/(tabs)")} />
+              </>
+            )}
           </View>
         ) : undefined
       }
@@ -262,6 +301,7 @@ export default function LiveRaceScreen() {
 
       <Pane paddingVertical={8} paddingHorizontal={8}>
         <RaceView
+          key={race.id}
           ref={view}
           model={model}
           runners={viewRunners}
