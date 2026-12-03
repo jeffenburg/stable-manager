@@ -14,6 +14,7 @@ import type {
   World,
 } from "../schema";
 import { dayNumber, daysBetween, isoWeekday, racingAge } from "../time/date";
+import { injuryOptions, severityWords, treatmentCost } from "./injuries";
 
 /**
  * Training regimes, minimal (DESIGN.md §6, §20). One regime per horse; the
@@ -151,6 +152,10 @@ export const TRAINING = {
   workObsSd: 25,
   /** Days between work reports and vet warnings per horse. */
   reportEveryDays: 7,
+  /** How long a healed injury's recurrence risk stays on the roll. */
+  recurrenceDays: 90,
+  /** A healed injury list is kept this long. */
+  historyKept: 6,
 } as const;
 
 export const DEFAULT_REGIME: Regime = { kind: "routine", gallop: null };
@@ -177,13 +182,30 @@ export function recoveryPerDay(constitution: number): number {
 }
 
 /** The day's injury probability for a horse on a regime. */
-export function dailyInjuryRisk(horse: Horse, regime: Regime): number {
+export function dailyInjuryRisk(horse: Horse, regime: Regime, date?: IsoDate): number {
   const spec = REGIMES[regime.kind];
   const soundness = horse.true_attributes.soundness;
   const fatigue = horse.state.fatigue;
   const fatigueMult =
     fatigue > 70 ? TRAINING.fatigueMultVeryHigh : fatigue > 40 ? TRAINING.fatigueMultHigh : 1;
-  return TRAINING.baseDailyInjury * spec.injuryMult * (1.6 - soundness / 100) * fatigueMult;
+  const recurrence = date ? recurrenceMultiplier(horse, date) : 1;
+  return (
+    TRAINING.baseDailyInjury * spec.injuryMult * (1.6 - soundness / 100) * fatigueMult * recurrence
+  );
+}
+
+/**
+ * A horse back from an injury carries its recurrence risk for a while (DESIGN.md §5):
+ * the daily roll is multiplied by 1 + 2 × the latest healed injury's risk for
+ * `recurrenceDays` after it came back.
+ */
+export function recurrenceMultiplier(horse: Horse, date: IsoDate): number {
+  const history = horse.state.injury_history;
+  const last = history && history.length > 0 ? history[history.length - 1] : undefined;
+  if (!last) return 1;
+  const since = daysBetween(last.healed, date);
+  if (since < 0 || since > TRAINING.recurrenceDays) return 1;
+  return 1 + 2 * last.recurrence_risk;
 }
 
 export function weeklyRisk(daily: number): number {
@@ -372,31 +394,49 @@ export function trainHorse(horse: Horse, regime: Regime, date: IsoDate, rng: Rng
   const freshness = clamp(s.freshness + spec.freshnessPerDay + overwork, 0, 100);
 
   // Healing: a day off every injury; the horse comes back when the last one is gone.
-  const injuries = s.injuries
-    .map((i) => ({ ...i, days_out: Math.max(0, i.days_out - 1) }))
-    .filter((i) => i.days_out > 0);
+  const ticked = s.injuries.map((i) => ({ ...i, days_out: Math.max(0, i.days_out - 1) }));
+  const injuries = ticked.filter((i) => i.days_out > 0);
+  const healedToday = ticked.filter((i) => i.days_out === 0).map((i) => ({ ...i, healed: date }));
+  const history =
+    healedToday.length > 0
+      ? [...(s.injury_history ?? []), ...healedToday].slice(-TRAINING.historyKept)
+      : s.injury_history;
   let status = horse.status;
   if (status === "injured" && injuries.length === 0) status = "in_training";
 
   // The roll.
-  const daily = dailyInjuryRisk(horse, regime);
+  const daily = dailyInjuryRisk(horse, regime, date);
   let injury: Injury | null = null;
+  let trueAttributes = a;
   if (status === "in_training" && daily > 0 && rng.fork("injury").next() < daily) {
     injury = rollInjury(rng.fork("kind"), date, regime);
     injuries.push(injury);
     status = "injured";
+    // Permanent damage lands at once; the yard learns of it the slow way.
+    const effects = Object.entries(injury.permanent_effects);
+    if (effects.length > 0) {
+      const next = { ...a } as Record<string, unknown>;
+      for (const [key, delta] of effects) {
+        const cur = next[key];
+        if (typeof cur === "number" && typeof delta === "number")
+          next[key] = clamp(cur + delta, 1, 100);
+      }
+      trueAttributes = next as typeof a;
+    }
   }
 
   return {
     horse: {
       ...horse,
       status,
+      true_attributes: trueAttributes,
       state: {
         ...s,
         fitness: round1(fitness),
         fatigue: round1(fatigue),
         freshness: round1(freshness),
         injuries,
+        ...(history !== s.injury_history ? { injury_history: history } : {}),
         regime: injury ? { kind: "box_rest", gallop: null } : (s.regime ?? regime),
       },
     },
@@ -415,7 +455,14 @@ const INJURY_KINDS: ReadonlyArray<[Injury["type"], number, number, number]> = [
   ["tendon", 10, 3, 4],
   ["ligament", 5, 2, 3],
   ["respiratory", 5, 1, 2],
+  ["fracture", 3, 3, 5],
 ];
+/** Permanent damage: the chance by severity, and what a bad injury takes. */
+const PERMANENT = {
+  chance: { 3: 0.5, 4: 0.8, 5: 1 } as Record<number, number>,
+  soundness: [2, 6] as const,
+  speed: [0, 2] as const,
+} as const;
 const DAYS_OUT: Record<number, [number, number]> = {
   1: [7, 14],
   2: [14, 35],
@@ -424,7 +471,7 @@ const DAYS_OUT: Record<number, [number, number]> = {
   5: [240, 365],
 };
 
-function rollInjury(rng: Rng, date: IsoDate, regime: Regime): Injury {
+export function rollInjury(rng: Rng, date: IsoDate, regime: Regime): Injury {
   const total = INJURY_KINDS.reduce((n, k) => n + k[1], 0);
   let r = rng.next() * total;
   let picked = INJURY_KINDS[0] as (typeof INJURY_KINDS)[number];
@@ -442,13 +489,19 @@ function rollInjury(rng: Rng, date: IsoDate, regime: Regime): Injury {
     rng.int(lo, hi) + (regime.kind === "strong_work" && rng.next() < 0.3 ? 1 : 0),
   );
   const [dMin, dMax] = DAYS_OUT[severity] ?? [14, 35];
+  const permanent_effects: Injury["permanent_effects"] = {};
+  if (rng.fork("permanent").next() < (PERMANENT.chance[severity] ?? 0)) {
+    permanent_effects.soundness = -rng.int(PERMANENT.soundness[0], PERMANENT.soundness[1]);
+    const speed = rng.int(PERMANENT.speed[0], PERMANENT.speed[1]);
+    if (speed > 0) permanent_effects.speed = -speed;
+  }
   return {
     type,
     severity,
     started: date,
     days_out: rng.int(dMin, dMax),
     recurrence_risk: Math.min(0.6, 0.1 * severity),
-    permanent_effects: {},
+    permanent_effects,
   };
 }
 
@@ -591,6 +644,16 @@ export function injuryWords(horse: Horse, injury: Injury): string {
   return `${horse.name} came in with ${what[injury.type]}. ${back}`;
 }
 
+/** The vet's note: the diagnosis, how serious, how long, and the choices if there are any. */
+export function vetNote(horse: Horse, injury: Injury): string {
+  const options = injuryOptions(injury);
+  const choice =
+    options.length === 0
+      ? ""
+      : ` It is ${severityWords(injury.severity)}. We can rest it, treat it for about £${treatmentCost(injury).toLocaleString("en-GB")} and have ${horse.sex === "filly" || horse.sex === "mare" ? "her" : "him"} back sooner with less chance of it going again, or call it a day.`;
+  return `${injuryWords(horse, injury)}${choice}`;
+}
+
 export type TrainingEvent = {
   type: "training";
   date: IsoDate;
@@ -661,12 +724,12 @@ export function applyTraining(
         stable_id: playerId as string,
         date,
         kind: "injury",
-        from_person: headLad?.id ?? null,
+        from_person: vet?.id ?? headLad?.id ?? null,
         subject: `${horse.name}: ${injuryWords(horse, day.injury).split(" came in with ")[1]?.split(".")[0] ?? "injured"}`,
-        body: injuryWords(horse, day.injury),
+        body: vetNote(horse, day.injury),
         race_id: null,
         horse_id: horse.id,
-        actions: [],
+        actions: injuryOptions(day.injury),
         read_at: null,
       });
     } else if (ours && day.weekly_risk > TRAINING.warnWeeklyRiskAbove) {

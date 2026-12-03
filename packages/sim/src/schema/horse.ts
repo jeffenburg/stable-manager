@@ -244,6 +244,8 @@ export const HorseStateSchema = z.strictObject({
   banned_until: IsoDateSchema.nullable().optional(),
   /** When an AI yard put the horse up for sale (DESIGN.md §12); unset when not listed. */
   listed_at: IsoDateSchema.optional(),
+  /** Injuries healed, newest last, each with the day the horse came back; the recurrence risk reads it. */
+  injury_history: z.array(InjurySchema.extend({ healed: IsoDateSchema })).optional(),
   /** When the work rider last reported, and when the vet last warned. */
   last_work_report: IsoDateSchema.optional(),
   last_vet_warning: IsoDateSchema.optional(),

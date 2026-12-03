@@ -1,10 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
+import { currentInjury, type Injury, treatmentCost } from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../components/PlayerHeader";
-import { formatPersonShort, formatShortDate } from "../../lib/format";
+import { formatMoney, formatPersonShort, formatShortDate } from "../../lib/format";
 import { personRoleWords, signOff } from "../../lib/people";
 import { useWorldStore } from "../../state/world-store";
 import {
@@ -27,6 +28,7 @@ export default function MessageScreen() {
   const insets = useSafeAreaInsets();
   const world = useWorldStore((s) => s.world);
   const markRead = useWorldStore((s) => s.markRead);
+  const decideInjury = useWorldStore((s) => s.decideInjury);
   const message = useMemo(() => world?.messages.find((m) => m.id === id) ?? null, [world, id]);
   const from = useMemo(
     () => (message?.from_person ? world?.people.find((p) => p.id === message.from_person) : null),
@@ -59,7 +61,32 @@ export default function MessageScreen() {
       topInset={false}
       footer={
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-          {horse ? (
+          {message.kind === "injury" && message.actions.length > 0 ? (
+            <>
+              <Button
+                label="Rest"
+                variant="secondary"
+                flex
+                onPress={() => decideInjury(message.id, "rest")}
+              />
+              <Button
+                label={
+                  horse && currentInjury(horse)
+                    ? `Treat · ${formatMoney(treatmentCost(currentInjury(horse) as Injury))}`
+                    : "Treat"
+                }
+                flex
+                onPress={() => decideInjury(message.id, "treat")}
+              />
+              <Button
+                label="Retire"
+                variant="secondary"
+                flex
+                onPress={() => decideInjury(message.id, "retire")}
+              />
+            </>
+          ) : null}
+          {horse && !(message.kind === "injury" && message.actions.length > 0) ? (
             <Button
               label={horse.name}
               variant="secondary"
@@ -67,7 +94,7 @@ export default function MessageScreen() {
               onPress={() => router.push({ pathname: "/horse/[id]", params: { id: horse.id } })}
             />
           ) : null}
-          {message.race_id ? (
+          {message.race_id && !(message.kind === "injury" && message.actions.length > 0) ? (
             <Button
               label="Result"
               flex

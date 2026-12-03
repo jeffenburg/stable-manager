@@ -141,7 +141,7 @@ Each true attribute has a perceived value and a confidence (standard deviation).
 | `fatigue` | 0–100 | Added by races (by distance, going, race severity) and hard work; cleared by `constitution`-scaled recovery. High fatigue costs performance and raises injury risk |
 | `freshness` | 0–100 | Mental edge; falls with too much racing, recovers with a break or a change of routine. Low freshness makes a horse sour: temperament effects worsen |
 | `condition` | 0–100 | Physical wellbeing: coat, weight, appetite. Illness and poor feed lower it |
-| `injury` | None / list | Each injury has a type, severity, days out, recurrence risk, and possible permanent attribute damage |
+| `injury` | None / list | Each injury has a type, severity, days out, recurrence risk, and possible permanent attribute damage. Built 3 Dec 2026 (Phase 6.3): a bad injury (severity 3 or worse; fractures join the kinds) leaves permanent damage half the time at 3, four in five at 4, always at 5: 2 to 6 off soundness and up to 2 off speed, landing at once in the true attributes. A healed injury stays on the horse's record and keeps its recurrence risk on the daily roll for 90 days (×1 + 2 × risk). For ours the vet writes with the diagnosis, how serious it is and the options: rest; treat, at £350 per point of severity (doubled for tendons and ligaments) through the ledger, for seven tenths of the lay-off and the recurrence risk; or retire. A knock offers no options. The Yard row shows the weeks off. |
 | `form_cycle` | −5 to +5 | A slow-moving random walk that models a horse "coming to itself"; nudged by good runs and quiet spells |
 | `handicap_mark` | Per jurisdiction/code | Official rating, reassessed weekly from form |
 

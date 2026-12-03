@@ -8,6 +8,7 @@ import {
   type FirstOwnerOption,
   finishSales,
   generateWorld,
+  type InjuryDecision,
   type InstructionPatch,
   isGameOver,
   lotInRing,
@@ -19,6 +20,7 @@ import {
   SCHEMA_VERSION,
   type SilksSpec,
   settleLot,
+  decideInjury as simDecideInjury,
   enterHorse as simEnterHorse,
   setFee as simSetFee,
   setInstructions as simSetInstructions,
@@ -164,6 +166,8 @@ export interface WorldState {
   markRead: (messageId: string) => void;
   /** The training regime for one of our horses. */
   setRegime: (horseId: string, regime: Regime) => void;
+  /** The vet's options on an injury message: rest, treat or retire. */
+  decideInjury: (messageId: string, decision: InjuryDecision) => void;
 }
 
 export interface NewCareerInput {
@@ -599,6 +603,12 @@ export const useWorldStore = create<WorldState>((set, get) => {
       const { world } = get();
       if (!world) return;
       commit(simSetRegime(world, horseId, regime));
+    },
+
+    decideInjury: (messageId, decision) => {
+      const { world } = get();
+      if (!world) return;
+      commit(simDecideInjury(world, messageId, decision, world.current_date));
     },
 
     markRead: (messageId) => {

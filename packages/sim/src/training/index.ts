@@ -9,6 +9,16 @@ export {
   pullOf,
 } from "./development";
 export {
+  currentInjury,
+  decideInjury,
+  INJURY_ACTIONS,
+  INJURY_CARE,
+  type InjuryDecision,
+  injuryOptions,
+  severityWords,
+  treatmentCost,
+} from "./injuries";
+export {
   aiRegime,
   applyTraining,
   DEFAULT_REGIME,
@@ -19,12 +29,15 @@ export {
   REGIMES,
   type RegimeSpec,
   recoveryPerDay,
+  recurrenceMultiplier,
   regimeOf,
+  rollInjury,
   setRegime,
   TRAINING,
   type TrainingDay,
   type TrainingEvent,
   trainHorse,
+  vetNote,
   vetWarning,
   weeklyRisk,
   workReport,
