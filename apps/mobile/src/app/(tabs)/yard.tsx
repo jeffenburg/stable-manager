@@ -1,3 +1,4 @@
+import { earningsByHorse } from "@stable/sim";
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { PlayerHeader } from "../../components/PlayerHeader";
@@ -26,7 +27,12 @@ export default function YardScreen() {
   const ctx = useMemo<YardContext | null>(
     () =>
       world && stable
-        ? { world, ownerName: (h) => ownerName(world, h), feePerDay: stable.fee_per_day }
+        ? {
+            world,
+            ownerName: (h) => ownerName(world, h),
+            feePerDay: stable.fee_per_day,
+            earnings: earningsByHorse(world),
+          }
         : null,
     [world, stable],
   );

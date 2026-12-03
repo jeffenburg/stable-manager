@@ -3,6 +3,7 @@ import {
   coatColour,
   daysBetween,
   formFor,
+  horseEarnings,
   horseTypeCode,
   pressEstimate,
   racingAge,
@@ -179,7 +180,7 @@ export default function HorseScreen() {
               }
             : { value: String(age), label: "Age" },
           { value: `${record?.runs_count ?? 0} · ${record?.wins ?? 0}`, label: "Runs · Wins" },
-          { value: formatMoneyCompact(0), label: "Won" },
+          { value: formatMoneyCompact(horseEarnings(world, horse.id)), label: "Won" },
           { value: formatMoneyCompact(horse.value), label: "Value" },
         ]}
       />

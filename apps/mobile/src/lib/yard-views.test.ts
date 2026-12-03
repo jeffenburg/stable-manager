@@ -15,7 +15,12 @@ const generated = generateWorld("42");
 const player = choosePlayerStable(generated);
 const world: World = { ...generated, player_stable_id: player.id };
 const horses = world.horses.filter((h) => h.stable_id === player.id);
-const ctx: YardContext = { world, ownerName: (h) => h.owner_id, feePerDay: 58 };
+const ctx: YardContext = {
+  world,
+  ownerName: (h) => h.owner_id,
+  feePerDay: 58,
+  earnings: new Map(),
+};
 
 describe("yard views", () => {
   it("renders a cell for every column of every view without throwing", () => {

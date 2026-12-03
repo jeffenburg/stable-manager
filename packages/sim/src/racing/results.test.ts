@@ -11,6 +11,7 @@ import {
   segmentCommentary,
   trainerAside,
 } from "./commentary";
+import { earningsByHorse, horseEarnings } from "./earnings";
 import { fatigueFor, formFor, runRace } from "./results";
 
 const generated = generateWorld("42");
@@ -31,6 +32,31 @@ function firstRaceDay(from: World): { before: World; after: World } {
 
 const { before, after } = firstRaceDay(start);
 const runEvents = tickDay(before).events.filter((e) => e.type === "race_run");
+
+describe("career earnings", () => {
+  it("credits each placed horse its gross prize, and nobody else anything", () => {
+    expect(earningsByHorse(before).size).toBe(0);
+    const totals = earningsByHorse(after);
+    expect(totals.size).toBeGreaterThan(0);
+    const run = after.runs.find((r) => r.position === 1);
+    if (!run) throw new Error("no winner");
+    const race = after.races.find((r) => r.id === run.race_id);
+    const track = after.tracks.find((t) => t.id === run.track_id);
+    const rules = after.jurisdictions.find((j) => j.code === track?.jurisdiction)?.rules;
+    if (!race || !rules) throw new Error("race");
+    expect(horseEarnings(after, run.horse_id)).toBeGreaterThanOrEqual(
+      Math.round(race.prize_fund * (rules.prize_distribution[0] ?? 0)),
+    );
+    const places = rules.prize_distribution.length;
+    const unplaced = after.runs.find(
+      (r) =>
+        r.position > places &&
+        !after.runs.some((o) => o.horse_id === r.horse_id && o.position <= places),
+    );
+    if (unplaced) expect(horseEarnings(after, unplaced.horse_id)).toBe(0);
+    expect(horseEarnings(after, "horse_none")).toBe(0);
+  });
+});
 
 describe("the day's racing in the tick", () => {
   it("runs every declared race on the day's fixtures (and the save's first day) and nothing else", () => {

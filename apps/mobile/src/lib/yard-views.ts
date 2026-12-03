@@ -57,6 +57,8 @@ export interface Column {
 
 export interface YardContext {
   world: World;
+  /** Career prize money by horse id, gross (one pass over the runs, built by the screen). */
+  earnings: ReadonlyMap<string, number>;
   ownerName: (horse: Horse) => string;
   feePerDay: number;
 }
@@ -360,9 +362,11 @@ export const COLUMNS: Record<YardView, Column[]> = {
       label: "Won",
       width: 36,
       align: "right",
-      // Prize money arrives with Phase 2.
-      cell: () => ({ text: "—", tone: "muted" }),
-      sortValue: () => 0,
+      cell: (h, ctx) => {
+        const won = ctx.earnings.get(h.id) ?? 0;
+        return won > 0 ? { text: compactMoney(won) } : { text: "—", tone: "muted" };
+      },
+      sortValue: (h, ctx) => ctx.earnings.get(h.id) ?? 0,
       defaultDir: "desc",
     },
     {
