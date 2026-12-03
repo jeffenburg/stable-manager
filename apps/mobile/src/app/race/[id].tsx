@@ -225,10 +225,6 @@ export default function RaceScreen() {
           },
           { value: goingShort(goingTerm(ctx)), label: ctx.goingAnnounced ? "Going" : "Forecast" },
           { value: formatMoneyCompact(prizes[0]?.amount ?? 0), label: "Winner" },
-          {
-            value: open ? formatMoneyCompact(fee) : "—",
-            label: supplementary ? "Supp. fee" : "Entry fee",
-          },
           declared
             ? { value: String(rows.length), label: "Runners" }
             : {
@@ -236,6 +232,10 @@ export default function RaceScreen() {
                 label: "Entered",
                 color: ours.length > 0 ? colors.accent : undefined,
               },
+          // The fee only while an entry can still be made, and last.
+          ...(open
+            ? [{ value: formatMoneyCompact(fee), label: supplementary ? "Supp. fee" : "Entry fee" }]
+            : []),
         ]}
       />
 
