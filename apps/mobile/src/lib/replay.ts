@@ -69,6 +69,10 @@ export interface ReplayModel {
   pos: number[][];
   /** Per runner, lateral slot at each sample time (0 = stands' side). */
   slot: number[][];
+  /** Per runner, race time at which it crosses the line itself (the winner's is `total`). */
+  lineTimes: number[];
+  /** When the last horse crosses the line. */
+  last: number;
   /** Winner's time: the leader reaches the line at the last sample. */
   total: number;
   /** Per runner, energy 0–100 at each sample time (100 at the gate). */
@@ -102,12 +106,22 @@ export function replayModel(log: RaceLog): ReplayModel {
   const atPole = pos.map((p) => p[S - 1] ?? 0).sort((a, b) => b - a);
   const tightFinish =
     atPole.length >= 2 && (atPole[0] ?? 0) - (atPole[1] ?? 0) <= VIEW.tightAtPoleLengths * LENGTH_F;
+  // Each runner reaches the line at its last-segment speed from where the winner's time left it.
+  const total = times[S] ?? 0;
+  const lineTimes = pos.map((p) => {
+    const at = p[S] ?? 0;
+    const span = (times[S] ?? 0) - (times[S - 1] ?? 0);
+    const v = span > 0 ? (at - (p[S - 1] ?? 0)) / span : 0;
+    return v > 0 ? total + Math.max(0, log.distance_f - at) / v : total;
+  });
   return {
     distance_f: log.distance_f,
     times,
     pos,
     slot,
-    total: times[S] ?? 0,
+    lineTimes,
+    last: Math.max(total, ...lineTimes),
+    total,
     energy,
     event,
     tightFinish,
@@ -236,11 +250,14 @@ export function cameraLeft(
 export function easedAfterLine(v: number, tau: number): { dist: number; speed: number } {
   "worklet";
   const T = VIEW.easeS;
-  const u = Math.max(0, Math.min(T, tau));
+  const u = Math.max(0, Math.min(1, tau / T));
   const drop = 1 - VIEW.canterSpeed;
+  // The speed follows a smoothstep down, so the pull-up has no corner at either end;
+  // its integral is u³ − u⁴/2.
   const dist =
-    v * (u - (drop * u * u) / (2 * T)) + (tau > T ? v * VIEW.canterSpeed * (tau - T) : 0);
-  const speed = v * (1 - (drop * u) / T);
+    v * T * (u - drop * (u * u * u - (u * u * u * u) / 2)) +
+    (tau > T ? v * VIEW.canterSpeed * (tau - T) : 0);
+  const speed = v * (1 - drop * u * u * (3 - 2 * u));
   return { dist, speed };
 }
 
@@ -257,7 +274,8 @@ export function easedPhaseAfterLine(v: number, tau: number, strideScale = 1): nu
   let phase = 0;
   for (let i = 0; i < steps; i++) {
     const m = (i + 0.5) * h;
-    const speed = v * (1 - ((1 - VIEW.canterSpeed) * m) / T);
+    const um = m / T;
+    const speed = v * (1 - (1 - VIEW.canterSpeed) * um * um * (3 - 2 * um));
     const stride =
       (VIEW.strideLengthF + (VIEW.canterStrideF - VIEW.strideLengthF) * (m / T)) * strideScale;
     phase += (speed / stride) * h;

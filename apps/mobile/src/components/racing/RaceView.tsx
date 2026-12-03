@@ -116,6 +116,8 @@ const TRAIL_EFFORT_BONUS = 10;
 /** The trail streams back from the saddlecloth (sprite-local px). */
 const TRAIL_X = 29;
 const TRAIL_Y = 20;
+/** The change of gait as a horse pulls up past the line takes this long. */
+const PULL_UP_BLEND_MS = 1200;
 /** Labouring starts as the logged energy falls through this and is full at the lower. */
 const LABOUR_FROM = 55;
 const LABOUR_FULL = 20;
@@ -171,7 +173,7 @@ export const RaceView = memo(
     const [width, setWidth] = useState(0);
     const widthSv = useSharedValue(0);
     const total = model.total;
-    const end = total + VIEW.easeS;
+    const end = model.last + VIEW.easeS;
     const t = useSharedValue(startAtLine ? end : PRE_ROLL_S);
     const playingSv = useSharedValue(playing);
     const speedSv = useSharedValue(speed);
@@ -631,6 +633,7 @@ function RunnerMarker({
   const times = model.times;
   const total = model.total;
   const { phase: phaseOffset, stride: strideScale, pitch, carriage } = runner.variant;
+  const lineTime = model.lineTimes[index] ?? model.total;
   const strideF = VIEW.strideLengthF * strideScale;
   const top = sprites ? SPRITE_TOP : DISC_TOP;
   const bottom = sprites ? SPRITE_BOTTOM : DISC_BOTTOM;
@@ -648,8 +651,11 @@ function RunnerMarker({
     const vf = fieldSpeed.value;
     const tired = 1 - e / 100;
     const isLeader = p >= leader.value - 1e-6 && now > 0.5;
-    const finalFurlong = model.distance_f - leader.value <= 1 && now < total;
-    const running = now > 0 && now < total && v > 0;
+    // This horse's own line: it gallops on past the winner's time until it gets there.
+    const tLine = lineTime;
+    const finalFurlong = model.distance_f - leader.value <= 1 && now < tLine;
+    const running = now > 0 && now < tLine && v > 0;
+    const pastLine = now > tLine;
     // Before the Off: cantering right to left to the start, then standing in the stalls.
     const toPost = now < -VIEW.loadS;
     const loading = now >= -VIEW.loadS && now < 0;
@@ -668,12 +674,18 @@ function RunnerMarker({
       p = -LOAD_F * (1 - eased);
       phase = (CANTER_IN_F + LOAD_F * eased) / VIEW.canterStrideF + phaseOffset;
     } else if (now > total) {
-      // Past the line: easing down from racing speed to a canter, the stride lengthening.
       const vLine = speedAt(pos, times, total);
-      const tau = now - total;
-      const atLine = sampleAt(pos, times, total, false);
-      p = atLine + easedAfterLine(vLine, tau).dist;
-      phase = atLine / strideF + phaseOffset + easedPhaseAfterLine(vLine, tau, strideScale);
+      if (now <= tLine) {
+        // The winner has finished; this horse is still racing to the line at its last speed.
+        p = sampleAt(pos, times, total, false) + vLine * (now - total);
+        phase = p / strideF + phaseOffset;
+      } else {
+        // Past its own line: easing down from racing speed to a canter, the stride lengthening.
+        const tau = now - tLine;
+        p = model.distance_f + easedAfterLine(vLine, tau).dist;
+        phase =
+          model.distance_f / strideF + phaseOffset + easedPhaseAfterLine(vLine, tau, strideScale);
+      }
     }
     // The discs' bob: tempo from speed, longer and heavier as energy goes.
     const strideHz = v / (VIEW.strideLengthF * (1 + 0.25 * tired));
@@ -723,6 +735,7 @@ function RunnerMarker({
       labour,
       facingLeft: toPost,
       standing: loading && now + VIEW.loadS > VIEW.loadS * 0.6,
+      pastLine,
     };
   });
 
@@ -741,16 +754,22 @@ function RunnerMarker({
   const standSv = useSharedValue(0);
   useAnimatedReaction(
     // One number, so the reaction only fires when something changes.
-    () => frame.value.gait * 100 + (frame.value.effort ? 10 : 0) + (frame.value.standing ? 1 : 0),
+    () =>
+      (frame.value.pastLine ? 1000 : 0) +
+      frame.value.gait * 100 +
+      (frame.value.effort ? 10 : 0) +
+      (frame.value.standing ? 1 : 0),
     (cur, prev) => {
-      const gait = Math.floor(cur / 100);
+      const pastLine = cur >= 1000;
+      const gait = Math.floor((cur % 1000) / 100);
       const pushed = Math.floor((cur % 100) / 10);
       const stand = cur % 10;
-      const was = prev ?? -1;
+      const was = prev === null ? -1 : prev % 1000;
+      // The pull-up past the line is a long, soft change of gait; everything else is quick.
       if (was < 0 || gait !== Math.floor(was / 100))
-        gaitSv.value = withTiming(gait, { duration: GAIT_BLEND_MS });
+        gaitSv.value = withTiming(gait, { duration: pastLine ? PULL_UP_BLEND_MS : GAIT_BLEND_MS });
       if (was < 0 || pushed !== Math.floor((was % 100) / 10))
-        pushedSv.value = withTiming(pushed, { duration: 300 });
+        pushedSv.value = withTiming(pushed, { duration: pastLine ? 700 : 300 });
       if (was < 0 || stand !== was % 10)
         standSv.value = withTiming(stand, { duration: GAIT_BLEND_MS });
     },

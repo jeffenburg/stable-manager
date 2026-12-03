@@ -164,12 +164,16 @@ export default function LiveRaceScreen() {
     if (phase !== "frozen" || !data) return;
     const margin = data.log.result.lengths_behind[1] ?? 0;
     const hold = margin <= VIEW.tightLengths ? VIEW.holdTightMs : VIEW.holdMs;
-    const t = setTimeout(() => {
-      setPhase("result");
-      setFlash(true);
-    }, hold);
+    // The card opens first; the live view folds once it is on screen (or after a beat).
+    const t = setTimeout(() => setFlash(true), hold);
     return () => clearTimeout(t);
   }, [phase, data]);
+  const showResult = useCallback(() => setPhase((p) => (p === "frozen" ? "result" : p)), []);
+  useEffect(() => {
+    if (!flash || phase !== "frozen") return;
+    const t = setTimeout(showResult, 900);
+    return () => clearTimeout(t);
+  }, [flash, phase, showResult]);
 
   if (!world || !data) {
     return (
@@ -356,6 +360,7 @@ export default function LiveRaceScreen() {
       <ResultFlash
         visible={flash}
         onClose={() => setFlash(false)}
+        onShown={showResult}
         title={`${shortTrackName(track.name)} · ${distanceLabel(race)} · ${raceTitle(race)}`}
         order={log.result.order}
         lengths={log.result.lengths_behind}

@@ -26,6 +26,7 @@ import { Silks } from "../Silks";
 export function ResultFlash({
   visible,
   onClose,
+  onShown,
   title,
   order,
   lengths,
@@ -38,6 +39,8 @@ export function ResultFlash({
 }: {
   visible: boolean;
   onClose: () => void;
+  /** The card is on screen (the live view can fold now). */
+  onShown?: () => void;
   title: string;
   order: readonly number[];
   lengths: readonly number[];
@@ -61,7 +64,13 @@ export function ResultFlash({
   const winnerSilks = silks[winner] ?? null;
   const ourWin = ours.has(winner);
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+      onShow={onShown}
+    >
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Dismiss the result">
         <Animated.View entering={ZoomIn.duration(320)} style={styles.centre}>
           <Pressable onPress={() => undefined}>

@@ -119,6 +119,21 @@ describe("replayModel", () => {
     expect(late).toBeCloseTo((v * VIEW.canterSpeed) / VIEW.canterStrideF, 9);
     expect(1 / early).toBeLessThan(1 / late);
     expect(PRE_ROLL_S).toBeLessThan(0);
+    // The pull-up is smooth: the speed barely moves in the first tenth and the last tenth.
+    expect(easedAfterLine(v, 0.1).speed).toBeGreaterThan(v * 0.995);
+    expect(easedAfterLine(v, VIEW.easeS - 0.1).speed).toBeLessThan(v * (VIEW.canterSpeed + 0.01));
+    // Each runner crosses the line at its own time, the winner first.
+    const m = replayModel(sprint);
+    expect(m.lineTimes[m.pos.findIndex((p) => (p[p.length - 1] ?? 0) >= m.distance_f - 1e-9)]).toBe(
+      m.total,
+    );
+    expect(Math.min(...m.lineTimes)).toBe(m.total);
+    expect(m.last).toBeGreaterThanOrEqual(m.total);
+    for (let i = 0; i < m.pos.length; i++) {
+      const row = m.pos[i] ?? [];
+      const at = row[row.length - 1] ?? 0;
+      if (at < m.distance_f - 1e-9) expect(m.lineTimes[i]).toBeGreaterThan(m.total);
+    }
   });
 
   it("counts boundaries passed and furlongs left as the race unfolds", () => {
