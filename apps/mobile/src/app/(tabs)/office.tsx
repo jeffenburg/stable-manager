@@ -87,7 +87,9 @@ export default function OfficeScreen() {
           <Caption color={past ? colors.bad : undefined}>
             {past
               ? `past the limit · month ${bank.months_past_limit} of 3`
-              : `${formatMoney(bank.headroom)} before the limit`}
+              : bank.balance < 0
+                ? `${formatMoney(bank.headroom)} before the limit`
+                : `${formatMoney(bank.limit)} overdraft available`}
           </Caption>
         }
       />
@@ -103,28 +105,40 @@ export default function OfficeScreen() {
               {formatMoney(bank.balance)}
             </DisplayText>
           </View>
-          <View style={styles.right}>
-            <Label>Overdraft limit</Label>
-            <DisplayText size={type.numberLg} weight={800} align="right">
-              {formatMoney(bank.limit)}
-            </DisplayText>
-          </View>
+          {bank.balance < 0 ? (
+            <View style={styles.right}>
+              <Label>Overdraft limit</Label>
+              <DisplayText size={type.numberLg} weight={800} align="right">
+                {formatMoney(bank.limit)}
+              </DisplayText>
+            </View>
+          ) : null}
         </View>
-        <View style={styles.bar}>
-          <View
-            style={[
-              styles.barFill,
-              { width: `${fill * 100}%` },
-              { backgroundColor: past ? colors.bad : bank.balance < 0 ? colors.warn : colors.good },
-            ]}
-          />
-          <View style={[styles.barZero, { left: "50%" }]} />
-        </View>
-        <View style={styles.bankRow}>
-          <Caption>−{formatMoney(bank.limit)}</Caption>
-          <Caption>0</Caption>
-          <Caption>+{formatMoney(bank.limit)}</Caption>
-        </View>
+        {bank.balance < 0 ? (
+          <>
+            <View style={styles.bar}>
+              <View
+                style={[
+                  styles.barFill,
+                  { width: `${fill * 100}%` },
+                  {
+                    backgroundColor: past
+                      ? colors.bad
+                      : bank.balance < 0
+                        ? colors.warn
+                        : colors.good,
+                  },
+                ]}
+              />
+              <View style={[styles.barZero, { left: "50%" }]} />
+            </View>
+            <View style={styles.bankRow}>
+              <Caption>−{formatMoney(bank.limit)}</Caption>
+              <Caption>0</Caption>
+              <Caption>+{formatMoney(bank.limit)}</Caption>
+            </View>
+          </>
+        ) : null}
       </Pane>
 
       <SectionHeader
