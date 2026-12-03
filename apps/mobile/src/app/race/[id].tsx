@@ -1,11 +1,19 @@
 import { Ionicons } from "@expo/vector-icons";
-import { courseCharacterWords, formatWeight, isEligible, isGameOver, silksFor } from "@stable/sim";
+import {
+  courseCharacterWords,
+  formatWeight,
+  isEligible,
+  isGameOver,
+  silksFor,
+  targetOf,
+} from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { EntrySheet } from "../../components/racing/EntrySheet";
+import { TargetSheet } from "../../components/racing/TargetSheet";
 import { WithdrawLink } from "../../components/racing/WithdrawLink";
 import { Silks } from "../../components/Silks";
 import {
@@ -75,6 +83,7 @@ export default function RaceScreen() {
   const stable = usePlayerStable();
   const myHorses = usePlayerHorses();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [aimOpen, setAimOpen] = useState(false);
   const [sort, setSort] = useState<RacecardSort>(DEFAULT_RACECARD_SORT);
 
   const data = useMemo(() => {
@@ -113,6 +122,8 @@ export default function RaceScreen() {
     myHorses.some(
       (h) => !inRace.has(h.id) && isEligible(h, race, { raceDate: fixture.date }).eligible,
     );
+  const aimed = myHorses.filter((h) => targetOf(h) === race.id).length;
+  const canAim = open && !raceDay && !isGameOver(world);
   const assistant = world.people.find(
     (p) =>
       p.role === "staff" &&
@@ -171,19 +182,28 @@ export default function RaceScreen() {
               />
             </>
           ) : (
-            <Button
-              label={
-                ours.length > 0
-                  ? canEnter
-                    ? `Entered ${ours.length} · enter another`
-                    : `Entered ${ours.length}`
-                  : "Enter a horse"
-              }
-              variant={ours.length > 0 ? "secondary" : "primary"}
-              flex
-              disabled={!canEnter}
-              onPress={() => setSheetOpen(true)}
-            />
+            <>
+              {canAim ? (
+                <Button
+                  label={aimed > 0 ? `Aimed · ${aimed}` : "Aim"}
+                  variant="secondary"
+                  onPress={() => setAimOpen(true)}
+                />
+              ) : null}
+              <Button
+                label={
+                  ours.length > 0
+                    ? canEnter
+                      ? `Entered ${ours.length} · enter another`
+                      : `Entered ${ours.length}`
+                    : "Enter a horse"
+                }
+                variant={ours.length > 0 ? "secondary" : "primary"}
+                flex
+                disabled={!canEnter}
+                onPress={() => setSheetOpen(true)}
+              />
+            </>
           )}
         </View>
       }
@@ -350,6 +370,9 @@ export default function RaceScreen() {
       </Pane>
       <View style={{ height: space[2] }} />
 
+      {canAim ? (
+        <TargetSheet ctx={ctx} visible={aimOpen} onClose={() => setAimOpen(false)} />
+      ) : null}
       {!declared ? (
         <EntrySheet
           ctx={ctx}

@@ -348,6 +348,8 @@ export type RegimeReason =
   | "forward"
   | "stalls"
   | "ticking_over"
+  | "freshening"
+  | "waiting"
   | "manual";
 
 export const REASON_WORDS: Record<RegimeReason, string> = {
@@ -360,6 +362,8 @@ export const REASON_WORDS: Record<RegimeReason, string> = {
   forward: "brought forward",
   stalls: "stalls practice",
   ticking_over: "ticking over",
+  freshening: "freshening up for the day",
+  waiting: "waiting for the build-up",
   manual: "the trainer's choice",
 };
 
@@ -394,20 +398,17 @@ export function chooseRegime(
     return { regime: EASY, reason: "after_run" };
   if (s.fatigue >= 70) return { regime: EASY, reason: "tired" };
   if (s.freshness < policy.min_freshness) return { regime: EASY, reason: "stale" };
-  const gallop: WorkGallop =
-    horse.perceived_attributes.optimal_trip.mean <= 7
-      ? "sprint"
-      : facilities?.gallops.includes("uphill")
-        ? "uphill"
-        : "sustained";
-  if (index.runningSoon.has(horse.id)) {
-    if (policy.strong_work && s.fitness < policy.target_fitness - 15 && s.fatigue < 40) {
-      return { regime: { kind: "strong_work", gallop }, reason: "building" };
-    }
-    return s.fitness < policy.target_fitness
-      ? { regime: { kind: "work", gallop }, reason: "building" }
-      : { regime: DEFAULT_REGIME, reason: "ready" };
-  }
+  const gallop = gallopFor(horse, facilities);
+  const target = index.targets.get(horse.id);
+  const built = buildRegime(
+    s.fitness,
+    s.fatigue,
+    target ? target.day - dayNumber(date) : null,
+    index.runningSoon.has(horse.id),
+    policy,
+    gallop,
+  );
+  if (built) return built;
   if (policy.forward_idle && s.fitness < 55 && s.fatigue < 50)
     return { regime: { kind: "work", gallop }, reason: "forward" };
   // A green two-year-old gets an away day for the stalls, once a fortnight, where the yard has them.
@@ -421,6 +422,70 @@ export function chooseRegime(
     return { regime: { kind: "away_day", gallop: null }, reason: "stalls" };
   }
   return { regime: DEFAULT_REGIME, reason: "ticking_over" };
+}
+
+/** The build-up to a run (DESIGN.md §6 "Aim at"): how far out the assistant starts, and the last days. */
+export const TARGET = {
+  /** With a target this many days out or less, the horse is trained as if entered. */
+  nearDays: 14,
+  /** The assistant plans a build-up from this far out. */
+  buildDays: 56,
+  /** The last days before the race are routine canters once the horse is near enough its target. */
+  finalDays: 3,
+  finalSlack: 3,
+  /** Start working when the days left exceed the days needed by no more than this. */
+  slackDays: 7,
+  /** The secretary writes this many days before entries close for the target. */
+  remindDays: 3,
+} as const;
+
+/** Days of work mornings needed to lift fitness to the target at the work regime's rate. */
+export function daysOfWorkNeeded(fitness: number, target: number): number {
+  if (fitness >= target) return 0;
+  return Math.ceil((target - fitness) / (REGIMES.work.upPerWeek / 7));
+}
+
+/**
+ * The rule for a horse with a run coming: `daysTo` the target race (null when none), or an
+ * entry inside the fortnight. Freshen in the last days once near the target; inside the
+ * fortnight work (strong work where allowed and far short) until the target is reached;
+ * further out, start work when the days left are about the days needed, else wait. Null
+ * when no run is in view. Pure in fitness and fatigue, so the build-up strip can project it.
+ */
+export function buildRegime(
+  fitness: number,
+  fatigue: number,
+  daysTo: number | null,
+  enteredSoon: boolean,
+  policy: TrainingPolicy,
+  gallop: WorkGallop,
+): RegimeChoice | null {
+  const target = policy.target_fitness;
+  if (daysTo !== null && daysTo <= TARGET.finalDays && fitness >= target - TARGET.finalSlack)
+    return { regime: DEFAULT_REGIME, reason: "freshening" };
+  if (enteredSoon || (daysTo !== null && daysTo <= TARGET.nearDays)) {
+    if (policy.strong_work && fitness < target - 15 && fatigue < 40)
+      return { regime: { kind: "strong_work", gallop }, reason: "building" };
+    return fitness < target
+      ? { regime: { kind: "work", gallop }, reason: "building" }
+      : { regime: DEFAULT_REGIME, reason: "ready" };
+  }
+  if (daysTo !== null && daysTo <= TARGET.buildDays) {
+    const need = daysOfWorkNeeded(fitness, target);
+    return daysTo - TARGET.finalDays - need <= TARGET.slackDays
+      ? { regime: { kind: "work", gallop }, reason: "building" }
+      : { regime: DEFAULT_REGIME, reason: "waiting" };
+  }
+  return null;
+}
+
+/** The gallop a horse works on: the sprint gallop for a sprinter, the hill where there is one. */
+export function gallopFor(horse: Horse, facilities: Facilities | undefined): WorkGallop {
+  return horse.perceived_attributes.optimal_trip.mean <= 7
+    ? "sprint"
+    : facilities?.gallops.includes("uphill")
+      ? "uphill"
+      : "sustained";
 }
 
 /**
@@ -471,6 +536,8 @@ export interface RegimeIndex {
   lastRun: Map<string, IsoDate>;
   /** Horses with a live entry in the next fortnight. */
   runningSoon: Set<string>;
+  /** Each horse's target race, by day number (DESIGN.md §6 "Aim at"), while it is still ahead. */
+  targets: Map<string, { race_id: string; day: number }>;
   /** Each stable's trainer personality and facilities. */
   yards: Map<string, YardShape>;
 }
@@ -490,6 +557,13 @@ export function regimeIndex(world: World, date: IsoDate): RegimeIndex {
     const d = raceDay.get(e.race_id);
     if (d !== undefined && d >= today && d - today <= 14) runningSoon.add(e.horse_id);
   }
+  const targets = new Map<string, { race_id: string; day: number }>();
+  for (const h of world.horses) {
+    const target = h.state.plan?.target_race_id ?? null;
+    if (!target) continue;
+    const d = raceDay.get(target);
+    if (d !== undefined && d >= today) targets.set(h.id, { race_id: target, day: d });
+  }
   const trainers = new Map(
     world.people.flatMap((p) => (p.role === "trainer" ? [[p.id, p.attributes.personality]] : [])),
   );
@@ -500,7 +574,7 @@ export function regimeIndex(world: World, date: IsoDate): RegimeIndex {
       return [s.id, { personality, facilities: s.facilities, policy }];
     }),
   );
-  return { lastRun, runningSoon, yards };
+  return { lastRun, runningSoon, targets, yards };
 }
 
 export interface TrainingDay {

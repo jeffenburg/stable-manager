@@ -22,12 +22,14 @@ import {
   TrainingTab,
 } from "../../components/horse/HorseTabs";
 import { PlayerHeader } from "../../components/PlayerHeader";
+import { AimRow } from "../../components/racing/AimRow";
 import { RunnerRow } from "../../components/racing/RunnerRow";
 import { Silks } from "../../components/Silks";
 import { flatMark, ownerName } from "../../lib/horse";
 import { markArrow, recentMarkChange } from "../../lib/marks";
 import { STATUS_LABEL } from "../../lib/perceived";
 import { upcomingRunners } from "../../lib/runners";
+import { aimedRaces } from "../../lib/targets";
 import { usePlayerStable } from "../../state/selectors";
 import { useWorldStore } from "../../state/world-store";
 import {
@@ -84,6 +86,11 @@ export default function HorseScreen() {
           ? horse.perceived_attributes
           : pressEstimate(horse, world.runs),
     [horse, world, ours],
+  );
+  const setTarget = useWorldStore((s) => s.setTarget);
+  const aim = useMemo(
+    () => (world && id ? (aimedRaces(world).find((a) => a.horse.id === id) ?? null) : null),
+    [world, id],
   );
   const entries = useMemo(
     () => (world && id ? upcomingRunners(world).filter((r) => r.horse.id === id) : []),
@@ -219,6 +226,27 @@ export default function HorseScreen() {
                 showHorse={false}
               />
             ))}
+          </Pane>
+        </>
+      ) : null}
+
+      {ours && aim && (activeTab === "profile" || activeTab === "form") ? (
+        <>
+          <SectionHeader
+            title="Aimed at"
+            right={
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Drop the target"
+                onPress={() => setTarget(horse.id, null)}
+                hitSlop={8}
+              >
+                <Caption color={colors.accent}>Drop</Caption>
+              </Pressable>
+            }
+          />
+          <Pane>
+            <AimRow aim={aim} last showHorse={false} />
           </Pane>
         </>
       ) : null}

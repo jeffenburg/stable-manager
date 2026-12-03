@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import {
+  buildUp,
   confidenceDots,
   describeGoing,
   describeTrip,
@@ -16,6 +17,7 @@ import {
   regimeToday,
   type Stable,
   staffOpinion,
+  VERDICT_WORDS,
   type World,
   yardEarnings,
   yardVoice,
@@ -48,6 +50,7 @@ import {
   StatBar,
   type,
 } from "../../ui";
+import { verdictColour } from "../racing/AimRow";
 import { ConfidenceDots } from "./ConfidenceDots";
 import { RegimeSheet } from "./RegimeSheet";
 
@@ -208,6 +211,8 @@ export function TrainingTab({ horse, world }: { horse: Horse; world: World }) {
   const regime = today.regime;
   const spec = REGIMES[regime.kind];
   const underneath = regimeOf(horse);
+  const build = buildUp(horse, world);
+  const targetRace = build ? world.races.find((r) => r.id === build.race_id) : undefined;
   const whose =
     today.reason === "manual"
       ? "Your choice"
@@ -312,6 +317,51 @@ export function TrainingTab({ horse, world }: { horse: Horse; world: World }) {
           ) : null}
         </View>
       </Pane>
+      {build && targetRace ? (
+        <>
+          <SectionHeader
+            title="Build-up"
+            right={
+              <Caption>
+                {targetRace.name} · {formatDayMonth(build.race_date)}
+              </Caption>
+            }
+          />
+          <Pane paddingVertical={12} paddingHorizontal={14} contentStyle={styles.build}>
+            <View style={styles.weeks}>
+              {build.weeks.map((wk, i) => (
+                <View key={wk.start} style={styles.week}>
+                  <Caption>{i === 0 ? "now" : `+${i}w`}</Caption>
+                  <Pill
+                    label={wk.code}
+                    variant={wk.code === "WK" || wk.code === "SW" ? "accent" : "dark"}
+                  />
+                </View>
+              ))}
+              <View style={styles.week}>
+                <Caption>race</Caption>
+                <DisplayText size={type.numberMd} weight={800} color={verdictColour(build.verdict)}>
+                  {build.fitness_on_day}
+                </DisplayText>
+              </View>
+            </View>
+            <BodyText size={type.row} color={verdictColour(build.verdict)} weight={600}>
+              {VERDICT_WORDS[build.verdict]}
+              <BodyText size={type.row} color={colors.textSoft}>
+                {" "}
+                · {build.days_to_go} {build.days_to_go === 1 ? "day" : "days"} to go · fitness{" "}
+                {build.fitness_now} now, about {build.fitness_on_day} on the day,{" "}
+                {build.target_fitness} wanted
+              </BodyText>
+            </BodyText>
+            <Caption>
+              {plan.mode === "assistant"
+                ? "The assistant's plan from the regime table: waits, works, then freshens up. Fatigue and the vet can change it."
+                : "Your regime every day from here, by the regime table. Hand the horse to the assistant for a build-up."}
+            </Caption>
+          </Pane>
+        </>
+      ) : null}
       {lastReport ? (
         <Quote
           text={lastReport.body.split(" — ")[0] ?? lastReport.body}
@@ -531,6 +581,9 @@ const styles = StyleSheet.create({
   regimeTitle: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 },
   regimeFacts: { flexDirection: "row", gap: 8 },
   regimeButtons: { flexDirection: "row", gap: 8 },
+  build: { gap: 10 },
+  weeks: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  week: { alignItems: "center", gap: 4, minWidth: 40 },
   regimeFact: { width: "auto", flex: 1, minWidth: 0 },
   injuryRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   barCell: { width: "45%" },

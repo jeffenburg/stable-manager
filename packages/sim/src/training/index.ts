@@ -21,10 +21,13 @@ export {
 export {
   aiRegime,
   applyTraining,
+  buildRegime,
   chooseRegime,
   DEFAULT_POLICY,
   DEFAULT_REGIME,
   dailyInjuryRisk,
+  daysOfWorkNeeded,
+  gallopFor,
   injuryWords,
   isReportDay,
   learnFromWork,
@@ -46,6 +49,7 @@ export {
   setPlanMode,
   setRegime,
   setTrainingPolicy,
+  TARGET,
   TRAINING,
   type TrainingDay,
   type TrainingEvent,
@@ -57,3 +61,13 @@ export {
   YARD_STYLE,
   type YardShape,
 } from "./regimes";
+export {
+  type BuildUp,
+  type BuildVerdict,
+  buildUp,
+  setTarget,
+  type TargetsEvent,
+  targetOf,
+  targetsDay,
+  VERDICT_WORDS,
+} from "./target";

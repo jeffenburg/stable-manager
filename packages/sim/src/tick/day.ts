@@ -20,6 +20,7 @@ import type { IsoDate, World } from "../schema";
 import { addDays } from "../time/date";
 import { developWorld, isDevelopmentDay } from "../training/development";
 import { applyTraining, regimeFor, regimeIndex } from "../training/regimes";
+import { targetsDay } from "../training/target";
 
 /**
  * The day tick (DESIGN.md §3 "The daily loop"), as far as it goes in Session 5:
@@ -83,6 +84,10 @@ export function tickDay(world: World): DayTick {
   }
   // Tuesday: the handicapper reassesses everything that has run since last week
   // (DESIGN.md §7), before today's racing so a Tuesday run waits for next week.
+  // Targets (DESIGN.md §6 "Aim at"): drop those gone by or missed, remind before entries close.
+  const targets = targetsDay(w, date);
+  w = targets.world;
+  if (targets.event.reminded > 0 || targets.event.dropped > 0) events.push(targets.event);
   const assessed = handicapperDay(w, date);
   w = assessed.world;
   if (assessed.event) events.push(assessed.event);

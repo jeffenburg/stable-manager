@@ -28,6 +28,7 @@ import {
   setInstructions as simSetInstructions,
   setPlanMode as simSetPlanMode,
   setRegime as simSetRegime,
+  setTarget as simSetTarget,
   setTrainingPolicy as simSetTrainingPolicy,
   startRace as simStartRace,
   withdrawEntry as simWithdrawEntry,
@@ -177,6 +178,8 @@ export interface WorldState {
   setPlanMode: (horseId: string, mode: PlanMode) => void;
   /** The assistant's standing rules for the yard. */
   setTrainingPolicy: (policy: TrainingPolicy) => void;
+  /** Aim a horse at a race, or clear its target with null (DESIGN.md §6). */
+  setTarget: (horseId: string, raceId: string | null) => void;
   /** The vet's options on an injury message: rest, treat or retire. */
   decideInjury: (messageId: string, decision: InjuryDecision) => void;
 }
@@ -626,6 +629,12 @@ export const useWorldStore = create<WorldState>((set, get) => {
       const { world } = get();
       if (!world) return;
       commit(simSetTrainingPolicy(world, policy));
+    },
+
+    setTarget: (horseId, raceId) => {
+      const { world } = get();
+      if (!world) return;
+      commit(simSetTarget(world, horseId, raceId));
     },
 
     decideInjury: (messageId, decision) => {

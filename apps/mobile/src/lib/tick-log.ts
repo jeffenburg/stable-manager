@@ -86,6 +86,18 @@ export function tickLogLines(world: World, events: readonly DayEvent[]): TickLog
     lines.push(`Market: ${market.listed} listed, ${market.sold} sold between the yards`);
   }
 
+  const targets = events.find((e) => e.type === "targets");
+  if (targets && targets.type === "targets") {
+    const parts: string[] = [];
+    if (targets.reminded > 0)
+      parts.push(
+        `${targets.reminded} ${targets.reminded === 1 ? "entry" : "entries"} closing soon`,
+      );
+    if (targets.dropped > 0)
+      parts.push(`${targets.dropped} ${targets.dropped === 1 ? "target" : "targets"} dropped`);
+    lines.push(`The office: ${parts.join(", ")}`);
+  }
+
   const run = events.flatMap((e) => (e.type === "race_run" ? [e] : []));
   if (run.length > 0) {
     const meetings = new Set(run.map((e) => races.get(e.race_id)?.fixture_id));

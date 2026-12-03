@@ -5,9 +5,11 @@ import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { MessageRow } from "../../components/MessageRow";
 import { PlayerHeader } from "../../components/PlayerHeader";
+import { AimRow } from "../../components/racing/AimRow";
 import { RunnerRow } from "../../components/racing/RunnerRow";
 import { formatMoneyCompact, formatShortDate, seasonWeek } from "../../lib/format";
 import { upcomingRunners } from "../../lib/runners";
+import { aimedRaces } from "../../lib/targets";
 import { usePlayerHorses, usePlayerStable } from "../../state/selectors";
 import { useWorldStore } from "../../state/world-store";
 import {
@@ -36,6 +38,7 @@ export default function HomeScreen() {
   const horses = usePlayerHorses();
   const runners = useMemo(() => (world ? upcomingRunners(world) : []), [world]);
   const messages = useMemo(() => (world ? inbox(world) : []), [world]);
+  const aims = useMemo(() => (world ? aimedRaces(world) : []), [world]);
 
   const today = useMemo(() => {
     if (!world) return { meetings: 0, races: 0, open: 0 };
@@ -110,7 +113,7 @@ export default function HomeScreen() {
         }
       />
       <Pane>
-        {soon.length === 0 ? (
+        {soon.length === 0 && aims.length === 0 ? (
           <View style={styles.emptyRow}>
             <BodyText color={colors.muted}>
               {later > 0
@@ -120,7 +123,14 @@ export default function HomeScreen() {
           </View>
         ) : null}
         {soon.map((r, i) => (
-          <RunnerRow key={r.entry.id} runner={r} last={i === soon.length - 1} />
+          <RunnerRow
+            key={r.entry.id}
+            runner={r}
+            last={aims.length === 0 && i === soon.length - 1}
+          />
+        ))}
+        {aims.map((a, i) => (
+          <AimRow key={`${a.horse.id}/${a.race.id}`} aim={a} last={i === aims.length - 1} />
         ))}
         {soon.length > 0 && later > 0 ? (
           <Caption color={colors.faint} style={styles.more}>
