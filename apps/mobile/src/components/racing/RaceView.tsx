@@ -121,6 +121,12 @@ const LABOUR_FROM = 55;
 const LABOUR_FULL = 20;
 /** How far (furlongs) the field canters back to the start before the Off. */
 const CANTER_IN_F = VIEW.canterSpeed * 0.08 * VIEW.canterToPostS;
+/** The field pulls up this far behind the stalls (furlongs) and walks in from there. */
+const LOAD_F = 20 / PX_PER_FURLONG;
+/** The starting stalls: a gantry this wide at the start line, with this many bays drawn. */
+const STALL_W = 26;
+const STALL_H = NEAR_RAIL_Y - FAR_RAIL_Y - 4;
+const STALL_BAYS = 7;
 
 function stageAt(t: number, total: number): RaceViewStage {
   "worklet";
@@ -314,6 +320,7 @@ export const RaceView = forwardRef<RaceViewHandle, RaceViewProps>(function RaceV
                 camLeft={cam}
                 scale={scale}
                 width={width}
+                t={t}
               />
             ))
           : null}
@@ -447,7 +454,7 @@ function Stand({ spec }: { spec: StandSpec }) {
 }
 
 /** Speckle for the ground: positions from a small generator, the same on every tile. */
-const SPECKS = Array.from({ length: 44 }, (_, i) => {
+const SPECKS = Array.from({ length: 64 }, (_, i) => {
   const r = (i * 2654435761) >>> 0;
   return {
     left: (r % 1000) / 1000,
@@ -499,7 +506,7 @@ function TrackTexture({
                 {
                   left: t * TILE + sp.left * TILE,
                   top: 10 + sp.top * (bandH - 20),
-                  width: sp.wide ? 3 : 2,
+                  width: sp.wide ? 4 : 2,
                 },
               ]}
             />
@@ -516,18 +523,43 @@ function TrackTexture({
   );
 }
 
+/**
+ * The starting stalls at the start line: a gantry across the track with its bays, the
+ * front gates swinging open at the Off.
+ */
+function Stalls({ t }: { t: SharedValue<number> }) {
+  const gateStyle = useAnimatedStyle(() => ({
+    opacity: t.value < 0 ? 1 : Math.max(0, 1 - t.value / 0.3),
+    transform: [{ translateX: t.value < 0 ? 0 : Math.min(10, t.value * 40) }],
+  }));
+  const bays = Array.from({ length: STALL_BAYS }, (_, i) => ((i + 1) * STALL_H) / (STALL_BAYS + 1));
+  return (
+    <View style={styles.stalls} pointerEvents="none">
+      <View style={styles.stallRoof} />
+      <View style={styles.stallFloor} />
+      <View style={styles.stallBack} />
+      {bays.map((top) => (
+        <View key={top} style={[styles.stallBar, { top }]} />
+      ))}
+      <Animated.View style={[styles.stallGate, gateStyle]} />
+    </View>
+  );
+}
+
 function FurlongMarker({
   furlong,
   distance,
   camLeft,
   scale,
   width,
+  t,
 }: {
   furlong: number;
   distance: number;
   camLeft: SharedValue<number>;
   scale: SharedValue<number>;
   width: number;
+  t: SharedValue<number>;
 }) {
   const isPost = Math.abs(furlong - distance) < 1e-9;
   const isStart = furlong === 0;
@@ -542,6 +574,7 @@ function FurlongMarker({
   return (
     <Animated.View style={[styles.marker, style]} pointerEvents="none">
       <View style={[styles.markerLine, isPost && styles.postLine, isStart && styles.startLine]} />
+      {isStart ? <Stalls t={t} /> : null}
       {isPost ? (
         <View style={styles.winningPost}>
           <View style={styles.winningPostDisc} />
@@ -612,8 +645,14 @@ function RunnerMarker({
     if (toPost) {
       // 1 at the start of the roll, 0 at the stalls; the canter counts strides as it comes.
       const u = (-VIEW.loadS - now) / VIEW.canterToPostS;
-      p = CANTER_IN_F * u;
+      p = -LOAD_F + CANTER_IN_F * u;
       phase = ((1 - u) * CANTER_IN_F) / VIEW.canterStrideF + phaseOffset;
+    } else if (loading) {
+      // Walking forward into the stalls over the first part of the load, then standing.
+      const u = Math.min(1, (now + VIEW.loadS) / (VIEW.loadS * 0.65));
+      const eased = u * u * (3 - 2 * u);
+      p = -LOAD_F * (1 - eased);
+      phase = (CANTER_IN_F + LOAD_F * eased) / VIEW.canterStrideF + phaseOffset;
     } else if (now > total) {
       // Past the line: easing down from racing speed to a canter, the stride lengthening.
       const vLine = speedAt(pos, times, total);
@@ -669,7 +708,7 @@ function RunnerMarker({
       gait,
       labour,
       facingLeft: toPost,
-      standing: loading,
+      standing: loading && now + VIEW.loadS > VIEW.loadS * 0.6,
     };
   });
 
@@ -868,9 +907,9 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: "rgba(0,0,0,0.05)",
   },
-  speck: { position: "absolute", height: 1, borderRadius: 0.5 },
-  speckDark: { backgroundColor: "rgba(0,0,0,0.13)" },
-  speckLight: { backgroundColor: "rgba(255,255,255,0.09)" },
+  speck: { position: "absolute", height: 1.5, borderRadius: 0.75 },
+  speckDark: { backgroundColor: "rgba(0,0,0,0.24)" },
+  speckLight: { backgroundColor: "rgba(255,255,255,0.17)" },
   post: {
     position: "absolute",
     width: POST_W,
@@ -915,6 +954,52 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bad,
   },
   markerLabel: { position: "absolute", bottom: VIEW_H - NEAR_RAIL_Y + 3, left: 5 },
+  stalls: {
+    position: "absolute",
+    left: -STALL_W + 8,
+    top: FAR_RAIL_Y + 2,
+    width: STALL_W,
+    height: STALL_H,
+  },
+  stallRoof: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 0,
+    height: 3,
+    backgroundColor: "#e9e5dc",
+  },
+  stallFloor: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 2,
+    backgroundColor: "rgba(0,0,0,0.3)",
+  },
+  stallBack: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 3,
+    backgroundColor: "#e9e5dc",
+  },
+  stallBar: {
+    position: "absolute",
+    left: 3,
+    right: 3,
+    height: 1.5,
+    backgroundColor: "rgba(255,255,255,0.5)",
+  },
+  stallGate: {
+    position: "absolute",
+    right: 0,
+    top: 0,
+    bottom: 0,
+    width: 2.5,
+    backgroundColor: "#f4f1ea",
+  },
   runner: { position: "absolute", top: 0, left: 0, alignItems: "center" },
   spriteWrap: { width: SPRITE_W, height: SPRITE_H, transformOrigin: "88% 100%" },
   trail: { position: "absolute", left: 0, height: 4, borderRadius: 2 },
