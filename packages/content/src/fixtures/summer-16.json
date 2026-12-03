@@ -1,11 +1,14 @@
 {
   "id": "season_summer_16",
-  "name": "Summer season (16 weeks, vertical slice)",
-  "weeks": 16,
+  "name": "Flat season (30 weeks, April to November)",
+  "weeks": 30,
   "fixtures": [
     {
       "id": "ft_wolverhampton_mon",
-      "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+      "weeks": [
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+        26, 27, 28, 29, 30
+      ],
       "weekday": 1,
       "track_id": "track_wolverhampton_aw",
       "meeting_type": "evening",
@@ -116,7 +119,10 @@
     },
     {
       "id": "ft_kempton_wed",
-      "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+      "weeks": [
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+        26, 27, 28, 29, 30
+      ],
       "weekday": 3,
       "track_id": "track_kempton_aw",
       "meeting_type": "evening",
@@ -227,7 +233,10 @@
     },
     {
       "id": "ft_lingfield_fri",
-      "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+      "weeks": [
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+        26, 27, 28, 29, 30
+      ],
       "weekday": 5,
       "track_id": "track_lingfield_aw",
       "meeting_type": "afternoon",
@@ -338,7 +347,7 @@
     },
     {
       "id": "ft_sandown_thu",
-      "weeks": [1, 3, 5, 7, 9, 11, 13, 15],
+      "weeks": [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27],
       "weekday": 4,
       "track_id": "track_sandown",
       "meeting_type": "evening",
@@ -449,7 +458,7 @@
     },
     {
       "id": "ft_haydock_sat",
-      "weeks": [2, 4, 6, 8, 10, 12, 14, 16],
+      "weeks": [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28],
       "weekday": 6,
       "track_id": "track_haydock",
       "meeting_type": "afternoon",
@@ -560,7 +569,7 @@
     },
     {
       "id": "ft_doncaster_sun",
-      "weeks": [3, 7, 11, 15],
+      "weeks": [3, 7, 11, 15, 19, 23, 27],
       "weekday": 7,
       "track_id": "track_doncaster",
       "meeting_type": "afternoon",
@@ -3615,8 +3624,1007 @@
       ]
     },
     {
+      "id": "ft_doncaster_leger_thu",
+      "weeks": [20],
+      "weekday": 4,
+      "track_id": "track_doncaster",
+      "meeting_type": "afternoon",
+      "races": [
+        {
+          "id": "ft_doncaster_leger_thu_r1",
+          "code": "flat",
+          "race_type": "maiden",
+          "class": 4,
+          "pattern_level": null,
+          "distance_f": 7,
+          "age": "2yo",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 9000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_doncaster_leger_thu_r2",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group2",
+          "distance_f": 14.5,
+          "age": "3yo+",
+          "sex": "fillies_and_mares",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 90000,
+          "fixed_name": "Moor Fillies' Stayers"
+        },
+        {
+          "id": "ft_doncaster_leger_thu_r3",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 2,
+          "pattern_level": null,
+          "distance_f": 8,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 105
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 60000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_doncaster_leger_thu_r4",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group2",
+          "distance_f": 5,
+          "age": "2yo",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 90000,
+          "fixed_name": "Flying Juvenile"
+        },
+        {
+          "id": "ft_doncaster_leger_thu_r5",
+          "code": "flat",
+          "race_type": "novice",
+          "class": 4,
+          "pattern_level": null,
+          "distance_f": 10,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 9000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_doncaster_leger_thu_r6",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 4,
+          "pattern_level": null,
+          "distance_f": 12,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 80
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 9000,
+          "fixed_name": null
+        }
+      ]
+    },
+    {
+      "id": "ft_doncaster_leger_fri",
+      "weeks": [20],
+      "weekday": 5,
+      "track_id": "track_doncaster",
+      "meeting_type": "afternoon",
+      "races": [
+        {
+          "id": "ft_doncaster_leger_fri_r1",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group2",
+          "distance_f": 7,
+          "age": "2yo",
+          "sex": "fillies",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 90000,
+          "fixed_name": "Leger Fillies' Juvenile"
+        },
+        {
+          "id": "ft_doncaster_leger_fri_r2",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group2",
+          "distance_f": 8,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 90000,
+          "fixed_name": "Doncaster Mile Stakes"
+        },
+        {
+          "id": "ft_doncaster_leger_fri_r3",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 2,
+          "pattern_level": null,
+          "distance_f": 12,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 100
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 50000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_doncaster_leger_fri_r4",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group2",
+          "distance_f": 7,
+          "age": "2yo",
+          "sex": "colts_and_geldings",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 90000,
+          "fixed_name": "Autumn Juvenile Stakes"
+        },
+        {
+          "id": "ft_doncaster_leger_fri_r5",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 3,
+          "pattern_level": null,
+          "distance_f": 6,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 90
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 18000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_doncaster_leger_fri_r6",
+          "code": "flat",
+          "race_type": "maiden",
+          "class": 4,
+          "pattern_level": null,
+          "distance_f": 6,
+          "age": "2yo",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 9000,
+          "fixed_name": null
+        }
+      ]
+    },
+    {
+      "id": "ft_doncaster_leger_sat",
+      "weeks": [20],
+      "weekday": 6,
+      "track_id": "track_doncaster",
+      "meeting_type": "afternoon",
+      "races": [
+        {
+          "id": "ft_doncaster_leger_sat_r1",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 2,
+          "pattern_level": null,
+          "distance_f": 5,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 105
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 100000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_doncaster_leger_sat_r2",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group1",
+          "distance_f": 6,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 500000,
+          "fixed_name": "Town Moor Sprint"
+        },
+        {
+          "id": "ft_doncaster_leger_sat_r3",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group1",
+          "distance_f": 14.5,
+          "age": "3yo",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 700000,
+          "fixed_name": "Town Moor Classic"
+        },
+        {
+          "id": "ft_doncaster_leger_sat_r4",
+          "code": "flat",
+          "race_type": "listed",
+          "class": 1,
+          "pattern_level": "listed",
+          "distance_f": 5,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 40000,
+          "fixed_name": "Scarbrough Sprint"
+        },
+        {
+          "id": "ft_doncaster_leger_sat_r5",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 3,
+          "pattern_level": null,
+          "distance_f": 10,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 95
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 18000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_doncaster_leger_sat_r6",
+          "code": "flat",
+          "race_type": "maiden",
+          "class": 4,
+          "pattern_level": null,
+          "distance_f": 8,
+          "age": "2yo",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 9000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_doncaster_leger_sat_r7",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 4,
+          "pattern_level": null,
+          "distance_f": 7,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 80
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 9000,
+          "fixed_name": null
+        }
+      ]
+    },
+    {
+      "id": "ft_newmarket_rowley_autumn_fri",
+      "weeks": [22],
+      "weekday": 5,
+      "track_id": "track_newmarket_rowley",
+      "meeting_type": "afternoon",
+      "races": [
+        {
+          "id": "ft_newmarket_rowley_autumn_fri_r1",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group1",
+          "distance_f": 6,
+          "age": "2yo",
+          "sex": "fillies",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 500000,
+          "fixed_name": "Heath Juvenile Fillies'"
+        },
+        {
+          "id": "ft_newmarket_rowley_autumn_fri_r2",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group2",
+          "distance_f": 8,
+          "age": "2yo",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 90000,
+          "fixed_name": "Rowley Juvenile Stakes"
+        },
+        {
+          "id": "ft_newmarket_rowley_autumn_fri_r3",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 2,
+          "pattern_level": null,
+          "distance_f": 10,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 105
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 60000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_newmarket_rowley_autumn_fri_r4",
+          "code": "flat",
+          "race_type": "listed",
+          "class": 1,
+          "pattern_level": "listed",
+          "distance_f": 8,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 40000,
+          "fixed_name": "Joel Mile"
+        },
+        {
+          "id": "ft_newmarket_rowley_autumn_fri_r5",
+          "code": "flat",
+          "race_type": "maiden",
+          "class": 4,
+          "pattern_level": null,
+          "distance_f": 7,
+          "age": "2yo",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 9000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_newmarket_rowley_autumn_fri_r6",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 4,
+          "pattern_level": null,
+          "distance_f": 12,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 80
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 9000,
+          "fixed_name": null
+        }
+      ]
+    },
+    {
+      "id": "ft_newmarket_rowley_autumn_sat",
+      "weeks": [22],
+      "weekday": 6,
+      "track_id": "track_newmarket_rowley",
+      "meeting_type": "afternoon",
+      "races": [
+        {
+          "id": "ft_newmarket_rowley_autumn_sat_r1",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group1",
+          "distance_f": 6,
+          "age": "2yo",
+          "sex": "colts_and_geldings",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 500000,
+          "fixed_name": "Heath Juvenile Sprint"
+        },
+        {
+          "id": "ft_newmarket_rowley_autumn_sat_r2",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group1",
+          "distance_f": 8,
+          "age": "3yo+",
+          "sex": "fillies_and_mares",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 500000,
+          "fixed_name": "Rowley Fillies' Mile"
+        },
+        {
+          "id": "ft_newmarket_rowley_autumn_sat_r3",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 2,
+          "pattern_level": null,
+          "distance_f": 9,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 110
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 150000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_newmarket_rowley_autumn_sat_r4",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 2,
+          "pattern_level": null,
+          "distance_f": 6,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 100
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 60000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_newmarket_rowley_autumn_sat_r5",
+          "code": "flat",
+          "race_type": "listed",
+          "class": 1,
+          "pattern_level": "listed",
+          "distance_f": 10,
+          "age": "2yo",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 40000,
+          "fixed_name": "Heath Juvenile Stayers"
+        },
+        {
+          "id": "ft_newmarket_rowley_autumn_sat_r6",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 3,
+          "pattern_level": null,
+          "distance_f": 12,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 90
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 18000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_newmarket_rowley_autumn_sat_r7",
+          "code": "flat",
+          "race_type": "maiden",
+          "class": 4,
+          "pattern_level": null,
+          "distance_f": 6,
+          "age": "2yo",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 9000,
+          "fixed_name": null
+        }
+      ]
+    },
+    {
+      "id": "ft_newmarket_rowley_champions_fri",
+      "weeks": [24],
+      "weekday": 5,
+      "track_id": "track_newmarket_rowley",
+      "meeting_type": "afternoon",
+      "races": [
+        {
+          "id": "ft_newmarket_rowley_champions_fri_r1",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group1",
+          "distance_f": 8,
+          "age": "2yo",
+          "sex": "fillies",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 500000,
+          "fixed_name": "Autumn Fillies' Mile"
+        },
+        {
+          "id": "ft_newmarket_rowley_champions_fri_r2",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group3",
+          "distance_f": 9,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 60000,
+          "fixed_name": "Darley Autumn Stakes"
+        },
+        {
+          "id": "ft_newmarket_rowley_champions_fri_r3",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group2",
+          "distance_f": 7,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 90000,
+          "fixed_name": "Challenge Sprint"
+        },
+        {
+          "id": "ft_newmarket_rowley_champions_fri_r4",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 2,
+          "pattern_level": null,
+          "distance_f": 8,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 105
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 60000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_newmarket_rowley_champions_fri_r5",
+          "code": "flat",
+          "race_type": "maiden",
+          "class": 4,
+          "pattern_level": null,
+          "distance_f": 8,
+          "age": "2yo",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 9000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_newmarket_rowley_champions_fri_r6",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 4,
+          "pattern_level": null,
+          "distance_f": 14,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 80
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 9000,
+          "fixed_name": null
+        }
+      ]
+    },
+    {
+      "id": "ft_newmarket_rowley_champions_sat",
+      "weeks": [24],
+      "weekday": 6,
+      "track_id": "track_newmarket_rowley",
+      "meeting_type": "afternoon",
+      "races": [
+        {
+          "id": "ft_newmarket_rowley_champions_sat_r1",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group1",
+          "distance_f": 7,
+          "age": "2yo",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 600000,
+          "fixed_name": "Autumn Juvenile Classic"
+        },
+        {
+          "id": "ft_newmarket_rowley_champions_sat_r2",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 2,
+          "pattern_level": null,
+          "distance_f": 18,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 110
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 150000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_newmarket_rowley_champions_sat_r3",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group3",
+          "distance_f": 7,
+          "age": "2yo",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 60000,
+          "fixed_name": "Heath Juvenile Trophy"
+        },
+        {
+          "id": "ft_newmarket_rowley_champions_sat_r4",
+          "code": "flat",
+          "race_type": "listed",
+          "class": 1,
+          "pattern_level": "listed",
+          "distance_f": 10,
+          "age": "2yo",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 40000,
+          "fixed_name": "Zetland Juvenile Stakes"
+        },
+        {
+          "id": "ft_newmarket_rowley_champions_sat_r5",
+          "code": "flat",
+          "race_type": "listed",
+          "class": 1,
+          "pattern_level": "listed",
+          "distance_f": 10,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 40000,
+          "fixed_name": "Middle Distance Stakes"
+        },
+        {
+          "id": "ft_newmarket_rowley_champions_sat_r6",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 3,
+          "pattern_level": null,
+          "distance_f": 7,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 90
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 18000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_newmarket_rowley_champions_sat_r7",
+          "code": "flat",
+          "race_type": "maiden",
+          "class": 4,
+          "pattern_level": null,
+          "distance_f": 7,
+          "age": "2yo",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 9000,
+          "fixed_name": null
+        }
+      ]
+    },
+    {
+      "id": "ft_ascot_champions_sat",
+      "weeks": [25],
+      "weekday": 6,
+      "track_id": "track_ascot",
+      "meeting_type": "afternoon",
+      "races": [
+        {
+          "id": "ft_ascot_champions_sat_r1",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group2",
+          "distance_f": 16,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 90000,
+          "fixed_name": "Long Distance Champions"
+        },
+        {
+          "id": "ft_ascot_champions_sat_r2",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group1",
+          "distance_f": 6,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 600000,
+          "fixed_name": "Champions Sprint"
+        },
+        {
+          "id": "ft_ascot_champions_sat_r3",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group1",
+          "distance_f": 12,
+          "age": "3yo+",
+          "sex": "fillies_and_mares",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 600000,
+          "fixed_name": "Champions Fillies' and Mares'"
+        },
+        {
+          "id": "ft_ascot_champions_sat_r4",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group1",
+          "distance_f": 8,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 1000000,
+          "fixed_name": "Champions Mile"
+        },
+        {
+          "id": "ft_ascot_champions_sat_r5",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group1",
+          "distance_f": 10,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 1300000,
+          "fixed_name": "Ascot Champions Classic"
+        },
+        {
+          "id": "ft_ascot_champions_sat_r6",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 2,
+          "pattern_level": null,
+          "distance_f": 8,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 110
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 200000,
+          "fixed_name": null
+        }
+      ]
+    },
+    {
+      "id": "ft_doncaster_november_sat",
+      "weeks": [28],
+      "weekday": 6,
+      "track_id": "track_doncaster",
+      "meeting_type": "afternoon",
+      "races": [
+        {
+          "id": "ft_doncaster_november_sat_r1",
+          "code": "flat",
+          "race_type": "maiden",
+          "class": 4,
+          "pattern_level": null,
+          "distance_f": 8,
+          "age": "2yo",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 9000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_doncaster_november_sat_r2",
+          "code": "flat",
+          "race_type": "listed",
+          "class": 1,
+          "pattern_level": "listed",
+          "distance_f": 6,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 40000,
+          "fixed_name": "Wentworth Sprint"
+        },
+        {
+          "id": "ft_doncaster_november_sat_r3",
+          "code": "flat",
+          "race_type": "listed",
+          "class": 1,
+          "pattern_level": "listed",
+          "distance_f": 12,
+          "age": "3yo+",
+          "sex": "fillies_and_mares",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 40000,
+          "fixed_name": "Gillies Fillies' Stakes"
+        },
+        {
+          "id": "ft_doncaster_november_sat_r4",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 2,
+          "pattern_level": null,
+          "distance_f": 12,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 105
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 100000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_doncaster_november_sat_r5",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 3,
+          "pattern_level": null,
+          "distance_f": 6,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 90
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 18000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_doncaster_november_sat_r6",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 4,
+          "pattern_level": null,
+          "distance_f": 10,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 80
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 9000,
+          "fixed_name": null
+        }
+      ]
+    },
+    {
       "id": "ft_windsor_mon_reg",
-      "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+      "weeks": [
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+        26, 27, 28
+      ],
       "weekday": 1,
       "track_id": "track_windsor",
       "meeting_type": "evening",
@@ -3745,7 +4753,7 @@
     },
     {
       "id": "ft_ripon_mon_reg",
-      "weeks": [1, 3, 5, 7, 9, 11, 13, 15],
+      "weeks": [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27],
       "weekday": 1,
       "track_id": "track_ripon",
       "meeting_type": "afternoon",
@@ -3877,7 +4885,7 @@
     },
     {
       "id": "ft_beverley_tue_reg",
-      "weeks": [1, 3, 5, 7, 9, 11, 13, 15],
+      "weeks": [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27],
       "weekday": 2,
       "track_id": "track_beverley",
       "meeting_type": "afternoon",
@@ -3888,7 +4896,7 @@
           "race_type": "novice",
           "class": 5,
           "pattern_level": null,
-          "distance_f": 5,
+          "distance_f": 7.5,
           "age": "2yo",
           "sex": "any",
           "rating_band": null,
@@ -3903,7 +4911,7 @@
           "race_type": "novice",
           "class": 5,
           "pattern_level": null,
-          "distance_f": 7.5,
+          "distance_f": 8.5,
           "age": "3yo",
           "sex": "any",
           "rating_band": null,
@@ -3918,7 +4926,7 @@
           "race_type": "handicap",
           "class": 4,
           "pattern_level": null,
-          "distance_f": 8.5,
+          "distance_f": 5,
           "age": "3yo",
           "sex": "any",
           "rating_band": {
@@ -3988,7 +4996,7 @@
     },
     {
       "id": "ft_brighton_tue_reg",
-      "weeks": [2, 4, 6, 8, 10, 12, 14, 16],
+      "weeks": [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28],
       "weekday": 2,
       "track_id": "track_brighton",
       "meeting_type": "afternoon",
@@ -4099,7 +5107,10 @@
     },
     {
       "id": "ft_chelmsford_aw_tue_reg",
-      "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+      "weeks": [
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+        26, 27, 28, 29, 30
+      ],
       "weekday": 2,
       "track_id": "track_chelmsford_aw",
       "meeting_type": "evening",
@@ -4110,7 +5121,7 @@
           "race_type": "novice",
           "class": 5,
           "pattern_level": null,
-          "distance_f": 6,
+          "distance_f": 7,
           "age": "2yo",
           "sex": "any",
           "rating_band": null,
@@ -4173,7 +5184,7 @@
           "race_type": "handicap",
           "class": 5,
           "pattern_level": null,
-          "distance_f": 7,
+          "distance_f": 6,
           "age": "3yo+",
           "sex": "any",
           "rating_band": {
@@ -4207,7 +5218,7 @@
     },
     {
       "id": "ft_yarmouth_wed_reg",
-      "weeks": [1, 3, 5, 7, 9, 11, 13, 15],
+      "weeks": [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27],
       "weekday": 3,
       "track_id": "track_yarmouth",
       "meeting_type": "afternoon",
@@ -4218,7 +5229,7 @@
           "race_type": "maiden",
           "class": 5,
           "pattern_level": null,
-          "distance_f": 6,
+          "distance_f": 7,
           "age": "2yo",
           "sex": "any",
           "rating_band": null,
@@ -4233,7 +5244,7 @@
           "race_type": "novice",
           "class": 5,
           "pattern_level": null,
-          "distance_f": 7,
+          "distance_f": 6,
           "age": "3yo+",
           "sex": "any",
           "rating_band": null,
@@ -4336,7 +5347,7 @@
     },
     {
       "id": "ft_redcar_wed_reg",
-      "weeks": [2, 4, 6, 8, 10, 12, 14, 16],
+      "weeks": [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28],
       "weekday": 3,
       "track_id": "track_redcar",
       "meeting_type": "afternoon",
@@ -4465,7 +5476,7 @@
     },
     {
       "id": "ft_bath_wed_reg",
-      "weeks": [2, 4, 6, 8, 10, 12, 14, 16],
+      "weeks": [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28],
       "weekday": 3,
       "track_id": "track_bath",
       "meeting_type": "evening",
@@ -4576,7 +5587,7 @@
     },
     {
       "id": "ft_newbury_thu_reg",
-      "weeks": [1, 3, 5, 7, 9, 11, 13, 15],
+      "weeks": [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27],
       "weekday": 4,
       "track_id": "track_newbury",
       "meeting_type": "evening",
@@ -4587,7 +5598,7 @@
           "race_type": "maiden",
           "class": 4,
           "pattern_level": null,
-          "distance_f": 6,
+          "distance_f": 7,
           "age": "2yo",
           "sex": "any",
           "rating_band": null,
@@ -4618,7 +5629,7 @@
           "class": 3,
           "pattern_level": null,
           "distance_f": 8,
-          "age": "3yo+",
+          "age": "3yo",
           "sex": "any",
           "rating_band": null,
           "novice_max_wins": null,
@@ -4632,16 +5643,16 @@
           "race_type": "handicap",
           "class": 3,
           "pattern_level": null,
-          "distance_f": 7,
+          "distance_f": 5,
           "age": "3yo+",
           "sex": "any",
           "rating_band": {
             "min": 0,
-            "max": 95
+            "max": 90
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 18000,
+          "base_prize": 12000,
           "fixed_name": null
         },
         {
@@ -4650,16 +5661,16 @@
           "race_type": "handicap",
           "class": 4,
           "pattern_level": null,
-          "distance_f": 5,
+          "distance_f": 6,
           "age": "3yo+",
           "sex": "any",
           "rating_band": {
             "min": 0,
-            "max": 85
+            "max": 75
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 7500,
+          "base_prize": 10000,
           "fixed_name": null
         },
         {
@@ -4684,10 +5695,10 @@
           "id": "ft_newbury_thu_reg_r7",
           "code": "flat",
           "race_type": "handicap",
-          "class": 5,
+          "class": 4,
           "pattern_level": null,
           "distance_f": 12,
-          "age": "3yo",
+          "age": "4yo+",
           "sex": "fillies",
           "rating_band": {
             "min": 0,
@@ -4695,14 +5706,14 @@
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 6500,
+          "base_prize": 10000,
           "fixed_name": null
         }
       ]
     },
     {
       "id": "ft_epsom_thu_reg",
-      "weeks": [2, 4, 6, 8, 10, 12, 14, 16],
+      "weeks": [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28],
       "weekday": 4,
       "track_id": "track_epsom",
       "meeting_type": "evening",
@@ -4713,7 +5724,7 @@
           "race_type": "novice",
           "class": 4,
           "pattern_level": null,
-          "distance_f": 6,
+          "distance_f": 7,
           "age": "2yo",
           "sex": "any",
           "rating_band": null,
@@ -4761,7 +5772,7 @@
           "race_type": "handicap",
           "class": 4,
           "pattern_level": null,
-          "distance_f": 7,
+          "distance_f": 6,
           "age": "3yo+",
           "sex": "any",
           "rating_band": {
@@ -4813,7 +5824,10 @@
     },
     {
       "id": "ft_pontefract_thu_reg",
-      "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+      "weeks": [
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+        26, 27, 28
+      ],
       "weekday": 4,
       "track_id": "track_pontefract",
       "meeting_type": "afternoon",
@@ -4942,7 +5956,10 @@
     },
     {
       "id": "ft_newcastle_aw_fri_reg",
-      "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+      "weeks": [
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+        26, 27, 28, 29, 30
+      ],
       "weekday": 5,
       "track_id": "track_newcastle_aw",
       "meeting_type": "evening",
@@ -4953,7 +5970,7 @@
           "race_type": "novice",
           "class": 5,
           "pattern_level": null,
-          "distance_f": 6,
+          "distance_f": 7,
           "age": "2yo",
           "sex": "any",
           "rating_band": null,
@@ -4983,7 +6000,7 @@
           "race_type": "handicap",
           "class": 5,
           "pattern_level": null,
-          "distance_f": 7,
+          "distance_f": 6,
           "age": "3yo",
           "sex": "any",
           "rating_band": {
@@ -5053,7 +6070,7 @@
     },
     {
       "id": "ft_salisbury_fri_reg",
-      "weeks": [1, 3, 5, 7, 9, 11, 13, 15],
+      "weeks": [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27],
       "weekday": 5,
       "track_id": "track_salisbury",
       "meeting_type": "afternoon",
@@ -5167,7 +6184,7 @@
     },
     {
       "id": "ft_nottingham_fri_reg",
-      "weeks": [2, 4, 6, 8, 10, 12, 14, 16],
+      "weeks": [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28],
       "weekday": 5,
       "track_id": "track_nottingham",
       "meeting_type": "evening",
@@ -5296,7 +6313,7 @@
     },
     {
       "id": "ft_newmarket_july_sat_reg",
-      "weeks": [5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16],
+      "weeks": [5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 21, 23, 26, 27],
       "weekday": 6,
       "track_id": "track_newmarket_july",
       "meeting_type": "evening",
@@ -5339,24 +6356,6 @@
           "pattern_level": null,
           "distance_f": 5,
           "age": "3yo+",
-          "sex": "fillies",
-          "rating_band": {
-            "min": 0,
-            "max": 95
-          },
-          "novice_max_wins": null,
-          "claiming_price": null,
-          "base_prize": 18000,
-          "fixed_name": null
-        },
-        {
-          "id": "ft_newmarket_july_sat_reg_r4",
-          "code": "flat",
-          "race_type": "handicap",
-          "class": 3,
-          "pattern_level": null,
-          "distance_f": 10,
-          "age": "4yo+",
           "sex": "any",
           "rating_band": {
             "min": 0,
@@ -5364,34 +6363,16 @@
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 18000,
+          "base_prize": 15000,
           "fixed_name": null
         },
         {
-          "id": "ft_newmarket_july_sat_reg_r5",
+          "id": "ft_newmarket_july_sat_reg_r4",
           "code": "flat",
           "race_type": "handicap",
           "class": 4,
           "pattern_level": null,
           "distance_f": 6,
-          "age": "3yo+",
-          "sex": "any",
-          "rating_band": {
-            "min": 0,
-            "max": 80
-          },
-          "novice_max_wins": null,
-          "claiming_price": null,
-          "base_prize": 8500,
-          "fixed_name": null
-        },
-        {
-          "id": "ft_newmarket_july_sat_reg_r6",
-          "code": "flat",
-          "race_type": "handicap",
-          "class": 4,
-          "pattern_level": null,
-          "distance_f": 8,
           "age": "3yo+",
           "sex": "any",
           "rating_band": {
@@ -5402,12 +6383,51 @@
           "claiming_price": null,
           "base_prize": 7500,
           "fixed_name": null
+        },
+        {
+          "id": "ft_newmarket_july_sat_reg_r5",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 4,
+          "pattern_level": null,
+          "distance_f": 8,
+          "age": "3yo+",
+          "sex": "fillies",
+          "rating_band": {
+            "min": 0,
+            "max": 80
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 10000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_newmarket_july_sat_reg_r6",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 4,
+          "pattern_level": null,
+          "distance_f": 10,
+          "age": "3yo",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 80
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 8500,
+          "fixed_name": null
         }
       ]
     },
     {
       "id": "ft_southwell_aw_sat_reg",
-      "weeks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+      "weeks": [
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+        26, 27, 28, 29, 30
+      ],
       "weekday": 6,
       "track_id": "track_southwell_aw",
       "meeting_type": "evening",
@@ -5539,7 +6559,7 @@
     },
     {
       "id": "ft_leicester_sat_reg",
-      "weeks": [2, 4, 6, 8, 10, 12, 14, 16],
+      "weeks": [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28],
       "weekday": 6,
       "track_id": "track_leicester",
       "meeting_type": "afternoon",
@@ -5550,7 +6570,7 @@
           "race_type": "maiden",
           "class": 5,
           "pattern_level": null,
-          "distance_f": 6,
+          "distance_f": 7,
           "age": "2yo",
           "sex": "any",
           "rating_band": null,
@@ -5565,7 +6585,7 @@
           "race_type": "maiden",
           "class": 5,
           "pattern_level": null,
-          "distance_f": 5,
+          "distance_f": 6,
           "age": "3yo+",
           "sex": "any",
           "rating_band": null,
@@ -5631,7 +6651,7 @@
           "race_type": "handicap",
           "class": 6,
           "pattern_level": null,
-          "distance_f": 7,
+          "distance_f": 5,
           "age": "3yo+",
           "sex": "fillies",
           "rating_band": {
@@ -5647,7 +6667,7 @@
     },
     {
       "id": "ft_salisbury_sun_reg",
-      "weeks": [2, 4, 6, 8, 10, 12, 14, 16],
+      "weeks": [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28],
       "weekday": 7,
       "track_id": "track_salisbury",
       "meeting_type": "afternoon",
@@ -5658,7 +6678,7 @@
           "race_type": "novice",
           "class": 5,
           "pattern_level": null,
-          "distance_f": 6,
+          "distance_f": 7,
           "age": "2yo",
           "sex": "any",
           "rating_band": null,
@@ -5721,7 +6741,7 @@
           "race_type": "handicap",
           "class": 4,
           "pattern_level": null,
-          "distance_f": 7,
+          "distance_f": 6.5,
           "age": "3yo+",
           "sex": "any",
           "rating_band": {
@@ -5773,7 +6793,7 @@
     },
     {
       "id": "ft_redcar_sun_reg",
-      "weeks": [1, 3, 5, 7, 9, 11, 13, 15],
+      "weeks": [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27],
       "weekday": 7,
       "track_id": "track_redcar",
       "meeting_type": "afternoon",
@@ -5784,7 +6804,7 @@
           "race_type": "novice",
           "class": 5,
           "pattern_level": null,
-          "distance_f": 6,
+          "distance_f": 7,
           "age": "2yo",
           "sex": "any",
           "rating_band": null,
@@ -5814,7 +6834,7 @@
           "race_type": "seller",
           "class": 5,
           "pattern_level": null,
-          "distance_f": 7,
+          "distance_f": 6,
           "age": "3yo+",
           "sex": "any",
           "rating_band": null,

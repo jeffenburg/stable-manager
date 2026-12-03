@@ -179,7 +179,7 @@ describe("generateWorld calendar", () => {
     expect(world.races).toHaveLength(expectedRaces);
   });
 
-  it("falls inside the 16-week season starting on a Monday, sorted by date", () => {
+  it("falls inside the 30-week season starting on a Monday, sorted by date", () => {
     const start = DEFAULT_WORLD_OPTIONS.season_start;
     expect(isoWeekday(start)).toBe(1);
     expect(world.current_date).toBe(start);
@@ -187,7 +187,7 @@ describe("generateWorld calendar", () => {
     for (const f of world.fixtures) {
       const offset = daysBetween(start, f.date);
       expect(offset).toBeGreaterThanOrEqual(0);
-      expect(offset).toBeLessThan(16 * 7);
+      expect(offset).toBeLessThan(30 * 7);
       expect(f.date >= prev).toBe(true);
       prev = f.date;
     }

@@ -19,42 +19,43 @@ const fixturesPath = join(here, "../src/fixtures/summer-16.json");
 const tracksPath = join(here, "../src/tracks.json");
 
 /**
- * One line per weekly meeting. `weeks`: "all", "odd", "even" or a list.
+ * One line per weekly meeting. `weeks`: "all", "odd", "even" or a list; `last`: the last
+ * week the meeting runs (turf stops at 28, early November; the all-weather runs to the end).
  * `tier`: 1 = a good card (classes 3–5), 2 = ordinary (4–6), 3 = a gaff (5–6).
  */
 const SPEC = [
   // Monday
-  { track: "windsor", weekday: 1, meeting: "evening", weeks: "all", tier: 2 },
-  { track: "ripon", weekday: 1, meeting: "afternoon", weeks: "odd", tier: 2 },
+  { track: "windsor", weekday: 1, meeting: "evening", weeks: "all", last: 28, tier: 2 },
+  { track: "ripon", weekday: 1, meeting: "afternoon", weeks: "odd", last: 28, tier: 2 },
   // Tuesday
-  { track: "beverley", weekday: 2, meeting: "afternoon", weeks: "odd", tier: 2 },
-  { track: "brighton", weekday: 2, meeting: "afternoon", weeks: "even", tier: 3 },
+  { track: "beverley", weekday: 2, meeting: "afternoon", weeks: "odd", last: 28, tier: 2 },
+  { track: "brighton", weekday: 2, meeting: "afternoon", weeks: "even", last: 28, tier: 3 },
   { track: "chelmsford_aw", weekday: 2, meeting: "evening", weeks: "all", tier: 2 },
   // Wednesday
-  { track: "yarmouth", weekday: 3, meeting: "afternoon", weeks: "odd", tier: 3 },
-  { track: "redcar", weekday: 3, meeting: "afternoon", weeks: "even", tier: 2 },
-  { track: "bath", weekday: 3, meeting: "evening", weeks: "even", tier: 3 },
+  { track: "yarmouth", weekday: 3, meeting: "afternoon", weeks: "odd", last: 28, tier: 3 },
+  { track: "redcar", weekday: 3, meeting: "afternoon", weeks: "even", last: 28, tier: 2 },
+  { track: "bath", weekday: 3, meeting: "evening", weeks: "even", last: 28, tier: 3 },
   // Thursday
-  { track: "newbury", weekday: 4, meeting: "evening", weeks: "odd", tier: 1 },
-  { track: "epsom", weekday: 4, meeting: "evening", weeks: "even", tier: 1 },
-  { track: "pontefract", weekday: 4, meeting: "afternoon", weeks: "all", tier: 2 },
+  { track: "newbury", weekday: 4, meeting: "evening", weeks: "odd", last: 28, tier: 1 },
+  { track: "epsom", weekday: 4, meeting: "evening", weeks: "even", last: 28, tier: 1 },
+  { track: "pontefract", weekday: 4, meeting: "afternoon", weeks: "all", last: 28, tier: 2 },
   // Friday
   { track: "newcastle_aw", weekday: 5, meeting: "evening", weeks: "all", tier: 2 },
-  { track: "salisbury", weekday: 5, meeting: "afternoon", weeks: "odd", tier: 2 },
-  { track: "nottingham", weekday: 5, meeting: "evening", weeks: "even", tier: 2 },
+  { track: "salisbury", weekday: 5, meeting: "afternoon", weeks: "odd", last: 28, tier: 2 },
+  { track: "nottingham", weekday: 5, meeting: "evening", weeks: "even", last: 28, tier: 2 },
   // Saturday
   {
     track: "newmarket_july",
     weekday: 6,
     meeting: "evening",
-    weeks: [5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16],
+    weeks: [5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 21, 23, 26, 27],
     tier: 1,
   },
   { track: "southwell_aw", weekday: 6, meeting: "evening", weeks: "all", tier: 3 },
-  { track: "leicester", weekday: 6, meeting: "afternoon", weeks: "even", tier: 3 },
+  { track: "leicester", weekday: 6, meeting: "afternoon", weeks: "even", last: 28, tier: 3 },
   // Sunday
-  { track: "salisbury", weekday: 7, meeting: "afternoon", weeks: "even", tier: 2 },
-  { track: "redcar", weekday: 7, meeting: "afternoon", weeks: "odd", tier: 2 },
+  { track: "salisbury", weekday: 7, meeting: "afternoon", weeks: "even", last: 28, tier: 2 },
+  { track: "redcar", weekday: 7, meeting: "afternoon", weeks: "odd", last: 28, tier: 2 },
 ];
 
 const DAY = ["", "mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -155,13 +156,13 @@ function juvenileTrip(week) {
   return week <= 6 ? 5 : week <= 10 ? 6 : 7;
 }
 
-function slot(id, { type, cls, distance, age, sex, band, nmw, claiming, prize }) {
+function slot(id, { type, cls, pattern, distance, age, sex, band, nmw, claiming, prize }) {
   return {
     id,
     code: "flat",
     race_type: type,
     class: cls,
-    pattern_level: null,
+    pattern_level: pattern ?? null,
     distance_f: distance,
     age,
     sex,
@@ -252,16 +253,21 @@ function card(fixtureId, track, spec) {
     );
   }
   // A conditions race on the good cards, a claimer or seller on the gaffs.
-  if (spec.tier === 1 && rng.chance(0.3)) {
+  if (spec.tier === 1 && rng.chance(0.45)) {
+    // The good cards' feature: a Listed race two times in five, a Group 3 one in six, a
+    // conditions race otherwise (DESIGN.md §4, 3 Dec 2026). Pattern races carry reputation.
     const distance = trip(targets.splice(rng.int(0, targets.length - 1), 1)[0]);
+    const roll = rng.next();
+    const pattern = roll < 0.4 ? "listed" : roll < 0.57 ? "group3" : null;
     races.push(
       slot(`${fixtureId}_r${races.length + 1}`, {
-        type: "conditions",
-        cls: 3,
+        type: pattern === null ? "conditions" : pattern === "listed" ? "listed" : "group",
+        cls: pattern === null ? 3 : 1,
+        pattern,
         distance,
         age: rng.chance(0.4) ? "3yo" : "3yo+",
         sex: "any",
-        prize: prizeOf("conditions", 3),
+        prize: pattern === null ? prizeOf("conditions", 3) : pattern === "listed" ? 40000 : 60000,
       }),
     );
   } else if ((spec.tier === 3 && rng.chance(0.6)) || (spec.tier === 2 && rng.chance(0.3))) {
@@ -336,9 +342,9 @@ for (const spec of SPEC) {
   const trackId = `track_${spec.track}`;
   const track = tracks.get(trackId);
   if (!track) throw new Error(`unknown track ${trackId}`);
-  const weeks = weeksOf(spec.weeks, season.weeks).filter(
-    (w) => !taken.has(`${trackId}:${w}:${spec.weekday}`),
-  );
+  const weeks = weeksOf(spec.weeks, season.weeks)
+    .filter((w) => spec.last === undefined || w <= spec.last)
+    .filter((w) => !taken.has(`${trackId}:${w}:${spec.weekday}`));
   if (weeks.length === 0) continue;
   const id = `ft_${spec.track}_${DAY[spec.weekday]}_reg`;
   generated.push({

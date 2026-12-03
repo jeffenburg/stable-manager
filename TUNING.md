@@ -448,3 +448,13 @@ Budget (DESIGN.md §12): a day under 500 ms with 40 stables, a season under two 
 many stables again. A CPU profile of 14 days shows no hotspot: entries, declarations, eligibility, the races and
 the money each take a few per cent; the weekly passes (handicapper, development, market) do not show in the top
 twenty. Nothing was tuned for speed in this phase.
+
+## 2026-12-03 — the season runs to November: 30 weeks, 507 meetings, 3,229 races
+`packages/content/src/fixtures/summer-16.json` `weeks` 16 → 30 (27 April to 22 November 2026); the hand-written weekly
+meetings extended (all-weather to week 30, turf to 28); nine autumn festival fixtures written by hand (Doncaster
+weeks 20 and 28, Newmarket weeks 22 and 24, Ascot week 25) with 11 Group 1s among them; the generator's turf
+meetings stop at week 28 (`last`), Newmarket's Saturday evenings run on into the autumn, and the tier-1 cards'
+feature is Listed 40% / Group 3 17% / conditions otherwise. Totals: 290 meetings and 1,844 races → 507 and 3,229;
+pattern races per season: Group 1 19 → 30, Group 2 23 → 31, Group 3 15 → 17, Listed 17 → 24. Why: the owner's
+career reached mid-August and the season stopped; October's big racing and Champions Day are part of the year.
+Longchamp left out (overseas runners first).

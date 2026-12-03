@@ -110,8 +110,8 @@ describe("fixtures/summer-16.json", () => {
   const season = loadSummerSeason();
   const tracks = new Map(loadTracks().map((t) => [t.id, t]));
 
-  it("parses against SeasonTemplateSchema as a 16-week season", () => {
-    expect(season.weeks).toBe(16);
+  it("parses against SeasonTemplateSchema as a 30-week season", () => {
+    expect(season.weeks).toBe(30);
     expect(season.fixtures.length).toBeGreaterThan(20);
   });
 
@@ -142,7 +142,7 @@ describe("fixtures/summer-16.json", () => {
 
   it("runs every week of the season with meaningful variety", () => {
     const weeks = new Set(season.fixtures.flatMap((f) => f.weeks));
-    expect(weeks.size).toBe(16);
+    expect(weeks.size).toBe(30);
     const trackIds = new Set(season.fixtures.map((f) => f.track_id));
     expect(trackIds.size).toBeGreaterThanOrEqual(10);
   });
