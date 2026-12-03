@@ -120,7 +120,11 @@ export default function HorseScreen() {
       footer={
         ours ? (
           <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-            <Button label="Find a race" flex onPress={() => router.push("/(tabs)/racing")} />
+            <Button
+              label="Find a race"
+              flex
+              onPress={() => router.push({ pathname: "/races", params: { horse: horse.id } })}
+            />
             <Button label="Vet check" variant="secondary" flex disabled />
           </View>
         ) : undefined

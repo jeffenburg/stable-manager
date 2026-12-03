@@ -71,6 +71,17 @@ describe("filters and grouping", () => {
     expect(groups.some((g) => g.meetings.length > 1)).toBe(true);
   });
 
+  it("can narrow to the races one horse could run in", () => {
+    const withOne = all.find((r) => r.eligibleIds.length > 0);
+    if (!withOne) throw new Error("no eligible race");
+    const horseId = withOne.eligibleIds[0] as string;
+    const mine = filterRaces(all, { ...DEFAULT_FILTERS, horseId });
+    expect(mine.length).toBe(all.filter((r) => r.eligibleIds.includes(horseId)).length);
+    expect(mine.every((r) => r.eligibleIds.includes(horseId))).toBe(true);
+    expect(mine.length).toBeLessThanOrEqual(all.length);
+    expect(filterRaces(all, { ...DEFAULT_FILTERS, horseId: "horse_none" })).toHaveLength(0);
+  });
+
   it("knows which races still take an entry and can filter to them", () => {
     expect(all.some((r) => r.open)).toBe(true);
     expect(all.some((r) => !r.open)).toBe(true);

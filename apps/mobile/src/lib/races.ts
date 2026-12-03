@@ -63,6 +63,8 @@ export interface RaceFilters {
   fixtureId: string | null;
   /** Only races that still take an entry today. */
   openOnly: boolean;
+  /** Only races this horse of ours could run in (the finder opened from its profile). */
+  horseId: string | null;
 }
 
 export const DEFAULT_FILTERS: RaceFilters = {
@@ -74,6 +76,7 @@ export const DEFAULT_FILTERS: RaceFilters = {
   trackId: null,
   fixtureId: null,
   openOnly: false,
+  horseId: null,
 };
 
 /** How many filters differ from the default, for the Filter button's badge. */
@@ -87,6 +90,7 @@ export function activeFilterCount(f: RaceFilters): number {
   if (f.trackId !== null) n++;
   if (f.fixtureId !== null) n++;
   if (f.openOnly) n++;
+  if (f.horseId !== null) n++;
   return n;
 }
 
@@ -99,8 +103,9 @@ export interface UpcomingRace {
   race: Race;
   date: IsoDate;
   track: Track;
-  /** How many of the player's horses could run. */
+  /** How many of the player's horses could run, and which. */
   eligible: number;
+  eligibleIds: string[];
   /** Live entries (declared runners once the race is declared). */
   entered: number;
   /** The player's live entries in the race. */
@@ -143,15 +148,16 @@ export function upcomingRaces(
     const fixture = fixtures.get(race.fixture_id);
     const track = tracks.get(race.track_id);
     if (!fixture || !track || fixture.date < from) continue;
-    const eligible = horses.filter(
-      (h) => isEligible(h, race, { raceDate: fixture.date }).eligible,
-    ).length;
+    const eligibleIds = horses
+      .filter((h) => isEligible(h, race, { raceDate: fixture.date }).eligible)
+      .map((h) => h.id);
     const count = entered.get(race.id) ?? { all: 0, ours: 0 };
     out.push({
       race,
       date: fixture.date,
       track,
-      eligible,
+      eligible: eligibleIds.length,
+      eligibleIds,
       entered: count.all,
       ours: count.ours,
       open: acceptsEntries(race, from),
@@ -170,7 +176,7 @@ export function filterRaces(list: readonly UpcomingRace[], f: RaceFilters): Upco
   const c = CLASS_BANDS.find((b) => b.key === f.classBand) ?? CLASS_BANDS[0];
   const group = RACE_TYPE_GROUPS.find((g) => g.key === f.raceType) ?? RACE_TYPE_GROUPS[0];
   return list.filter(
-    ({ race, open }) =>
+    ({ race, open, eligibleIds }) =>
       race.distance_f >= d.min &&
       race.distance_f <= d.max &&
       (f.exactDistance === null || race.distance_f === f.exactDistance) &&
@@ -180,7 +186,8 @@ export function filterRaces(list: readonly UpcomingRace[], f: RaceFilters): Upco
       (f.age === "all" || race.conditions.age === f.age) &&
       (f.trackId === null || race.track_id === f.trackId) &&
       (f.fixtureId === null || race.fixture_id === f.fixtureId) &&
-      (!f.openOnly || open),
+      (!f.openOnly || open) &&
+      (f.horseId === null || eligibleIds.includes(f.horseId)),
   );
 }
 
