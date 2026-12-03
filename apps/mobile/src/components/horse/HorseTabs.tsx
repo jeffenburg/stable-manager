@@ -167,9 +167,7 @@ export function TrainingTab({ horse, world }: { horse: Horse; world: World }) {
   const spec = REGIMES[regime.kind];
   const trend = (key: "fitness" | "fatigue" | "freshness" | "condition") => {
     const before = s.yesterday?.[key];
-    if (before === undefined) return "";
-    const d = Math.round(s[key] - before);
-    return d > 0 ? ` ▲${d}` : d < 0 ? ` ▼${Math.abs(d)}` : "";
+    return before === undefined ? 0 : Math.round(s[key] - before);
   };
   const lastReport = [...world.messages]
     .filter((m) => m.kind === "work_report" && m.horse_id === horse.id)
@@ -179,18 +177,21 @@ export function TrainingTab({ horse, world }: { horse: Horse; world: World }) {
     <>
       <Pane padding={14} contentStyle={styles.bars}>
         <View style={styles.barCell}>
-          <StatBar label={`Fitness${trend("fitness")}`} value={Math.round(s.fitness)} />
+          <StatBar label="Fitness" delta={trend("fitness")} value={Math.round(s.fitness)} />
         </View>
         <View style={styles.barCell}>
           <StatBar
-            label={`Fatigue${trend("fatigue")}`}
+            label="Fatigue"
+            delta={trend("fatigue")}
+            lowerIsBetter
             value={Math.round(s.fatigue)}
             color={s.fatigue >= 70 ? colors.bad : s.fatigue >= 40 ? colors.warn : colors.good}
           />
         </View>
         <View style={styles.barCell}>
           <StatBar
-            label={`Freshness${trend("freshness")}`}
+            label="Freshness"
+            delta={trend("freshness")}
             value={Math.round(s.freshness)}
             color={s.freshness < 40 ? colors.warn : colors.good}
           />
@@ -198,6 +199,7 @@ export function TrainingTab({ horse, world }: { horse: Horse; world: World }) {
         <View style={styles.barCell}>
           <StatBar
             label="Wellbeing"
+            delta={trend("condition")}
             value={Math.round(s.condition)}
             color={s.condition < 60 ? colors.warn : colors.good}
           />

@@ -198,7 +198,10 @@ function CellView({ cell, column }: { cell: Cell; column: Column }) {
           {cell.text}
         </DisplayText>
         {delta !== 0 ? (
-          <Caption color={delta > 0 ? colors.good : colors.bad} style={styles.delta}>
+          <Caption
+            color={delta > 0 !== Boolean(cell.lowerIsBetter) ? colors.good : colors.bad}
+            style={styles.delta}
+          >
             {delta > 0 ? "▲" : "▼"}
           </Caption>
         ) : null}

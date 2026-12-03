@@ -127,7 +127,8 @@ Secondary button (glass):
   (General · Fitness · Attributes · Form · Owners from the tab strip). Column headers are
   the 10px labels and sort on tap, with a ▲/▾ on the active one. Numbers that are
   attributes take the band colour; a day-on-day change shows as a small arrow after the
-  number. 20+ rows must fit comfortably.
+  number, green when the change is good news and red when it is not (fatigue falling is
+  green; everything else rising is green). 20+ rows must fit comfortably.
 - **Racecard row**: 44px: number · runner (17px condensed) with jockey/age/last
   run underneath · OR · weight · draw. Our horse gets a 10% orange tint.
 - **Race view**: a horizontal track band in the surface colour (turf `#3f7a3a`, Tapeta

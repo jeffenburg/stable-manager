@@ -33,6 +33,8 @@ export interface Cell {
   banded?: number;
   /** Day-on-day change, shown as a small arrow. */
   delta?: number;
+  /** The arrow is green when the number falls (fatigue), not when it rises. */
+  lowerIsBetter?: boolean;
   tone?: "accent" | "good" | "warn" | "bad" | "muted";
   /** A pill rather than text; `color` makes it a solid colour. */
   pill?: boolean;
@@ -117,7 +119,7 @@ function dynamic(
               : "good";
       return key === "fitness"
         ? { text: String(value), banded: value, delta }
-        : { text: String(value), tone, delta };
+        : { text: String(value), tone, delta, lowerIsBetter: key === "fatigue" };
     },
     sortValue: (h) => h.state[key],
     defaultDir: "desc",
