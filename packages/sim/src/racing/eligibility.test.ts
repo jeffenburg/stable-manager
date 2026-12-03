@@ -39,6 +39,7 @@ function horse(over: HorseOverrides = {}): Horse {
           wins: wins ?? 1,
           pattern_wins: { group1: 0, group2: 0, group3: 0, listed: 0 },
           last_assessed: null,
+          history: [],
         },
       ],
     },

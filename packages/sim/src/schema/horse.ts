@@ -198,6 +198,16 @@ export const InjurySchema = z.strictObject({
 export type Injury = z.infer<typeof InjurySchema>;
 
 /** Official rating per jurisdiction and code (DESIGN.md §16 horse_rating). */
+/** One move of a mark (DESIGN.md §7 "Handicapper"): when, from what, to what, after which race, and why. */
+export const MarkChangeSchema = z.strictObject({
+  date: IsoDateSchema,
+  from: z.number().int().nullable(),
+  to: z.number().int(),
+  race_id: IdSchema.nullable(),
+  reason: z.enum(["won", "placed", "beaten", "first_mark", "provisional"]),
+});
+export type MarkChange = z.infer<typeof MarkChangeSchema>;
+
 export const HandicapMarkSchema = z.strictObject({
   jurisdiction: z.string().min(2).max(3),
   code: RaceCodeSchema,
@@ -214,6 +224,8 @@ export const HandicapMarkSchema = z.strictObject({
     listed: z.number().int().min(0),
   }),
   last_assessed: IsoDateSchema.nullable(),
+  /** Every move of the mark, oldest first; empty for a horse the handicapper has never touched. */
+  history: z.array(MarkChangeSchema).default([]),
 });
 export type HandicapMark = z.infer<typeof HandicapMarkSchema>;
 

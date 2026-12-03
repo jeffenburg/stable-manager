@@ -174,6 +174,7 @@ const oldReliable: Horse = {
         wins: 4,
         pattern_wins: { group1: 0, group2: 0, group3: 1, listed: 0 },
         last_assessed: "2026-05-05",
+        history: [],
       },
     ],
   },

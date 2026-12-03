@@ -20,6 +20,8 @@ export const MessageKindSchema = z.enum([
   "game_over",
   /** The office: an owner has not paid. */
   "owner_late",
+  /** The handicapper has moved, or first allotted, one of our marks. */
+  "mark_change",
 ]);
 export type MessageKind = z.infer<typeof MessageKindSchema>;
 

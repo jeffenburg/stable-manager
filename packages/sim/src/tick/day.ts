@@ -10,6 +10,7 @@ import {
 } from "../money/money";
 import { settleArrears } from "../money/owners";
 import { closeEntries, type DayEvent, declareRunners } from "../racing/entries";
+import { handicapperDay } from "../racing/handicapper";
 import { hasPlayerRunner } from "../racing/instructions";
 import { runRace } from "../racing/results";
 import { createRng } from "../rng";
@@ -77,6 +78,12 @@ export function tickDay(world: World): DayTick {
       if (declared.event) events.push(declared.event);
     }
   }
+  // Tuesday: the handicapper reassesses everything that has run since last week
+  // (DESIGN.md §7), before today's racing so a Tuesday run waits for next week.
+  const assessed = handicapperDay(w, date);
+  w = assessed.world;
+  if (assessed.event) events.push(assessed.event);
+
   // Every race due to run in this tick: today's card, plus anything left over from
   // earlier days (the save's first day, or a race of the player's left unstarted).
   const fixtureDate = new Map(w.fixtures.map((f) => [f.id, f.date]));

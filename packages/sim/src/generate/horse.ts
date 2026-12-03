@@ -312,6 +312,7 @@ function generateState(rng: Rng, age: number, ability: number): HorseState {
         wins,
         pattern_wins,
         last_assessed: null,
+        history: [],
       },
     ],
   };

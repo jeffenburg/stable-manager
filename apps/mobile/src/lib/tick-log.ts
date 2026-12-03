@@ -67,6 +67,20 @@ export function tickLogLines(world: World, events: readonly DayEvent[]): TickLog
     }
   }
 
+  const marks = events.find((e) => e.type === "marks");
+  if (marks && marks.type === "marks") {
+    lines.push(
+      `Handicapper: ${marks.changed} ${marks.changed === 1 ? "mark" : "marks"} reassessed`,
+    );
+    for (const o of marks.ours) {
+      lines.push(
+        o.from === null
+          ? `${o.name}: a first mark of ${o.to}`
+          : `${o.name}: ${o.to > o.from ? "up" : "down"} ${Math.abs(o.to - o.from)} to ${o.to}`,
+      );
+    }
+  }
+
   const run = events.flatMap((e) => (e.type === "race_run" ? [e] : []));
   if (run.length > 0) {
     const meetings = new Set(run.map((e) => races.get(e.race_id)?.fixture_id));

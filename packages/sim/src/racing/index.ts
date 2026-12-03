@@ -34,6 +34,16 @@ export {
 export { type FieldOptions, flatMark, syntheticField, typicalFieldSize } from "./field";
 export { forecastGoing, type GoingStep } from "./going";
 export {
+  deltaForRun,
+  HANDICAPPER,
+  handicapperDay,
+  isAssessmentDay,
+  lbPerLength,
+  type MarksEvent,
+  performanceEstimate,
+  reassessMarks,
+} from "./handicapper";
+export {
   hasPlayerRunner,
   type InstructionPatch,
   pendingRaces,
