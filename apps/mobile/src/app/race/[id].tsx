@@ -63,7 +63,8 @@ import {
  * The race: conditions, course and prize money before the field forms; the
  * entries so far once anyone is in; the racecard once declared (DESIGN.md §14).
  * "Enter a horse" works while the race takes entries. The tick runs the race on its
- * day, so "Go racing" replays the stored log and "Result" jumps to the finish.
+ * day; once it is run the card offers the Result first and "Watch again" for the replay
+ * (3 Dec 2026: it used to say "Go racing" after a race the player had just watched).
  */
 export default function RaceScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -128,23 +129,23 @@ export default function RaceScreen() {
           {race.status === "run" ? (
             <>
               <Button
-                label="Result"
+                label="Watch again"
                 variant="secondary"
                 flex
                 onPress={() =>
                   router.push({
                     pathname: "/race/live/[id]",
-                    params: { id: race.id, mode: "result" },
+                    params: { id: race.id, mode: "watch" },
                   })
                 }
               />
               <Button
-                label={raceDay ? "Go racing" : "Replay"}
+                label="Result"
                 flex
                 onPress={() =>
                   router.push({
                     pathname: "/race/live/[id]",
-                    params: { id: race.id, mode: "watch" },
+                    params: { id: race.id, mode: "result" },
                   })
                 }
               />
