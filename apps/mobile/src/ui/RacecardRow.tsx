@@ -5,6 +5,8 @@ import { colors, lines, tapTarget, type } from "./tokens";
 
 interface RacecardRowProps {
   number: number;
+  /** The silks, drawn by the caller (the ui layer does not know the sim). */
+  leading?: ReactNode;
   name: string;
   /** Jockey, age and sex, last run. Pass nodes to colour a claim. */
   subtitle: ReactNode;
@@ -22,6 +24,7 @@ interface RacecardRowProps {
 /** The racecard row from the notes: 44px, number · runner with a caption · OR · weight · draw. */
 export function RacecardRow({
   number,
+  leading,
   name,
   subtitle,
   or,
@@ -45,9 +48,16 @@ export function RacecardRow({
         last && styles.last,
       ]}
     >
-      <DisplayText size={type.numberSm} weight={700} color={colors.muted} style={styles.number}>
+      <DisplayText
+        size={type.numberSm}
+        weight={700}
+        color={colors.muted}
+        align="center"
+        style={styles.number}
+      >
         {String(number)}
       </DisplayText>
+      {leading ? <View style={styles.leading}>{leading}</View> : null}
       <View style={styles.text}>
         <DisplayText
           size={type.numberMd}
@@ -59,34 +69,57 @@ export function RacecardRow({
         </DisplayText>
         <View style={styles.subtitle}>{subtitle}</View>
       </View>
-      <DisplayText size={type.numberMd} weight={700} align="right" style={styles.or}>
+      <DisplayText size={type.numberMd} weight={700} align="center" style={styles.or}>
         {or === null ? "—" : String(or)}
       </DisplayText>
-      <DisplayText size={type.numberMd} weight={700} align="right" style={styles.weight}>
+      <DisplayText size={type.numberMd} weight={700} align="center" style={styles.weight}>
         {weight}
       </DisplayText>
-      <DisplayText size={type.numberMd} weight={700} align="right" style={styles.draw}>
+      <DisplayText size={type.numberMd} weight={700} align="center" style={styles.draw}>
         {draw === null ? "" : String(draw)}
       </DisplayText>
     </Pressable>
   );
 }
 
-/** The column labels above the rows. */
-export function RacecardHeader() {
+export type RacecardHeaderKey = "number" | "mark" | "weight" | "draw";
+
+interface RacecardHeaderProps {
+  /** Which column is sorted and which way; the arrow sits on it. */
+  sort?: { key: RacecardHeaderKey; dir: "asc" | "desc" } | null;
+  onSort?: (key: RacecardHeaderKey) => void;
+  /** Leave room for the silks column. */
+  hasLeading?: boolean;
+}
+
+/** The column labels above the rows; the numeric ones sort on tap when `onSort` is given. */
+export function RacecardHeader({ sort = null, onSort, hasLeading = false }: RacecardHeaderProps) {
+  const head = (key: RacecardHeaderKey, label: string, style: object) => {
+    const active = sort?.key === key ? sort.dir : null;
+    return (
+      <Pressable
+        accessibilityRole={onSort ? "button" : undefined}
+        accessibilityLabel={`Sort by ${label}${active ? `, ${active === "asc" ? "ascending" : "descending"}` : ""}`}
+        disabled={!onSort}
+        onPress={() => onSort?.(key)}
+        hitSlop={6}
+        style={style}
+      >
+        <Label align="center" color={active ? colors.text : colors.muted} numberOfLines={1}>
+          {label}
+          {active ? (active === "asc" ? " ▲" : " ▾") : ""}
+        </Label>
+      </Pressable>
+    );
+  };
   return (
     <View style={styles.header}>
-      <Label style={styles.number}>No</Label>
+      {head("number", "No", styles.number)}
+      {hasLeading ? <View style={styles.leading} /> : null}
       <Label style={styles.text}>Runner · jockey</Label>
-      <Label style={styles.or} align="right">
-        OR
-      </Label>
-      <Label style={styles.weight} align="right">
-        Wt
-      </Label>
-      <Label style={styles.draw} align="right">
-        Dr
-      </Label>
+      {head("mark", "OR", styles.or)}
+      {head("weight", "Wt", styles.weight)}
+      {head("draw", "Dr", styles.draw)}
     </View>
   );
 }
@@ -111,12 +144,13 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: lines.strip,
   },
-  number: { width: 18 },
+  number: { width: 22 },
+  leading: { width: 28, alignItems: "center" },
   text: { flex: 1, minWidth: 0 },
   subtitle: { flexDirection: "row", flexWrap: "wrap", marginTop: 1 },
-  or: { width: 30 },
-  weight: { width: 36 },
-  draw: { width: 26 },
+  or: { width: 34 },
+  weight: { width: 40 },
+  draw: { width: 28 },
   ours: { backgroundColor: lines.ourTint },
   pressed: { backgroundColor: "rgba(255,255,255,0.04)" },
   last: { borderBottomWidth: 0 },

@@ -46,6 +46,42 @@ export interface RacecardRow {
   ours: boolean;
 }
 
+export type RacecardSortKey = "number" | "mark" | "weight" | "draw";
+export interface RacecardSort {
+  key: RacecardSortKey;
+  dir: "asc" | "desc";
+}
+
+/** Racecard order: number ascending. */
+export const DEFAULT_RACECARD_SORT: RacecardSort = { key: "number", dir: "asc" };
+
+/** Tap a header: a new column starts in its natural direction, the same column flips. */
+export function nextRacecardSort(sort: RacecardSort, key: RacecardSortKey): RacecardSort {
+  if (sort.key === key) return { key, dir: sort.dir === "asc" ? "desc" : "asc" };
+  return { key, dir: key === "mark" || key === "weight" ? "desc" : "asc" };
+}
+
+/** The card sorted; a missing mark, weight or draw sorts last either way, ties by number. */
+export function sortRacecardRows(rows: readonly RacecardRow[], sort: RacecardSort): RacecardRow[] {
+  const value = (r: RacecardRow): number | null =>
+    sort.key === "number"
+      ? r.number
+      : sort.key === "mark"
+        ? r.mark
+        : sort.key === "weight"
+          ? r.weight_lb
+          : r.draw;
+  return [...rows].sort((a, b) => {
+    const va = value(a);
+    const vb = value(b);
+    if (va === null && vb === null) return a.number - b.number;
+    if (va === null) return 1;
+    if (vb === null) return -1;
+    const d = sort.dir === "asc" ? va - vb : vb - va;
+    return d !== 0 ? d : a.number - b.number;
+  });
+}
+
 export interface RaceContext {
   race: Race;
   fixture: Fixture;

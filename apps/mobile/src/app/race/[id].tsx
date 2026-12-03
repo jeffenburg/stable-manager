@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { courseCharacterWords, formatWeight, isEligible } from "@stable/sim";
+import { courseCharacterWords, formatWeight, isEligible, silksFor } from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { EntrySheet } from "../../components/racing/EntrySheet";
 import { WithdrawLink } from "../../components/racing/WithdrawLink";
+import { Silks } from "../../components/Silks";
 import {
   formatDayMonth,
   formatMoney,
@@ -18,13 +19,16 @@ import { ageSex } from "../../lib/horse";
 import {
   acceptsEntries,
   assistantsView,
+  DEFAULT_RACECARD_SORT,
   feeToday,
   goingShort,
   goingTerm,
-  lastRunLabel,
+  nextRacecardSort,
+  type RacecardSort,
   raceContext,
   racecardRows,
   raceStatusLine,
+  sortRacecardRows,
 } from "../../lib/racecard";
 import {
   conditionsLine,
@@ -70,6 +74,7 @@ export default function RaceScreen() {
   const stable = usePlayerStable();
   const myHorses = usePlayerHorses();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [sort, setSort] = useState<RacecardSort>(DEFAULT_RACECARD_SORT);
 
   const data = useMemo(() => {
     if (!world || !id) return null;
@@ -259,11 +264,19 @@ export default function RaceScreen() {
             }
           />
           <Pane>
-            <RacecardHeader />
-            {rows.map((row, i) => (
+            <RacecardHeader
+              hasLeading
+              sort={sort}
+              onSort={(key) => setSort((s) => nextRacecardSort(s, key))}
+            />
+            {sortRacecardRows(rows, sort).map((row, i) => (
               <RacecardRow
                 key={row.entry.id}
                 number={row.number}
+                leading={(() => {
+                  const spec = silksFor(world, row.horse);
+                  return spec ? <Silks spec={spec} size={26} framed={false} /> : null;
+                })()}
                 name={row.horse.name}
                 subtitle={
                   <Caption numberOfLines={1}>
@@ -276,7 +289,7 @@ export default function RaceScreen() {
                         {" · "}
                       </>
                     ) : null}
-                    {ageSex(row.horse, fixture.date)} · {lastRunLabel(row.horse)}
+                    {ageSex(row.horse, fixture.date)}
                   </Caption>
                 }
                 or={row.mark}

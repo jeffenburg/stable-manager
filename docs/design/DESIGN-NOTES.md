@@ -129,8 +129,10 @@ Secondary button (glass):
   attributes take the band colour; a day-on-day change shows as a small arrow after the
   number, green when the change is good news and red when it is not (fatigue falling is
   green; everything else rising is green). 20+ rows must fit comfortably.
-- **Racecard row**: 44px: number · runner (17px condensed) with jockey/age/last
-  run underneath · OR · weight · draw. Our horse gets a 10% orange tint.
+- **Racecard row**: 44px: number · the silks at 26px · runner (17px condensed) with
+  jockey and age underneath · OR · weight · draw, the numeric columns centred under
+  their headers, which sort on tap (No, OR, Wt, Dr) with an arrow on the active one.
+  Our horse gets a 10% orange tint.
 - **Race view**: a horizontal track band in the surface colour (turf `#3f7a3a`, Tapeta
   `#a7855a`, Polytrack `#8b8072`, dirt `#b08a5e`) between two 2px white rails, stands' side at
   the top; furlong markers as hairlines with a 10px label; the finish post in the accent.

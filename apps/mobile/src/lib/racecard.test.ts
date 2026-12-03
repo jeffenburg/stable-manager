@@ -3,13 +3,17 @@ import { describe, expect, it } from "vitest";
 import {
   acceptsEntries,
   assistantsView,
+  DEFAULT_RACECARD_SORT,
   drawVerdict,
   feeToday,
   goingShort,
   goingVerdict,
+  nextRacecardSort,
+  type RacecardRow,
   raceContext,
   racecardRows,
   raceStatusLine,
+  sortRacecardRows,
 } from "./racecard";
 
 const generated = generateWorld("42");
@@ -134,5 +138,38 @@ describe("words on the card", () => {
     const line = assistantsView(horse, ctx, 3, 10);
     expect(line.endsWith(".")).toBe(true);
     expect(line.length).toBeGreaterThan(10);
+  });
+});
+
+describe("sorting the card", () => {
+  const row = (
+    number: number,
+    mark: number | null,
+    weight_lb: number | null,
+    draw: number | null,
+  ) => ({ number, mark, weight_lb, draw }) as unknown as RacecardRow;
+  const rows = [
+    row(1, 80, 133, 4),
+    row(2, null, 131, 1),
+    row(3, 85, 131, null),
+    row(4, 70, 120, 2),
+  ];
+
+  it("keeps racecard order by default and sorts each column with blanks last", () => {
+    expect(sortRacecardRows(rows, DEFAULT_RACECARD_SORT).map((r) => r.number)).toEqual([
+      1, 2, 3, 4,
+    ]);
+    const byMark = nextRacecardSort(DEFAULT_RACECARD_SORT, "mark");
+    expect(byMark).toEqual({ key: "mark", dir: "desc" });
+    expect(sortRacecardRows(rows, byMark).map((r) => r.number)).toEqual([3, 1, 4, 2]);
+    expect(sortRacecardRows(rows, nextRacecardSort(byMark, "mark")).map((r) => r.number)).toEqual([
+      4, 1, 3, 2,
+    ]);
+    expect(sortRacecardRows(rows, { key: "weight", dir: "desc" }).map((r) => r.number)).toEqual([
+      1, 2, 3, 4,
+    ]);
+    expect(sortRacecardRows(rows, nextRacecardSort(byMark, "draw")).map((r) => r.number)).toEqual([
+      2, 4, 1, 3,
+    ]);
   });
 });
