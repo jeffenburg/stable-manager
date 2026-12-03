@@ -142,6 +142,12 @@ export const ENGINE = {
   /** Position instructions clamp the starting slot: inside at most this, wide at least that. */
   insideMaxSlot: 3,
   wideMinSlot: 12,
+  /** Lateral model (DESIGN.md §8): runners want the rail from this segment on. */
+  railDriftFromSegment: 2,
+  /** Two runners within this many lengths cannot hold the same slot. */
+  alongsideLengths: 2.5,
+  /** The most a runner moves across the track in one furlong, in slots. */
+  maxLateralPerFurlong: 2,
 } as const;
 
 interface RunnerState {
@@ -357,17 +363,51 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
       }
       r.energy = Math.max(0, r.energy - cost);
 
-      // Lateral drift toward the pack after the first two furlongs.
-      if (k >= 2 && tag !== RACE_EVENT.blocked) {
-        const drift = Math.round((LATERAL_SLOTS / 2 - 0.5 - r.slot) * 0.25);
-        const wobble = r.jitter.int(-1, 1);
-        r.slot = Math.max(0, Math.min(LATERAL_SLOTS - 1, r.slot + drift + wobble));
-      }
-
       event[i * S + k] = tag;
       energy[i * S + k] = Math.round(r.energy);
-      slot[i * S + k] = r.slot;
     }
+
+    // Lateral (DESIGN.md §8 "Lateral model"): from the third furlong every runner wants the
+    // rail. Placed leader first, each takes the lowest slot no runner alongside it already
+    // holds, at most two slots a furlong, so the field strings out along the rail with the
+    // rest fanned outside it and never two abreast in one slot.
+    if (k >= ENGINE.railDriftFromSegment) {
+      const order = runners
+        .map((_, i) => i)
+        .sort(
+          (x, y) => (runners[x] as RunnerState).time - (runners[y] as RunnerState).time || x - y,
+        );
+      // Runners blocked or switching this furlong hold their ground and are placed first, so
+      // nobody takes the slot they keep.
+      const holds = (i: number) => {
+        const tag = event[i * S + k];
+        return tag === RACE_EVENT.blocked || tag === RACE_EVENT.switched;
+      };
+      const placed: RunnerState[] = order.filter(holds).map((i) => runners[i] as RunnerState);
+      for (const i of order) {
+        const r = runners[i] as RunnerState;
+        if (!holds(i)) {
+          const held = new Set<number>();
+          for (const o of placed) {
+            if ((Math.abs(o.time - r.time) * r.lastSpeed) / LENGTH_F <= ENGINE.alongsideLengths) {
+              held.add(o.slot);
+            }
+          }
+          let target = 0;
+          while (held.has(target)) target++;
+          const step = Math.max(
+            -ENGINE.maxLateralPerFurlong,
+            Math.min(ENGINE.maxLateralPerFurlong, target - r.slot),
+          );
+          const wobble = r.jitter.int(-1, 1);
+          let next = Math.max(0, Math.min(LATERAL_SLOTS - 1, r.slot + step + wobble));
+          while (held.has(next) && next < LATERAL_SLOTS - 1) next++;
+          r.slot = next;
+        }
+        placed.push(r);
+      }
+    }
+    for (let i = 0; i < n; i++) slot[i * S + k] = (runners[i] as RunnerState).slot;
 
     // Positions relative to the leader at this boundary.
     let tMin = Number.POSITIVE_INFINITY;

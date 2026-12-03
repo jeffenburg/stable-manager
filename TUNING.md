@@ -384,3 +384,12 @@ Harness: 42 ticked days of seed 42 before → after: 191 races run → 670; mean
 training 1.58 (one every 27 days) → 2.68 (one every 16 days); a ticked day on the laptop 130 ms → 784 ms, then
 228 ms after the AI regime chooser, race money, perceived marks and the busy-horse check stopped rescanning the
 world per horse and per entry (`regimeIndex`, `pointEstimate` memo, `dayNumber`). World generation 0.26 s.
+
+## 2026-12-03 — the lateral model: runners take the rail
+Constant: `packages/sim/src/racing/engine.ts` / lateral drift toward the centre slot (25% of the gap a furlong,
+±1 wobble, no occupancy) → `railDriftFromSegment` 2, `alongsideLengths` 2.5, `maxLateralPerFurlong` 2, lowest free
+slot with the leader placed first.
+Why: every runner drifted into slots 6–9 by the mile and the field stacked into one blob in the race view; nothing
+stopped two horses holding the same slot. Real fields string out along the rail.
+Harness: engine test, 14 runners over 1m: mean slot at the line 2.08 (40 synthetic 14-runner fields over 1m–1m2f; it was about 7.5 before); no two runners within a length share a
+slot. Speeds and results are unchanged by construction (the lateral pass reads times, never writes them).

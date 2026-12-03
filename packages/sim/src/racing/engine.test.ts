@@ -190,6 +190,31 @@ describe("simulateRace", () => {
     expect(share(2)).toBeGreaterThan(share(-2) + 0.3);
   });
 
+  it("the field forms along the rail, never two abreast in one slot", () => {
+    const setup = fieldFor(8, 14);
+    const log = simulateRace(setup, "rail");
+    const S = log.segments.length;
+    const n = log.runners.length;
+    const at = (arr: readonly number[], i: number, k: number) => arr[i * S + k] ?? 0;
+    for (let k = 2; k < S; k++) {
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          // Positions are in furlongs; within a length of each other.
+          if (Math.abs(at(log.position, i, k) - at(log.position, j, k)) / LENGTH_F <= 1) {
+            expect(at(log.slot, i, k), `segment ${k}: runners ${i} and ${j}`).not.toBe(
+              at(log.slot, j, k),
+            );
+          }
+        }
+      }
+    }
+    const lastSlots = Array.from({ length: n }, (_, i) => at(log.slot, i, S - 1));
+    const mean = lastSlots.reduce((a, b) => a + b, 0) / n;
+    expect(mean).toBeLessThan(6);
+    expect(Math.min(...lastSlots)).toBe(0);
+    expect(simulateRace(setup, "rail")).toEqual(log);
+  });
+
   it("runs a 16-runner race in a sane time (the 5 ms gate is `pnpm harness speed`)", () => {
     const field = fieldFor(7, 16, "speed");
     for (let i = 0; i < 20; i++) simulateRace(field, `warm-${i}`); // warm up
