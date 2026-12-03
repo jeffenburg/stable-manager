@@ -313,6 +313,12 @@ Secondary button (glass):
   save to read (secondary) and Back to careers (primary). In read-only the header's play
   button becomes a padlock, disabled.
 
+### Form tab (horse profile)
+- Each run row carries, before the chevron, the mark the handicapper set on the back of it
+  (numberMd) over its move as a caption: ▲n in amber, ▼n in green, "new" in the accent for a
+  first mark. The headline strip's Mark shows the latest move within 30 days as its small
+  note in the same colours; the Yard's Form view has a Mark column with the same arrow.
+
 ### Training tab (horse profile)
 - An "Overall" section header over the four state bars, then the regime block below.
 

@@ -21,6 +21,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 import { formatDayMonth, formatMoney } from "../../lib/format";
+import { markArrow, markChangeAfter } from "../../lib/marks";
 import { signOff } from "../../lib/people";
 import { attributeRows, describeSurfaces, rangeText, STYLE_LABEL } from "../../lib/perceived";
 import { goingShort } from "../../lib/racecard";
@@ -166,6 +167,7 @@ export function FormTab({ horse, world, ours }: { horse: Horse; world: World; ou
                 </Caption>
               ) : null}
             </View>
+            <MarkMove horse={horse} raceId={run.race_id} />
             <Ionicons
               name="chevron-forward"
               size={16}
@@ -399,6 +401,25 @@ export function FinanceTab({
 
 // ---------------------------------------------------------------------------
 
+/** What the handicapper did on the back of a run: the new mark over its move, or nothing. */
+function MarkMove({ horse, raceId }: { horse: Horse; raceId: string }) {
+  const change = markChangeAfter(horse, raceId);
+  if (!change) return null;
+  const arrow = markArrow(change);
+  const tone =
+    change.from === null ? colors.accent : change.to > change.from ? colors.warn : colors.good;
+  return (
+    <View style={styles.markMove}>
+      <DisplayText size={type.numberMd} weight={800} color={colors.text} align="right">
+        {String(change.to)}
+      </DisplayText>
+      <Caption color={tone} align="right">
+        {arrow || "new"}
+      </Caption>
+    </View>
+  );
+}
+
 function Fact({ label, value, style }: { label: string; value: string; style?: ViewStyle }) {
   return (
     <View style={[styles.fact, style]}>
@@ -487,6 +508,7 @@ const styles = StyleSheet.create({
   placingWon: { backgroundColor: colors.accent },
   note: { marginTop: 3, fontStyle: "italic" },
   flex: { flex: 1, minWidth: 0 },
+  markMove: { alignItems: "flex-end", minWidth: 30, marginTop: 2 },
   kv: {
     flexDirection: "row",
     justifyContent: "space-between",

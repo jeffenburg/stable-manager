@@ -25,6 +25,7 @@ import { PlayerHeader } from "../../components/PlayerHeader";
 import { RunnerRow } from "../../components/racing/RunnerRow";
 import { Silks } from "../../components/Silks";
 import { flatMark, ownerName } from "../../lib/horse";
+import { markArrow, recentMarkChange } from "../../lib/marks";
 import { STATUS_LABEL } from "../../lib/perceived";
 import { upcomingRunners } from "../../lib/runners";
 import { usePlayerStable } from "../../state/selectors";
@@ -167,7 +168,21 @@ export default function HorseScreen() {
 
       <HeadlineStrip
         items={[
-          { value: mark === null ? "—" : String(mark), label: "Mark", color: colors.accent },
+          {
+            value: mark === null ? "—" : String(mark),
+            label: "Mark",
+            color: colors.accent,
+            ...(markArrow(recentMarkChange(horse, world.current_date))
+              ? {
+                  note: markArrow(recentMarkChange(horse, world.current_date)),
+                  noteColor:
+                    (recentMarkChange(horse, world.current_date)?.to ?? 0) >
+                    (recentMarkChange(horse, world.current_date)?.from ?? 0)
+                      ? colors.warn
+                      : colors.good,
+                }
+              : {}),
+          },
           ours
             ? {
                 value: String(Math.round(horse.state.fitness)),

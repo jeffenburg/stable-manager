@@ -10,6 +10,7 @@ import {
 } from "@stable/sim";
 import { typeColors } from "../ui/tokens";
 import { ageSex, flatMark, nextRun, nextRunSortKey, typeCode } from "./horse";
+import { markDelta, recentMarkChange } from "./marks";
 
 /**
  * The Yard's views (DESIGN.md §14 "Yard views"): which columns the one-line
@@ -296,6 +297,22 @@ export const COLUMNS: Record<YardView, Column[]> = {
       align: "right",
       cell: (h) => ({ text: String(record(h)?.wins ?? 0) }),
       sortValue: (h) => record(h)?.wins ?? 0,
+      defaultDir: "desc",
+    },
+    {
+      key: "markTrend",
+      label: "Mark",
+      width: 44,
+      align: "right",
+      // The mark with the handicapper's latest move as the arrow; down is green for a handicapper.
+      cell: (h, ctx) => {
+        const mark = flatMark(h);
+        const delta = markDelta(recentMarkChange(h, ctx.world.current_date));
+        return mark === null
+          ? { text: "—", tone: "muted" }
+          : { text: String(mark), delta, lowerIsBetter: true };
+      },
+      sortValue: (h) => flatMark(h),
       defaultDir: "desc",
     },
     {
