@@ -113,6 +113,14 @@ export function FormTab({ horse, world, ours }: { horse: Horse; world: World; ou
   );
   return (
     <>
+      <SectionHeader
+        title="Results"
+        right={
+          <Caption>
+            {runs.length === 0 ? "unraced" : `${runs.length} ${runs.length === 1 ? "run" : "runs"}`}
+          </Caption>
+        }
+      />
       <Pane paddingVertical={4} paddingHorizontal={12}>
         {runs.length === 0 ? (
           <View style={styles.formRow}>
