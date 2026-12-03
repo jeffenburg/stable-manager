@@ -124,7 +124,8 @@ Secondary button (glass):
 - **Section header** (between panels: "Entries so far", "Prize money", "Inbox"):
   13px condensed caps, 700, soft text colour, 0.08em tracking, text shadow, with
   an optional caption on the right. The 10px label is for fields and columns only.
-- **Headline strip**: 3–5 big numbers in one panel (the horse profile: three, mark ·
+- **Headline strip**: 3–5 big numbers in one panel; a small figure may sit beside a value
+  (the fitness change after a run, 12px, green or amber), the label stays one word (the horse profile: three, mark ·
   fitness or age · form figures, 3 Dec 2026), separated by hairlines,
   label underneath in 10px uppercase.
 - **Attribute table**: two columns of `label … number`, 6px row padding,
@@ -301,9 +302,10 @@ Secondary button (glass):
   button becomes a padlock, disabled.
 
 ### Regime block (horse profile, Training tab)
-- One pane: the 10px label, then the regime's two-letter code as a solid pill (accent for
-  work regimes, critical for box rest, quiet otherwise) beside the regime name in 22px
-  condensed caps, the gallop type as a glass pill on the right; the one-line effect in
+- A "Regime" section header, then one pane: the regime name in 22px condensed caps (the
+  two-letter code pill went on 3 Dec 2026; the codes stay in the Yard list), the gallop type
+  as a glass pill on the right; the three facts (Ceiling, Per week, Wear) share the row
+  equally; the one-line effect in
   13px soft text; three facts in a row (fitness ceiling, per-week up/down, wear on legs
   in words from the regime, never the horse's hidden soundness); an injury line with a
   critical pill when hurt; the Change regime button. The last work report follows as a

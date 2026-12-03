@@ -41,6 +41,7 @@ import { conditionWords } from "../../../lib/unsaddling";
 import { usePrefsStore } from "../../../state/prefs-store";
 import { usePreviewStore } from "../../../state/preview-store";
 import { useRaceLog } from "../../../state/race-log";
+import { useSeenStore } from "../../../state/seen-store";
 import { usePlayerStable } from "../../../state/selectors";
 import { useWorldStore } from "../../../state/world-store";
 import {
@@ -87,6 +88,8 @@ export default function LiveRaceScreen() {
   const view = useRef<RaceViewHandle>(null);
   const showEnergy = usePrefsStore((s) => s.showEnergy);
   const showSprites = usePrefsStore((s) => s.showSprites);
+  const unsaddled = useSeenStore((s) => (id ? !!s.unsaddled[id] : false));
+  const markUnsaddled = useSeenStore((s) => s.markUnsaddled);
   const storedLog = useRaceLog(id);
   // A race opened from the dev screen for a look: its jockeys come from the synthetic field.
   const preview = usePreviewStore((s) => (s.preview && s.preview.raceId === id ? s.preview : null));
@@ -258,16 +261,17 @@ export default function LiveRaceScreen() {
                   }
                 />
                 <Button
-                  label={ours.size > 0 ? "Unsaddle" : "Done"}
+                  label={ours.size > 0 && !unsaddled ? "Unsaddle" : "Done"}
                   flex
-                  onPress={() =>
-                    ours.size > 0
-                      ? router.replace({
-                          pathname: "/race/unsaddling/[id]",
-                          params: { id: race.id },
-                        })
-                      : router.replace("/(tabs)")
-                  }
+                  onPress={() => {
+                    if (ours.size > 0 && !unsaddled) {
+                      markUnsaddled(race.id);
+                      router.replace({
+                        pathname: "/race/unsaddling/[id]",
+                        params: { id: race.id },
+                      });
+                    } else router.replace("/(tabs)");
+                  }}
                 />
               </>
             )}

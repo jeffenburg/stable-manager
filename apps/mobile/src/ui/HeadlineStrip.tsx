@@ -7,6 +7,9 @@ export interface HeadlineItem {
   value: string;
   label: string;
   color?: string;
+  /** A small figure beside the value (the change in fitness after a run), in its own colour. */
+  note?: string;
+  noteColor?: string;
   /** A small coloured dot before the label (the surface under a trip). */
   dot?: string;
   /** A tappable tile (the Horses count opens the Yard). */
@@ -26,9 +29,16 @@ export function HeadlineStrip({ items }: { items: readonly HeadlineItem[] }) {
           onPress={item.onPress}
           style={({ pressed }) => [styles.cell, i > 0 && styles.divided, pressed && styles.pressed]}
         >
-          <DisplayText size={type.headline} weight={800} color={item.color} align="center">
-            {item.value}
-          </DisplayText>
+          <View style={styles.valueRow}>
+            <DisplayText size={type.headline} weight={800} color={item.color} align="center">
+              {item.value}
+            </DisplayText>
+            {item.note ? (
+              <DisplayText size={12} weight={700} color={item.noteColor} style={styles.note}>
+                {item.note}
+              </DisplayText>
+            ) : null}
+          </View>
           <View style={styles.labelRow}>
             {item.dot ? <View style={[styles.dot, { backgroundColor: item.dot }]} /> : null}
             <Label align="center" numberOfLines={1}>
@@ -47,5 +57,7 @@ const styles = StyleSheet.create({
   divided: { borderLeftWidth: 1, borderLeftColor: lines.divider },
   pressed: { opacity: 0.6 },
   labelRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  valueRow: { flexDirection: "row", alignItems: "flex-end", gap: 3 },
+  note: { paddingBottom: 3 },
   dot: { width: 7, height: 7, borderRadius: 3.5 },
 });

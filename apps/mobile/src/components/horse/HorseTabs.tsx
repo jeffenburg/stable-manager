@@ -9,7 +9,6 @@ import {
   horseEarnings,
   type PerceivedAttributes,
   REGIMES,
-  type RegimeKind,
   type Run,
   regimeOf,
   type Stable,
@@ -20,7 +19,7 @@ import {
 } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 import { formatDayMonth, formatMoney } from "../../lib/format";
 import { signOff } from "../../lib/people";
 import { attributeRows, describeSurfaces, rangeText, STYLE_LABEL } from "../../lib/perceived";
@@ -41,6 +40,7 @@ import {
   lines,
   Pane,
   Pill,
+  SectionHeader,
   StatBar,
   type,
 } from "../../ui";
@@ -234,26 +234,31 @@ export function TrainingTab({ horse, world }: { horse: Horse; world: World }) {
           />
         </View>
       </Pane>
+      <SectionHeader title="Regime" />
       <Pane paddingVertical={12} paddingHorizontal={14} contentStyle={styles.regime}>
         <View style={styles.regimeHead}>
-          <View style={styles.flex}>
-            <Label>Regime</Label>
-            <View style={styles.regimeTitle}>
-              <Pill label={spec.code} color={regimeColour(regime.kind, spec.work)} />
-              <DisplayText size={type.headline} weight={800} uppercase numberOfLines={1}>
-                {spec.label}
-              </DisplayText>
-            </View>
-          </View>
+          <DisplayText
+            size={type.headline}
+            weight={800}
+            uppercase
+            numberOfLines={1}
+            style={styles.flex}
+          >
+            {spec.label}
+          </DisplayText>
           {regime.gallop ? <Pill label={`${regime.gallop} gallop`} variant="glass" /> : null}
         </View>
         <BodyText size={type.row} color={colors.textSoft}>
           {spec.effect}
         </BodyText>
         <View style={styles.regimeFacts}>
-          <Fact label="Fitness ceiling" value={String(spec.ceiling)} />
-          <Fact label="Per week" value={`+${spec.upPerWeek} / −${spec.downPerWeek}`} />
-          <Fact label="Wear on legs" value={wearWords(spec.injuryMult)} />
+          <Fact label="Ceiling" value={String(spec.ceiling)} style={styles.regimeFact} />
+          <Fact
+            label="Per week"
+            value={`+${spec.upPerWeek} / −${spec.downPerWeek}`}
+            style={styles.regimeFact}
+          />
+          <Fact label="Wear" value={wearWords(spec.injuryMult)} style={styles.regimeFact} />
         </View>
         {injured ? (
           <View style={styles.injuryRow}>
@@ -393,9 +398,9 @@ export function FinanceTab({
 
 // ---------------------------------------------------------------------------
 
-function Fact({ label, value }: { label: string; value: string }) {
+function Fact({ label, value, style }: { label: string; value: string; style?: ViewStyle }) {
   return (
-    <View style={styles.fact}>
+    <View style={[styles.fact, style]}>
       <Label>{label}</Label>
       <DisplayText size={19} weight={700}>
         {value}
@@ -435,14 +440,6 @@ function KeyValue({
   );
 }
 
-/** The regime's pill colour: work in the accent, box rest in the critical colour, the rest quiet. */
-function regimeColour(kind: RegimeKind, work: boolean): string {
-  if (kind === "box_rest") return colors.bad;
-  if (work) return colors.accent;
-  if (kind === "swimming") return "#3a7aa6";
-  return "#5e5852";
-}
-
 /** The regime's injury multiplier in words; never the horse's own hidden soundness. */
 function wearWords(mult: number): string {
   if (mult <= 0.3) return "very little";
@@ -469,7 +466,8 @@ const styles = StyleSheet.create({
   regime: { gap: 10 },
   regimeHead: { flexDirection: "row", alignItems: "center", gap: 10 },
   regimeTitle: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 },
-  regimeFacts: { flexDirection: "row", justifyContent: "space-between" },
+  regimeFacts: { flexDirection: "row", gap: 8 },
+  regimeFact: { width: "auto", flex: 1, minWidth: 0 },
   injuryRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   barCell: { width: "45%" },
   pressNote: { paddingHorizontal: 4 },

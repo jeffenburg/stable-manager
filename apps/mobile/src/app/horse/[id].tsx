@@ -110,10 +110,7 @@ export default function HorseScreen() {
   const lastRun = formFor(world, horse.id)[0];
   const recentChange =
     lastRun && daysBetween(lastRun.date, world.current_date) <= 2 ? lastRun.fitness_change : null;
-  const fitnessText =
-    recentChange === null || Math.round(recentChange) === 0
-      ? String(Math.round(horse.state.fitness))
-      : `${Math.round(horse.state.fitness)} ${recentChange > 0 ? "▲" : "▼"}${Math.abs(Math.round(recentChange))}`;
+  const fitnessChange = recentChange === null ? 0 : Math.round(recentChange);
   const activeTab: Tab = ours || tab === "profile" || tab === "form" ? tab : "press";
 
   return (
@@ -169,9 +166,14 @@ export default function HorseScreen() {
           { value: mark === null ? "—" : String(mark), label: "Mark", color: colors.accent },
           ours
             ? {
-                value: fitnessText,
-                label: recentChange === null ? "Fitness" : "Fitness · after the run",
-                ...(recentChange !== null && recentChange > 0 ? { color: colors.good } : {}),
+                value: String(Math.round(horse.state.fitness)),
+                label: "Fitness",
+                ...(fitnessChange !== 0
+                  ? {
+                      note: `${fitnessChange > 0 ? "▲" : "▼"}${Math.abs(fitnessChange)}`,
+                      noteColor: fitnessChange > 0 ? colors.good : colors.warn,
+                    }
+                  : {}),
               }
             : { value: String(age), label: "Age" },
           { value: formFigures(formFor(world, horse.id)), label: "Form" },
