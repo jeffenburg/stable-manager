@@ -27,6 +27,9 @@ export interface CalendarOptions {
   tracks: readonly Track[];
   /** Default penalty table for races that carry penalties (content wfa.json). */
   default_penalties: PatternPenalties;
+  /** Where ids start: a season rolled onto a world continues after its fixtures and races. */
+  first_fixture_index?: number;
+  first_race_index?: number;
 }
 
 /** Race types that carry the default penalty table when the template does not say otherwise. */
@@ -88,7 +91,7 @@ export function generateCalendar(
     const track = trackById.get(ft.track_id);
     if (!track)
       throw new Error(`Fixture template ${ft.id} references unknown track ${ft.track_id}`);
-    const fixtureId = `fixture_${String(fixtures.length + 1).padStart(5, "0")}`;
+    const fixtureId = `fixture_${String((opts.first_fixture_index ?? 0) + fixtures.length + 1).padStart(5, "0")}`;
     const wx = rng.fork(`weather:${ft.id}:${date}`);
     fixtures.push({
       id: fixtureId,
@@ -107,7 +110,7 @@ export function generateCalendar(
     for (const slot of ft.races) {
       const course = pickCourse(track, slot.distance_f);
       races.push({
-        id: `race_${String(races.length + 1).padStart(5, "0")}`,
+        id: `race_${String((opts.first_race_index ?? 0) + races.length + 1).padStart(5, "0")}`,
         fixture_id: fixtureId,
         race_template_id: slot.id,
         name: slot.fixed_name ?? genericRaceName(slot),
