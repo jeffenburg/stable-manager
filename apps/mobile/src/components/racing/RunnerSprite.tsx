@@ -390,9 +390,13 @@ function NeckHead({
     const endX = SHOULDER.x + Math.sin(rad) * NECK.len;
     const endY = SHOULDER.y - Math.cos(rad) * NECK.len;
     return {
-      left: endX - HEAD.w / 2,
-      top: endY - HEAD.pivot,
-      transform: [{ rotate: `${neckDeg - HEAD.base - pose.value.head}deg` }],
+      // Placed by translation, never by left/top: those are layout props and a layout per
+      // frame per horse is what took the race view to 7 fps on the new architecture.
+      transform: [
+        { translateX: endX - HEAD.w / 2 },
+        { translateY: endY - HEAD.pivot },
+        { rotate: `${neckDeg - HEAD.base - pose.value.head}deg` },
+      ],
     };
   });
   const h = HEAD.len + HEAD.pivot;
@@ -401,7 +405,7 @@ function NeckHead({
     <Animated.View
       style={[
         styles.abs,
-        { width: HEAD.w, height: h, transformOrigin: `${cx}px ${HEAD.pivot}px` },
+        { left: 0, top: 0, width: HEAD.w, height: h, transformOrigin: `${cx}px ${HEAD.pivot}px` },
         style,
       ]}
     >

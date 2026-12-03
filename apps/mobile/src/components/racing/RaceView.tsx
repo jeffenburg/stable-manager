@@ -727,6 +727,15 @@ function RunnerMarker({
   });
 
   // The gait, the jockey's drive and standing still blend over a few tenths so nothing pops.
+  // Which of four draw layers across the track the horse is in; set from the JS side when
+  // it changes (a few times a race), since zIndex must never be animated per frame.
+  const [layer, setLayer] = useState(0);
+  useAnimatedReaction(
+    () => Math.round((1 - frame.value.depth) * 4),
+    (l, prev) => {
+      if (l !== prev) runOnJS(setLayer)(l);
+    },
+  );
   const gaitSv = useSharedValue<number>(GAIT.canter);
   const pushedSv = useSharedValue(0);
   const standSv = useSharedValue(0);
@@ -767,8 +776,6 @@ function RunnerMarker({
   const spriteWrapStyle = useAnimatedStyle(() => {
     const k = VIEW.spriteScale * (1 - (1 - FAR_SCALE) * frame.value.depth) * frame.value.zoom;
     return {
-      // Four draw layers across the track, so the order rarely changes mid-race.
-      zIndex: Math.round((1 - frame.value.depth) * 4),
       opacity: frame.value.weak ? 0.8 : 1,
       transform: [
         { translateX: frame.value.x - SPRITE_FRONT },
@@ -784,22 +791,24 @@ function RunnerMarker({
   const glowStyle = useAnimatedStyle(() => ({
     opacity: frame.value.effort ? 1 : 0,
   }));
+  // Only transforms and opacity are animated anywhere in the view (3 Dec 2026): on the new
+  // architecture a width, left, top or zIndex animated per frame forces a shadow-tree commit
+  // each frame, and sixteen horses' worth of those took the UI thread to 7 fps.
   const trailStyle = useAnimatedStyle(() => ({
-    width: frame.value.trail,
     opacity: frame.value.trail > 0 ? (frame.value.effort ? 0.8 : 0.45) : 0,
-    transform: [{ translateX: -frame.value.trail }],
+    transform: [{ scaleX: Math.max(0.001, frame.value.trail / TRAIL_MAX) }],
   }));
 
   if (sprites) {
     return (
       <Animated.View
-        style={[styles.runner, styles.spriteWrap, spriteWrapStyle]}
+        style={[styles.runner, styles.spriteWrap, { zIndex: layer }, spriteWrapStyle]}
         pointerEvents="none"
       >
         <Animated.View
           style={[
             styles.trail,
-            { backgroundColor: runner.colour, top: TRAIL_Y, left: TRAIL_X },
+            { backgroundColor: runner.colour, top: TRAIL_Y, left: TRAIL_X - TRAIL_MAX },
             trailStyle,
           ]}
         />
@@ -820,7 +829,11 @@ function RunnerMarker({
       pointerEvents="none"
     >
       <Animated.View
-        style={[styles.trail, { backgroundColor: runner.colour, top: half - 2 }, trailStyle]}
+        style={[
+          styles.trail,
+          { backgroundColor: runner.colour, top: half - 2, left: -TRAIL_MAX },
+          trailStyle,
+        ]}
       />
       <Animated.View
         style={[
@@ -1018,7 +1031,13 @@ const styles = StyleSheet.create({
   },
   runner: { position: "absolute", top: 0, left: 0, alignItems: "center" },
   spriteWrap: { width: SPRITE_W, height: SPRITE_H, transformOrigin: "88% 100%" },
-  trail: { position: "absolute", left: 0, height: 4, borderRadius: 2 },
+  trail: {
+    position: "absolute",
+    width: TRAIL_MAX,
+    height: 4,
+    borderRadius: 2,
+    transformOrigin: "100% 50%",
+  },
   disc: {
     alignItems: "center",
     justifyContent: "center",

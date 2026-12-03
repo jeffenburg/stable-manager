@@ -263,6 +263,10 @@ Secondary button (glass):
   64 framed, name 26 px condensed uppercase, jockey, "Won by ½ length from …" with the time to
   hundredths, prize in green; list max 300 px, rows 40 px with 26 px silks, margin to the one in
   front, prize; Close 40 px secondary. The live view fades out over 450 ms as it appears.
+- Race view rule (3 Dec 2026): only transforms and opacity are animated per frame. Width,
+  left, top and zIndex each force a shadow-tree commit on the new architecture; the trail is
+  a 36 px bar scaled from its right end, the head is placed by translate, and the draw layer
+  (four across the track) is React state set when it changes. Before: 7 fps on the UI thread.
 - Gaits (3 Dec 2026): canter 0.6 s a stride, gallop 0.45 s, flat out 0.42 s; gait blend
   0.4 s; canter below 70% of par, flat out above 104% or when driven. Flat out is the gallop
   stretched: legs ×1.18, body 1.2 px lower, neck −8° with ×1.3 swing, head −10°, jockey
