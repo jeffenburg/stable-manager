@@ -11,7 +11,7 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../../components/PlayerHeader";
 import {
@@ -19,9 +19,10 @@ import {
   type RaceViewHandle,
   type RaceViewStage,
 } from "../../../components/racing/RaceView";
+import { ResultFlash } from "../../../components/racing/ResultFlash";
 import { Silks } from "../../../components/Silks";
 import { formatMoney, formatPersonShort } from "../../../lib/format";
-import { coatFor } from "../../../lib/gallop";
+import { coatFor, runnerVariant } from "../../../lib/gallop";
 import { previewRace, previewSeed } from "../../../lib/preview-race";
 import { raceContext } from "../../../lib/racecard";
 import { distanceLabel, prizeBreakdown, raceTitle, shortTrackName } from "../../../lib/races";
@@ -114,6 +115,10 @@ export default function LiveRaceScreen() {
       colour: silksColour(h ? silksFor(world, h) : null),
       silks: h ? silksFor(world, h) : null,
       coat: coatFor(h?.id ?? `No ${i + 1}`),
+      variant: runnerVariant(
+        h?.id ?? `No ${i + 1}`,
+        h?.perceived_attributes.constitution.mean ?? 50,
+      ),
       ours: ours.has(i),
     }));
     return { ctx, log, horses, names, ours, runs, jockeys, commentary, model, viewRunners };
@@ -128,6 +133,7 @@ export default function LiveRaceScreen() {
   );
   const [expanded, setExpanded] = useState(false);
   const [stage, setStage] = useState<RaceViewStage>(mode === "result" ? "eased" : "going_behind");
+  const [flash, setFlash] = useState(false);
 
   // Opened straight at the result with the log still loading from the save: jump to the finish once it is in.
   useEffect(() => {
@@ -156,7 +162,10 @@ export default function LiveRaceScreen() {
     if (phase !== "frozen" || !data) return;
     const margin = data.log.result.lengths_behind[1] ?? 0;
     const hold = margin <= VIEW.tightLengths ? VIEW.holdTightMs : VIEW.holdMs;
-    const t = setTimeout(() => setPhase("result"), hold);
+    const t = setTimeout(() => {
+      setPhase("result");
+      setFlash(true);
+    }, hold);
     return () => clearTimeout(t);
   }, [phase, data]);
 
@@ -177,7 +186,8 @@ export default function LiveRaceScreen() {
   const finished = phase === "result";
   const time = Math.min(model.total, tenths / 10);
   const furlongsLeft = finished || phase === "frozen" ? 0 : furlongsLeftAt(model, time);
-  const segment = Math.min(S - 1, passed);
+  // Line k and the statuses describe the end of segment k, so they wait for the leader to get there.
+  const segment = Math.min(S - 1, Math.max(0, passed - 1));
   const order = orderAtTime(model, time);
   const ourIndex = [...ours][0];
   const ourHorse = ourIndex === undefined ? undefined : horses[ourIndex];
@@ -191,8 +201,8 @@ export default function LiveRaceScreen() {
   );
   const asideName = assistant ? assistant.first_name : "the yard";
 
-  // Commentary: line k appears when the leader passes boundary k (line 0 at the off).
-  const shownLines = Math.min(S, passed + 1);
+  // Commentary: line k appears when the leader reaches the end of segment k; line 0 at the off.
+  const shownLines = Math.max(1, Math.min(S, passed));
   const recent = Array.from({ length: shownLines }, (_, j) => shownLines - 1 - j).slice(
     0,
     COMMENTARY_LINES,
@@ -314,28 +324,47 @@ export default function LiveRaceScreen() {
         </View>
       ) : null}
 
-      <Pane paddingVertical={8} paddingHorizontal={8}>
-        <RaceView
-          key={race.id}
-          ref={view}
-          model={model}
-          runners={viewRunners}
-          surfaceColour={SURFACE_COLOUR[course.surface]}
-          prestige={track.prestige}
-          playing={phase === "running"}
-          speed={speed}
-          showSprites={showSprites}
-          startAtLine={mode === "result"}
-          onBoundary={onBoundary}
-          onClock={onClock}
-          onLine={onLine}
-          onStage={onStage}
-        />
-        <View style={styles.bandFooter}>
-          <Caption>{ourHorse ? `Orange ring = ${ourHorse.name}` : ""}</Caption>
-          <Caption>{course.name}</Caption>
-        </View>
-      </Pane>
+      {!finished ? (
+        <Animated.View exiting={FadeOut.duration(450)} layout={LinearTransition.duration(450)}>
+          <Pane paddingVertical={8} paddingHorizontal={8}>
+            <RaceView
+              key={race.id}
+              ref={view}
+              model={model}
+              runners={viewRunners}
+              surfaceColour={SURFACE_COLOUR[course.surface]}
+              prestige={track.prestige}
+              playing={phase === "running"}
+              speed={speed}
+              showSprites={showSprites}
+              startAtLine={mode === "result"}
+              onBoundary={onBoundary}
+              onClock={onClock}
+              onLine={onLine}
+              onStage={onStage}
+            />
+            <View style={styles.bandFooter}>
+              <Caption>{ourHorse ? `Orange ring = ${ourHorse.name}` : ""}</Caption>
+              <Caption>{course.name}</Caption>
+            </View>
+          </Pane>
+        </Animated.View>
+      ) : null}
+      <ResultFlash
+        visible={flash}
+        onClose={() => setFlash(false)}
+        title={`${shortTrackName(track.name)} · ${distanceLabel(race)} · ${raceTitle(race)}`}
+        order={log.result.order}
+        lengths={log.result.lengths_behind}
+        names={names}
+        silks={viewRunners.map((r) => r.silks)}
+        jockeys={data.jockeys}
+        ours={ours}
+        time={log.result.time_s}
+        prizes={prizeBreakdown(race.prize_fund, ctx.jurisdiction.rules.prize_distribution).map(
+          (x) => x.amount,
+        )}
+      />
 
       {!finished ? (
         <Pane paddingVertical={10} paddingHorizontal={14} contentStyle={styles.commentary}>
