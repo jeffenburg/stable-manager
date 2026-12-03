@@ -27,6 +27,7 @@ import {
   VIEW,
 } from "../../../lib/replay";
 import { placingWords } from "../../../lib/tick-log";
+import { usePrefsStore } from "../../../state/prefs-store";
 import { useRaceLog } from "../../../state/race-log";
 import { usePlayerStable } from "../../../state/selectors";
 import { useWorldStore } from "../../../state/world-store";
@@ -72,6 +73,7 @@ export default function LiveRaceScreen() {
   const playerStableId = useWorldStore((s) => s.playerStableId);
   const stable = usePlayerStable();
   const view = useRef<RaceViewHandle>(null);
+  const showEnergy = usePrefsStore((s) => s.showEnergy);
   const storedLog = useRaceLog(id);
 
   const data = useMemo(() => {
@@ -266,6 +268,7 @@ export default function LiveRaceScreen() {
           surfaceColour={SURFACE_COLOUR[course.surface]}
           playing={phase === "running"}
           speed={speed}
+          showEnergy={showEnergy}
           startAtLine={mode === "result"}
           onBoundary={onBoundary}
           onClock={onClock}

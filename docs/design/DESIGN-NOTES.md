@@ -221,6 +221,8 @@ Secondary button (glass):
   11px cue word above the runner for a second on an event change. The camera eases at
   6/s, zooms to 1.35× over the last 2f, shakes 2 px on the leader's kick, and runs at
   half speed for the last 50 m of a tight finish while the strip pulses at 7% white.
+- Energy bar (experiment, dev toggle): a 3 px track the disc's width 1 px under it,
+  filled by energy/100, colour from critical at 0 through warn at 35 to good at 65 and up.
 - Layout top to bottom: title with furlongs-to-run and clock, speed controls,
   track, commentary (newest folding in at the top), running order collapsed to
   five with our horse pinned.

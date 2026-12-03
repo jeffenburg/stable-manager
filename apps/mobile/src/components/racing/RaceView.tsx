@@ -2,6 +2,7 @@ import { LATERAL_SLOTS, RACE_EVENT } from "@stable/sim";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 import Animated, {
+  interpolateColor,
   runOnJS,
   type SharedValue,
   useAnimatedProps,
@@ -57,6 +58,8 @@ interface RaceViewProps {
   onClock?: (tenths: number) => void;
   /** The leader has reached the line. */
   onLine?: () => void;
+  /** Experiment: an energy bar under each runner (DESIGN.md §8). */
+  showEnergy?: boolean;
 }
 
 const BAND_HEIGHT = 150;
@@ -96,6 +99,7 @@ export const RaceView = forwardRef<RaceViewHandle, RaceViewProps>(function RaceV
     onBoundary,
     onClock,
     onLine,
+    showEnergy = true,
   },
   ref,
 ) {
@@ -241,6 +245,7 @@ export const RaceView = forwardRef<RaceViewHandle, RaceViewProps>(function RaceV
                 scale={scale}
                 leader={leader}
                 fieldSpeed={fieldSpeed}
+                showEnergy={showEnergy}
               />
             ))
           : null}
@@ -335,6 +340,7 @@ function RunnerMarker({
   scale,
   leader,
   fieldSpeed,
+  showEnergy,
 }: {
   index: number;
   runner: RaceViewRunner;
@@ -344,6 +350,7 @@ function RunnerMarker({
   scale: SharedValue<number>;
   leader: SharedValue<number>;
   fieldSpeed: SharedValue<number>;
+  showEnergy: boolean;
 }) {
   const size = runner.ours ? VIEW.ourDisc : VIEW.disc;
   const half = size / 2;
@@ -397,7 +404,7 @@ function RunnerMarker({
     const x = (p - camLeft.value) * PX_PER_FURLONG * scale.value - half + surgeX + check;
     const y = slotY(s, BAND_HEIGHT, INSET) - half + bobY + overshoot + wideDrift + driftY;
     const cue = age < VIEW.cueSeconds && running ? cueWord(ev) : "";
-    return { x, y, s, isLeader, effort: effort && running, weak, trail, cue };
+    return { x, y, s, isLeader, effort: effort && running, weak, trail, cue, energy: e };
   });
 
   const style = useAnimatedStyle(() => ({
@@ -420,9 +427,18 @@ function RunnerMarker({
     const below = frame.value.s < LATERAL_SLOTS / 2;
     return {
       opacity: frame.value.cue === "" ? 0 : 1,
-      transform: [{ translateY: below ? -(TAG_HEIGHT + 3) : size + 3 }],
+      transform: [{ translateY: below ? -(TAG_HEIGHT + 3) : size + 7 }],
     };
   });
+  // The energy bar: what the horse has left, green to amber to red as it drains.
+  const energyStyle = useAnimatedStyle(() => ({
+    width: (size * Math.max(0, Math.min(100, frame.value.energy))) / 100,
+    backgroundColor: interpolateColor(
+      frame.value.energy,
+      [0, 35, 65, 100],
+      [colors.bad, colors.warn, colors.good, colors.good],
+    ),
+  }));
   const cueProps = useAnimatedProps(() => ({
     text: frame.value.cue,
     defaultValue: "",
@@ -436,6 +452,11 @@ function RunnerMarker({
       <Animated.View
         style={[styles.trail, { backgroundColor: runner.colour, top: half - 2 }, trailStyle]}
       />
+      {showEnergy ? (
+        <View style={[styles.energyTrack, { top: size + 1, width: size }]}>
+          <Animated.View style={[styles.energyFill, energyStyle]} />
+        </View>
+      ) : null}
       <Animated.View style={[styles.cue, cueStyle]}>
         <AnimatedTextInput
           editable={false}
@@ -521,6 +542,15 @@ const styles = StyleSheet.create({
   markerLabel: { position: "absolute", bottom: 5, left: 4 },
   runner: { position: "absolute", top: 0, left: 0, alignItems: "center" },
   trail: { position: "absolute", left: 0, height: 4, borderRadius: 2 },
+  energyTrack: {
+    position: "absolute",
+    left: 0,
+    height: 3,
+    borderRadius: 1.5,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    overflow: "hidden",
+  },
+  energyFill: { height: 3, borderRadius: 1.5 },
   cue: {
     position: "absolute",
     top: 0,
