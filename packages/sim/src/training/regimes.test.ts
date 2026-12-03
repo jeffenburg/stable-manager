@@ -7,11 +7,13 @@ import {
   aiRegime,
   dailyInjuryRisk,
   REGIMES,
+  regimeIndex,
   regimeOf,
   setRegime,
   TRAINING,
   trainHorse,
   weeklyRisk,
+  type YARD_STYLE,
 } from "./regimes";
 
 const generated = generateWorld("42");
@@ -129,6 +131,55 @@ describe("regimes in the world", () => {
     expect(regimeOf(w2.horses.find((h) => h.id === horse0.id) as Horse).gallop).toBeNull();
   });
 
+  it("AI yards train by personality: a trader forces a backward horse, a plotter does not, a classic yard rests longer", () => {
+    const w = start;
+    const date = w.current_date;
+    const index = regimeIndex(w, date);
+    const horse = w.horses.find((h) => h.stable_id !== playerId && h.status === "in_training");
+    if (!horse?.stable_id) throw new Error("horse");
+    const facilities = w.stables.find((s) => s.id === horse.stable_id)?.facilities;
+    if (!facilities) throw new Error("facilities");
+    const withYard = (personality: keyof typeof YARD_STYLE) => ({
+      ...index,
+      yards: new Map([[horse.stable_id as string, { personality, facilities }]]),
+      runningSoon: new Set([horse.id]),
+      lastRun: new Map<string, string>(),
+    });
+    const backward: Horse = {
+      ...horse,
+      state: { ...horse.state, fitness: 60, fatigue: 20, freshness: 80 },
+    };
+    expect(aiRegime(backward, w, date, withYard("trader")).kind).toBe("strong_work");
+    expect(aiRegime(backward, w, date, withYard("plotter")).kind).toBe("work");
+    const fitEnough: Horse = { ...backward, state: { ...backward.state, fitness: 82 } };
+    expect(aiRegime(fitEnough, w, date, withYard("plotter")).kind).toBe("routine");
+    expect(aiRegime(fitEnough, w, date, withYard("festival_targeter")).kind).toBe("work");
+    // Days after a run: a classic yard gives six easy days, a trader four.
+    const ran = (_days: number, personality: keyof typeof YARD_STYLE) => ({
+      ...withYard(personality),
+      lastRun: new Map([[horse.id, "2026-04-25"]]),
+    });
+    const fiveDaysOn = "2026-04-30";
+    expect(aiRegime(fitEnough, w, fiveDaysOn, ran(5, "classic_yard")).kind).toBe("easy");
+    expect(aiRegime(fitEnough, w, fiveDaysOn, ran(5, "trader")).kind).not.toBe("easy");
+    // Tired or stale horses get an easy week whoever trains them.
+    const tired: Horse = { ...fitEnough, state: { ...fitEnough.state, fatigue: 75 } };
+    expect(aiRegime(tired, w, date, withYard("trader")).kind).toBe("easy");
+    // A sprinter works on the sprint gallop.
+    const sprinter: Horse = {
+      ...backward,
+      perceived_attributes: {
+        ...backward.perceived_attributes,
+        optimal_trip: { mean: 6, sd: 1 },
+      },
+    };
+    expect(aiRegime(sprinter, w, date, withYard("balanced")).gallop).toBe("sprint");
+    // Deterministic.
+    expect(aiRegime(backward, w, date, withYard("trader"))).toEqual(
+      aiRegime(backward, w, date, withYard("trader")),
+    );
+  });
+
   it("AI yards work a horse that has a run inside a fortnight", () => {
     let w = start;
     for (let i = 0; i < 3; i++) w = tickDay(w).world;
@@ -148,12 +199,17 @@ describe("regimes in the world", () => {
     });
     const horse = w.horses.find((h) => h.id === entered?.horse_id);
     if (!horse) throw new Error("no AI entry");
-    expect(aiRegime(horse, w, w.current_date).kind).toBe("work");
+    expect(["work", "strong_work", "routine", "easy"]).toContain(
+      aiRegime(horse, w, w.current_date).kind,
+    );
     const idle = w.horses.find(
       (h) =>
         h.stable_id !== playerId &&
         !w.entries.some((e) => e.horse_id === h.id) &&
-        h.status === "in_training",
+        h.status === "in_training" &&
+        h.state.fitness >= 60 &&
+        h.state.fatigue < 70 &&
+        h.state.freshness >= 50,
     );
     if (idle) expect(aiRegime(idle, w, w.current_date).kind).toBe("routine");
   });

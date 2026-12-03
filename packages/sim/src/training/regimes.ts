@@ -1,6 +1,7 @@
 import { updateEstimate } from "../perception/learn";
 import type { Rng } from "../rng";
 import type {
+  Facilities,
   Horse,
   Injury,
   IsoDate,
@@ -8,10 +9,11 @@ import type {
   Regime,
   RegimeKind,
   Staff,
+  TrainerPersonality,
   WorkGallop,
   World,
 } from "../schema";
-import { dayNumber, daysBetween, isoWeekday } from "../time/date";
+import { dayNumber, daysBetween, isoWeekday, racingAge } from "../time/date";
 
 /**
  * Training regimes, minimal (DESIGN.md §6, §20). One regime per horse; the
@@ -189,9 +191,78 @@ export function weeklyRisk(daily: number): number {
 }
 
 /**
- * What the AI yards do, and what the player's horses do until told otherwise:
- * box rest when injured, easy for five days after a run, work when a run is
- * within a fortnight, routine the rest of the time.
+ * How each kind of trainer runs a yard (DESIGN.md §12, built 3 Dec 2026): the regime
+ * library is the player's, the choice is the personality's. Days of easy work after a
+ * run; the fitness the yard wants a horse at for a run; whether it will use strong work
+ * to get there; whether it brings idle horses forward or lets them tick over; how low
+ * freshness may fall before the horse gets an easy week.
+ */
+export const YARD_STYLE: Record<
+  TrainerPersonality,
+  {
+    easeDays: number;
+    targetFitness: number;
+    strongWork: boolean;
+    forwardIdle: boolean;
+    minFreshness: number;
+  }
+> = {
+  /** Keeps them short of peak until the handicapper has had his say. */
+  plotter: {
+    easeDays: 6,
+    targetFitness: 80,
+    strongWork: false,
+    forwardIdle: false,
+    minFreshness: 40,
+  },
+  /** Patient, well-found, horses looked after. */
+  classic_yard: {
+    easeDays: 6,
+    targetFitness: 90,
+    strongWork: false,
+    forwardIdle: true,
+    minFreshness: 45,
+  },
+  /** Keeps a string busy all year. */
+  all_weather_specialist: {
+    easeDays: 4,
+    targetFitness: 88,
+    strongWork: true,
+    forwardIdle: true,
+    minFreshness: 30,
+  },
+  /** Everything for the big week: fit when it matters, fresh before it. */
+  festival_targeter: {
+    easeDays: 5,
+    targetFitness: 92,
+    strongWork: true,
+    forwardIdle: false,
+    minFreshness: 45,
+  },
+  balanced: {
+    easeDays: 5,
+    targetFitness: 85,
+    strongWork: false,
+    forwardIdle: true,
+    minFreshness: 35,
+  },
+  /** Turns horses over; gets them fit fast and runs them. */
+  trader: { easeDays: 4, targetFitness: 88, strongWork: true, forwardIdle: true, minFreshness: 30 },
+};
+
+/** What a yard has to train with, for the AI's choice of gallop and regime. */
+export interface YardShape {
+  personality: TrainerPersonality;
+  facilities: Facilities;
+}
+
+/**
+ * What the AI yards do, and what the player's horses do until told otherwise. Box rest
+ * when injured; easy after a run, when tired or when stale; with a run inside a
+ * fortnight, work toward the yard's target fitness (strong work for the yards that use
+ * it, a sprint gallop for a sprinter, the hill where there is one); idle horses brought
+ * forward by the yards that do that, an away day for a green two-year-old where the yard
+ * has stalls; routine canters otherwise.
  */
 export function aiRegime(
   horse: Horse,
@@ -200,9 +271,38 @@ export function aiRegime(
   index: RegimeIndex = regimeIndex(world, date),
 ): Regime {
   if (horse.status === "injured") return { kind: "box_rest", gallop: null };
+  const yard = horse.stable_id ? index.yards.get(horse.stable_id) : undefined;
+  const style = YARD_STYLE[yard?.personality ?? "balanced"];
+  const facilities = yard?.facilities;
+  const s = horse.state;
   const lastRun = index.lastRun.get(horse.id);
-  if (lastRun && daysBetween(lastRun, date) <= 5) return { kind: "easy", gallop: null };
-  return index.runningSoon.has(horse.id) ? { kind: "work", gallop: "sustained" } : DEFAULT_REGIME;
+  if (lastRun && daysBetween(lastRun, date) <= style.easeDays)
+    return { kind: "easy", gallop: null };
+  if (s.fatigue >= 70 || s.freshness < style.minFreshness) return { kind: "easy", gallop: null };
+  const gallop: WorkGallop =
+    horse.perceived_attributes.optimal_trip.mean <= 7
+      ? "sprint"
+      : facilities?.gallops.includes("uphill")
+        ? "uphill"
+        : "sustained";
+  if (index.runningSoon.has(horse.id)) {
+    if (style.strongWork && s.fitness < style.targetFitness - 15 && s.fatigue < 40) {
+      return { kind: "strong_work", gallop };
+    }
+    return s.fitness < style.targetFitness ? { kind: "work", gallop } : DEFAULT_REGIME;
+  }
+  if (style.forwardIdle && s.fitness < 55 && s.fatigue < 50) return { kind: "work", gallop };
+  // A green two-year-old gets an away day for the stalls, once a fortnight, where the yard has them.
+  const runs = s.handicap_marks[0]?.runs_count ?? 0;
+  if (
+    runs === 0 &&
+    facilities?.stalls &&
+    racingAge(horse.dob, date) === 2 &&
+    (dayNumber(date) + hash(horse.id)) % 14 === 0
+  ) {
+    return { kind: "away_day", gallop: null };
+  }
+  return DEFAULT_REGIME;
 }
 
 /** What `aiRegime` reads of the world, built once per tick rather than once per horse. */
@@ -211,6 +311,8 @@ export interface RegimeIndex {
   lastRun: Map<string, IsoDate>;
   /** Horses with a live entry in the next fortnight. */
   runningSoon: Set<string>;
+  /** Each stable's trainer personality and facilities. */
+  yards: Map<string, YardShape>;
 }
 
 export function regimeIndex(world: World, date: IsoDate): RegimeIndex {
@@ -228,7 +330,16 @@ export function regimeIndex(world: World, date: IsoDate): RegimeIndex {
     const d = raceDay.get(e.race_id);
     if (d !== undefined && d >= today && d - today <= 14) runningSoon.add(e.horse_id);
   }
-  return { lastRun, runningSoon };
+  const trainers = new Map(
+    world.people.flatMap((p) => (p.role === "trainer" ? [[p.id, p.attributes.personality]] : [])),
+  );
+  const yards = new Map<string, YardShape>(
+    world.stables.map((s) => [
+      s.id,
+      { personality: trainers.get(s.trainer_person) ?? "balanced", facilities: s.facilities },
+    ]),
+  );
+  return { lastRun, runningSoon, yards };
 }
 
 export interface TrainingDay {
