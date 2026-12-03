@@ -14,7 +14,8 @@ import { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../../components/PlayerHeader";
-import { formatPersonShort, formatShortDate } from "../../../lib/format";
+import { Silks } from "../../../components/Silks";
+import { formatShortDate } from "../../../lib/format";
 import { flatMark } from "../../../lib/horse";
 import {
   defaultPosition,
@@ -216,27 +217,32 @@ export default function PreRaceScreen() {
             <SectionHeader
               title={ours.length > 1 ? `Our runner · No ${row.number}` : "Our runner"}
               right={
-                <Label>
-                  {row.jockey
-                    ? `${formatPersonShort(row.jockey.first_name, row.jockey.last_name)}${row.claim > 0 ? ` (${row.claim})` : ""}`
-                    : "No jockey"}
-                </Label>
+                <Caption>
+                  {row.draw !== null ? `Drawn ${row.draw} of ${rows.length}` : "No draw yet"}
+                  {row.weight_lb === null ? "" : ` · ${formatWeight(row.weight_lb)}`}
+                </Caption>
               }
             />
-            <Pane paddingVertical={8} paddingHorizontal={12}>
-              <DisplayText
-                size={type.numberLg}
-                weight={800}
-                color={colors.accent}
-                numberOfLines={1}
-              >
-                {row.horse.name}
-              </DisplayText>
-              <Caption>
-                Draw {row.draw ?? "—"} ·{" "}
-                {row.weight_lb === null ? "" : `${formatWeight(row.weight_lb)} · `}
-                {tripVerdictLabel(trip)} · {going.label.toLowerCase()}
-              </Caption>
+            <Pane paddingVertical={10} paddingHorizontal={12} contentStyle={styles.runnerHead}>
+              {(() => {
+                const spec = silksFor(world, row.horse);
+                return spec ? <Silks spec={spec} size={36} label="Silks" /> : null;
+              })()}
+              <View style={styles.runnerText}>
+                <DisplayText
+                  size={type.numberLg}
+                  weight={800}
+                  color={colors.accent}
+                  numberOfLines={1}
+                >
+                  {row.horse.name}
+                </DisplayText>
+                <Caption numberOfLines={1}>
+                  {row.jockey
+                    ? `${row.jockey.first_name} ${row.jockey.last_name}${row.claim > 0 ? ` (claims ${row.claim})` : ""}`
+                    : "No jockey booked yet"}
+                </Caption>
+              </View>
             </Pane>
             <HeadlineStrip
               items={[
@@ -246,14 +252,33 @@ export default function PreRaceScreen() {
                   color: colors.accent,
                 },
                 { value: String(Math.round(row.horse.state.fitness)), label: "Fitness" },
-                { value: trip.short, label: "Trip", color: verdictColour(trip.tone) },
                 {
-                  value: goingShort(goingTerm(ctx)),
-                  label: going.label,
-                  color: verdictColour(going.tone),
+                  value: String(Math.round(row.horse.state.fatigue)),
+                  label: "Fatigue",
+                  color:
+                    row.horse.state.fatigue >= 70
+                      ? colors.bad
+                      : row.horse.state.fatigue >= 40
+                        ? colors.warn
+                        : colors.good,
                 },
+                { value: String(Math.round(row.horse.state.freshness)), label: "Freshness" },
               ]}
             />
+            <View style={styles.verdicts}>
+              <Verdict
+                title="Trip"
+                words={`${distanceLabel(race)} · ${trip.label.toLowerCase()}${trip.tone === "muted" && trip.label !== "Trip unknown" ? ` (likes ${trip.short})` : trip.tone === "warn" ? ` (likes ${trip.short})` : ""}`}
+                tone={trip.tone}
+              />
+              <Verdict
+                title="Ground"
+                words={`${goingShort(goingTerm(ctx))} · ${going.label.toLowerCase()}`}
+                tone={going.tone}
+              />
+            </View>
+
+            <SectionHeader title="Jockey instructions" />
 
             <Pane paddingVertical={10} paddingHorizontal={12} contentStyle={styles.controls}>
               <Label>Tactics</Label>
@@ -373,12 +398,26 @@ function Chip({
   );
 }
 
-function tripVerdictLabel(v: { label: string }): string {
-  return v.label;
-}
-
-function verdictColour(tone: "good" | "warn" | "muted"): string | undefined {
-  return tone === "good" ? colors.good : tone === "warn" ? colors.warn : undefined;
+/** One verdict in words, coloured by whether it is for or against us. */
+function Verdict({
+  title,
+  words,
+  tone,
+}: {
+  title: string;
+  words: string;
+  tone: "good" | "warn" | "muted";
+}) {
+  const colour = tone === "good" ? colors.good : tone === "warn" ? colors.bad : colors.muted;
+  const mark = tone === "good" ? "✓" : tone === "warn" ? "✕" : "·";
+  return (
+    <Pane paddingVertical={8} paddingHorizontal={12} leftBorder={colour} style={styles.verdict}>
+      <Label>{title}</Label>
+      <BodyText size={type.row} color={colour} weight={600} numberOfLines={2}>
+        {mark} {words}
+      </BodyText>
+    </Pane>
+  );
 }
 
 /** "Left-handed, 4.5f home straight." */
@@ -398,6 +437,10 @@ const styles = StyleSheet.create({
   disc: { alignItems: "center", justifyContent: "center" },
   discName: { fontSize: 10 },
   block: { gap: space[3] },
+  runnerHead: { flexDirection: "row", alignItems: "center", gap: 12 },
+  runnerText: { flex: 1, minWidth: 0 },
+  verdicts: { flexDirection: "row", gap: 8 },
+  verdict: { flex: 1 },
   controls: { gap: 8 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   chip: { minHeight: 32, justifyContent: "center" },
