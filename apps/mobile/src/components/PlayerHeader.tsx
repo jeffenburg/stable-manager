@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatMoney, formatPersonShort, formatShortDate, seasonWeek } from "../lib/format";
 import { usePlayerHorses, usePlayerStable, useUnreadCount } from "../state/selectors";
@@ -68,13 +68,14 @@ export function PlayerHeader() {
             {world ? `Wk ${seasonWeek(world)} · ${formatShortDate(world.current_date)}` : "—"}
           </Caption>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={unread > 0 ? `Inbox, ${unread} unread` : "Inbox"}
-          style={styles.inbox}
-          onPress={() => router.push("/(tabs)")}
-        >
-          <Ionicons name="mail-outline" size={20} color={colors.label} />
+        <View style={styles.inbox}>
+          <Button
+            square
+            variant="secondary"
+            accessibilityLabel={unread > 0 ? `Inbox, ${unread} unread` : "Inbox"}
+            icon={<Ionicons name="mail-outline" size={18} color={colors.text} />}
+            onPress={() => router.push("/inbox")}
+          />
           {unread > 0 ? (
             <View style={styles.badge}>
               <LinearGradient
@@ -87,7 +88,7 @@ export function PlayerHeader() {
               </DisplayText>
             </View>
           ) : null}
-        </Pressable>
+        </View>
         <Button
           square
           accessibilityLabel="Continue to the next day"
@@ -132,17 +133,11 @@ const styles = StyleSheet.create({
   },
   identity: { flex: 1, minWidth: 0 },
   money: { alignItems: "flex-end" },
-  inbox: {
-    width: 40,
-    height: 40,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: -6,
-  },
+  inbox: { width: 38, height: 38 },
   badge: {
     position: "absolute",
-    top: 3,
-    right: 3,
+    top: -5,
+    right: -5,
     minWidth: 16,
     height: 16,
     paddingHorizontal: 4,

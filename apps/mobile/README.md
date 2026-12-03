@@ -49,6 +49,7 @@ src/app/            Expo Router routes
   (tabs)/           Home · Yard · Racing · Market · Office
   horse/[id].tsx    horse profile (five tabs)
   race/[id].tsx     race card; race/prerace/[id] instructions and Start; race/live/[id] the race view
+  inbox.tsx         the whole inbox, from the header's envelope
   message/[id].tsx  one inbox message
   dev.tsx, ui.tsx   developer screen and component gallery
 src/ui/             the design system: tokens.ts and one component per file (TextField, OptionPill, Swatch
