@@ -249,6 +249,17 @@ Secondary button (glass):
   far times the camera zoom about the hooves at 88% of the width; trail from (29, 20); Labouring from energy 55 down to 20. Energy bars are in the running order (3 px, max
   120 px, green/amber/red at 65/35), not under the sprites. Winning post: 3 × 24 px
   white pole with an 8 px red disc on the far rail.
+- Per runner (3 Dec 2026): phase offset 0..1, stride length ×0.94..1.06 (±3.5% from perceived
+  constitution, ±2.5% from the id), body pitch and head carriage ±2°, all from an FNV hash of
+  the horse id. Gallop ranges: fore upper −45..+45, hind upper −50..+45, knee and hock to
+  −90, suspension lift −3.5 px (flat out −3.8 lower than its raised frame).
+- Ground texture (3 Dec 2026): 44 specks per 180 px tile, 2–3 × 1 px, dark rgba(0,0,0,0.13)
+  and light rgba(255,255,255,0.09), 10 px in from each rail; a 7 px strip rgba(255,255,255,0.055)
+  along each rail; 1 px harrow lines rgba(0,0,0,0.05) at 38% and 71% of the band. No stripes.
+- Result flash (3 Dec 2026): Modal over rgba(5,8,6,0.78), card zooms in 320 ms; winner silks
+  64 framed, name 26 px condensed uppercase, jockey, "Won by ½ length from …" with the time to
+  hundredths, prize in green; list max 300 px, rows 40 px with 26 px silks, margin to the one in
+  front, prize; Close 40 px secondary. The live view fades out over 450 ms as it appears.
 - Gaits (3 Dec 2026): canter 0.6 s a stride, gallop 0.45 s, flat out 0.42 s; gait blend
   0.4 s; canter below 70% of par, flat out above 104% or when driven. Flat out is the gallop
   stretched: legs ×1.18, body 1.2 px lower, neck −8° with ×1.3 swing, head −10°, jockey
