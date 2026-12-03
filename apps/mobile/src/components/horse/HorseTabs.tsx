@@ -204,6 +204,7 @@ export function TrainingTab({ horse, world }: { horse: Horse; world: World }) {
   const injured = horse.status === "injured";
   return (
     <>
+      <SectionHeader title="Overall" />
       <Pane padding={14} contentStyle={styles.bars}>
         <View style={styles.barCell}>
           <StatBar label="Fitness" delta={trend("fitness")} value={Math.round(s.fitness)} />

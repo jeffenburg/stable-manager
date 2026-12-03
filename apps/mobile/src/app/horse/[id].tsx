@@ -180,7 +180,10 @@ export default function HorseScreen() {
         ]}
       />
 
-      {ours && entries.length > 0 ? (
+      <TabStrip items={ours ? OUR_TABS : PUBLIC_TABS} value={activeTab} onChange={setTab} />
+
+      {/* Coming up: under the navigation, on the landing tab and with the form (3 Dec 2026). */}
+      {ours && entries.length > 0 && (activeTab === "profile" || activeTab === "form") ? (
         <>
           <SectionHeader
             title={entries.length === 1 ? "Entry" : "Entries"}
@@ -200,8 +203,6 @@ export default function HorseScreen() {
           </Pane>
         </>
       ) : null}
-
-      <TabStrip items={ours ? OUR_TABS : PUBLIC_TABS} value={activeTab} onChange={setTab} />
 
       {activeTab === "profile" ? (
         <ProfileTab attributes={attributes} style={horse.running_style} press={!ours} />

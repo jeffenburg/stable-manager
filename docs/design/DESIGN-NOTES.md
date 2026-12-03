@@ -301,6 +301,9 @@ Secondary button (glass):
   save to read (secondary) and Back to careers (primary). In read-only the header's play
   button becomes a padlock, disabled.
 
+### Training tab (horse profile)
+- An "Overall" section header over the four state bars, then the regime block below.
+
 ### Regime block (horse profile, Training tab)
 - A "Regime" section header, then one pane: the regime name in 22px condensed caps (the
   two-letter code pill went on 3 Dec 2026; the codes stay in the Yard list), the gallop type
