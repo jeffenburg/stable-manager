@@ -328,12 +328,14 @@ export default function LiveRaceScreen() {
             </DisplayText>
           </View>
         </View>
-        <View style={styles.clockBlock}>
-          <DisplayText size={type.numberLg} weight={800} style={shadow.text}>
-            {formatClock(time)}
-          </DisplayText>
-          <Label align="right">{finished ? "Winner's time" : "Race time"}</Label>
-        </View>
+        {!finished ? (
+          <View style={styles.clockBlock}>
+            <DisplayText size={type.numberLg} weight={800} style={shadow.text}>
+              {formatClock(time)}
+            </DisplayText>
+            <Label align="right">Race time</Label>
+          </View>
+        ) : null}
       </View>
 
       {!finished ? (
@@ -616,14 +618,22 @@ function ResultPanel({
                 >
                   {names[runner]}
                 </DisplayText>
-                <Caption numberOfLines={2}>
-                  {jockeys[runner] ? `${jockeys[runner]} · ` : ""}
-                  {phrases[runner]}
-                </Caption>
+                {jockeys[runner] ? <Caption numberOfLines={1}>{jockeys[runner]}</Caption> : null}
+                {phrases[runner] ? (
+                  <BodyText size={12} italic color={colors.muted} numberOfLines={2}>
+                    {phrases[runner]}
+                  </BodyText>
+                ) : null}
               </View>
               <View style={styles.resultRight}>
-                <DisplayText size={type.numberSm} weight={700} color={colors.label} align="right">
-                  {place === 0 ? "" : formatLengths(gap - prev)}
+                {/* The winner's row carries the time where the others carry their margin. */}
+                <DisplayText
+                  size={type.numberSm}
+                  weight={700}
+                  color={place === 0 ? colors.text : colors.label}
+                  align="right"
+                >
+                  {place === 0 ? formatClock(time) : formatLengths(gap - prev)}
                 </DisplayText>
                 {(prizes[place] ?? 0) > 0 ? (
                   <Caption color={mine ? colors.accent : colors.good} align="right">
@@ -635,19 +645,11 @@ function ResultPanel({
           );
         })}
       </Pane>
-      <Pane paddingVertical={8} paddingHorizontal={14} contentStyle={styles.timeRow}>
-        <View>
-          <Label>Time</Label>
-          <DisplayText size={type.numberLg} weight={800}>
-            {formatClock(time)}
-          </DisplayText>
-        </View>
-        <View style={styles.flex}>
-          <Label>Sectionals</Label>
-          <BodyText size={12} color={colors.textSoft}>
-            {sectionals.map((s) => s.toFixed(1)).join("  ")}
-          </BodyText>
-        </View>
+      <Pane paddingVertical={8} paddingHorizontal={14}>
+        <Label>Sectionals</Label>
+        <BodyText size={12} color={colors.textSoft}>
+          {sectionals.map((s) => s.toFixed(1)).join("  ")}
+        </BodyText>
       </Pane>
       {ourNotes.length > 0 ? <SectionHeader title="Our runner" /> : null}
       {ourNotes.map(({ name, run }) => (
@@ -727,6 +729,5 @@ const styles = StyleSheet.create({
   behind: { width: 34 },
   expandHint: { paddingHorizontal: 10, paddingVertical: 6 },
   commentary: { gap: 8 },
-  timeRow: { flexDirection: "row", gap: 16, alignItems: "center" },
   footer: { flexDirection: "row", gap: 8, paddingHorizontal: space[4], paddingTop: space[2] },
 });
