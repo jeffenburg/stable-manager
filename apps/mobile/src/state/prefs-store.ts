@@ -8,6 +8,9 @@ export interface PrefsState {
   /** Experiment (DESIGN.md §8): an energy bar under each runner in the race view. */
   showEnergy: boolean;
   setShowEnergy: (value: boolean) => void;
+  /** The procedural runner sprites in the race view (DESIGN.md §8 "Third pass"); off shows the discs. */
+  showSprites: boolean;
+  setShowSprites: (value: boolean) => void;
 }
 
 export const usePrefsStore = create<PrefsState>((set) => ({
@@ -15,4 +18,6 @@ export const usePrefsStore = create<PrefsState>((set) => ({
   setShowRanges: (showRanges) => set({ showRanges }),
   showEnergy: true,
   setShowEnergy: (showEnergy) => set({ showEnergy }),
+  showSprites: true,
+  setShowSprites: (showSprites) => set({ showSprites }),
 }));

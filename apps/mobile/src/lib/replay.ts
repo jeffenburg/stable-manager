@@ -208,11 +208,25 @@ export function cameraLeft(
   return Math.min(left, max);
 }
 
-/** Vertical position of a slot within a band of `height` px, stands' side at the top. */
-export function slotY(slot: number, height: number, inset: number): number {
+/**
+ * Vertical position of a slot between the far rail at `top` and the near rail at `bottom`
+ * (px). The camera is in the stands, so the stands' rail (slot 0) is the near one, at the
+ * bottom, and the far side of the track is up the band (decided 3 Dec 2026, for the
+ * sprites' pseudo-depth).
+ */
+export function slotY(slot: number, top: number, bottom: number): number {
   "worklet";
-  return inset + (slot / (LATERAL_SLOTS - 1)) * (height - 2 * inset);
+  return bottom - (slot / (LATERAL_SLOTS - 1)) * (bottom - top);
 }
+
+/** How far across the track a slot is: 0 at the near (stands') rail, 1 at the far rail. */
+export function slotDepth(slot: number): number {
+  "worklet";
+  return Math.max(0, Math.min(1, slot / (LATERAL_SLOTS - 1)));
+}
+
+/** The sprites' pseudo-depth scale: full size at the near rail, this at the far rail. */
+export const FAR_SCALE = 0.88;
 
 /** How many segment boundaries the leader has passed by time t (0 at the gate, S at the line). */
 export function boundariesPassed(times: readonly number[], t: number): number {

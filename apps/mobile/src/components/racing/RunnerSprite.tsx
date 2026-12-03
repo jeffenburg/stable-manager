@@ -16,6 +16,8 @@ import { colors, fontFamily } from "../../ui";
  */
 export const SPRITE_W = 64;
 export const SPRITE_H = 44;
+/** Where the chest is along the box: the race view puts the logged position here. */
+export const SPRITE_FRONT = 56;
 
 // Geometry, logical px, y down, ground at y = 44. Facing right.
 const BODY = { x: 18, y: 14, w: 32, h: 14 };
@@ -103,7 +105,6 @@ function Leg({
   x,
   y,
   colour,
-  points,
 }: {
   pose: SharedValue<Pose>;
   upper: AngleKey;
@@ -111,7 +112,6 @@ function Leg({
   x: number;
   y: number;
   colour: string;
-  points: string;
 }) {
   const { upperW, upperLen, lowerW, lowerLen, hoofH } = LEG;
   return (
@@ -130,7 +130,7 @@ function Leg({
         <View
           style={[
             styles.fill,
-            { backgroundColor: points, borderRadius: lowerW / 2, height: lowerLen + 1 },
+            { backgroundColor: colour, borderRadius: lowerW / 2, height: lowerLen + 1 },
           ]}
         />
         <View
@@ -193,7 +193,6 @@ export const RunnerSprite = memo(function RunnerSprite({
             x={HIND_HIP.x + 2}
             y={HIND_HIP.y}
             colour={palette.far}
-            points={palette.points}
           />
           <Leg
             pose={pose}
@@ -202,7 +201,6 @@ export const RunnerSprite = memo(function RunnerSprite({
             x={FORE_HIP.x + 2}
             y={FORE_HIP.y}
             colour={palette.far}
-            points={palette.points}
           />
           {/* Tail from the rump, sweeping back. */}
           <Joint
@@ -244,7 +242,6 @@ export const RunnerSprite = memo(function RunnerSprite({
             x={HIND_HIP.x}
             y={HIND_HIP.y}
             colour={palette.body}
-            points={palette.points}
           />
           <Leg
             pose={pose}
@@ -253,7 +250,6 @@ export const RunnerSprite = memo(function RunnerSprite({
             x={FORE_HIP.x}
             y={FORE_HIP.y}
             colour={palette.body}
-            points={palette.points}
           />
           {/* Neck, pointing up and forward from the shoulder, with the head hung off its end. */}
           <Joint

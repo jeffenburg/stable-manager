@@ -17,6 +17,7 @@ import { PlayerHeader } from "../../../components/PlayerHeader";
 import { RaceView, type RaceViewHandle } from "../../../components/racing/RaceView";
 import { Silks } from "../../../components/Silks";
 import { formatMoney, formatPersonShort } from "../../../lib/format";
+import { coatFor } from "../../../lib/gallop";
 import { previewRace, previewSeed } from "../../../lib/preview-race";
 import { raceContext } from "../../../lib/racecard";
 import { distanceLabel, prizeBreakdown, raceTitle, shortTrackName } from "../../../lib/races";
@@ -76,6 +77,7 @@ export default function LiveRaceScreen() {
   const stable = usePlayerStable();
   const view = useRef<RaceViewHandle>(null);
   const showEnergy = usePrefsStore((s) => s.showEnergy);
+  const showSprites = usePrefsStore((s) => s.showSprites);
   const storedLog = useRaceLog(id);
   // A race opened from the dev screen for a look: its jockeys come from the synthetic field.
   const preview = usePreviewStore((s) => (s.preview && s.preview.raceId === id ? s.preview : null));
@@ -106,6 +108,7 @@ export default function LiveRaceScreen() {
       name: names[i] ?? "",
       colour: silksColour(h ? silksFor(world, h) : null),
       silks: h ? silksFor(world, h) : null,
+      coat: coatFor(h?.id ?? `No ${i + 1}`),
       ours: ours.has(i),
     }));
     return { ctx, log, horses, names, ours, runs, jockeys, commentary, model, viewRunners };
@@ -309,6 +312,7 @@ export default function LiveRaceScreen() {
           playing={phase === "running"}
           speed={speed}
           showEnergy={showEnergy}
+          showSprites={showSprites}
           startAtLine={mode === "result"}
           onBoundary={onBoundary}
           onClock={onClock}

@@ -93,8 +93,9 @@ describe("replayModel", () => {
     const atLine = cameraLeft(d, width, d);
     expect((d - atLine) * PX_PER_FURLONG).toBeCloseTo(VIEW.postAnchor * width, 5);
     expect(cameraLeft(d + 1, width, d)).toBe(atLine);
-    expect(slotY(0, 150, 10)).toBe(10);
-    expect(slotY(15, 150, 10)).toBe(140);
+    expect(slotY(0, 10, 140)).toBe(140);
+    expect(slotY(15, 10, 140)).toBe(10);
+    expect(slotY(7.5, 10, 140)).toBe(75);
   });
 
   it("counts boundaries passed and furlongs left as the race unfolds", () => {

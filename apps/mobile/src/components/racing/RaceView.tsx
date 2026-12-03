@@ -1,4 +1,4 @@
-import { RACE_EVENT } from "@stable/sim";
+import { RACE_EVENT, type SilksSpec } from "@stable/sim";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
@@ -10,10 +10,13 @@ import Animated, {
   useDerivedValue,
   useFrameCallback,
   useSharedValue,
+  withTiming,
 } from "react-native-reanimated";
+import { type Coat, GAIT, GAIT_BLEND_MS, gaitTarget, poseAt } from "../../lib/gallop";
 import {
   boundariesPassed,
   cameraLeft,
+  FAR_SCALE,
   fieldSpeedAt,
   leaderAt,
   leaderIndexAt,
@@ -21,12 +24,14 @@ import {
   type ReplayModel,
   sampleAt,
   segmentAt,
+  slotDepth,
   slotY,
   speedAt,
   VIEW,
   zoomAt,
 } from "../../lib/replay";
 import { colors, DisplayText, fontFamily, Label } from "../../ui";
+import { RunnerSprite, SPRITE_FRONT, SPRITE_H, SPRITE_W } from "./RunnerSprite";
 
 export interface RaceViewRunner {
   /** Racecard number shown on the disc. */
@@ -34,6 +39,9 @@ export interface RaceViewRunner {
   name: string;
   /** Silks' body colour. */
   colour: string;
+  /** The silks and coat the sprite is drawn in. */
+  silks: SilksSpec | null;
+  coat: Coat;
   ours: boolean;
 }
 
@@ -58,10 +66,22 @@ interface RaceViewProps {
   onLine?: () => void;
   /** Experiment: an energy bar under each runner (DESIGN.md §8). */
   showEnergy?: boolean;
+  /** The procedural runner sprites; off shows the numbered discs (dev toggle). */
+  showSprites?: boolean;
 }
 
-const BAND_HEIGHT = 150;
+const BAND_HEIGHT = 160;
 const RAIL = 2;
+/** With sprites, the far rail's hooves sit this far down the band and the near rail's this far up. */
+const SPRITE_TOP = 48;
+const SPRITE_BOTTOM = 8;
+/** The trail streams back from the saddlecloth. */
+const TRAIL_X = 29;
+const TRAIL_Y = 20;
+const ENERGY_BAR_W = 24;
+/** Labouring starts as the logged energy falls through this and is full at the lower. */
+const LABOUR_FROM = 55;
+const LABOUR_FULL = 20;
 /** The texture tile: mown stripes every 30 px (2.5 lengths) and a rail post every 36 px (3 lengths); 180 px repeats both. */
 const TILE = 180;
 const STRIPE = 30;
@@ -95,6 +115,7 @@ export const RaceView = forwardRef<RaceViewHandle, RaceViewProps>(function RaceV
     onClock,
     onLine,
     showEnergy = true,
+    showSprites = true,
   },
   ref,
 ) {
@@ -241,6 +262,7 @@ export const RaceView = forwardRef<RaceViewHandle, RaceViewProps>(function RaceV
                 leader={leader}
                 fieldSpeed={fieldSpeed}
                 showEnergy={showEnergy}
+                sprites={showSprites}
               />
             ))
           : null}
@@ -336,6 +358,7 @@ function RunnerMarker({
   leader,
   fieldSpeed,
   showEnergy,
+  sprites,
 }: {
   index: number;
   runner: RaceViewRunner;
@@ -346,6 +369,7 @@ function RunnerMarker({
   leader: SharedValue<number>;
   fieldSpeed: SharedValue<number>;
   showEnergy: boolean;
+  sprites: boolean;
 }) {
   const size = runner.ours ? VIEW.ourDisc : VIEW.disc;
   const half = size / 2;
@@ -355,6 +379,8 @@ function RunnerMarker({
   const events = model.event[index] ?? [];
   const times = model.times;
   const phaseOffset = index * 0.37;
+  const top = sprites ? SPRITE_TOP : INSET;
+  const bottom = BAND_HEIGHT - (sprites ? SPRITE_BOTTOM : INSET);
 
   // Everything a frame needs about this runner, computed once per frame on the UI thread.
   const frame = useDerivedValue(() => {
@@ -371,12 +397,14 @@ function RunnerMarker({
     const isLeader = p >= leader.value - 1e-6 && now > 0.5;
     const finalFurlong = model.distance_f - leader.value <= 1 && now < model.total;
     const running = now > 0 && now < model.total && v > 0;
-    // Stride: tempo from speed, longer and heavier as energy goes.
+    // Stride: one per stride length of ground covered, so the tempo follows the speed and
+    // never jumps; longer and heavier as energy goes (the discs' bob).
     const strideHz = v / (VIEW.strideLengthF * (1 + 0.25 * tired));
-    const phase = now * strideHz + phaseOffset;
+    const bobPhase = now * strideHz + phaseOffset;
     const bobAmp = 1.2 * (1 + tired);
-    const bobY = running ? -Math.abs(Math.sin(Math.PI * phase)) * bobAmp : 0;
-    const surgeX = running ? Math.cos(2 * Math.PI * phase) * 0.8 : 0;
+    const bobY = running ? -Math.abs(Math.sin(Math.PI * bobPhase)) * bobAmp : 0;
+    const surgeX = running ? Math.cos(2 * Math.PI * bobPhase) * 0.8 : 0;
+    const phase = p / VIEW.strideLengthF + phaseOffset;
     // Effort and its opposite.
     const effort =
       ev === RACE_EVENT.kicked || ev === RACE_EVENT.challenged || (finalFurlong && v >= vf);
@@ -386,7 +414,7 @@ function RunnerMarker({
       ev === RACE_EVENT.switched && age < 0.6
         ? 4 * Math.sin((Math.PI * age) / 0.6) * Math.exp(-age * 2)
         : 0;
-    const wideDrift = ev === RACE_EVENT.wide ? 3 : 0;
+    const wideDrift = ev === RACE_EVENT.wide ? -3 : 0; // outward is up the band now
     // Micro-drift: more when wide or switching, none for the leader on the rail.
     const driftAmp =
       ev === RACE_EVENT.wide || ev === RACE_EVENT.switched ? 2 : isLeader && s < 1 ? 0 : 1;
@@ -396,14 +424,63 @@ function RunnerMarker({
     if (effort) trail += TRAIL_EFFORT_BONUS;
     if (weak) trail *= 0.3;
     if (!running) trail = 0;
-    const x = (p - camLeft.value) * PX_PER_FURLONG * scale.value - half + surgeX + check;
-    const y = slotY(s, BAND_HEIGHT, INSET) - half + bobY + overshoot + wideDrift + driftY;
-    return { x, y, s, isLeader, effort: effort && running, weak, trail, energy: e };
+    // The gait (DESIGN.md §8 "Gaits") from speed against the field and the effort state;
+    // labouring from the energy left, and at once when the log says weakened or outpaced.
+    const gait = gaitTarget(vf > 0 ? v / vf : 0, effort, running);
+    let labour = Math.max(0, Math.min(1, (LABOUR_FROM - e) / (LABOUR_FROM - LABOUR_FULL)));
+    if (weak && running) labour = Math.max(labour, 0.6);
+    const x = (p - camLeft.value) * PX_PER_FURLONG * scale.value + surgeX + check;
+    const y = slotY(s, top, bottom) + (sprites ? 0 : bobY) + overshoot + wideDrift + driftY;
+    const depth = slotDepth(s);
+    return {
+      x,
+      y,
+      depth,
+      zoom: scale.value,
+      isLeader,
+      effort: effort && running,
+      weak,
+      trail,
+      energy: e,
+      phase,
+      gait,
+      labour,
+    };
   });
 
-  const style = useAnimatedStyle(() => ({
-    transform: [{ translateX: frame.value.x }, { translateY: frame.value.y }],
+  // The gait and the jockey's drive blend over a few tenths so nothing pops.
+  const gaitSv = useSharedValue<number>(GAIT.canter);
+  const pushedSv = useSharedValue(0);
+  useAnimatedReaction(
+    () => ({ gait: frame.value.gait, pushed: frame.value.effort ? 1 : 0 }),
+    (cur, prev) => {
+      if (!prev || cur.gait !== prev.gait)
+        gaitSv.value = withTiming(cur.gait, { duration: GAIT_BLEND_MS });
+      if (!prev || cur.pushed !== prev.pushed)
+        pushedSv.value = withTiming(cur.pushed, { duration: 300 });
+    },
+  );
+  const pose = useDerivedValue(() =>
+    poseAt(frame.value.phase, gaitSv.value, frame.value.labour, pushedSv.value),
+  );
+
+  const discWrapStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: frame.value.x - half }, { translateY: frame.value.y - half }],
   }));
+  // The sprite stands with its hooves on the slot's line and its chest at the logged
+  // position; nearer the stands it is larger and drawn over those further across.
+  const spriteWrapStyle = useAnimatedStyle(() => {
+    const k = (1 - (1 - FAR_SCALE) * frame.value.depth) * frame.value.zoom;
+    return {
+      zIndex: Math.round((1 - frame.value.depth) * 100),
+      opacity: frame.value.weak ? 0.8 : 1,
+      transform: [
+        { translateX: frame.value.x - SPRITE_FRONT },
+        { translateY: frame.value.y - SPRITE_H },
+        { scale: k },
+      ],
+    };
+  });
   const discStyle = useAnimatedStyle(() => ({
     opacity: frame.value.weak ? 0.72 : 1,
   }));
@@ -416,8 +493,9 @@ function RunnerMarker({
     transform: [{ translateX: -frame.value.trail }],
   }));
   // The energy bar: what the horse has left, green to amber to red as it drains.
+  const barWidth = sprites ? ENERGY_BAR_W : size;
   const energyStyle = useAnimatedStyle(() => ({
-    width: (size * Math.max(0, Math.min(100, frame.value.energy))) / 100,
+    width: (barWidth * Math.max(0, Math.min(100, frame.value.energy))) / 100,
     backgroundColor: interpolateColor(
       frame.value.energy,
       [0, 35, 65, 100],
@@ -425,9 +503,43 @@ function RunnerMarker({
     ),
   }));
 
+  if (sprites) {
+    return (
+      <Animated.View
+        style={[styles.runner, styles.spriteWrap, spriteWrapStyle]}
+        pointerEvents="none"
+      >
+        <Animated.View
+          style={[
+            styles.trail,
+            { backgroundColor: runner.colour, top: TRAIL_Y, left: TRAIL_X },
+            trailStyle,
+          ]}
+        />
+        <RunnerSprite
+          pose={pose}
+          coat={runner.coat}
+          silks={runner.silks}
+          number={runner.number}
+          ours={runner.ours}
+        />
+        {showEnergy ? (
+          <View
+            style={[
+              styles.energyTrack,
+              { top: SPRITE_H + 1, left: SPRITE_FRONT - ENERGY_BAR_W - 6, width: ENERGY_BAR_W },
+            ]}
+          >
+            <Animated.View style={[styles.energyFill, energyStyle]} />
+          </View>
+        ) : null}
+      </Animated.View>
+    );
+  }
+
   return (
     <Animated.View
-      style={[styles.runner, { width: size, height: size }, style]}
+      style={[styles.runner, { width: size, height: size }, discWrapStyle]}
       pointerEvents="none"
     >
       <Animated.View
@@ -494,7 +606,7 @@ const styles = StyleSheet.create({
   },
   postTop: { top: RAIL },
   postBottom: { bottom: RAIL },
-  stands: { position: "absolute", top: 4, left: 8, letterSpacing: 0.8 },
+  stands: { position: "absolute", bottom: 4, left: 8, letterSpacing: 0.8 },
   marker: {
     position: "absolute",
     top: 0,
@@ -515,6 +627,7 @@ const styles = StyleSheet.create({
   startLine: { width: 2, backgroundColor: "rgba(255,255,255,0.8)" },
   markerLabel: { position: "absolute", bottom: 5, left: 4 },
   runner: { position: "absolute", top: 0, left: 0, alignItems: "center" },
+  spriteWrap: { width: SPRITE_W, height: SPRITE_H, transformOrigin: "88% 100%" },
   trail: { position: "absolute", left: 0, height: 4, borderRadius: 2 },
   energyTrack: {
     position: "absolute",

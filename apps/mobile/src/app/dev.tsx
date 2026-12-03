@@ -39,6 +39,8 @@ export default function DevScreen() {
   const showRanges = usePrefsStore((s) => s.showRanges);
   const setShowRanges = usePrefsStore((s) => s.setShowRanges);
   const showEnergy = usePrefsStore((s) => s.showEnergy);
+  const showSprites = usePrefsStore((s) => s.showSprites);
+  const setShowSprites = usePrefsStore((s) => s.setShowSprites);
   const setShowEnergy = usePrefsStore((s) => s.setShowEnergy);
   const [seedInput, setSeedInput] = useState(seed || DEFAULT_SEED);
   const [health, setHealth] = useState<HealthResult | null>(null);
@@ -195,6 +197,18 @@ export default function DevScreen() {
           thumbColor={showEnergy ? "#f08a24" : "#8d857b"}
           trackColor={{ false: "rgba(255,255,255,0.15)", true: "rgba(240,138,36,0.4)" }}
           value={showEnergy}
+        />
+      </View>
+      <View style={styles.row}>
+        <Text style={[styles.body, { flex: 1 }]}>
+          Runner sprites in the race view (off shows the numbered discs)
+        </Text>
+        <Switch
+          accessibilityLabel="Show runner sprites in the race view"
+          onValueChange={setShowSprites}
+          thumbColor={showSprites ? "#f08a24" : "#8d857b"}
+          trackColor={{ false: "rgba(255,255,255,0.15)", true: "rgba(240,138,36,0.4)" }}
+          value={showSprites}
         />
       </View>
 
