@@ -6,10 +6,13 @@ import type {
   Injury,
   IsoDate,
   Message,
+  Plan,
+  PlanMode,
   Regime,
   RegimeKind,
   Staff,
   TrainerPersonality,
+  TrainingPolicy,
   WorkGallop,
   World,
 } from "../schema";
@@ -164,14 +167,72 @@ export function regimeOf(horse: Horse): Regime {
   return horse.state.regime ?? DEFAULT_REGIME;
 }
 
-/** Set a horse's regime; a work regime without a gallop type gets a sustained one. */
+/**
+ * Set a horse's regime by hand; a work regime without a gallop type gets a sustained one.
+ * Setting a regime takes the horse out of the assistant's hands (DESIGN.md §6).
+ */
 export function setRegime(world: World, horseId: string, regime: Regime): World {
   const gallop: WorkGallop | null =
     regime.kind === "work" || regime.kind === "strong_work" ? (regime.gallop ?? "sustained") : null;
   return {
     ...world,
     horses: world.horses.map((h) =>
-      h.id === horseId ? { ...h, state: { ...h.state, regime: { kind: regime.kind, gallop } } } : h,
+      h.id === horseId
+        ? {
+            ...h,
+            state: {
+              ...h.state,
+              regime: { kind: regime.kind, gallop },
+              plan: { ...planOf(h), mode: "manual" },
+            },
+          }
+        : h,
+    ),
+  };
+}
+
+/**
+ * Who sets the horse's regime. A horse without a plan is the assistant's, unless a regime
+ * was set by hand before plans existed (saves from before 3 Dec 2026), which reads as manual.
+ */
+export function planOf(horse: Horse): Plan {
+  return (
+    horse.state.plan ?? { mode: horse.state.regime ? "manual" : "assistant", target_race_id: null }
+  );
+}
+
+/** Hand a horse to the assistant, or take it into the trainer's hands. */
+export function setPlanMode(world: World, horseId: string, mode: PlanMode): World {
+  return {
+    ...world,
+    horses: world.horses.map((h) =>
+      h.id === horseId ? { ...h, state: { ...h.state, plan: { ...planOf(h), mode } } } : h,
+    ),
+  };
+}
+
+/** The player's standing rules for the assistant (DESIGN.md §6). */
+export const DEFAULT_POLICY: TrainingPolicy = {
+  ease_after_run: true,
+  ease_days: 5,
+  min_freshness: 35,
+  target_fitness: 85,
+  strong_work: false,
+  forward_idle: true,
+};
+
+export function policyOf(
+  stable: { training_policy?: TrainingPolicy | null } | undefined,
+): TrainingPolicy {
+  return stable?.training_policy ?? DEFAULT_POLICY;
+}
+
+/** Set the player's standing rules. */
+export function setTrainingPolicy(world: World, policy: TrainingPolicy): World {
+  return {
+    ...world,
+    stables: world.stables.map((s) =>
+      s.id === world.player_stable_id ? { ...s, training_policy: policy } : s,
     ),
   };
 }
@@ -219,88 +280,120 @@ export function weeklyRisk(daily: number): number {
  * to get there; whether it brings idle horses forward or lets them tick over; how low
  * freshness may fall before the horse gets an easy week.
  */
-export const YARD_STYLE: Record<
-  TrainerPersonality,
-  {
-    easeDays: number;
-    targetFitness: number;
-    strongWork: boolean;
-    forwardIdle: boolean;
-    minFreshness: number;
-  }
-> = {
+export const YARD_STYLE: Record<TrainerPersonality, TrainingPolicy> = {
   /** Keeps them short of peak until the handicapper has had his say. */
   plotter: {
-    easeDays: 6,
-    targetFitness: 80,
-    strongWork: false,
-    forwardIdle: false,
-    minFreshness: 40,
+    ease_after_run: true,
+    ease_days: 6,
+    target_fitness: 80,
+    strong_work: false,
+    forward_idle: false,
+    min_freshness: 40,
   },
   /** Patient, well-found, horses looked after. */
   classic_yard: {
-    easeDays: 6,
-    targetFitness: 90,
-    strongWork: false,
-    forwardIdle: true,
-    minFreshness: 45,
+    ease_after_run: true,
+    ease_days: 6,
+    target_fitness: 90,
+    strong_work: false,
+    forward_idle: true,
+    min_freshness: 45,
   },
   /** Keeps a string busy all year. */
   all_weather_specialist: {
-    easeDays: 4,
-    targetFitness: 88,
-    strongWork: true,
-    forwardIdle: true,
-    minFreshness: 30,
+    ease_after_run: true,
+    ease_days: 4,
+    target_fitness: 88,
+    strong_work: true,
+    forward_idle: true,
+    min_freshness: 30,
   },
   /** Everything for the big week: fit when it matters, fresh before it. */
   festival_targeter: {
-    easeDays: 5,
-    targetFitness: 92,
-    strongWork: true,
-    forwardIdle: false,
-    minFreshness: 45,
+    ease_after_run: true,
+    ease_days: 5,
+    target_fitness: 92,
+    strong_work: true,
+    forward_idle: false,
+    min_freshness: 45,
   },
-  balanced: {
-    easeDays: 5,
-    targetFitness: 85,
-    strongWork: false,
-    forwardIdle: true,
-    minFreshness: 35,
-  },
+  balanced: DEFAULT_POLICY,
   /** Turns horses over; gets them fit fast and runs them. */
-  trader: { easeDays: 4, targetFitness: 88, strongWork: true, forwardIdle: true, minFreshness: 30 },
+  trader: {
+    ease_after_run: true,
+    ease_days: 4,
+    target_fitness: 88,
+    strong_work: true,
+    forward_idle: true,
+    min_freshness: 30,
+  },
 };
 
 /** What a yard has to train with, for the AI's choice of gallop and regime. */
 export interface YardShape {
   personality: TrainerPersonality;
   facilities: Facilities;
+  /** The rules the yard trains by: the personality's, or the player's standing rules. */
+  policy: TrainingPolicy;
 }
 
+/** Why today's regime is what it is, for the profile and the Yard (DESIGN.md §6, §14). */
+export type RegimeReason =
+  | "injured"
+  | "after_run"
+  | "tired"
+  | "stale"
+  | "building"
+  | "ready"
+  | "forward"
+  | "stalls"
+  | "ticking_over"
+  | "manual";
+
+export const REASON_WORDS: Record<RegimeReason, string> = {
+  injured: "injured",
+  after_run: "after a run",
+  tired: "tired",
+  stale: "needs freshening",
+  building: "building for a run",
+  ready: "fit for the run",
+  forward: "brought forward",
+  stalls: "stalls practice",
+  ticking_over: "ticking over",
+  manual: "the trainer's choice",
+};
+
+export interface RegimeChoice {
+  regime: Regime;
+  reason: RegimeReason;
+}
+
+const BOX_REST: Regime = { kind: "box_rest", gallop: null };
+const EASY: Regime = { kind: "easy", gallop: null };
+
 /**
- * What the AI yards do, and what the player's horses do until told otherwise. Box rest
- * when injured; easy after a run, when tired or when stale; with a run inside a
- * fortnight, work toward the yard's target fitness (strong work for the yards that use
- * it, a sprint gallop for a sprinter, the hill where there is one); idle horses brought
- * forward by the yards that do that, an away day for a green two-year-old where the yard
- * has stalls; routine canters otherwise.
+ * The daily chooser shared by the AI yards and the assistant trainer (DESIGN.md §6): box
+ * rest when injured; easy after a run, when tired or when stale; with a run inside a
+ * fortnight, work toward the yard's target fitness (strong work where the rules allow, a
+ * sprint gallop for a sprinter, the hill where there is one); idle horses brought forward
+ * where the rules say so, an away day for a green two-year-old where the yard has stalls;
+ * routine canters otherwise.
  */
-export function aiRegime(
+export function chooseRegime(
   horse: Horse,
-  world: World,
+  yard: YardShape | undefined,
+  index: RegimeIndex,
   date: IsoDate,
-  index: RegimeIndex = regimeIndex(world, date),
-): Regime {
-  if (horse.status === "injured") return { kind: "box_rest", gallop: null };
-  const yard = horse.stable_id ? index.yards.get(horse.stable_id) : undefined;
-  const style = YARD_STYLE[yard?.personality ?? "balanced"];
+): RegimeChoice {
+  if (horse.status === "injured") return { regime: BOX_REST, reason: "injured" };
+  const policy = yard?.policy ?? DEFAULT_POLICY;
   const facilities = yard?.facilities;
   const s = horse.state;
   const lastRun = index.lastRun.get(horse.id);
-  if (lastRun && daysBetween(lastRun, date) <= style.easeDays)
-    return { kind: "easy", gallop: null };
-  if (s.fatigue >= 70 || s.freshness < style.minFreshness) return { kind: "easy", gallop: null };
+  if (policy.ease_after_run && lastRun && daysBetween(lastRun, date) <= policy.ease_days)
+    return { regime: EASY, reason: "after_run" };
+  if (s.fatigue >= 70) return { regime: EASY, reason: "tired" };
+  if (s.freshness < policy.min_freshness) return { regime: EASY, reason: "stale" };
   const gallop: WorkGallop =
     horse.perceived_attributes.optimal_trip.mean <= 7
       ? "sprint"
@@ -308,12 +401,15 @@ export function aiRegime(
         ? "uphill"
         : "sustained";
   if (index.runningSoon.has(horse.id)) {
-    if (style.strongWork && s.fitness < style.targetFitness - 15 && s.fatigue < 40) {
-      return { kind: "strong_work", gallop };
+    if (policy.strong_work && s.fitness < policy.target_fitness - 15 && s.fatigue < 40) {
+      return { regime: { kind: "strong_work", gallop }, reason: "building" };
     }
-    return s.fitness < style.targetFitness ? { kind: "work", gallop } : DEFAULT_REGIME;
+    return s.fitness < policy.target_fitness
+      ? { regime: { kind: "work", gallop }, reason: "building" }
+      : { regime: DEFAULT_REGIME, reason: "ready" };
   }
-  if (style.forwardIdle && s.fitness < 55 && s.fatigue < 50) return { kind: "work", gallop };
+  if (policy.forward_idle && s.fitness < 55 && s.fatigue < 50)
+    return { regime: { kind: "work", gallop }, reason: "forward" };
   // A green two-year-old gets an away day for the stalls, once a fortnight, where the yard has them.
   const runs = s.handicap_marks[0]?.runs_count ?? 0;
   if (
@@ -322,9 +418,51 @@ export function aiRegime(
     racingAge(horse.dob, date) === 2 &&
     (dayNumber(date) + hash(horse.id)) % 14 === 0
   ) {
-    return { kind: "away_day", gallop: null };
+    return { regime: { kind: "away_day", gallop: null }, reason: "stalls" };
   }
-  return DEFAULT_REGIME;
+  return { regime: DEFAULT_REGIME, reason: "ticking_over" };
+}
+
+/**
+ * What a horse does today and why: an AI yard's choice; for ours, the assistant's choice
+ * when the horse is in his hands, else the regime the trainer set, except for the easy
+ * days after a run while that rule is on.
+ */
+export function regimeToday(
+  horse: Horse,
+  world: World,
+  date: IsoDate,
+  index: RegimeIndex = regimeIndex(world, date),
+): RegimeChoice {
+  const yard = horse.stable_id ? index.yards.get(horse.stable_id) : undefined;
+  const ours = horse.stable_id !== null && horse.stable_id === world.player_stable_id;
+  if (!ours || planOf(horse).mode === "assistant") return chooseRegime(horse, yard, index, date);
+  const policy = yard?.policy ?? DEFAULT_POLICY;
+  const lastRun = index.lastRun.get(horse.id);
+  if (policy.ease_after_run && lastRun && daysBetween(lastRun, date) <= policy.ease_days)
+    return { regime: EASY, reason: "after_run" };
+  return { regime: regimeOf(horse), reason: "manual" };
+}
+
+/** Today's regime for any horse in the world (the tick's view). */
+export function regimeFor(
+  horse: Horse,
+  world: World,
+  date: IsoDate,
+  index: RegimeIndex = regimeIndex(world, date),
+): Regime {
+  return regimeToday(horse, world, date, index).regime;
+}
+
+/** An AI yard's choice, by its trainer's personality. */
+export function aiRegime(
+  horse: Horse,
+  world: World,
+  date: IsoDate,
+  index: RegimeIndex = regimeIndex(world, date),
+): Regime {
+  const yard = horse.stable_id ? index.yards.get(horse.stable_id) : undefined;
+  return chooseRegime(horse, yard, index, date).regime;
 }
 
 /** What `aiRegime` reads of the world, built once per tick rather than once per horse. */
@@ -356,10 +494,11 @@ export function regimeIndex(world: World, date: IsoDate): RegimeIndex {
     world.people.flatMap((p) => (p.role === "trainer" ? [[p.id, p.attributes.personality]] : [])),
   );
   const yards = new Map<string, YardShape>(
-    world.stables.map((s) => [
-      s.id,
-      { personality: trainers.get(s.trainer_person) ?? "balanced", facilities: s.facilities },
-    ]),
+    world.stables.map((s) => {
+      const personality = trainers.get(s.trainer_person) ?? "balanced";
+      const policy = s.id === world.player_stable_id ? policyOf(s) : YARD_STYLE[personality];
+      return [s.id, { personality, facilities: s.facilities, policy }];
+    }),
   );
   return { lastRun, runningSoon, yards };
 }
@@ -691,7 +830,7 @@ export function applyTraining(
     if (horse.stable_id === null || horse.status === "retired" || racingToday.has(horse.id))
       return horse;
     const ours = horse.stable_id === playerId;
-    const regime = ours ? regimeOf(horse) : aiRegime(horse, world, date, index);
+    const regime = regimeFor(horse, world, date, index);
     const hrng = rng.fork(horse.id);
     const day = trainHorse(horse, regime, date, hrng);
     let next = day.horse;

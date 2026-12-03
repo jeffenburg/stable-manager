@@ -19,7 +19,7 @@ import { createRng } from "../rng";
 import type { IsoDate, World } from "../schema";
 import { addDays } from "../time/date";
 import { developWorld, isDevelopmentDay } from "../training/development";
-import { aiRegime, applyTraining, regimeIndex, regimeOf } from "../training/regimes";
+import { applyTraining, regimeFor, regimeIndex } from "../training/regimes";
 
 /**
  * The day tick (DESIGN.md §3 "The daily loop"), as far as it goes in Session 5:
@@ -121,9 +121,8 @@ export function tickDay(world: World): DayTick {
   // regime each is on, before the day's training.
   if (isDevelopmentDay(date)) {
     const index = regimeIndex(w, date);
-    const playerId = w.player_stable_id;
     const developed = developWorld(w, date, rng.fork("development"), (h) =>
-      h.stable_id !== null && h.stable_id === playerId ? regimeOf(h) : aiRegime(h, w, date, index),
+      regimeFor(h, w, date, index),
     );
     w = reputationWeek(developed.world);
     events.push(developed.event);

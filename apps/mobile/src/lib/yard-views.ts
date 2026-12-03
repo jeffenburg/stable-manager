@@ -5,7 +5,8 @@ import {
   type Horse,
   impliedMark,
   REGIMES,
-  regimeOf,
+  type RegimeIndex,
+  regimeToday,
   type World,
 } from "@stable/sim";
 import { typeColors } from "../ui/tokens";
@@ -60,6 +61,8 @@ export interface YardContext {
   world: World;
   /** Career prize money by horse id, gross (one pass over the runs, built by the screen). */
   earnings: ReadonlyMap<string, number>;
+  /** What the regime chooser reads, built once by the screen. */
+  regimes: RegimeIndex;
   ownerName: (horse: Horse) => string;
   feePerDay: number;
 }
@@ -134,14 +137,15 @@ const regime: Column = {
   label: "Regime",
   width: 40,
   align: "center",
-  cell: (h) => {
-    const r = regimeOf(h);
+  cell: (h, ctx) => {
+    const r = regimeToday(h, ctx.world, ctx.world.current_date, ctx.regimes).regime;
     return {
       text: REGIMES[r.kind].code,
       tone: REGIMES[r.kind].work ? "accent" : r.kind === "box_rest" ? "bad" : "muted",
     };
   },
-  sortValue: (h) => REGIMES[regimeOf(h).kind].code,
+  sortValue: (h, ctx) =>
+    REGIMES[regimeToday(h, ctx.world, ctx.world.current_date, ctx.regimes).regime.kind].code,
   defaultDir: "asc",
   opensTab: "training",
 };

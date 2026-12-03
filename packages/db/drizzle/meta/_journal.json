@@ -78,6 +78,13 @@
       "when": 1796336008229,
       "tag": "0010_stewards_flag",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796340279192,
+      "tag": "0011_training_policy",
+      "breakpoints": true
     }
   ]
 }

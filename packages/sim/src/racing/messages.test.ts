@@ -76,8 +76,13 @@ describe("the race debrief", () => {
   });
 
   it("reads the same whichever way the race is run", () => {
+    // The tick goes on to the next day, whose training writes its own messages (work
+    // reports, the vet), so only the race's debriefs are compared.
+    const debriefs = (w: World) =>
+      w.messages.filter((m) => m.kind === "race_debrief").map((m) => m.body);
     const viaTick = tickDay(world).world;
-    expect(viaTick.messages.map((m) => m.body)).toEqual(after.messages.map((m) => m.body));
+    expect(debriefs(viaTick)).toEqual(debriefs(after));
+    expect(debriefs(after)).toHaveLength(1);
   });
 
   it("can be marked read once, and the inbox puts unread first", () => {

@@ -89,6 +89,7 @@ export function generateStable(rng: Rng, ctx: StableGenContext): Stable {
     box_count,
     facilities: generateFacilities(facRng, box_count, ctx.trainer.attributes.personality),
     fee_per_day,
+    training_policy: null,
   };
 }
 

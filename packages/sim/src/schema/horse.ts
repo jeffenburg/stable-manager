@@ -75,6 +75,16 @@ export const RegimeSchema = z.strictObject({
   gallop: WorkGallopSchema.nullable(),
 });
 export type Regime = z.infer<typeof RegimeSchema>;
+
+/** Who picks the horse's regime (DESIGN.md §6): the assistant trainer, or the player by hand. */
+export const PlanModeSchema = z.enum(["assistant", "manual"]);
+export type PlanMode = z.infer<typeof PlanModeSchema>;
+export const PlanSchema = z.strictObject({
+  mode: PlanModeSchema,
+  /** The race the horse is being aimed at, when there is one. */
+  target_race_id: IdSchema.nullable(),
+});
+export type Plan = z.infer<typeof PlanSchema>;
 export type HorseStatus = z.infer<typeof HorseStatusSchema>;
 
 /**
@@ -240,6 +250,8 @@ export const HorseStateSchema = z.strictObject({
   handicap_marks: z.array(HandicapMarkSchema),
   /** The regime the yard has the horse on; routine canters when unset. */
   regime: RegimeSchema.optional(),
+  /** Who sets the regime; unset means the assistant, unless a regime was set by hand before plans existed. */
+  plan: PlanSchema.optional(),
   /** A stewards' ban runs to this date inclusive (DESIGN.md §9); unset or null when free to run. */
   banned_until: IsoDateSchema.nullable().optional(),
   /** When an AI yard put the horse up for sale (DESIGN.md §12); unset when not listed. */

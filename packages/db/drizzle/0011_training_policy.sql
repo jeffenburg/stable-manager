@@ -1,0 +1,1 @@
+ALTER TABLE "stable" ADD COLUMN "training_policy" jsonb;

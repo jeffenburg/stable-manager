@@ -4,6 +4,7 @@ import {
   feeWords,
   monthToDate,
   overdraftLine,
+  planOf,
   statementsOf,
   trainersTable,
 } from "@stable/sim";
@@ -67,6 +68,10 @@ export default function OfficeScreen() {
   );
   if (!world || !stable || !pnl || !bank) return null;
   const ourRank = table.findIndex((r) => r.is_player);
+  const inTraining = world.horses.filter(
+    (h) => h.stable_id === stable.id && h.status !== "retired",
+  );
+  const assisted = inTraining.filter((h) => planOf(h).mode === "assistant").length;
   const ours = ourRank >= 0 ? table[ourRank] : undefined;
 
   const band = feeBand(stable.reputation);
@@ -120,6 +125,27 @@ export default function OfficeScreen() {
             </Caption>
           </View>
           <Caption color={colors.accent}>Table ›</Caption>
+        </Pane>
+      </Pressable>
+
+      <SectionHeader title="The assistant" right={<Caption>standing rules</Caption>} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Open the assistant's rules"
+        onPress={() => router.push("/assistant")}
+      >
+        <Pane paddingVertical={10} paddingHorizontal={14} contentStyle={styles.tableRow}>
+          <View style={styles.flex}>
+            <DisplayText size={type.numberMd} weight={800}>
+              {assisted} of {inTraining.length} in his hands
+            </DisplayText>
+            <Caption>
+              {inTraining.length - assisted === 0
+                ? "The assistant sets every regime; you set the rules"
+                : `${inTraining.length - assisted} trained by you`}
+            </Caption>
+          </View>
+          <Caption color={colors.accent}>Rules ›</Caption>
         </Pane>
       </Pressable>
 

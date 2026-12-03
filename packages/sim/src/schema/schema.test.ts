@@ -301,6 +301,7 @@ const stable: Stable = {
     stalls: true,
   },
   fee_per_day: 55,
+  training_policy: null,
 };
 
 const fixture: Fixture = {

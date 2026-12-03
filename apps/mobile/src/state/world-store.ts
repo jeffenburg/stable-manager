@@ -13,6 +13,7 @@ import {
   isGameOver,
   lotInRing,
   markMessageRead,
+  type PlanMode,
   type Regime,
   type Region,
   registerPlayer,
@@ -24,12 +25,15 @@ import {
   enterHorse as simEnterHorse,
   setFee as simSetFee,
   setInstructions as simSetInstructions,
+  setPlanMode as simSetPlanMode,
   setRegime as simSetRegime,
+  setTrainingPolicy as simSetTrainingPolicy,
   startRace as simStartRace,
   withdrawEntry as simWithdrawEntry,
   startingOwners,
   startingSales,
   startPlayerStable,
+  type TrainingPolicy,
   tickDay,
   type World,
 } from "@stable/sim";
@@ -166,6 +170,10 @@ export interface WorldState {
   markRead: (messageId: string) => void;
   /** The training regime for one of our horses. */
   setRegime: (horseId: string, regime: Regime) => void;
+  /** Hand a horse to the assistant trainer, or take it into the trainer's hands. */
+  setPlanMode: (horseId: string, mode: PlanMode) => void;
+  /** The assistant's standing rules for the yard. */
+  setTrainingPolicy: (policy: TrainingPolicy) => void;
   /** The vet's options on an injury message: rest, treat or retire. */
   decideInjury: (messageId: string, decision: InjuryDecision) => void;
 }
@@ -603,6 +611,18 @@ export const useWorldStore = create<WorldState>((set, get) => {
       const { world } = get();
       if (!world) return;
       commit(simSetRegime(world, horseId, regime));
+    },
+
+    setPlanMode: (horseId, mode) => {
+      const { world } = get();
+      if (!world) return;
+      commit(simSetPlanMode(world, horseId, mode));
+    },
+
+    setTrainingPolicy: (policy) => {
+      const { world } = get();
+      if (!world) return;
+      commit(simSetTrainingPolicy(world, policy));
     },
 
     decideInjury: (messageId, decision) => {

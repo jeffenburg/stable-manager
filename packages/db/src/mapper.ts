@@ -216,7 +216,12 @@ export function rowsToWorld(rows: WorldRowsInput): World {
         courses: sortById(coursesByTrack.get(t.id) ?? []),
       })),
     ),
-    stables: sortById(rows.stables.map(({ world_id: _w, ...s }) => s)),
+    stables: sortById(
+      rows.stables.map(({ world_id: _w, ...s }) => ({
+        ...s,
+        training_policy: s.training_policy ?? null,
+      })),
+    ),
     people: sortById(rows.people.map(rowToPerson)),
     horses: sortById(
       rows.horses.map(({ world_id: _w, ...h }) => ({ ...h, stable_id: h.stable_id ?? null })),

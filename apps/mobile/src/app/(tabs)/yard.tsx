@@ -1,4 +1,4 @@
-import { earningsByHorse } from "@stable/sim";
+import { earningsByHorse, regimeIndex } from "@stable/sim";
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { PlayerHeader } from "../../components/PlayerHeader";
@@ -32,6 +32,7 @@ export default function YardScreen() {
             ownerName: (h) => ownerName(world, h),
             feePerDay: stable.fee_per_day,
             earnings: earningsByHorse(world),
+            regimes: regimeIndex(world, world.current_date),
           }
         : null,
     [world, stable],

@@ -21,6 +21,25 @@ export const FacilitiesSchema = z.strictObject({
 });
 export type Facilities = z.infer<typeof FacilitiesSchema>;
 
+/**
+ * The player's standing rules for the assistant trainer (DESIGN.md §6 "The assistant
+ * trainer runs the yard"); AI yards use their personality's instead. Null until set.
+ */
+export const TrainingPolicySchema = z.strictObject({
+  /** Drop a horse to easy work after a run, for this many days. */
+  ease_after_run: z.boolean(),
+  ease_days: z.number().int().min(1).max(14),
+  /** Horses get an easy week when freshness falls below this. */
+  min_freshness: PercentSchema,
+  /** The fitness the yard wants a horse at for a run. */
+  target_fitness: PercentSchema,
+  /** Strong work allowed to get there. */
+  strong_work: z.boolean(),
+  /** Idle horses under 55 fitness brought forward rather than left to tick over. */
+  forward_idle: z.boolean(),
+});
+export type TrainingPolicy = z.infer<typeof TrainingPolicySchema>;
+
 export const StableSchema = z.strictObject({
   id: IdSchema,
   name: z.string().min(1),
@@ -40,5 +59,6 @@ export const StableSchema = z.strictObject({
   facilities: FacilitiesSchema,
   /** Training fee charged to owners, per horse per day. */
   fee_per_day: MoneySchema.min(0),
+  training_policy: TrainingPolicySchema.nullable().default(null),
 });
 export type Stable = z.infer<typeof StableSchema>;

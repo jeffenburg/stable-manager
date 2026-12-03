@@ -1,4 +1,11 @@
-import { choosePlayerStable, generateWorld, type Horse, tickDay, type World } from "@stable/sim";
+import {
+  choosePlayerStable,
+  generateWorld,
+  type Horse,
+  regimeIndex,
+  tickDay,
+  type World,
+} from "@stable/sim";
 import { describe, expect, it } from "vitest";
 import {
   COLUMNS,
@@ -20,6 +27,7 @@ const ctx: YardContext = {
   ownerName: (h) => h.owner_id,
   feePerDay: 58,
   earnings: new Map(),
+  regimes: regimeIndex(world, world.current_date),
 };
 
 describe("yard views", () => {

@@ -8,9 +8,12 @@ import {
   type Horse,
   horseEarnings,
   type PerceivedAttributes,
+  planOf,
+  REASON_WORDS,
   REGIMES,
   type Run,
   regimeOf,
+  regimeToday,
   type Stable,
   staffOpinion,
   type World,
@@ -198,9 +201,19 @@ export function FormTab({ horse, world, ours }: { horse: Horse; world: World; ou
 export function TrainingTab({ horse, world }: { horse: Horse; world: World }) {
   const s = horse.state;
   const setRegime = useWorldStore((st) => st.setRegime);
+  const setPlanMode = useWorldStore((st) => st.setPlanMode);
   const [sheet, setSheet] = useState(false);
-  const regime = regimeOf(horse);
+  const plan = planOf(horse);
+  const today = regimeToday(horse, world, world.current_date);
+  const regime = today.regime;
   const spec = REGIMES[regime.kind];
+  const underneath = regimeOf(horse);
+  const whose =
+    today.reason === "manual"
+      ? "Your choice"
+      : plan.mode === "assistant"
+        ? `The assistant · ${REASON_WORDS[today.reason]}`
+        : `Easy days · ${REASON_WORDS[today.reason]}, then back to ${REGIMES[underneath.kind].label.toLowerCase()}`;
   const trend = (key: "fitness" | "fatigue" | "freshness" | "condition") => {
     const before = s.yesterday?.[key];
     return before === undefined ? 0 : Math.round(s[key] - before);
@@ -242,8 +255,14 @@ export function TrainingTab({ horse, world }: { horse: Horse; world: World }) {
           />
         </View>
       </Pane>
-      <SectionHeader title="Regime" />
+      <SectionHeader
+        title="Regime"
+        right={
+          <Caption>{plan.mode === "assistant" ? "with the assistant" : "in your hands"}</Caption>
+        }
+      />
       <Pane paddingVertical={12} paddingHorizontal={14} contentStyle={styles.regime}>
+        <Caption>{whose}</Caption>
         <View style={styles.regimeHead}>
           <DisplayText
             size={type.headline}
@@ -277,7 +296,21 @@ export function TrainingTab({ horse, world }: { horse: Horse; world: World }) {
             </BodyText>
           </View>
         ) : null}
-        <Button label="Change regime" height={44} onPress={() => setSheet(true)} />
+        <View style={styles.regimeButtons}>
+          <Button label="Change regime" height={44} flex onPress={() => setSheet(true)} />
+          {plan.mode === "manual" ? (
+            <Button
+              label="Hand to the assistant"
+              variant="secondary"
+              height={44}
+              flex
+              onPress={() => {
+                setPlanMode(horse.id, "assistant");
+                showToast("With the assistant", horse.name);
+              }}
+            />
+          ) : null}
+        </View>
       </Pane>
       {lastReport ? (
         <Quote
@@ -298,7 +331,10 @@ export function TrainingTab({ horse, world }: { horse: Horse; world: World }) {
         injured={injured}
         onChange={(r) => {
           setRegime(horse.id, r);
-          showToast(`Regime · ${REGIMES[r.kind].label}`, horse.name);
+          showToast(
+            `Regime · ${REGIMES[r.kind].label}`,
+            plan.mode === "assistant" ? `${horse.name} · now in your hands` : horse.name,
+          );
         }}
         onClose={() => setSheet(false)}
       />
@@ -494,6 +530,7 @@ const styles = StyleSheet.create({
   regimeHead: { flexDirection: "row", alignItems: "center", gap: 10 },
   regimeTitle: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 },
   regimeFacts: { flexDirection: "row", gap: 8 },
+  regimeButtons: { flexDirection: "row", gap: 8 },
   regimeFact: { width: "auto", flex: 1, minWidth: 0 },
   injuryRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   barCell: { width: "45%" },

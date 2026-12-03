@@ -1,4 +1,4 @@
-import type { Facilities, Stable } from "@stable/sim";
+import type { Facilities, Stable, TrainingPolicy } from "@stable/sim";
 import {
   boolean,
   doublePrecision,
@@ -32,6 +32,7 @@ export const stable = pgTable(
     box_count: integer("box_count").notNull(),
     facilities: jsonb("facilities").$type<Facilities>().notNull(),
     fee_per_day: doublePrecision("fee_per_day").notNull(),
+    training_policy: jsonb("training_policy").$type<TrainingPolicy | null>(),
   },
   (t) => [
     primaryKey({ columns: [t.world_id, t.id] }),

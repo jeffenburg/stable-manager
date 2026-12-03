@@ -13,7 +13,7 @@ import {
   TRAINING,
   trainHorse,
   weeklyRisk,
-  type YARD_STYLE,
+  YARD_STYLE,
 } from "./regimes";
 
 const generated = generateWorld("42");
@@ -141,7 +141,9 @@ describe("regimes in the world", () => {
     if (!facilities) throw new Error("facilities");
     const withYard = (personality: keyof typeof YARD_STYLE) => ({
       ...index,
-      yards: new Map([[horse.stable_id as string, { personality, facilities }]]),
+      yards: new Map([
+        [horse.stable_id as string, { personality, facilities, policy: YARD_STYLE[personality] }],
+      ]),
       runningSoon: new Set([horse.id]),
       lastRun: new Map<string, string>(),
     });
