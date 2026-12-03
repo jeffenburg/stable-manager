@@ -1,9 +1,13 @@
 // Racing rules that read the public record: eligibility, weights, entries and
 // declarations, and the engine itself.
 export {
+  type CommentaryLine,
+  commentaryMarks,
   formatLengths,
+  marksPassed,
   orderAt,
   type RunnerPosition,
+  raceCommentary,
   runnerStatus,
   segmentCommentary,
   trainerAside,

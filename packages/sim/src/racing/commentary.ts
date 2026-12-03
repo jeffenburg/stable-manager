@@ -3,19 +3,20 @@ import { logCell, RACE_EVENT, type RaceLog } from "../schema";
 import { LENGTH_F } from "./engine";
 
 /**
- * Live commentary rendered from the log, one line per segment (DESIGN.md §8
- * "Presentation", "Commentary"). Templated and deterministic: the race seed picks the
- * phrasing, so a replay reads the same every time. Names are passed in so the sim never
- * needs the world here.
+ * Live commentary rendered from the log (DESIGN.md §8 "Presentation", "Commentary").
+ * Templated and deterministic: the race seed picks the phrasing, so a replay reads the
+ * same every time. Names are passed in so the sim never needs the world here.
  *
- * Each line is a lead sentence for the stage of the race (the off, early, the middle,
- * halfway, three out, two out, the final furlong, the line), shaped by the margin in
- * front and whether the lead has changed, followed by up to two things worth saying
- * about the rest: trouble in running, a horse making ground, a horse going backwards or
- * tailed off, a rider going for it, one travelling easily, the pace early, the shape of
- * the field at halfway, the back marker, and where our horse is. A template is never
- * used in two consecutive segments, no horse is named twice in a line, and a horse's
- * decline is not reported two segments running unless it has got worse.
+ * A line every half furlong (3 Dec 2026). The log samples the field once a segment, so
+ * each furlong-long segment gets two marks: its halfway point, from a snapshot
+ * interpolated between the samples, and its end. End marks carry a lead sentence for the
+ * stage of the race (the off, early, the middle, halfway, three out, two out, the final
+ * furlong, the line), shaped by the margin in front and whether the lead has changed,
+ * then up to two things worth saying about the rest. Half marks are lighter: the
+ * incidents and movers first, a lead sentence only when the lead has changed hands, and
+ * nothing at all when there is nothing to say, so the text keeps a rhythm. A template is
+ * never used in two consecutive marks, no horse is named twice in a line, and a horse's
+ * decline is not reported twice running unless it has got worse.
  */
 
 export interface RunnerPosition {
@@ -28,12 +29,17 @@ export interface RunnerPosition {
 
 /** The order at the end of segment `k`, leader first. */
 export function orderAt(log: RaceLog, k: number): RunnerPosition[] {
-  const n = log.runners.length;
-  const rows = Array.from({ length: n }, (_, i) => ({
-    runner: i,
-    pos: logCell(log, "position", i, k),
-    event: logCell(log, "event", i, k),
-  })).sort((a, b) => b.pos - a.pos || a.runner - b.runner);
+  return orderFrom(
+    log,
+    Array.from({ length: log.runners.length }, (_, i) => logCell(log, "position", i, k)),
+    k,
+  );
+}
+
+function orderFrom(log: RaceLog, positions: readonly number[], k: number): RunnerPosition[] {
+  const rows = positions
+    .map((pos, runner) => ({ runner, pos, event: logCell(log, "event", runner, k) }))
+    .sort((a, b) => b.pos - a.pos || a.runner - b.runner);
   const lead = rows[0]?.pos ?? 0;
   return rows.map((r, rank) => ({
     runner: r.runner,
@@ -58,10 +64,13 @@ export function formatLengths(lengths: number): string {
   return `${frac >= 0.875 ? whole + 1 : whole}${f}`;
 }
 
-/** The even-pace energy par at the end of segment k, for "travelling well" and "ridden". */
+/** The even-pace energy par with `covered` furlongs run, for "travelling well" and "ridden". */
+function energyParAt(log: RaceLog, covered: number): number {
+  return 100 - 75 * (covered / log.distance_f);
+}
+
 function energyPar(log: RaceLog, k: number): number {
-  const boundary = log.segments[k] ?? log.distance_f;
-  return 100 - 75 * (boundary / log.distance_f);
+  return energyParAt(log, log.segments[k] ?? log.distance_f);
 }
 
 /** One or two words on a runner at segment k, for the running order. */
@@ -96,6 +105,69 @@ export function runnerStatus(log: RaceLog, runner: number, k: number): string {
   if (energy > par + 6) return "travelling well";
   if (energy < par - 6) return "ridden";
   return "";
+}
+
+// ---------------------------------------------------------------------------
+// Marks: where the lines fall. A furlong-long segment gets a half mark and an end mark;
+// the half-furlong segments near the line get an end mark only.
+
+export interface CommentaryMark {
+  /** The segment the mark belongs to. */
+  k: number;
+  /** True at the segment's end, false at its halfway point. */
+  end: boolean;
+  /** Furlongs covered by the leader at the mark. */
+  covered: number;
+}
+
+export function commentaryMarks(log: RaceLog): CommentaryMark[] {
+  const marks: CommentaryMark[] = [];
+  let prev = 0;
+  log.segments.forEach((covered, k) => {
+    const len = covered - prev;
+    if (len > 0.75) marks.push({ k, end: false, covered: prev + len / 2 });
+    marks.push({ k, end: true, covered });
+    prev = covered;
+  });
+  return marks;
+}
+
+/** How many marks the leader has passed with `covered` furlongs run. */
+export function marksPassed(log: RaceLog, covered: number): number {
+  let n = 0;
+  for (const m of commentaryMarks(log)) if (m.covered <= covered + 1e-6) n++;
+  return n;
+}
+
+interface Snapshot {
+  covered: number;
+  order: RunnerPosition[];
+  energy: number[];
+  /** The segment whose events this snapshot carries. */
+  k: number;
+}
+
+function snapshotAt(log: RaceLog, mark: CommentaryMark): Snapshot {
+  const n = log.runners.length;
+  const k = mark.k;
+  if (mark.end) {
+    return {
+      covered: mark.covered,
+      order: orderAt(log, k),
+      energy: Array.from({ length: n }, (_, i) => logCell(log, "energy", i, k)),
+      k,
+    };
+  }
+  // Halfway through the segment: between the previous sample (the gate for k = 0) and this one.
+  const positions = Array.from({ length: n }, (_, i) => {
+    const before = k > 0 ? logCell(log, "position", i, k - 1) : 0;
+    return (before + logCell(log, "position", i, k)) / 2;
+  });
+  const energy = Array.from({ length: n }, (_, i) => {
+    const before = k > 0 ? logCell(log, "energy", i, k - 1) : 100;
+    return (before + logCell(log, "energy", i, k)) / 2;
+  });
+  return { covered: mark.covered, order: orderFrom(log, positions, k), energy, k };
 }
 
 // ---------------------------------------------------------------------------
@@ -164,6 +236,11 @@ const MIDDLE_HOLD = [
   "In front it's {L}, then {S}",
   "{L} has them strung out, {G} up on {S}",
   "{L} is still in command, {S} his nearest pursuer",
+  "{L} gallops on in front, {S} the closest",
+  "{L} is still there in front, {G} ahead of {S}",
+  "No change at the head of affairs: {L} from {S}",
+  "{L} goes on at the same tempo, {S} sitting second",
+  "It's {L} who leads, {S} going well behind him",
 ];
 const MIDDLE_CHANGE = [
   "{L} has taken over from {S}",
@@ -171,6 +248,13 @@ const MIDDLE_CHANGE = [
   "{L} has gone on from {S}",
   "A change in front: {L} now leads",
   "{L} has moved up to lead, {S} dropping to second",
+  "{L} takes it up from {S}",
+];
+const HALF_HOLD = [
+  "{L} still leads",
+  "No change in front",
+  "Still {L} from {S}",
+  "{L} continues to lead",
 ];
 const HALFWAY = [
   "At halfway {L} leads by {G}",
@@ -224,20 +308,6 @@ const TWO_OUT_CHANGE = [
   "{L} sweeps past {S} two out",
   "Here's {L}, taking over two furlongs out",
 ];
-const FURLONG_CLOSE = [
-  "Into the final furlong and it's {L} and {S}, nothing between them",
-  "{L} just holds {S} at the furlong pole",
-  "{S} is coming at {L} inside the last",
-  "{L} and {S} neck and neck inside the final furlong",
-  "A furlong to run, and {L} and {S} are at it hammer and tongs",
-];
-const FURLONG_CLEAR = [
-  "{L} is {G} clear at the furlong pole",
-  "{L} has them all beaten with a furlong to go",
-  "{L} is going to win this, {G} clear of {S}",
-  "Inside the last and {L} is well clear",
-  "{L} has {G} in hand entering the final furlong",
-];
 const BETWEEN_CLOSE = [
   "{L} and {S} are still at it with a furlong and a half to run",
   "{S} won't go away: {L} has him to beat",
@@ -255,6 +325,25 @@ const BETWEEN_CHANGE = [
   "{L} takes over from {S}",
   "{L} forges ahead of {S}",
 ];
+const FURLONG_CLOSE = [
+  "Into the final furlong and it's {L} and {S}, nothing between them",
+  "{L} just holds {S} at the furlong pole",
+  "{S} is coming at {L} inside the last",
+  "{L} and {S} neck and neck inside the final furlong",
+  "A furlong to run, and {L} and {S} are at it hammer and tongs",
+];
+const FURLONG_CLEAR = [
+  "{L} is {G} clear at the furlong pole",
+  "{L} has them all beaten with a furlong to go",
+  "{L} is going to win this, {G} clear of {S}",
+  "Inside the last and {L} is well clear",
+  "{L} has {G} in hand entering the final furlong",
+];
+const FURLONG_CHANGE = [
+  "{L} has gone past {S} inside the last",
+  "{L} gets to the front at the furlong pole",
+  "{L} takes it up inside the final furlong",
+];
 const YARDS_CLOSE = [
   "{L} and {S} stride for stride, a hundred yards to go",
   "It's going to be close between {L} and {S}",
@@ -271,11 +360,6 @@ const YARDS_CHANGE = [
   "{L} has got past {S} in the last hundred yards",
   "{L} gets up in the shadow of the post",
   "{L} has nailed {S} close home",
-];
-const FURLONG_CHANGE = [
-  "{L} has gone past {S} inside the last",
-  "{L} gets to the front at the furlong pole",
-  "{L} takes it up inside the final furlong",
 ];
 const LINE_SHORT = [
   "{L} gets the verdict by {G} from {S}",
@@ -404,7 +488,6 @@ const REAR = [
 ];
 
 type Stage =
-  | "off"
   | "early"
   | "middle"
   | "halfway"
@@ -415,37 +498,33 @@ type Stage =
   | "yards"
   | "line";
 
-function stageOf(log: RaceLog, k: number): Stage {
-  const S = log.segments.length;
-  if (k === 0) return "off";
-  if (k === S - 1) return "line";
-  const covered = log.segments[k] ?? log.distance_f;
-  const left = log.distance_f - covered;
-  if (left <= 0.5 + 1e-9) return "yards";
-  if (left <= 1 + 1e-9) return "furlong";
-  if (left <= 1.5 + 1e-9) return "between";
-  if (left <= 2 + 1e-9) return "two_out";
-  if (left <= 3 + 1e-9) return "three_out";
-  const halfK = halfwaySegment(log);
-  if (k === halfK) return "halfway";
-  if (k <= 2) return "early";
+function stageOf(log: RaceLog, mark: CommentaryMark, halfwayAt: number, lastMark: boolean): Stage {
+  if (lastMark) return "line";
+  const left = log.distance_f - mark.covered;
+  if (left <= 0.6) return "yards";
+  if (Math.abs(left - 1) < 0.3) return "furlong";
+  if (Math.abs(left - 1.5) < 0.3) return "between";
+  if (Math.abs(left - 2) < 0.3) return "two_out";
+  if (Math.abs(left - 3) < 0.3) return "three_out";
+  if (mark.covered === halfwayAt) return "halfway";
+  if (mark.covered <= 2 + 1e-9) return "early";
   return "middle";
 }
 
-/** The segment whose end is nearest halfway, if it is neither early nor the finish. */
-function halfwaySegment(log: RaceLog): number {
+/** The end mark nearest halfway, if it is neither early nor in the finish. */
+function halfwayCovered(log: RaceLog, marks: readonly CommentaryMark[]): number {
   let best = -1;
   let bestGap = Number.POSITIVE_INFINITY;
-  log.segments.forEach((covered, k) => {
-    const gap = Math.abs(covered - log.distance_f / 2);
+  for (const m of marks) {
+    if (!m.end) continue;
+    const gap = Math.abs(m.covered - log.distance_f / 2);
     if (gap < bestGap) {
       bestGap = gap;
-      best = k;
+      best = m.covered;
     }
-  });
-  const S = log.segments.length;
-  const left = log.distance_f - (log.segments[best] ?? 0);
-  if (best <= 1 || best >= S - 1 || left <= 3) return -1;
+  }
+  const left = log.distance_f - best;
+  if (best <= 2 || left <= 3.3) return -1;
   return best;
 }
 
@@ -494,20 +573,20 @@ function positionWords(rank: number, n: number): string {
 }
 
 /**
- * Picks from a pool for segment k, never the same entry as the previous segment's pick
- * from the same pool (each pool's draw is its own named seed, so it can be recomputed).
+ * Picks from a pool for mark `m`, never the same entry as the previous mark's pick from
+ * the same pool (each pool's draw is its own named seed, so it can be recomputed), and a
+ * second draw from one pool in the same line takes the next phrasing along.
  */
-function picker(seed: string, k: number) {
+function picker(seed: string, m: number) {
   const draw = (pool: readonly string[], name: string, at: number): number =>
     createRng(`${seed}/commentary:${at}/${name}`).int(0, pool.length - 1);
   const used = new Map<string, number>();
   return (pool: readonly string[], name: string): string => {
-    let i = draw(pool, name, k);
-    if (k > 0 && pool.length > 1 && draw(pool, name, k - 1) === i) i = (i + 1) % pool.length;
-    // A second draw from the same pool in this segment takes the next phrasing along.
-    const n = used.get(name) ?? 0;
-    used.set(name, n + 1);
-    if (n > 0) i = (i + n) % pool.length;
+    let i = draw(pool, name, m);
+    if (m > 0 && pool.length > 1 && draw(pool, name, m - 1) === i) i = (i + 1) % pool.length;
+    const times = used.get(name) ?? 0;
+    used.set(name, times + 1);
+    if (times > 0) i = (i + times) % pool.length;
     return pool[i] ?? pool[0] ?? "";
   };
 }
@@ -518,47 +597,101 @@ interface Candidate {
   text: string;
 }
 
+export interface CommentaryLine {
+  /** Furlongs covered by the leader when the line appears; 0 for the off. */
+  covered: number;
+  text: string;
+}
+
 /**
- * The line for segment k. `ours` marks the player's runners by index, so the commentary
- * keeps an eye on them.
+ * Every line of the race in order: the off, then one per mark (half furlongs through the
+ * race, the end of each segment near the line). Empty where a half mark had nothing to
+ * say. `ours` marks the player's runners by index, so the commentary keeps an eye on them.
  */
+export function raceCommentary(
+  log: RaceLog,
+  names: readonly string[],
+  ours: ReadonlySet<number> = new Set(),
+): CommentaryLine[] {
+  const marks = commentaryMarks(log);
+  const lines: CommentaryLine[] = [{ covered: 0, text: offLine(log, names) }];
+  marks.forEach((m, i) => {
+    lines.push({ covered: m.covered, text: compose(log, marks, i, names, ours, true).text });
+  });
+  return lines;
+}
+
+/** The line at the end of segment k (the whole-furlong lines of the earlier design). */
 export function segmentCommentary(
   log: RaceLog,
   k: number,
   names: readonly string[],
   ours: ReadonlySet<number> = new Set(),
 ): string {
-  return compose(log, k, names, ours, true).text;
+  if (k === 0) return offLine(log, names);
+  const marks = commentaryMarks(log);
+  const i = marks.findIndex((m) => m.k === k && m.end);
+  if (i < 0) return "";
+  return compose(log, marks, i, names, ours, true).text;
+}
+
+/** The off: who broke well and who did not, from the first furlong's order. */
+function offLine(log: RaceLog, names: readonly string[]): string {
+  const order = orderAt(log, 0);
+  const lead = order[0];
+  const second = order[1];
+  if (!lead || !second) return "";
+  const name = (i: number) => names[i] ?? `No ${i + 1}`;
+  const pick = picker(log.seed, 0);
+  const parts = [
+    pick(OFF, "off").replace(/\{L\}/g, name(lead.runner)).replace(/\{S\}/g, name(second.runner)),
+  ];
+  const slow = order.filter((o) => o.event === RACE_EVENT.slow_start);
+  if (slow.length > 0) {
+    const list = listNames(slow.slice(0, 3).map((o) => name(o.runner)));
+    parts.push(pick(SLOW_START, "slow").replace(/\{N\}/g, list));
+  }
+  return parts.map(sentence).join(" ");
 }
 
 /**
- * Builds the line and reports which runners its extras named, so the next segment can
- * look back one and give a horse named last time a rest (`lookBack` stops the recursion
- * at one level).
+ * Builds the line at mark `mi` and reports which runners its extras named, so the next
+ * mark can look back one and give a horse named last time a rest (`lookBack` stops the
+ * recursion at one level).
  */
 function compose(
   log: RaceLog,
-  k: number,
+  marks: readonly CommentaryMark[],
+  mi: number,
   names: readonly string[],
   ours: ReadonlySet<number>,
   lookBack: boolean,
 ): { text: string; extras: number[] } {
-  const S = log.segments.length;
+  const mark = marks[mi];
+  if (!mark) return { text: "", extras: [] };
   const n = log.runners.length;
-  const order = orderAt(log, k);
+  const now = snapshotAt(log, mark);
+  const order = now.order;
   const lead = order[0];
   const second = order[1];
   if (!lead || !second) return { text: "", extras: [] };
-  const prev = k > 0 ? orderAt(log, k - 1) : null;
-  const prevRank = new Map<number, number>();
-  if (prev) for (const o of prev) prevRank.set(o.runner, o.rank);
-  const prevLeader = prev?.[0]?.runner ?? lead.runner;
+  const prevMark = mi > 0 ? marks[mi - 1] : undefined;
+  const prev = prevMark ? snapshotAt(log, prevMark) : null;
+  // Rank changes are read over a whole furlong (two marks back where there is one).
+  const backMark = mi > 1 ? marks[mi - 2] : prevMark;
+  const back = backMark ? snapshotAt(log, backMark) : null;
+  const backRank = new Map<number, number>();
+  if (back) for (const o of back.order) backRank.set(o.runner, o.rank);
+  const prevLeader = prev?.order[0]?.runner ?? lead.runner;
   const name = (i: number) => names[i] ?? `No ${i + 1}`;
-  const pick = picker(log.seed, k);
-  const rng = createRng(`${log.seed}/commentary:${k}/extras`);
-  const stage = stageOf(log, k);
+  const m = mi + 1; // mark 0 is the off line
+  const pick = picker(log.seed, m);
+  const rng = createRng(`${log.seed}/commentary:${m}/extras`);
+  const halfwayAt = halfwayCovered(log, marks);
+  const lastMark = mi === marks.length - 1;
+  const stage = stageOf(log, mark, halfwayAt, lastMark);
   const gap = second.behind;
-  const changed = k > 0 && prevLeader !== lead.runner;
+  const changed = prev !== null && prevLeader !== lead.runner;
   const third = order[2];
   const fill = (t: string, who?: RunnerPosition) =>
     t
@@ -573,125 +706,132 @@ function compose(
   const mentioned = new Set<number>([lead.runner, second.runner]);
   const parts: string[] = [];
 
-  // 1. The lead sentence for the stage.
-  switch (stage) {
-    case "off":
-      parts.push(fill(pick(OFF, "off")));
-      break;
-    case "early":
-      parts.push(
-        fill(
-          gap < 0.4
-            ? pick(DISPUTED, "disputed")
-            : gap >= 2
-              ? pick(EARLY_CLEAR, "early_clear")
-              : pick(EARLY_NARROW, "early"),
-        ),
-      );
-      break;
-    case "middle":
-      parts.push(
-        fill(
-          changed
-            ? pick(MIDDLE_CHANGE, "mid_change")
-            : gap < 0.4
-              ? pick(DISPUTED, "disputed")
-              : pick(MIDDLE_HOLD, "mid"),
-        ),
-      );
-      break;
-    case "halfway":
-      parts.push(fill(changed ? pick(MIDDLE_CHANGE, "mid_change") : pick(HALFWAY, "halfway")));
-      break;
-    case "three_out":
-      parts.push(
-        fill(changed ? pick(THREE_OUT_CHANGE, "three_change") : pick(THREE_OUT_HOLD, "three")),
-      );
-      break;
-    case "two_out":
-      parts.push(
-        fill(
-          changed
-            ? pick(TWO_OUT_CHANGE, "two_change")
-            : gap < 0.7
-              ? pick(TWO_OUT_CLOSE, "two_close")
-              : pick(TWO_OUT_CLEAR, "two_clear"),
-        ),
-      );
-      break;
-    case "between":
-      parts.push(
-        fill(
-          changed
-            ? pick(BETWEEN_CHANGE, "between_change")
-            : gap < 0.7
-              ? pick(BETWEEN_CLOSE, "between_close")
-              : pick(BETWEEN_CLEAR, "between_clear"),
-        ),
-      );
-      break;
-    case "furlong":
-      parts.push(
-        fill(
-          changed
-            ? pick(FURLONG_CHANGE, "furlong_change")
-            : gap < 0.7
-              ? pick(FURLONG_CLOSE, "furlong_close")
-              : pick(FURLONG_CLEAR, "furlong_clear"),
-        ),
-      );
-      break;
-    case "yards":
-      parts.push(
-        fill(
-          changed
-            ? pick(YARDS_CHANGE, "yards_change")
-            : gap < 0.7
-              ? pick(YARDS_CLOSE, "yards_close")
-              : pick(YARDS_CLEAR, "yards_clear"),
-        ),
-      );
-      break;
-    case "line": {
-      const winnerGap = log.result.lengths_behind[1] ?? 0;
-      const margin = winnerGap < 0.05 ? "a dead heat" : gapWords(winnerGap);
-      const winner = log.result.order[0] ?? lead.runner;
-      const runnerUp = log.result.order[1] ?? second.runner;
-      const ledAtTwoOut = k >= 2 ? (orderAt(log, k - 2)[0]?.runner ?? winner) === winner : true;
-      const ledThroughout = Array.from({ length: k }, (_, j) => orderAt(log, j)[0]?.runner).every(
-        (r) => r === winner,
-      );
-      let pool: readonly string[];
-      let poolName: string;
-      if (winnerGap < 0.05) {
-        pool = ["It's a dead heat between {L} and {S}"];
-        poolName = "dead_heat";
-      } else if (winnerGap < 0.4) {
-        pool = LINE_SHORT;
-        poolName = "line_short";
-      } else if (ledThroughout && winnerGap >= 1) {
-        pool = LINE_MADE_ALL;
-        poolName = "line_all";
-      } else if (!ledAtTwoOut) {
-        pool = LINE_FROM_BEHIND;
-        poolName = "line_behind";
-      } else if (winnerGap >= 3) {
-        pool = LINE_EASY;
-        poolName = "line_easy";
-      } else {
-        pool = LINE_PLAIN;
-        poolName = "line_plain";
-      }
-      const thirdName = log.result.order[2];
-      let line = pick(pool, poolName)
-        .replace(/\{L\}/g, name(winner))
-        .replace(/\{S\}/g, name(runnerUp))
-        .replace(/\{G\}/g, margin);
-      if (thirdName !== undefined && n >= 4 && rng.next() < 0.6) {
-        line += pick(THIRD, "third").replace(/\{T\}/g, name(thirdName));
-      }
-      parts.push(line);
-      return { text: parts.map(sentence).join(" "), extras: [] };
+  // 1. The lead sentence: at every end mark; at a half mark only when the lead changed.
+  if (stage === "line") {
+    const winnerGap = log.result.lengths_behind[1] ?? 0;
+    const margin = winnerGap < 0.05 ? "a dead heat" : gapWords(winnerGap);
+    const winner = log.result.order[0] ?? lead.runner;
+    const runnerUp = log.result.order[1] ?? second.runner;
+    const twoOut = marks.findIndex((x) => Math.abs(log.distance_f - x.covered - 2) < 0.3);
+    const ledAtTwoOut =
+      twoOut >= 0
+        ? (snapshotAt(log, marks[twoOut] as CommentaryMark).order[0]?.runner ?? winner) === winner
+        : true;
+    const ledThroughout = marks
+      .slice(0, mi)
+      .filter((x) => x.end)
+      .every((x) => orderAt(log, x.k)[0]?.runner === winner);
+    let pool: readonly string[];
+    let poolName: string;
+    if (winnerGap < 0.05) {
+      pool = ["It's a dead heat between {L} and {S}"];
+      poolName = "dead_heat";
+    } else if (winnerGap < 0.4) {
+      pool = LINE_SHORT;
+      poolName = "line_short";
+    } else if (ledThroughout && winnerGap >= 1) {
+      pool = LINE_MADE_ALL;
+      poolName = "line_all";
+    } else if (!ledAtTwoOut) {
+      pool = LINE_FROM_BEHIND;
+      poolName = "line_behind";
+    } else if (winnerGap >= 3) {
+      pool = LINE_EASY;
+      poolName = "line_easy";
+    } else {
+      pool = LINE_PLAIN;
+      poolName = "line_plain";
+    }
+    const thirdIndex = log.result.order[2];
+    let line = pick(pool, poolName)
+      .replace(/\{L\}/g, name(winner))
+      .replace(/\{S\}/g, name(runnerUp))
+      .replace(/\{G\}/g, margin);
+    if (thirdIndex !== undefined && n >= 4 && rng.next() < 0.6) {
+      line += pick(THIRD, "third").replace(/\{T\}/g, name(thirdIndex));
+    }
+    return { text: sentence(line), extras: [] };
+  }
+  if (mark.end || changed) {
+    switch (stage) {
+      case "early":
+        parts.push(
+          fill(
+            changed
+              ? pick(MIDDLE_CHANGE, "mid_change")
+              : gap < 0.4
+                ? pick(DISPUTED, "disputed")
+                : gap >= 2
+                  ? pick(EARLY_CLEAR, "early_clear")
+                  : pick(EARLY_NARROW, "early"),
+          ),
+        );
+        break;
+      case "middle":
+        parts.push(
+          fill(
+            changed
+              ? pick(MIDDLE_CHANGE, "mid_change")
+              : gap < 0.4
+                ? pick(DISPUTED, "disputed")
+                : pick(MIDDLE_HOLD, "mid"),
+          ),
+        );
+        break;
+      case "halfway":
+        parts.push(fill(changed ? pick(MIDDLE_CHANGE, "mid_change") : pick(HALFWAY, "halfway")));
+        break;
+      case "three_out":
+        parts.push(
+          fill(changed ? pick(THREE_OUT_CHANGE, "three_change") : pick(THREE_OUT_HOLD, "three")),
+        );
+        break;
+      case "two_out":
+        parts.push(
+          fill(
+            changed
+              ? pick(TWO_OUT_CHANGE, "two_change")
+              : gap < 0.7
+                ? pick(TWO_OUT_CLOSE, "two_close")
+                : pick(TWO_OUT_CLEAR, "two_clear"),
+          ),
+        );
+        break;
+      case "between":
+        parts.push(
+          fill(
+            changed
+              ? pick(BETWEEN_CHANGE, "between_change")
+              : gap < 0.7
+                ? pick(BETWEEN_CLOSE, "between_close")
+                : pick(BETWEEN_CLEAR, "between_clear"),
+          ),
+        );
+        break;
+      case "furlong":
+        parts.push(
+          fill(
+            changed
+              ? pick(FURLONG_CHANGE, "furlong_change")
+              : gap < 0.7
+                ? pick(FURLONG_CLOSE, "furlong_close")
+                : pick(FURLONG_CLEAR, "furlong_clear"),
+          ),
+        );
+        break;
+      case "yards":
+        parts.push(
+          fill(
+            changed
+              ? pick(YARDS_CHANGE, "yards_change")
+              : gap < 0.7
+                ? pick(YARDS_CLOSE, "yards_close")
+                : pick(YARDS_CLEAR, "yards_clear"),
+          ),
+        );
+        break;
+      default:
+        break;
     }
   }
 
@@ -707,27 +847,21 @@ function compose(
     const text = fill(pick(pool, poolName), who ?? undefined);
     extras.push({ priority, runner: who?.runner ?? -1, text: extra ? extra(text) : text });
   };
-  const par = energyPar(log, k);
-  const energyOf = (i: number) => logCell(log, "energy", i, k);
-  const prevEvent = (i: number) => (k > 0 ? logCell(log, "event", i, k - 1) : RACE_EVENT.none);
-  const prevEnergy = (i: number) => (k > 0 ? logCell(log, "energy", i, k - 1) : 100);
+  const par = energyParAt(log, mark.covered);
+  const energyOf = (i: number) => now.energy[i] ?? 100;
+  // The event the previous mark carried for a runner: the same segment's at an end mark,
+  // so an incident already told at the half mark is not told again.
+  const prevEvent = (i: number) =>
+    prev ? logCell(log, "event", i, prev.k) : (RACE_EVENT.none as number);
+  const prevEnergy = (i: number) => prev?.energy[i] ?? 100;
+  const prevPar = prev ? energyParAt(log, prev.covered) : 100;
+  const prevRankOf = (i: number) => prev?.order.find((o) => o.runner === i)?.rank ?? 0;
   const spread = order[n - 1]?.behind ?? 0;
+  const S = log.segments.length;
 
-  if (stage === "off") {
-    const slow = order.filter((o) => o.event === RACE_EVENT.slow_start);
-    if (slow.length > 0) {
-      const first = slow[0] as RunnerPosition;
-      const list = listNames(slow.slice(0, 3).map((o) => name(o.runner)));
-      extras.push({
-        priority: 5,
-        runner: first.runner,
-        text: pick(SLOW_START, "slow").replace(/\{N\}/g, list),
-      });
-      for (const o of slow) mentioned.add(o.runner);
-    }
-  }
-  if (k === 1 && S >= 5) {
-    // The early pace against the race's own middle: the first sectional carries the start.
+  if (mark.end && mark.k === 1 && S >= 5) {
+    // The early pace against the race's own middle, per furlong, so the half-furlong
+    // segments near the line do not skew it.
     const sect = log.result.sectionals_s;
     const perF = sect.map(
       (s, j) =>
@@ -751,28 +885,29 @@ function compose(
         t.replace("{X}", String(Math.max(2, Math.round(spread)))),
       );
   }
+  const earlyMark = mark.covered < 1.5;
   for (const o of order) {
     if (mentioned.has(o.runner)) continue;
-    const gained = prevRank.has(o.runner) ? (prevRank.get(o.runner) as number) - o.rank : 0;
-    const wasDropping =
-      prevEvent(o.runner) === RACE_EVENT.weakened || prevEvent(o.runner) === RACE_EVENT.outpaced;
+    const gained = backRank.has(o.runner) ? (backRank.get(o.runner) as number) - o.rank : 0;
+    const pe = prevEvent(o.runner);
+    const wasDropping = pe === RACE_EVENT.weakened || pe === RACE_EVENT.outpaced;
     const tailedOff = o.behind >= 15;
-    const wasTailedOff = (prev?.find((p) => p.runner === o.runner)?.behind ?? 0) >= 15;
+    const wasTailedOff = (prev?.order.find((p) => p.runner === o.runner)?.behind ?? 0) >= 15;
     switch (o.event) {
       case RACE_EVENT.blocked:
-        if (prevEvent(o.runner) !== RACE_EVENT.blocked) add(5, o, BLOCKED, "blocked");
+        if (pe !== RACE_EVENT.blocked) add(5, o, BLOCKED, "blocked");
         break;
       case RACE_EVENT.switched:
-        add(5, o, SWITCHED, "switched");
+        if (pe !== RACE_EVENT.switched) add(5, o, SWITCHED, "switched");
         break;
       case RACE_EVENT.wide:
-        if (prevEvent(o.runner) !== RACE_EVENT.wide) add(2, o, WIDE, "wide");
+        if (pe !== RACE_EVENT.wide) add(2, o, WIDE, "wide");
         break;
       case RACE_EVENT.kicked:
-        if (o.rank > 1) add(4, o, KICKED, "kicked");
+        if (o.rank > 1 && pe !== RACE_EVENT.kicked) add(4, o, KICKED, "kicked");
         break;
       case RACE_EVENT.challenged:
-        if (o.rank > 1 && energyOf(o.runner) < par && prevEvent(o.runner) !== RACE_EVENT.challenged)
+        if (o.rank > 1 && o.behind < 10 && energyOf(o.runner) < par && pe !== RACE_EVENT.challenged)
           add(2, o, CHALLENGED, "challenged");
         break;
       case RACE_EVENT.weakened:
@@ -785,30 +920,30 @@ function compose(
     }
     if (o.event === RACE_EVENT.none || o.event === RACE_EVENT.led) {
       if (tailedOff && !wasTailedOff) add(5, o, TAILED_OFF, "tailed");
-      else if (gained <= -3 && k >= 2 && !wasDropping) add(4, o, DROPPING, "dropping");
-      else if (gained >= 3 && k >= 2) add(4, o, MOVER, "mover");
+      else if (gained <= -3 && !earlyMark && !wasDropping) add(4, o, DROPPING, "dropping");
+      else if (gained >= 3 && !earlyMark) add(4, o, MOVER, "mover");
       else if (
-        stage !== "off" &&
+        mark.end &&
         stage !== "furlong" &&
         stage !== "between" &&
         stage !== "yards" &&
-        k >= 2 &&
+        !earlyMark &&
         o.rank > 1 &&
         energyOf(o.runner) > par + 8 &&
-        // Not every segment: a horse already cruising last time waits its turn.
-        (!(prevEnergy(o.runner) > energyPar(log, k - 1) + 8 && (prevRank.get(o.runner) ?? 0) > 1) ||
-          (k + o.runner) % 3 === 0) &&
+        // Not every time: a horse already cruising last mark waits its turn.
+        (!(prevEnergy(o.runner) > prevPar + 8 && prevRankOf(o.runner) > 1) ||
+          (m + o.runner) % 3 === 0) &&
         rng.next() < 0.5
       )
         add(3, o, CRUISING, "cruising");
     }
   }
-  // Our horse, every other segment or so when nothing else has been said about it.
+  // Our horse, at every other end mark when nothing else has been said about it.
   for (const i of ours) {
     const me = order.find((o) => o.runner === i);
     if (!me || mentioned.has(i) || extras.some((e) => e.runner === i)) continue;
-    if (stage === "off" || stage === "furlong" || stage === "yards") continue;
-    if (k % 2 === 1) {
+    if (!mark.end || earlyMark || stage === "furlong" || stage === "yards") continue;
+    if (mark.k % 2 === 1) {
       const e = energyOf(i);
       if (e > par + 8) add(3, me, OURS_WELL, "ours_well");
       else if (e < par - 8) add(3, me, OURS_HARD, "ours_hard");
@@ -816,7 +951,7 @@ function compose(
     }
   }
   // The back marker, now and then through the middle.
-  if ((stage === "middle" || stage === "halfway") && n >= 6 && rng.next() < 0.25) {
+  if (mark.end && (stage === "middle" || stage === "halfway") && n >= 6 && rng.next() < 0.25) {
     const last = order[n - 1];
     if (last && !mentioned.has(last.runner) && !extras.some((e) => e.runner === last.runner))
       add(1, last, REAR, "rear");
@@ -824,7 +959,9 @@ function compose(
 
   // A horse the last line talked about steps back unless it is in trouble or tailed off.
   const prevExtras =
-    lookBack && k > 0 ? new Set(compose(log, k - 1, names, ours, false).extras) : new Set<number>();
+    lookBack && mi > 0
+      ? new Set(compose(log, marks, mi - 1, names, ours, false).extras)
+      : new Set<number>();
   for (const c of extras)
     if (c.runner >= 0 && prevExtras.has(c.runner) && c.priority < 5) c.priority -= 2;
   extras.sort((a, b) => b.priority - a.priority);
@@ -835,6 +972,11 @@ function compose(
       continue;
     chosen.push(c);
     if (c.runner >= 0) mentioned.add(c.runner);
+  }
+  // A half mark with nothing to report: a short hold line now and then, else silence.
+  if (!mark.end && parts.length === 0 && chosen.length === 0) {
+    if (rng.next() < 0.35 && !earlyMark) parts.push(fill(pick(HALF_HOLD, "half_hold")));
+    else return { text: "", extras: [] };
   }
   parts.push(...chosen.map((c) => c.text));
 

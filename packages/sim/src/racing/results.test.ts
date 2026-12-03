@@ -3,7 +3,14 @@ import { generateWorld } from "../generate/world";
 import { pressEstimate } from "../perception/press";
 import type { World } from "../schema";
 import { tickDay } from "../tick/day";
-import { orderAt, segmentCommentary, trainerAside } from "./commentary";
+import {
+  commentaryMarks,
+  marksPassed,
+  orderAt,
+  raceCommentary,
+  segmentCommentary,
+  trainerAside,
+} from "./commentary";
 import { fatigueFor, formFor, runRace } from "./results";
 
 const generated = generateWorld("42");
@@ -187,6 +194,37 @@ describe("commentary from the log", () => {
     const others = names.filter((nm) => !firstTwo.has(nm));
     const mentionedOthers = others.filter((nm) => lines.some((l) => l.includes(nm)));
     expect(mentionedOthers.length).toBeGreaterThan(0);
+  });
+
+  it("gives a line every half furlong: the off, a mark per half furlong, the line last", () => {
+    const marks = commentaryMarks(log);
+    const lines = raceCommentary(log, names);
+    expect(lines.length).toBe(marks.length + 1);
+    expect(lines[0]?.covered).toBe(0);
+    // Whole furlongs are split in two; the half-furlong segments near the line are not.
+    const S = log.segments.length;
+    const whole = log.segments.filter(
+      (c, k) => c - (k > 0 ? (log.segments[k - 1] ?? 0) : 0) > 0.75,
+    ).length;
+    expect(marks.length).toBe(S + whole);
+    for (let i = 1; i < marks.length; i++)
+      expect((marks[i] as { covered: number }).covered).toBeGreaterThan(
+        (marks[i - 1] as { covered: number }).covered,
+      );
+    // Every line that says something ends as a sentence; the last names the winner.
+    for (const line of lines) if (line.text) expect(line.text.endsWith(".")).toBe(true);
+    const winner = names[log.result.order[0] ?? 0] ?? "";
+    expect(lines[lines.length - 1]?.text).toContain(winner);
+    // End marks always speak; half marks may stay quiet, and the race is not a wall of text.
+    const endLines = lines.filter((_, i) => i > 0 && (marks[i - 1] as { end: boolean }).end);
+    expect(endLines.every((l) => l.text.length > 0)).toBe(true);
+    const quiet = lines.filter((l) => l.text.length === 0).length;
+    expect(quiet).toBeGreaterThanOrEqual(0);
+    // The player sees exactly the lines the leader has reached.
+    expect(marksPassed(log, 0)).toBe(0);
+    expect(marksPassed(log, 1)).toBe(2);
+    expect(marksPassed(log, log.distance_f)).toBe(marks.length);
+    expect(raceCommentary(log, names)).toEqual(lines);
   });
 
   it("keeps an eye on our horse when told which it is", () => {

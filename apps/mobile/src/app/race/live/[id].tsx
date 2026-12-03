@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import {
   formatLengths,
+  marksPassed,
+  raceCommentary,
   runnerStatus,
   type SilksSpec,
-  segmentCommentary,
   silksFor,
   silksHex,
   trainerAside,
@@ -28,6 +29,7 @@ import { raceContext } from "../../../lib/racecard";
 import { distanceLabel, prizeBreakdown, raceTitle, shortTrackName } from "../../../lib/races";
 import {
   furlongsLeftAt,
+  leaderAt,
   orderAtTime,
   replayModel,
   SURFACE_COLOUR,
@@ -107,7 +109,7 @@ export default function LiveRaceScreen() {
       const j = jockeyId ? world.people.find((p) => p.id === jockeyId) : undefined;
       return j ? formatPersonShort(j.first_name, j.last_name) : "";
     });
-    const commentary = log.segments.map((_, k) => segmentCommentary(log, k, names, ours));
+    const commentary = raceCommentary(log, names, ours);
     const model = replayModel(log);
     const viewRunners = horses.map((h, i) => ({
       number: i + 1,
@@ -201,12 +203,13 @@ export default function LiveRaceScreen() {
   );
   const asideName = assistant ? assistant.first_name : "the yard";
 
-  // Commentary: line k appears when the leader reaches the end of segment k; line 0 at the off.
-  const shownLines = Math.max(1, Math.min(S, passed));
-  const recent = Array.from({ length: shownLines }, (_, j) => shownLines - 1 - j).slice(
-    0,
-    COMMENTARY_LINES,
-  );
+  // Commentary: the off line, then a line each half furlong as the leader reaches it.
+  const leaderCovered = finished ? log.distance_f : leaderAt(model.pos, model.times, time);
+  const spoken = commentary
+    .slice(0, 1 + marksPassed(log, leaderCovered))
+    .map((line, idx) => ({ ...line, idx }))
+    .filter((line) => line.text.length > 0);
+  const recent = spoken.slice(-COMMENTARY_LINES).reverse();
 
   // Running order: the first five, with our horse pinned as a sixth line when outside them.
   const collapsed = order.slice(0, ORDER_COLLAPSED);
@@ -368,9 +371,9 @@ export default function LiveRaceScreen() {
 
       {!finished ? (
         <Pane paddingVertical={10} paddingHorizontal={14} contentStyle={styles.commentary}>
-          {recent.map((seg, age) => {
-            const left = log.distance_f - (log.segments[seg] ?? 0);
-            const label = seg === 0 ? "Off" : left <= 0 ? "Line" : `${trimF(left)}f`;
+          {recent.map((line, age) => {
+            const left = log.distance_f - line.covered;
+            const label = line.idx === 0 ? "Off" : left <= 1e-6 ? "Line" : `${trimF(left)}f`;
             const tone =
               age === 0
                 ? colors.text
@@ -381,7 +384,7 @@ export default function LiveRaceScreen() {
                     : colors.faint;
             return (
               <Animated.View
-                key={seg}
+                key={line.idx}
                 entering={FadeIn.duration(350)}
                 layout={LinearTransition.duration(350)}
               >
@@ -394,7 +397,7 @@ export default function LiveRaceScreen() {
                     {label.toUpperCase()}
                     {"  "}
                   </DisplayText>
-                  {commentary[seg]}
+                  {line.text}
                 </BodyText>
               </Animated.View>
             );
