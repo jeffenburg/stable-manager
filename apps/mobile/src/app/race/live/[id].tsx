@@ -16,9 +16,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../../components/PlayerHeader";
 import { RaceView, type RaceViewHandle } from "../../../components/racing/RaceView";
 import { Silks } from "../../../components/Silks";
-import { formatPersonShort } from "../../../lib/format";
+import { formatMoney, formatPersonShort } from "../../../lib/format";
 import { raceContext } from "../../../lib/racecard";
-import { distanceLabel, raceTitle, shortTrackName } from "../../../lib/races";
+import { distanceLabel, prizeBreakdown, raceTitle, shortTrackName } from "../../../lib/races";
 import {
   furlongsLeftAt,
   orderAtTime,
@@ -327,6 +327,9 @@ export default function LiveRaceScreen() {
           jockeys={data.jockeys}
           runsByHorse={new Map(runs.map((r) => [r.horse_id, r]))}
           horseIds={log.runners}
+          prizes={prizeBreakdown(race.prize_fund, ctx.jurisdiction.rules.prize_distribution).map(
+            (x) => x.amount,
+          )}
         />
       ) : (
         <Pressable
@@ -431,8 +434,11 @@ function ResultPanel({
   jockeys,
   runsByHorse,
   horseIds,
+  prizes,
 }: {
   order: readonly number[];
+  /** Prize money by finishing place, gross, from the jurisdiction's table. */
+  prizes: readonly number[];
   lengths: readonly number[];
   names: readonly string[];
   ours: ReadonlySet<number>;
@@ -488,15 +494,16 @@ function ResultPanel({
                   {phrases[runner]}
                 </Caption>
               </View>
-              <DisplayText
-                size={type.numberSm}
-                weight={700}
-                color={colors.label}
-                align="right"
-                style={styles.behind}
-              >
-                {place === 0 ? "" : formatLengths(gap - prev)}
-              </DisplayText>
+              <View style={styles.resultRight}>
+                <DisplayText size={type.numberSm} weight={700} color={colors.label} align="right">
+                  {place === 0 ? "" : formatLengths(gap - prev)}
+                </DisplayText>
+                {(prizes[place] ?? 0) > 0 ? (
+                  <Caption color={mine ? colors.accent : colors.good} align="right">
+                    {formatMoney(prizes[place] ?? 0)}
+                  </Caption>
+                ) : null}
+              </View>
             </View>
           );
         })}
@@ -595,6 +602,7 @@ const styles = StyleSheet.create({
   last: { borderBottomWidth: 0 },
   rank: { width: 18 },
   flex: { flex: 1, minWidth: 0 },
+  resultRight: { alignItems: "flex-end", minWidth: 64, gap: 1 },
   behind: { width: 34 },
   expandHint: { paddingHorizontal: 10, paddingVertical: 6 },
   commentary: { gap: 8 },
