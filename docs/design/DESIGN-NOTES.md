@@ -253,8 +253,11 @@ Secondary button (glass):
   constitution, ±2.5% from the id), body pitch and head carriage ±2°, all from an FNV hash of
   the horse id. Gallop ranges: fore upper −45..+45, hind upper −50..+45, knee and hock to
   −90, suspension lift −3.5 px (flat out −3.8 lower than its raised frame).
-- Ground texture (3 Dec 2026): 44 specks per 180 px tile, 2–3 × 1 px, dark rgba(0,0,0,0.13)
-  and light rgba(255,255,255,0.09), 10 px in from each rail; a 7 px strip rgba(255,255,255,0.055)
+- Ground texture (3 Dec 2026): 64 specks per 180 px tile, 2–4 × 1.5 px, dark rgba(0,0,0,0.24)
+  and light rgba(255,255,255,0.17) (raised from 0.13/0.09, too faint on the phone), 10 px in
+  from each rail; stalls at the start: 26 × 100 px gantry 18 px left of the line, 3 px back
+  and roof in #e9e5dc, seven 1.5 px bays at 50% white, a 2.5 px front gate that fades and
+  slides 10 px over 0.3 s at the Off; the field pulls up 20 px behind it and walks in; a 7 px strip rgba(255,255,255,0.055)
   along each rail; 1 px harrow lines rgba(0,0,0,0.05) at 38% and 71% of the band. No stripes.
 - Result flash (3 Dec 2026): Modal over rgba(5,8,6,0.78), card zooms in 320 ms; winner silks
   64 framed, name 26 px condensed uppercase, jockey, "Won by ½ length from …" with the time to
