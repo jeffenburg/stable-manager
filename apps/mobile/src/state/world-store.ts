@@ -22,6 +22,7 @@ import {
   setInstructions as simSetInstructions,
   setRegime as simSetRegime,
   startRace as simStartRace,
+  withdrawEntry as simWithdrawEntry,
   startingOwners,
   startingSales,
   startPlayerStable,
@@ -148,6 +149,8 @@ export interface WorldState {
   enterHorse: (horseId: string, raceId: string) => { ok: true } | { ok: false; reason: string };
   /** Tactics, effort and position on one of our entries. */
   setInstructions: (entryId: string, patch: InstructionPatch) => void;
+  /** Take one of our runners out, any time before the off. */
+  withdraw: (entryId: string) => { ok: true } | { ok: false; reason: string };
   /** Start a pending race now: the same result the tick would have produced. */
   startRace: (raceId: string) => { ok: boolean };
   /** Opening a message marks it read. */
@@ -563,6 +566,15 @@ export const useWorldStore = create<WorldState>((set, get) => {
       const { world } = get();
       if (!world) return;
       commit(simSetInstructions(world, entryId, patch));
+    },
+
+    withdraw: (entryId) => {
+      const { world } = get();
+      if (!world) return { ok: false, reason: "no world" };
+      const result = simWithdrawEntry(world, entryId);
+      if (!result.ok) return result;
+      commit(result.world);
+      return { ok: true };
     },
 
     setRegime: (horseId, regime) => {

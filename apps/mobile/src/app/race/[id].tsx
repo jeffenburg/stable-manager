@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { EntrySheet } from "../../components/racing/EntrySheet";
+import { WithdrawLink } from "../../components/racing/WithdrawLink";
 import {
   formatDayMonth,
   formatMoney,
@@ -306,6 +307,13 @@ export default function RaceScreen() {
               {ours.length > 1 ? `, on ${row.horse.name}` : ""}
             </BodyText>
           </BodyText>
+          {race.status !== "run" ? (
+            <WithdrawLink
+              entryId={row.entry.id}
+              horse={row.horse}
+              raceWords={`${raceTitle(race)} at ${shortTrackName(track.name)} on ${formatShortDate(fixture.date)}`}
+            />
+          ) : null}
         </Pane>
       ))}
 

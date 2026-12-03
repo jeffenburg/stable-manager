@@ -14,6 +14,7 @@ import { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../../components/PlayerHeader";
+import { WithdrawLink } from "../../../components/racing/WithdrawLink";
 import { Silks } from "../../../components/Silks";
 import { formatShortDate } from "../../../lib/format";
 import { flatMark } from "../../../lib/horse";
@@ -330,6 +331,16 @@ export default function PreRaceScreen() {
                 </Caption>
               ) : null}
             </Pane>
+            {!run ? (
+              <WithdrawLink
+                entryId={row.entry.id}
+                horse={row.horse}
+                raceWords={`${raceTitle(race)} at ${shortTrackName(track.name)} on ${formatShortDate(fixture.date)}`}
+                onWithdrawn={() => {
+                  if (ours.length <= 1) router.back();
+                }}
+              />
+            ) : null}
           </View>
         );
       })}
