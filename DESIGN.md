@@ -231,6 +231,8 @@ The race is divided into segments of one furlong (half a furlong in the last two
 
 From about 3f out, horses are asked for effort. Available speed is a function of remaining energy, `speed`, `acceleration` and `courage` when head-to-head; the jockey's strength and timing decide when the effort starts (going too soon is a real failure mode for weak jockeys on horses with high acceleration and low stamina). Positions are integrated per segment to produce finishing order, distances in lengths and a time; sectionals fall out naturally.
 
+**Lateral model** (decided 3 Dec 2026, replacing a drift toward the centre of the track that stacked the whole field in the middle slots). The track is sixteen lateral slots, slot 0 the stands' rail. The draw sets the starting slot and the jockey's position instruction clamps it. From the third furlong every runner wants the rail: placed leader first, each takes the lowest slot that no runner alongside it (within a length and a half) already holds, moving at most two slots a furlong with a one-slot wobble, so the field forms a line along the rail with the rest fanned outside it and never two abreast in one slot. A runner blocked or switching this furlong holds its ground; a switch still moves it three slots wider. The wide-trip energy cost on tight tracks now bites only the horses really caught wide.
+
 ### Outputs
 
 - Finishing order, distances, official time, sectional times per furlong
