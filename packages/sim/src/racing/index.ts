@@ -81,6 +81,13 @@ export {
   tripFactor,
 } from "./rating";
 export {
+  applyResultReputation,
+  REPUTATION,
+  reputationWeek,
+  valueGrowth,
+  winReputation,
+} from "./reputation";
+export {
   fatigueFor,
   formFor,
   observedStyle,

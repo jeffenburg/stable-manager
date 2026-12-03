@@ -10,6 +10,7 @@ import { setupFromEntries } from "./entries";
 import { claimAfterRace } from "./market";
 import { yardVoice } from "./messages";
 import { surfaceFamily } from "./rating";
+import { applyResultReputation } from "./reputation";
 import { applyStewards, nonTrierFlag } from "./stewards";
 
 /**
@@ -297,8 +298,10 @@ export function runRace(
     createRng(`${world.seed}/claim:${race.id}`),
     theFlow,
   );
+  // What the result does to names: the yards' reputation and the horses' value.
+  const reputed = applyResultReputation(claims.world, race, runs);
   return {
-    world: { ...claims.world, messages: [...claims.world.messages, ...claims.messages] },
+    world: { ...reputed, messages: [...reputed.messages, ...claims.messages] },
     log,
     event: {
       type: "race_run",

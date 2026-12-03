@@ -9,7 +9,7 @@ import {
 } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { MessageRow } from "../../components/MessageRow";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { formatMoney, formatShortDate } from "../../lib/format";
@@ -67,11 +67,7 @@ export default function OfficeScreen() {
   );
   if (!world || !stable || !pnl || !bank) return null;
   const ourRank = table.findIndex((r) => r.is_player);
-  const shown = table.slice(0, 8);
-  if (ourRank >= 8) {
-    const ours = table[ourRank];
-    if (ours) shown.push(ours);
-  }
+  const ours = ourRank >= 0 ? table[ourRank] : undefined;
 
   const band = feeBand(stable.reputation);
   const fee = stable.fee_per_day;
@@ -100,64 +96,32 @@ export default function OfficeScreen() {
       </DisplayText>
 
       <SectionHeader
-        title={`Trainers' championship ${world.current_date.slice(0, 4)}`}
-        right={
-          <Caption>
-            {ourRank >= 0
-              ? `we are ${ourRank + 1}${ordinalSuffix(ourRank + 1)} of ${table.length}`
-              : ""}
-          </Caption>
-        }
+        title="Trainers' championship"
+        right={<Caption>{world.current_date.slice(0, 4)}</Caption>}
       />
-      <Pane paddingVertical={4} paddingHorizontal={12}>
-        {shown.map((row, i) => {
-          const rank = table.indexOf(row) + 1;
-          return (
-            <View
-              key={row.stable_id}
-              style={[
-                styles.tableRow,
-                row.is_player && styles.ourRow,
-                i === shown.length - 1 && styles.lastRow,
-              ]}
-            >
-              <DisplayText
-                size={type.numberSm}
-                weight={700}
-                color={row.is_player ? colors.accent : colors.muted}
-                style={styles.rank}
-              >
-                {String(rank)}
-              </DisplayText>
-              <DisplayText
-                size={type.numberMd}
-                weight={700}
-                color={row.is_player ? colors.accent : colors.text}
-                numberOfLines={1}
-                style={styles.flex}
-              >
-                {row.name}
-              </DisplayText>
-              <Caption style={styles.tableCell}>
-                {row.wins}-{row.places}-{row.runs}
-              </Caption>
-              <DisplayText
-                size={type.numberSm}
-                weight={700}
-                color={colors.label}
-                align="right"
-                style={styles.prize}
-              >
-                {formatMoney(row.prize)}
-              </DisplayText>
-            </View>
-          );
-        })}
-      </Pane>
-      <Caption style={styles.tableNote}>
-        Wins-places-runs and prize money won this season, gross. Integrity{" "}
-        {Math.round(stable.integrity)}.
-      </Caption>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Open the trainers' championship"
+        onPress={() => router.push("/championship")}
+      >
+        <Pane paddingVertical={10} paddingHorizontal={14} contentStyle={styles.tableRow}>
+          <View style={styles.flex}>
+            <DisplayText size={type.numberMd} weight={800} color={colors.accent}>
+              {ourRank >= 0
+                ? `${ourRank + 1}${ordinalSuffix(ourRank + 1)} of ${table.length}`
+                : "—"}
+            </DisplayText>
+            <Caption>
+              {ours
+                ? `${formatMoney(ours.prize)} won · ${ours.wins} ${ours.wins === 1 ? "win" : "wins"} from ${ours.runs}`
+                : ""}
+              {" · integrity "}
+              {Math.round(stable.integrity)}
+            </Caption>
+          </View>
+          <Caption color={colors.accent}>Table ›</Caption>
+        </Pane>
+      </Pressable>
 
       <SectionHeader
         title="The bank"
