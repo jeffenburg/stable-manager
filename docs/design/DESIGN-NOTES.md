@@ -124,7 +124,8 @@ Secondary button (glass):
 - **Section header** (between panels: "Entries so far", "Prize money", "Inbox"):
   13px condensed caps, 700, soft text colour, 0.08em tracking, text shadow, with
   an optional caption on the right. The 10px label is for fields and columns only.
-- **Headline strip**: 4–5 big numbers in one panel, separated by hairlines,
+- **Headline strip**: 3–5 big numbers in one panel (the horse profile: three, mark ·
+  fitness or age · form figures, 3 Dec 2026), separated by hairlines,
   label underneath in 10px uppercase.
 - **Attribute table**: two columns of `label … number`, 6px row padding,
   hairline separators, numbers 20px condensed and colour-banded.

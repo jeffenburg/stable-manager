@@ -23,6 +23,33 @@ export function earningsByHorse(world: World): Map<string, number> {
   return totals;
 }
 
+/**
+ * What of a horse's prize money has reached the player's yard: the trainer's percentage
+ * of each placing, or the lot less the jockey's share when the horse is the trainer's own.
+ */
+export function yardEarnings(world: World, horseId: string): number {
+  const stable = world.stables.find((s) => s.id === world.player_stable_id);
+  const horse = world.horses.find((h) => h.id === horseId);
+  if (!stable || !horse) return 0;
+  const own = horse.owner_id === stable.trainer_person;
+  const races = new Map(world.races.map((r) => [r.id, r]));
+  const tracks = new Map(world.tracks.map((t) => [t.id, t]));
+  const rules = new Map(world.jurisdictions.map((j) => [j.code, j.rules]));
+  let total = 0;
+  for (const run of world.runs) {
+    if (run.horse_id !== horseId || run.stable_id !== stable.id) continue;
+    const race = races.get(run.race_id);
+    const track = tracks.get(run.track_id);
+    const r = track ? rules.get(track.jurisdiction) : undefined;
+    if (!race || !r) continue;
+    const gross = Math.round(race.prize_fund * (r.prize_distribution[run.position - 1] ?? 0));
+    if (gross <= 0) continue;
+    const jockeyPct = run.position === 1 ? r.jockey_win_pct : r.jockey_place_pct;
+    total += own ? Math.round(gross * (1 - jockeyPct)) : Math.round(gross * r.trainer_pct);
+  }
+  return total;
+}
+
 /** One horse's career prize money, gross. */
 export function horseEarnings(world: World, horseId: string): number {
   return earningsByHorse(world).get(horseId) ?? 0;

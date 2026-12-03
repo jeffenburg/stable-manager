@@ -6,6 +6,7 @@ import {
   formatDistance,
   formFor,
   type Horse,
+  horseEarnings,
   type PerceivedAttributes,
   REGIMES,
   type RegimeKind,
@@ -14,6 +15,7 @@ import {
   type Stable,
   staffOpinion,
   type World,
+  yardEarnings,
   yardVoice,
 } from "@stable/sim";
 import { useRouter } from "expo-router";
@@ -353,15 +355,35 @@ export function PressTab({
   );
 }
 
-/** FINANCE: fees, prize money and value for this horse. */
-export function FinanceTab({ horse, stable }: { horse: Horse; stable: Stable }) {
+/** FINANCE: fees, prize money (gross, and what reached the yard) and value for this horse. */
+export function FinanceTab({
+  horse,
+  stable,
+  world,
+}: {
+  horse: Horse;
+  stable: Stable;
+  world: World;
+}) {
+  const won = horseEarnings(world, horse.id);
+  const toYard = yardEarnings(world, horse.id);
+  const own = horse.owner_id === stable.trainer_person;
   return (
     <>
       <Pane paddingVertical={6} paddingHorizontal={14}>
         <KeyValue label="Training fee" value={`${formatMoney(stable.fee_per_day)} / day`} divider />
         <KeyValue label="Owner balance" value="Paid to date" tone={colors.good} divider />
-        <KeyValue label="Prize money won" value={formatMoney(0)} divider />
-        <KeyValue label="Our 10%" value={formatMoney(0)} divider />
+        <KeyValue
+          label="Prize money won"
+          value={formatMoney(won)}
+          tone={won > 0 ? colors.good : undefined}
+          divider
+        />
+        <KeyValue
+          label={own ? "To us, after the jockey" : "To the yard"}
+          value={formatMoney(toYard)}
+          divider
+        />
         <KeyValue label="Market value" value={formatMoney(horse.value)} />
       </Pane>
       <Button label="List for sale" variant="secondary" disabled height={44} />

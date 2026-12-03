@@ -14,7 +14,7 @@ export {
 } from "./commentary";
 export { courseCharacterWords, drawBiasFor, effectiveStiffness } from "./course";
 export { debriefFor, ownerLine } from "./debrief";
-export { earningsByHorse, horseEarnings } from "./earnings";
+export { earningsByHorse, horseEarnings, yardEarnings } from "./earnings";
 export { type Eligibility, type EligibilityContext, isEligible } from "./eligibility";
 export { ENGINE, LENGTH_F, parSpeed, simulateRace } from "./engine";
 export {

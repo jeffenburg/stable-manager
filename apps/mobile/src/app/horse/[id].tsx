@@ -3,7 +3,6 @@ import {
   coatColour,
   daysBetween,
   formFor,
-  horseEarnings,
   horseTypeCode,
   pressEstimate,
   racingAge,
@@ -25,7 +24,6 @@ import {
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { RunnerRow } from "../../components/racing/RunnerRow";
 import { Silks } from "../../components/Silks";
-import { formatMoneyCompact } from "../../lib/format";
 import { flatMark, ownerName } from "../../lib/horse";
 import { STATUS_LABEL } from "../../lib/perceived";
 import { upcomingRunners } from "../../lib/runners";
@@ -107,9 +105,6 @@ export default function HorseScreen() {
   const age = racingAge(horse.dob, world.current_date);
   const code = horseTypeCode(attributes);
   const mark = flatMark(horse);
-  const record = horse.state.handicap_marks.find(
-    (m) => m.jurisdiction === "GB" && m.code === "flat",
-  );
   const silks = silksFor(world, horse);
   const trainerStable = world.stables.find((s) => s.id === horse.stable_id);
   const lastRun = formFor(world, horse.id)[0];
@@ -179,9 +174,7 @@ export default function HorseScreen() {
                 ...(recentChange !== null && recentChange > 0 ? { color: colors.good } : {}),
               }
             : { value: String(age), label: "Age" },
-          { value: `${record?.runs_count ?? 0} · ${record?.wins ?? 0}`, label: "Runs · Wins" },
-          { value: formatMoneyCompact(horseEarnings(world, horse.id)), label: "Won" },
-          { value: formatMoneyCompact(horse.value), label: "Value" },
+          { value: formFigures(formFor(world, horse.id)), label: "Form" },
         ]}
       />
 
@@ -214,7 +207,7 @@ export default function HorseScreen() {
       {activeTab === "form" ? <FormTab horse={horse} world={world} ours={ours} /> : null}
       {activeTab === "training" ? <TrainingTab horse={horse} world={world} /> : null}
       {activeTab === "staff" ? <StaffTab horse={horse} world={world} stable={stable} /> : null}
-      {activeTab === "finance" ? <FinanceTab horse={horse} stable={stable} /> : null}
+      {activeTab === "finance" ? <FinanceTab horse={horse} stable={stable} world={world} /> : null}
       {activeTab === "press" ? <PressTab horse={horse} world={world} press={attributes} /> : null}
       <View style={{ height: space[2] }} />
     </Screen>
@@ -240,3 +233,13 @@ const styles = StyleSheet.create({
     paddingTop: space[2],
   },
 });
+
+/** The form figures: the last six placings, oldest first, "0" for tenth or worse; "—" before a run. */
+function formFigures(runs: readonly { position: number }[]): string {
+  if (runs.length === 0) return "—";
+  return runs
+    .slice(0, 6)
+    .reverse()
+    .map((r) => (r.position >= 10 ? "0" : String(r.position)))
+    .join("");
+}

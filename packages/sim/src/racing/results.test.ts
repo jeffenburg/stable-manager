@@ -11,7 +11,7 @@ import {
   segmentCommentary,
   trainerAside,
 } from "./commentary";
-import { earningsByHorse, horseEarnings } from "./earnings";
+import { earningsByHorse, horseEarnings, yardEarnings } from "./earnings";
 import { fatigueFor, formFor, runRace } from "./results";
 
 const generated = generateWorld("42");
@@ -55,6 +55,12 @@ describe("career earnings", () => {
     );
     if (unplaced) expect(horseEarnings(after, unplaced.horse_id)).toBe(0);
     expect(horseEarnings(after, "horse_none")).toBe(0);
+    // The yard's cut is never more than the gross, and nothing for another yard's horse.
+    for (const r of after.runs) {
+      const yard = yardEarnings(after, r.horse_id);
+      expect(yard).toBeLessThanOrEqual(horseEarnings(after, r.horse_id));
+      if (r.stable_id !== after.player_stable_id) expect(yard).toBe(0);
+    }
   });
 });
 
