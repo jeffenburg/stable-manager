@@ -214,6 +214,13 @@ Secondary button (glass):
 - Runners: numbered discs in the silks' body colour; ours larger with an accent
   ring; leader carries a name tag. Smooth interpolation at all speeds; 1× is real
   time and the default; Skip goes to a frozen finish.
+- Runners under effort: a stride bob (~0.45 s, 1.2–2.4 px, heavier as energy drops), a
+  4 px trail in the silks colour behind a quickening runner (up to 36 px plus 10 for a
+  logged kick), a white ring on effort, 72% opacity when weakening, a 3 px check when
+  blocked, a 4 px lateral overshoot when switched, 1–2 px lateral noise; an uppercase
+  11px cue word above the runner for a second on an event change. The camera eases at
+  6/s, zooms to 1.35× over the last 2f, shakes 2 px on the leader's kick, and runs at
+  half speed for the last 50 m of a tight finish while the strip pulses at 7% white.
 - Layout top to bottom: title with furlongs-to-run and clock, speed controls,
   track, commentary (newest folding in at the top), running order collapsed to
   five with our horse pinned.
