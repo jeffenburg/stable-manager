@@ -264,18 +264,24 @@ function card(fixtureId, track, spec) {
         prize: prizeOf("conditions", 3),
       }),
     );
-  } else if (spec.tier === 3 && rng.chance(0.6)) {
+  } else if ((spec.tier === 3 && rng.chance(0.6)) || (spec.tier === 2 && rng.chance(0.3))) {
+    // Claimers and sellers: the gaffs' bread and butter, and three in ten of the middling
+    // cards too, so the claiming market has traffic (DESIGN.md §12, 3 Dec 2026).
     const type = rng.chance(0.65) ? "claimer" : "seller";
+    const cls = spec.tier === 2 ? 5 : 6;
     const distance = trip(targets.splice(rng.int(0, targets.length - 1), 1)[0]);
     races.push(
       slot(`${fixtureId}_r${races.length + 1}`, {
         type,
-        cls: 6,
+        cls,
         distance,
         age: "3yo+",
         sex: "any",
-        claiming: type === "claimer" ? rng.pick([5000, 6000, 8000]) : null,
-        prize: prizeOf(type, 6),
+        claiming:
+          type === "claimer"
+            ? rng.pick(cls === 5 ? [8000, 10000, 12000] : [5000, 6000, 8000])
+            : null,
+        prize: prizeOf(type, cls),
       }),
     );
   }

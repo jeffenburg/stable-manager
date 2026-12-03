@@ -3657,12 +3657,12 @@
           "race_type": "handicap",
           "class": 4,
           "pattern_level": null,
-          "distance_f": 10,
-          "age": "3yo",
+          "distance_f": 8,
+          "age": "3yo+",
           "sex": "any",
           "rating_band": {
             "min": 0,
-            "max": 85
+            "max": 80
           },
           "novice_max_wins": null,
           "claiming_price": null,
@@ -3711,12 +3711,12 @@
           "race_type": "handicap",
           "class": 5,
           "pattern_level": null,
-          "distance_f": 8,
-          "age": "3yo+",
+          "distance_f": 10,
+          "age": "4yo+",
           "sex": "any",
           "rating_band": {
             "min": 0,
-            "max": 75
+            "max": 65
           },
           "novice_max_wins": null,
           "claiming_price": null,
@@ -3771,25 +3771,7 @@
           "race_type": "handicap",
           "class": 4,
           "pattern_level": null,
-          "distance_f": 8,
-          "age": "3yo+",
-          "sex": "any",
-          "rating_band": {
-            "min": 0,
-            "max": 75
-          },
-          "novice_max_wins": null,
-          "claiming_price": null,
-          "base_prize": 9000,
-          "fixed_name": null
-        },
-        {
-          "id": "ft_ripon_mon_reg_r3",
-          "code": "flat",
-          "race_type": "handicap",
-          "class": 4,
-          "pattern_level": null,
-          "distance_f": 12,
+          "distance_f": 5,
           "age": "3yo+",
           "sex": "any",
           "rating_band": {
@@ -3798,11 +3780,11 @@
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 9000,
+          "base_prize": 7500,
           "fixed_name": null
         },
         {
-          "id": "ft_ripon_mon_reg_r4",
+          "id": "ft_ripon_mon_reg_r3",
           "code": "flat",
           "race_type": "handicap",
           "class": 4,
@@ -3820,25 +3802,7 @@
           "fixed_name": null
         },
         {
-          "id": "ft_ripon_mon_reg_r5",
-          "code": "flat",
-          "race_type": "handicap",
-          "class": 5,
-          "pattern_level": null,
-          "distance_f": 5,
-          "age": "3yo",
-          "sex": "any",
-          "rating_band": {
-            "min": 0,
-            "max": 65
-          },
-          "novice_max_wins": null,
-          "claiming_price": null,
-          "base_prize": 5500,
-          "fixed_name": null
-        },
-        {
-          "id": "ft_ripon_mon_reg_r6",
+          "id": "ft_ripon_mon_reg_r4",
           "code": "flat",
           "race_type": "handicap",
           "class": 5,
@@ -3856,13 +3820,13 @@
           "fixed_name": null
         },
         {
-          "id": "ft_ripon_mon_reg_r7",
+          "id": "ft_ripon_mon_reg_r5",
           "code": "flat",
           "race_type": "handicap",
-          "class": 6,
+          "class": 5,
           "pattern_level": null,
-          "distance_f": 16,
-          "age": "3yo",
+          "distance_f": 8,
+          "age": "3yo+",
           "sex": "any",
           "rating_band": {
             "min": 0,
@@ -3870,7 +3834,43 @@
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 4500,
+          "base_prize": 5200,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_ripon_mon_reg_r6",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 5,
+          "pattern_level": null,
+          "distance_f": 16,
+          "age": "4yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 75
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 5200,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_ripon_mon_reg_r7",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 6,
+          "pattern_level": null,
+          "distance_f": 12,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 55
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 5000,
           "fixed_name": null
         }
       ]
@@ -3918,20 +3918,38 @@
           "race_type": "handicap",
           "class": 4,
           "pattern_level": null,
-          "distance_f": 10,
-          "age": "4yo+",
-          "sex": "fillies",
+          "distance_f": 8.5,
+          "age": "3yo",
+          "sex": "any",
           "rating_band": {
             "min": 0,
             "max": 75
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 9000,
+          "base_prize": 8500,
           "fixed_name": null
         },
         {
           "id": "ft_beverley_tue_reg_r4",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 4,
+          "pattern_level": null,
+          "distance_f": 10,
+          "age": "4yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 75
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 10000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_beverley_tue_reg_r5",
           "code": "flat",
           "race_type": "handicap",
           "class": 4,
@@ -3949,13 +3967,13 @@
           "fixed_name": null
         },
         {
-          "id": "ft_beverley_tue_reg_r5",
+          "id": "ft_beverley_tue_reg_r6",
           "code": "flat",
           "race_type": "handicap",
           "class": 5,
           "pattern_level": null,
-          "distance_f": 8.5,
-          "age": "3yo",
+          "distance_f": 12,
+          "age": "4yo+",
           "sex": "any",
           "rating_band": {
             "min": 0,
@@ -3964,24 +3982,6 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 6500,
-          "fixed_name": null
-        },
-        {
-          "id": "ft_beverley_tue_reg_r6",
-          "code": "flat",
-          "race_type": "handicap",
-          "class": 6,
-          "pattern_level": null,
-          "distance_f": 12,
-          "age": "3yo",
-          "sex": "any",
-          "rating_band": {
-            "min": 0,
-            "max": 55
-          },
-          "novice_max_wins": null,
-          "claiming_price": null,
-          "base_prize": 5000,
           "fixed_name": null
         }
       ]
@@ -4137,37 +4137,34 @@
         {
           "id": "ft_chelmsford_aw_tue_reg_r3",
           "code": "flat",
-          "race_type": "handicap",
-          "class": 4,
+          "race_type": "claimer",
+          "class": 5,
           "pattern_level": null,
-          "distance_f": 5,
+          "distance_f": 10,
           "age": "3yo+",
           "sex": "any",
-          "rating_band": {
-            "min": 0,
-            "max": 75
-          },
+          "rating_band": null,
           "novice_max_wins": null,
-          "claiming_price": null,
-          "base_prize": 7500,
+          "claiming_price": 12000,
+          "base_prize": 4500,
           "fixed_name": null
         },
         {
           "id": "ft_chelmsford_aw_tue_reg_r4",
           "code": "flat",
           "race_type": "handicap",
-          "class": 5,
+          "class": 4,
           "pattern_level": null,
           "distance_f": 8,
           "age": "3yo+",
           "sex": "any",
           "rating_band": {
             "min": 0,
-            "max": 75
+            "max": 80
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 5200,
+          "base_prize": 10000,
           "fixed_name": null
         },
         {
@@ -4176,16 +4173,16 @@
           "race_type": "handicap",
           "class": 5,
           "pattern_level": null,
-          "distance_f": 10,
+          "distance_f": 7,
           "age": "3yo+",
           "sex": "any",
           "rating_band": {
             "min": 0,
-            "max": 75
+            "max": 65
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 5200,
+          "base_prize": 6500,
           "fixed_name": null
         },
         {
@@ -4194,7 +4191,7 @@
           "race_type": "handicap",
           "class": 6,
           "pattern_level": null,
-          "distance_f": 7,
+          "distance_f": 5,
           "age": "3yo+",
           "sex": "any",
           "rating_band": {
@@ -4362,41 +4359,20 @@
         {
           "id": "ft_redcar_wed_reg_r2",
           "code": "flat",
-          "race_type": "handicap",
-          "class": 4,
+          "race_type": "seller",
+          "class": 5,
           "pattern_level": null,
-          "distance_f": 7,
+          "distance_f": 8,
           "age": "3yo+",
           "sex": "any",
-          "rating_band": {
-            "min": 0,
-            "max": 75
-          },
+          "rating_band": null,
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 9000,
+          "base_prize": 4000,
           "fixed_name": null
         },
         {
           "id": "ft_redcar_wed_reg_r3",
-          "code": "flat",
-          "race_type": "handicap",
-          "class": 4,
-          "pattern_level": null,
-          "distance_f": 14,
-          "age": "3yo+",
-          "sex": "any",
-          "rating_band": {
-            "min": 0,
-            "max": 75
-          },
-          "novice_max_wins": null,
-          "claiming_price": null,
-          "base_prize": 7500,
-          "fixed_name": null
-        },
-        {
-          "id": "ft_redcar_wed_reg_r4",
           "code": "flat",
           "race_type": "handicap",
           "class": 5,
@@ -4410,6 +4386,24 @@
           },
           "novice_max_wins": null,
           "claiming_price": null,
+          "base_prize": 6000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_redcar_wed_reg_r4",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 5,
+          "pattern_level": null,
+          "distance_f": 7,
+          "age": "3yo+",
+          "sex": "fillies",
+          "rating_band": {
+            "min": 0,
+            "max": 70
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
           "base_prize": 5200,
           "fixed_name": null
         },
@@ -4419,12 +4413,12 @@
           "race_type": "handicap",
           "class": 5,
           "pattern_level": null,
-          "distance_f": 8,
-          "age": "3yo+",
+          "distance_f": 10,
+          "age": "4yo+",
           "sex": "any",
           "rating_band": {
             "min": 0,
-            "max": 75
+            "max": 70
           },
           "novice_max_wins": null,
           "claiming_price": null,
@@ -4437,12 +4431,12 @@
           "race_type": "handicap",
           "class": 5,
           "pattern_level": null,
-          "distance_f": 12,
-          "age": "3yo+",
+          "distance_f": 14,
+          "age": "4yo+",
           "sex": "any",
           "rating_band": {
             "min": 0,
-            "max": 75
+            "max": 65
           },
           "novice_max_wins": null,
           "claiming_price": null,
@@ -4455,16 +4449,16 @@
           "race_type": "handicap",
           "class": 6,
           "pattern_level": null,
-          "distance_f": 10,
+          "distance_f": 12,
           "age": "4yo+",
-          "sex": "fillies",
+          "sex": "any",
           "rating_band": {
             "min": 0,
-            "max": 60
+            "max": 55
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 5000,
+          "base_prize": 4500,
           "fixed_name": null
         }
       ]
@@ -4860,61 +4854,43 @@
           "race_type": "handicap",
           "class": 4,
           "pattern_level": null,
-          "distance_f": 8,
+          "distance_f": 5,
           "age": "3yo+",
-          "sex": "fillies",
+          "sex": "any",
           "rating_band": {
             "min": 0,
-            "max": 85
+            "max": 75
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 10000,
+          "base_prize": 7500,
           "fixed_name": null
         },
         {
           "id": "ft_pontefract_thu_reg_r4",
           "code": "flat",
           "race_type": "handicap",
-          "class": 4,
+          "class": 5,
           "pattern_level": null,
-          "distance_f": 10,
-          "age": "3yo+",
+          "distance_f": 8,
+          "age": "3yo",
           "sex": "any",
           "rating_band": {
             "min": 0,
-            "max": 80
+            "max": 75
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 8500,
+          "base_prize": 5200,
           "fixed_name": null
         },
         {
           "id": "ft_pontefract_thu_reg_r5",
           "code": "flat",
           "race_type": "handicap",
-          "class": 4,
+          "class": 5,
           "pattern_level": null,
-          "distance_f": 17,
-          "age": "3yo+",
-          "sex": "any",
-          "rating_band": {
-            "min": 0,
-            "max": 80
-          },
-          "novice_max_wins": null,
-          "claiming_price": null,
-          "base_prize": 9000,
-          "fixed_name": null
-        },
-        {
-          "id": "ft_pontefract_thu_reg_r6",
-          "code": "flat",
-          "race_type": "handicap",
-          "class": 6,
-          "pattern_level": null,
-          "distance_f": 5,
+          "distance_f": 8,
           "age": "3yo+",
           "sex": "any",
           "rating_band": {
@@ -4923,25 +4899,43 @@
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 5000,
+          "base_prize": 5500,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_pontefract_thu_reg_r6",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 5,
+          "pattern_level": null,
+          "distance_f": 10,
+          "age": "3yo+",
+          "sex": "fillies",
+          "rating_band": {
+            "min": 0,
+            "max": 65
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 5500,
           "fixed_name": null
         },
         {
           "id": "ft_pontefract_thu_reg_r7",
           "code": "flat",
           "race_type": "handicap",
-          "class": 6,
+          "class": 5,
           "pattern_level": null,
-          "distance_f": 8,
+          "distance_f": 17,
           "age": "3yo+",
-          "sex": "any",
+          "sex": "fillies",
           "rating_band": {
             "min": 0,
-            "max": 55
+            "max": 75
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 4800,
+          "base_prize": 6500,
           "fixed_name": null
         }
       ]
@@ -4987,40 +4981,22 @@
           "id": "ft_newcastle_aw_fri_reg_r3",
           "code": "flat",
           "race_type": "handicap",
-          "class": 4,
-          "pattern_level": null,
-          "distance_f": 10,
-          "age": "3yo+",
-          "sex": "any",
-          "rating_band": {
-            "min": 0,
-            "max": 85
-          },
-          "novice_max_wins": null,
-          "claiming_price": null,
-          "base_prize": 8500,
-          "fixed_name": null
-        },
-        {
-          "id": "ft_newcastle_aw_fri_reg_r4",
-          "code": "flat",
-          "race_type": "handicap",
           "class": 5,
           "pattern_level": null,
           "distance_f": 7,
-          "age": "3yo+",
-          "sex": "fillies",
+          "age": "3yo",
+          "sex": "any",
           "rating_band": {
             "min": 0,
             "max": 65
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 6000,
+          "base_prize": 5500,
           "fixed_name": null
         },
         {
-          "id": "ft_newcastle_aw_fri_reg_r5",
+          "id": "ft_newcastle_aw_fri_reg_r4",
           "code": "flat",
           "race_type": "handicap",
           "class": 5,
@@ -5035,6 +5011,24 @@
           "novice_max_wins": null,
           "claiming_price": null,
           "base_prize": 5200,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_newcastle_aw_fri_reg_r5",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 5,
+          "pattern_level": null,
+          "distance_f": 10,
+          "age": "4yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 65
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 5500,
           "fixed_name": null
         },
         {
@@ -5085,8 +5079,8 @@
           "race_type": "handicap",
           "class": 4,
           "pattern_level": null,
-          "distance_f": 14,
-          "age": "3yo+",
+          "distance_f": 6,
+          "age": "3yo",
           "sex": "any",
           "rating_band": {
             "min": 0,
@@ -5094,25 +5088,25 @@
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 10000,
+          "base_prize": 7500,
           "fixed_name": null
         },
         {
           "id": "ft_salisbury_fri_reg_r3",
           "code": "flat",
           "race_type": "handicap",
-          "class": 5,
+          "class": 4,
           "pattern_level": null,
-          "distance_f": 6,
+          "distance_f": 10,
           "age": "3yo+",
-          "sex": "any",
+          "sex": "fillies",
           "rating_band": {
             "min": 0,
-            "max": 70
+            "max": 80
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 6500,
+          "base_prize": 10000,
           "fixed_name": null
         },
         {
@@ -5122,7 +5116,25 @@
           "class": 5,
           "pattern_level": null,
           "distance_f": 7,
-          "age": "3yo",
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 65
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 6500,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_salisbury_fri_reg_r5",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 5,
+          "pattern_level": null,
+          "distance_f": 14,
+          "age": "3yo+",
           "sex": "any",
           "rating_band": {
             "min": 0,
@@ -5134,7 +5146,7 @@
           "fixed_name": null
         },
         {
-          "id": "ft_salisbury_fri_reg_r5",
+          "id": "ft_salisbury_fri_reg_r6",
           "code": "flat",
           "race_type": "handicap",
           "class": 6,
@@ -5144,29 +5156,11 @@
           "sex": "any",
           "rating_band": {
             "min": 0,
-            "max": 60
-          },
-          "novice_max_wins": null,
-          "claiming_price": null,
-          "base_prize": 4800,
-          "fixed_name": null
-        },
-        {
-          "id": "ft_salisbury_fri_reg_r6",
-          "code": "flat",
-          "race_type": "handicap",
-          "class": 6,
-          "pattern_level": null,
-          "distance_f": 10,
-          "age": "4yo+",
-          "sex": "any",
-          "rating_band": {
-            "min": 0,
             "max": 55
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 4500,
+          "base_prize": 5000,
           "fixed_name": null
         }
       ]
@@ -5196,19 +5190,16 @@
         {
           "id": "ft_nottingham_fri_reg_r2",
           "code": "flat",
-          "race_type": "handicap",
-          "class": 4,
+          "race_type": "claimer",
+          "class": 5,
           "pattern_level": null,
-          "distance_f": 5,
-          "age": "3yo",
+          "distance_f": 6,
+          "age": "3yo+",
           "sex": "any",
-          "rating_band": {
-            "min": 0,
-            "max": 75
-          },
+          "rating_band": null,
           "novice_max_wins": null,
-          "claiming_price": null,
-          "base_prize": 9000,
+          "claiming_price": 12000,
+          "base_prize": 4500,
           "fixed_name": null
         },
         {
@@ -5217,16 +5208,16 @@
           "race_type": "handicap",
           "class": 4,
           "pattern_level": null,
-          "distance_f": 6,
+          "distance_f": 5,
           "age": "3yo+",
           "sex": "any",
           "rating_band": {
             "min": 0,
-            "max": 75
+            "max": 85
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 7500,
+          "base_prize": 9000,
           "fixed_name": null
         },
         {
@@ -5240,47 +5231,47 @@
           "sex": "any",
           "rating_band": {
             "min": 0,
-            "max": 75
+            "max": 85
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 8500,
+          "base_prize": 10000,
           "fixed_name": null
         },
         {
           "id": "ft_nottingham_fri_reg_r5",
           "code": "flat",
           "race_type": "handicap",
-          "class": 5,
+          "class": 4,
           "pattern_level": null,
-          "distance_f": 8,
+          "distance_f": 12,
           "age": "3yo+",
           "sex": "any",
           "rating_band": {
             "min": 0,
-            "max": 75
+            "max": 80
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 5500,
+          "base_prize": 9000,
           "fixed_name": null
         },
         {
           "id": "ft_nottingham_fri_reg_r6",
           "code": "flat",
           "race_type": "handicap",
-          "class": 5,
+          "class": 4,
           "pattern_level": null,
-          "distance_f": 12,
+          "distance_f": 14,
           "age": "4yo+",
           "sex": "any",
           "rating_band": {
             "min": 0,
-            "max": 70
+            "max": 80
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 6000,
+          "base_prize": 10000,
           "fixed_name": null
         },
         {
@@ -5294,11 +5285,11 @@
           "sex": "any",
           "rating_band": {
             "min": 0,
-            "max": 75
+            "max": 70
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 5500,
+          "base_prize": 5200,
           "fixed_name": null
         }
       ]
@@ -5694,19 +5685,16 @@
         {
           "id": "ft_salisbury_sun_reg_r3",
           "code": "flat",
-          "race_type": "handicap",
-          "class": 4,
+          "race_type": "claimer",
+          "class": 5,
           "pattern_level": null,
-          "distance_f": 5,
+          "distance_f": 14,
           "age": "3yo+",
           "sex": "any",
-          "rating_band": {
-            "min": 0,
-            "max": 80
-          },
+          "rating_band": null,
           "novice_max_wins": null,
-          "claiming_price": null,
-          "base_prize": 10000,
+          "claiming_price": 8000,
+          "base_prize": 4500,
           "fixed_name": null
         },
         {
@@ -5715,7 +5703,7 @@
           "race_type": "handicap",
           "class": 4,
           "pattern_level": null,
-          "distance_f": 7,
+          "distance_f": 5,
           "age": "3yo+",
           "sex": "any",
           "rating_band": {
@@ -5733,7 +5721,7 @@
           "race_type": "handicap",
           "class": 4,
           "pattern_level": null,
-          "distance_f": 8,
+          "distance_f": 7,
           "age": "3yo+",
           "sex": "any",
           "rating_band": {
@@ -5769,7 +5757,7 @@
           "race_type": "handicap",
           "class": 6,
           "pattern_level": null,
-          "distance_f": 14,
+          "distance_f": 8,
           "age": "3yo+",
           "sex": "any",
           "rating_band": {
@@ -5778,7 +5766,7 @@
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 4800,
+          "base_prize": 5000,
           "fixed_name": null
         }
       ]
@@ -5823,26 +5811,23 @@
         {
           "id": "ft_redcar_sun_reg_r3",
           "code": "flat",
-          "race_type": "handicap",
-          "class": 4,
+          "race_type": "seller",
+          "class": 5,
           "pattern_level": null,
-          "distance_f": 5,
+          "distance_f": 7,
           "age": "3yo+",
           "sex": "any",
-          "rating_band": {
-            "min": 0,
-            "max": 75
-          },
+          "rating_band": null,
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 10000,
+          "base_prize": 4000,
           "fixed_name": null
         },
         {
           "id": "ft_redcar_sun_reg_r4",
           "code": "flat",
           "race_type": "handicap",
-          "class": 4,
+          "class": 5,
           "pattern_level": null,
           "distance_f": 8,
           "age": "3yo+",
@@ -5853,47 +5838,11 @@
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 8500,
+          "base_prize": 6000,
           "fixed_name": null
         },
         {
           "id": "ft_redcar_sun_reg_r5",
-          "code": "flat",
-          "race_type": "handicap",
-          "class": 4,
-          "pattern_level": null,
-          "distance_f": 12,
-          "age": "3yo+",
-          "sex": "any",
-          "rating_band": {
-            "min": 0,
-            "max": 75
-          },
-          "novice_max_wins": null,
-          "claiming_price": null,
-          "base_prize": 7500,
-          "fixed_name": null
-        },
-        {
-          "id": "ft_redcar_sun_reg_r6",
-          "code": "flat",
-          "race_type": "handicap",
-          "class": 5,
-          "pattern_level": null,
-          "distance_f": 7,
-          "age": "3yo+",
-          "sex": "any",
-          "rating_band": {
-            "min": 0,
-            "max": 75
-          },
-          "novice_max_wins": null,
-          "claiming_price": null,
-          "base_prize": 5200,
-          "fixed_name": null
-        },
-        {
-          "id": "ft_redcar_sun_reg_r7",
           "code": "flat",
           "race_type": "handicap",
           "class": 5,
@@ -5907,7 +5856,43 @@
           },
           "novice_max_wins": null,
           "claiming_price": null,
-          "base_prize": 6000,
+          "base_prize": 6500,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_redcar_sun_reg_r6",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 6,
+          "pattern_level": null,
+          "distance_f": 5,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 55
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 5000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_redcar_sun_reg_r7",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 6,
+          "pattern_level": null,
+          "distance_f": 12,
+          "age": "4yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 60
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 4800,
           "fixed_name": null
         }
       ]
