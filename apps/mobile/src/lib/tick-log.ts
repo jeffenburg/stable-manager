@@ -118,6 +118,23 @@ export function tickLogLines(world: World, events: readonly DayEvent[]): TickLog
     );
   }
 
+  const money = events.find((e) => e.type === "money");
+  if (money && money.type === "money") {
+    const pounds = (n: number) => `£${Math.round(n).toLocaleString("en-GB")}`;
+    if (money.month_end) {
+      const m = money.month_end;
+      const income = m.fees_in + m.recharges_in;
+      const out = m.rent + m.wages + m.feed + m.routine;
+      lines.push(`Fees in: ${pounds(income)}`);
+      lines.push(
+        `Bills paid: ${pounds(out)} (rent ${pounds(m.rent)}, wages ${pounds(m.wages)}, feed ${pounds(m.feed)}, vet and farrier ${pounds(m.routine)})`,
+      );
+    }
+    if (money.prize_in > 0) lines.push(`Prize money: ${pounds(money.prize_in)}`);
+    if (money.race_costs > 0) lines.push(`Race-day costs: ${pounds(money.race_costs)}`);
+    if (money.month_end) lines.push(`Balance: ${pounds(money.balance)}`);
+  }
+
   if (lines.length === 0) lines.push("A quiet day in the yard");
   return { lines, ourRuns };
 }
