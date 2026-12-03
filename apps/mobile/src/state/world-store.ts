@@ -9,6 +9,7 @@ import {
   finishSales,
   generateWorld,
   type InstructionPatch,
+  isGameOver,
   lotInRing,
   markMessageRead,
   type Regime,
@@ -130,6 +131,9 @@ export interface WorldState {
   clearOpenError: () => void;
   /** Write now, outside the debounce (the dev screen's measurement). */
   saveNow: () => Promise<void>;
+  /** The game-over screen has been seen this session; the save is read-only. */
+  gameOverSeen: boolean;
+  acknowledgeGameOver: () => void;
   /** The last tick's date and events, for the overlay's log. */
   lastTick: { date: string; events: DayEvent[] } | null;
   /** The day tick overlay is up. */
@@ -283,6 +287,7 @@ export const useWorldStore = create<WorldState>((set, get) => {
       set({
         status: "ready",
         start: null,
+        gameOverSeen: false,
         world,
         careerId: id,
         seed: world.seed,
@@ -336,6 +341,8 @@ export const useWorldStore = create<WorldState>((set, get) => {
     draftTakenSilks: null,
     lastRegistration: null,
     start: null,
+    gameOverSeen: false,
+    acknowledgeGameOver: () => set({ gameOverSeen: true }),
     lastTick: null,
     tickOpen: false,
     ticking: false,
@@ -479,6 +486,7 @@ export const useWorldStore = create<WorldState>((set, get) => {
         );
         set({
           status: "ready",
+          gameOverSeen: false,
           world: outcome.world,
           careerId: id,
           seed: found.row.seed,
@@ -536,7 +544,7 @@ export const useWorldStore = create<WorldState>((set, get) => {
 
     advanceDay: () => {
       const { world, ticking } = get();
-      if (!world || ticking) return;
+      if (!world || ticking || isGameOver(world)) return;
       // Show the overlay first, then do the work a frame later so the screen is never blank.
       set({ tickOpen: true, ticking: true, tickError: null, lastTick: null });
       setTimeout(() => {

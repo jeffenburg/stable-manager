@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { courseCharacterWords, formatWeight, isEligible, silksFor } from "@stable/sim";
+import { courseCharacterWords, formatWeight, isEligible, isGameOver, silksFor } from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -108,6 +108,7 @@ export default function RaceScreen() {
   const inRace = new Set(rows.map((r) => r.horse.id));
   const canEnter =
     open &&
+    !isGameOver(world) &&
     myHorses.some(
       (h) => !inRace.has(h.id) && isEligible(h, race, { raceDate: fixture.date }).eligible,
     );

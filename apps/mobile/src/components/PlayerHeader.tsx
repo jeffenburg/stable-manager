@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { isGameOver } from "@stable/sim";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
@@ -26,6 +27,7 @@ export function PlayerHeader() {
   const insets = useSafeAreaInsets();
   const world = useWorldStore((s) => s.world);
   const advanceDay = useWorldStore((s) => s.advanceDay);
+  const over = useWorldStore((s) => (s.world ? isGameOver(s.world) : false));
   const stable = usePlayerStable();
   const trainer = world?.people.find((p) => p.id === stable?.trainer_person);
   const unread = useUnreadCount();
@@ -88,8 +90,11 @@ export function PlayerHeader() {
         </View>
         <Button
           square
-          accessibilityLabel="Continue to the next day"
-          icon={<Ionicons name="play" size={18} color={colors.onAccent} />}
+          accessibilityLabel={
+            over ? "Game over: the save is read-only" : "Continue to the next day"
+          }
+          icon={<Ionicons name={over ? "lock-closed" : "play"} size={18} color={colors.onAccent} />}
+          disabled={over}
           onPress={advanceDay}
         />
       </View>

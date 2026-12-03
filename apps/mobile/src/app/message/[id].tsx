@@ -107,7 +107,9 @@ export default function MessageScreen() {
                 ? " · The vet"
                 : message.kind === "welcome"
                   ? " · The yard"
-                  : ""}
+                  : message.kind === "statement" || message.kind === "game_over"
+                    ? " · The bank"
+                    : ""}
             {role ? `, ${role}` : ""}
           </DisplayText>
           <DisplayText size={type.screenTitleLong} weight={800} uppercase style={shadow.text}>

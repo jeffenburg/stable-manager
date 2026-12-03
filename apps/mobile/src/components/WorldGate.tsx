@@ -1,6 +1,8 @@
+import { isGameOver } from "@stable/sim";
 import type { ReactNode } from "react";
 import { useWorldStore } from "../state/world-store";
 import { FrontDoor } from "./careers/FrontDoor";
+import { GameOverScreen } from "./GameOverScreen";
 
 /**
  * Renders its children while a career is open; otherwise the front door
@@ -11,6 +13,11 @@ import { FrontDoor } from "./careers/FrontDoor";
 export function WorldGate({ children }: { children: ReactNode }) {
   const status = useWorldStore((s) => s.status);
   const world = useWorldStore((s) => s.world);
+  const seen = useWorldStore((s) => s.gameOverSeen);
+  const acknowledge = useWorldStore((s) => s.acknowledgeGameOver);
+  if (world && status === "ready" && isGameOver(world) && !seen) {
+    return <GameOverScreen onKeep={acknowledge} />;
+  }
   if (world && status === "ready") return <>{children}</>;
   return <FrontDoor />;
 }
