@@ -17,6 +17,7 @@ import type {
   World,
 } from "../schema";
 import { dayNumber } from "../time/date";
+import type { DevelopmentEvent } from "../training/development";
 import type { TrainingEvent } from "../training/regimes";
 import { isEligible } from "./eligibility";
 import { shuffle, typicalFieldSize } from "./field";
@@ -59,7 +60,8 @@ export type DayEvent =
   | RacePendingEvent
   | MoneyEvent
   | TrainingEvent
-  | MarksEvent;
+  | MarksEvent
+  | DevelopmentEvent;
 
 export type EnterResult = { ok: true; world: World; entry: Entry } | { ok: false; reason: string };
 

@@ -16,7 +16,8 @@ import { runRace } from "../racing/results";
 import { createRng } from "../rng";
 import type { IsoDate, World } from "../schema";
 import { addDays } from "../time/date";
-import { applyTraining } from "../training/regimes";
+import { developWorld, isDevelopmentDay } from "../training/development";
+import { aiRegime, applyTraining, regimeIndex, regimeOf } from "../training/regimes";
 
 /**
  * The day tick (DESIGN.md §3 "The daily loop"), as far as it goes in Session 5:
@@ -114,6 +115,17 @@ export function tickDay(world: World): DayTick {
   }
 
   // Training: every horse not racing in this tick does its regime's day.
+  // Monday: a week of development for every horse, ours included (DESIGN.md §5), on the
+  // regime each is on, before the day's training.
+  if (isDevelopmentDay(date)) {
+    const index = regimeIndex(w, date);
+    const playerId = w.player_stable_id;
+    const developed = developWorld(w, date, rng.fork("development"), (h) =>
+      h.stable_id !== null && h.stable_id === playerId ? regimeOf(h) : aiRegime(h, w, date, index),
+    );
+    w = developed.world;
+    events.push(developed.event);
+  }
   const trained = applyTraining(w, date, rng.fork("training"), racing);
   w = trained.world;
   events.push(trained.event);
