@@ -12,7 +12,14 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { type Coat, GAIT, GAIT_BLEND_MS, gaitTarget, poseAt } from "../../lib/gallop";
+import {
+  type Coat,
+  GAIT,
+  GAIT_BLEND_MS,
+  gaitTarget,
+  poseAt,
+  type RunnerVariant,
+} from "../../lib/gallop";
 import {
   boundariesPassed,
   cameraLeft,
@@ -46,6 +53,8 @@ export interface RaceViewRunner {
   /** The silks and coat the sprite is drawn in. */
   silks: SilksSpec | null;
   coat: Coat;
+  /** Its own stride phase, tempo, pitch and head carriage. */
+  variant: RunnerVariant;
   ours: boolean;
 }
 
@@ -93,9 +102,8 @@ const SPRITE_BOTTOM = NEAR_RAIL_Y - 4;
 /** The discs' band. */
 const DISC_TOP = FAR_RAIL_Y + 14;
 const DISC_BOTTOM = NEAR_RAIL_Y - 12;
-/** The texture tile: mown stripes every 30 px (1.7 lengths) and a rail post every 36 px (2 lengths); 180 px repeats both. */
+/** The texture tile: a rail post every 36 px (2 lengths); 180 px of speckle repeats. */
 const TILE = 180;
-const STRIPE = 30;
 const POST_GAP = 36;
 const POST_W = 2;
 const POST_H = 6;
@@ -438,10 +446,22 @@ function Stand({ spec }: { spec: StandSpec }) {
   );
 }
 
+/** Speckle for the ground: positions from a small generator, the same on every tile. */
+const SPECKS = Array.from({ length: 44 }, (_, i) => {
+  const r = (i * 2654435761) >>> 0;
+  return {
+    left: (r % 1000) / 1000,
+    top: ((r >>> 10) % 1000) / 1000,
+    light: i % 3 === 0,
+    wide: i % 4 === 0,
+  };
+});
+
 /**
- * What moves between the furlong markers: mown stripes across the track and
- * posts along both rails, tiled and scrolled with the camera so the ground is
- * seen to pass even when no marker is in view.
+ * What moves between the furlong markers: a faint hoofprint speckle across the ground and
+ * the posts along both rails, tiled and scrolled with the camera so the ground is seen to
+ * pass even when no marker is in view. Horizontal and quiet, so the track reads as ground
+ * and the furlong posts do the measuring (3 Dec 2026: the mown stripes read as a car park).
  */
 function TrackTexture({
   camLeft,
@@ -458,23 +478,41 @@ function TrackTexture({
     const shift = ((px % TILE) + TILE) % TILE;
     return { transform: [{ translateX: -shift * scale.value }, { scaleX: scale.value }] };
   });
-  const stripes = Array.from({ length: (TILE / STRIPE) * tiles }, (_, i) => i);
+  const tileIndexes = Array.from({ length: tiles }, (_, i) => i);
   const posts = Array.from({ length: (TILE / POST_GAP) * tiles }, (_, i) => i);
+  const bandH = NEAR_RAIL_Y - FAR_RAIL_Y;
   return (
-    <Animated.View style={[styles.texture, { width: TILE * tiles }, style]} pointerEvents="none">
-      {stripes.map((i) => (
-        <View
-          key={`s${i}`}
-          style={[styles.stripe, { left: i * STRIPE }, i % 2 === 1 && styles.stripeDark]}
-        />
-      ))}
-      {posts.map((i) => (
-        <View key={`p${i}`} style={[styles.post, styles.postTop, { left: i * POST_GAP }]} />
-      ))}
-      {posts.map((i) => (
-        <View key={`q${i}`} style={[styles.post, styles.postBottom, { left: i * POST_GAP }]} />
-      ))}
-    </Animated.View>
+    <>
+      {/* Static: a lighter strip along each rail where the ground is walked, and two faint harrow lines. */}
+      <View style={[styles.railStrip, { top: RAIL }]} pointerEvents="none" />
+      <View style={[styles.railStrip, { bottom: RAIL }]} pointerEvents="none" />
+      <View style={[styles.hairline, { top: bandH * 0.38 }]} pointerEvents="none" />
+      <View style={[styles.hairline, { top: bandH * 0.71 }]} pointerEvents="none" />
+      <Animated.View style={[styles.texture, { width: TILE * tiles }, style]} pointerEvents="none">
+        {tileIndexes.map((t) =>
+          SPECKS.map((sp, _i) => (
+            <View
+              key={`${t}-${sp.left}-${sp.top}`}
+              style={[
+                styles.speck,
+                sp.light ? styles.speckLight : styles.speckDark,
+                {
+                  left: t * TILE + sp.left * TILE,
+                  top: 10 + sp.top * (bandH - 20),
+                  width: sp.wide ? 3 : 2,
+                },
+              ]}
+            />
+          )),
+        )}
+        {posts.map((i) => (
+          <View key={`p${i}`} style={[styles.post, styles.postTop, { left: i * POST_GAP }]} />
+        ))}
+        {posts.map((i) => (
+          <View key={`q${i}`} style={[styles.post, styles.postBottom, { left: i * POST_GAP }]} />
+        ))}
+      </Animated.View>
+    </>
   );
 }
 
@@ -545,7 +583,8 @@ function RunnerMarker({
   const events = model.event[index] ?? [];
   const times = model.times;
   const total = model.total;
-  const phaseOffset = index * 0.37;
+  const { phase: phaseOffset, stride: strideScale, pitch, carriage } = runner.variant;
+  const strideF = VIEW.strideLengthF * strideScale;
   const top = sprites ? SPRITE_TOP : DISC_TOP;
   const bottom = sprites ? SPRITE_BOTTOM : DISC_BOTTOM;
 
@@ -569,7 +608,7 @@ function RunnerMarker({
     const loading = now >= -VIEW.loadS && now < 0;
     // The sprites' stride: one per stride length of ground covered, so the tempo follows
     // the speed and never jumps.
-    let phase = p / VIEW.strideLengthF + phaseOffset;
+    let phase = p / strideF + phaseOffset;
     if (toPost) {
       // 1 at the start of the roll, 0 at the stalls; the canter counts strides as it comes.
       const u = (-VIEW.loadS - now) / VIEW.canterToPostS;
@@ -581,7 +620,7 @@ function RunnerMarker({
       const tau = now - total;
       const atLine = sampleAt(pos, times, total, false);
       p = atLine + easedAfterLine(vLine, tau).dist;
-      phase = atLine / VIEW.strideLengthF + phaseOffset + easedPhaseAfterLine(vLine, tau);
+      phase = atLine / strideF + phaseOffset + easedPhaseAfterLine(vLine, tau, strideScale);
     }
     // The discs' bob: tempo from speed, longer and heavier as energy goes.
     const strideHz = v / (VIEW.strideLengthF * (1 + 0.25 * tired));
@@ -653,9 +692,17 @@ function RunnerMarker({
         standSv.value = withTiming(cur.stand, { duration: GAIT_BLEND_MS });
     },
   );
-  const pose = useDerivedValue(() =>
-    poseAt(frame.value.phase, gaitSv.value, frame.value.labour, pushedSv.value, standSv.value),
-  );
+  const pose = useDerivedValue(() => {
+    const base = poseAt(
+      frame.value.phase,
+      gaitSv.value,
+      frame.value.labour,
+      pushedSv.value,
+      standSv.value,
+    );
+    // This horse's own carriage: a couple of degrees on the body and the head.
+    return { ...base, bodyRot: base.bodyRot + pitch, head: base.head + carriage };
+  });
 
   const discWrapStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: frame.value.x - half }, { translateY: frame.value.y - half }],
@@ -807,8 +854,23 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.9)",
   },
   texture: { position: "absolute", top: 0, bottom: 0, left: 0 },
-  stripe: { position: "absolute", top: 0, bottom: 0, width: STRIPE },
-  stripeDark: { backgroundColor: "rgba(0,0,0,0.07)" },
+  railStrip: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    height: 7,
+    backgroundColor: "rgba(255,255,255,0.055)",
+  },
+  hairline: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    height: 1,
+    backgroundColor: "rgba(0,0,0,0.05)",
+  },
+  speck: { position: "absolute", height: 1, borderRadius: 0.5 },
+  speckDark: { backgroundColor: "rgba(0,0,0,0.13)" },
+  speckLight: { backgroundColor: "rgba(255,255,255,0.09)" },
   post: {
     position: "absolute",
     width: POST_W,
