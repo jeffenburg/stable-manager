@@ -259,6 +259,13 @@ Secondary button (glass):
   and roof in #e9e5dc, seven 1.5 px bays at 50% white, a 2.5 px front gate that fades and
   slides 10 px over 0.3 s at the Off; the field pulls up 20 px behind it and walks in; a 7 px strip rgba(255,255,255,0.055)
   along each rail; 1 px harrow lines rgba(0,0,0,0.05) at 38% and 71% of the band. No stripes.
+- Unsaddling (3 Dec 2026): title "Unsaddling" or "Winner's enclosure"; per runner a hero
+  pane with 72 px framed silks beside the placing at 48 px condensed uppercase (accent for a
+  win, green for 2nd–3rd, soft otherwise) over "of 11 · a neck behind X", the name at 22 px,
+  jockey · in-running phrase, the money line in green; then the assistant's debrief
+  (accent left border), the owner's line (muted left border), "Afterwards". Blocks fold in
+  with FadeInDown 420 ms, 160 ms apart. Footer: the horse (secondary), Back to the yard.
+  The result card's "ours" block: placing 34 px, 40 px silks, our tint background.
 - Result flash (3 Dec 2026): Modal over rgba(5,8,6,0.78), card zooms in 320 ms; winner silks
   64 framed, name 26 px condensed uppercase, jockey, "Won by ½ length from …" with the time to
   hundredths, prize in green; list max 300 px, rows 40 px with 26 px silks, margin to the one in
