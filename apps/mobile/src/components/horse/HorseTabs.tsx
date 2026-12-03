@@ -8,6 +8,7 @@ import {
   type Horse,
   type PerceivedAttributes,
   REGIMES,
+  type RegimeKind,
   type Run,
   regimeOf,
   type Stable,
@@ -37,6 +38,7 @@ import {
   Label,
   lines,
   Pane,
+  Pill,
   StatBar,
   type,
 } from "../../ui";
@@ -230,31 +232,50 @@ export function TrainingTab({ horse, world }: { horse: Horse; world: World }) {
           />
         </View>
       </Pane>
-      <Pane paddingVertical={10} paddingHorizontal={14} contentStyle={{ gap: 8 }}>
-        <KeyValue
-          label="Regime"
-          value={`${spec.label}${regime.gallop ? ` · ${regime.gallop}` : ""}`}
-        />
-        <Caption>{spec.effect}</Caption>
+      <Pane paddingVertical={12} paddingHorizontal={14} contentStyle={styles.regime}>
+        <View style={styles.regimeHead}>
+          <View style={styles.flex}>
+            <Label>Regime</Label>
+            <View style={styles.regimeTitle}>
+              <Pill label={spec.code} color={regimeColour(regime.kind, spec.work)} />
+              <DisplayText size={type.headline} weight={800} uppercase numberOfLines={1}>
+                {spec.label}
+              </DisplayText>
+            </View>
+          </View>
+          {regime.gallop ? <Pill label={`${regime.gallop} gallop`} variant="glass" /> : null}
+        </View>
+        <BodyText size={type.row} color={colors.textSoft}>
+          {spec.effect}
+        </BodyText>
+        <View style={styles.regimeFacts}>
+          <Fact label="Fitness ceiling" value={String(spec.ceiling)} />
+          <Fact label="Per week" value={`+${spec.upPerWeek} / −${spec.downPerWeek}`} />
+          <Fact label="Wear on legs" value={wearWords(spec.injuryMult)} />
+        </View>
         {injured ? (
-          <KeyValue
-            label="Injured"
-            value={`${horse.state.injuries[0]?.type ?? "injury"} · ${horse.state.injuries[0]?.days_out ?? 0} days to go`}
-            tone={colors.bad}
-            small
-          />
+          <View style={styles.injuryRow}>
+            <Pill label="Injured" color={colors.bad} />
+            <BodyText size={type.row} color={colors.bad}>
+              {horse.state.injuries[0]?.type ?? "injury"} · {horse.state.injuries[0]?.days_out ?? 0}{" "}
+              days to go
+            </BodyText>
+          </View>
         ) : null}
-        <KeyValue
-          label="Last report"
-          value={
-            lastReport
-              ? `${formatDayMonth(lastReport.date)}: ${lastReport.body.split(". ")[1] ?? lastReport.body}`
-              : "No work reports yet"
-          }
-          small
-        />
         <Button label="Change regime" height={44} onPress={() => setSheet(true)} />
       </Pane>
+      {lastReport ? (
+        <Quote
+          text={lastReport.body.split(" — ")[0] ?? lastReport.body}
+          who={`${lastReport.body.split(" — ")[1] ?? "The work rider"}, after the gallop on ${formatDayMonth(lastReport.date)}`}
+        />
+      ) : (
+        <Pane padding={14}>
+          <Caption>
+            No work reports yet. The work rider writes after a gallop morning, about once a week.
+          </Caption>
+        </Pane>
+      )}
       <RegimeSheet
         visible={sheet}
         horseName={horse.name}
@@ -392,6 +413,23 @@ function KeyValue({
   );
 }
 
+/** The regime's pill colour: work in the accent, box rest in the critical colour, the rest quiet. */
+function regimeColour(kind: RegimeKind, work: boolean): string {
+  if (kind === "box_rest") return colors.bad;
+  if (work) return colors.accent;
+  if (kind === "swimming") return "#3a7aa6";
+  return "#5e5852";
+}
+
+/** The regime's injury multiplier in words; never the horse's own hidden soundness. */
+function wearWords(mult: number): string {
+  if (mult <= 0.3) return "very little";
+  if (mult < 1) return "little";
+  if (mult <= 1) return "normal";
+  if (mult <= 1.6) return "some";
+  return "hard";
+}
+
 function Quote({ text, who, accent = false }: { text: string; who: string; accent?: boolean }) {
   return (
     <Pane padding={14} leftBorder={accent ? colors.accent : undefined}>
@@ -406,6 +444,11 @@ const styles = StyleSheet.create({
   fact: { width: "45%", gap: 1 },
   spread: { flexDirection: "row", justifyContent: "space-between" },
   bars: { flexDirection: "row", flexWrap: "wrap", rowGap: 12, columnGap: 18 },
+  regime: { gap: 10 },
+  regimeHead: { flexDirection: "row", alignItems: "center", gap: 10 },
+  regimeTitle: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 },
+  regimeFacts: { flexDirection: "row", justifyContent: "space-between" },
+  injuryRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   barCell: { width: "45%" },
   pressNote: { paddingHorizontal: 4 },
   formRow: { flexDirection: "row", alignItems: "flex-start", gap: 10, paddingVertical: 9 },

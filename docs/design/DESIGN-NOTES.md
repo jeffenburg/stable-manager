@@ -238,6 +238,15 @@ Secondary button (glass):
   save to read (secondary) and Back to careers (primary). In read-only the header's play
   button becomes a padlock, disabled.
 
+### Regime block (horse profile, Training tab)
+- One pane: the 10px label, then the regime's two-letter code as a solid pill (accent for
+  work regimes, critical for box rest, quiet otherwise) beside the regime name in 22px
+  condensed caps, the gallop type as a glass pill on the right; the one-line effect in
+  13px soft text; three facts in a row (fitness ceiling, per-week up/down, wear on legs
+  in words from the regime, never the horse's hidden soundness); an injury line with a
+  critical pill when hurt; the Change regime button. The last work report follows as a
+  staff quote with the rider and the date; a quiet caption when there is none.
+
 ### Public horse page
 - Same profile layout as our horses, with a "Press view" pill, Profile · Form ·
   Press tabs, and a caption "the trainer knows more". Never shows another yard's
