@@ -199,6 +199,9 @@ export default function DevScreen() {
       </View>
 
       <Text style={styles.section}>Design system</Text>
+      <Link href="/sprite-lab" style={styles.back}>
+        <Text style={styles.backLabel}>Open the sprite lab ›</Text>
+      </Link>
       <Link href="/ui" style={styles.back}>
         <Text style={styles.backLabel}>Open the UI gallery ›</Text>
       </Link>
