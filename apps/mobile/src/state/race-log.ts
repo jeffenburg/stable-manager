@@ -9,11 +9,16 @@ import { useWorldStore } from "./world-store";
  * The log of one race: from the World when the race ran this session, else
  * from the race_log table (DESIGN.md §15 "Local saves"). `undefined` while the
  * table is being read, `null` when the race has no log. A race the dev screen opened
- * for a look comes from the preview store instead.
+ * for a look comes from the preview store instead, and only when the caller says so:
+ * the preview store is module state that outlives a Continue or a reload, and a race
+ * previewed once and later run for real must show its real log (3 Dec 2026).
  */
-export function useRaceLog(raceId: string | undefined): RaceLog | null | undefined {
+export function useRaceLog(
+  raceId: string | undefined,
+  fromPreview = false,
+): RaceLog | null | undefined {
   const previewLog = usePreviewStore((s) =>
-    s.preview && s.preview.raceId === raceId ? s.preview.log : null,
+    fromPreview && s.preview && s.preview.raceId === raceId ? s.preview.log : null,
   );
   const inMemory = useWorldStore(
     (s) => s.world?.race_logs.find((l) => l.id === raceId)?.log ?? null,

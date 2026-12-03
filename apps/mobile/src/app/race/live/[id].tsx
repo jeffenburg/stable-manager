@@ -90,7 +90,7 @@ export default function LiveRaceScreen() {
   const showSprites = usePrefsStore((s) => s.showSprites);
   const unsaddled = useSeenStore((s) => (id ? !!s.unsaddled[id] : false));
   const markUnsaddled = useSeenStore((s) => s.markUnsaddled);
-  const storedLog = useRaceLog(id);
+  const storedLog = useRaceLog(id, mode === "preview");
   // A race opened from the dev screen for a look: its jockeys come from the synthetic field.
   const preview = usePreviewStore((s) => (s.preview && s.preview.raceId === id ? s.preview : null));
   const setPreview = usePreviewStore((s) => s.setPreview);
@@ -252,7 +252,14 @@ export default function LiveRaceScreen() {
                     });
                   }}
                 />
-                <Button label="Done" flex onPress={() => router.replace("/dev")} />
+                <Button
+                  label="Done"
+                  flex
+                  onPress={() => {
+                    setPreview(null);
+                    router.replace("/dev");
+                  }}
+                />
               </>
             ) : (
               <>
