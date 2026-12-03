@@ -246,14 +246,17 @@ Secondary button (glass):
   tile; the stand ends at the post: prestige 4–5 380 px, two tiers, 8 px roof, 46 crowd
   pixels; 2–3 150 px one tier; 1 100 px. Sprites at 0.55, hooves between y 74 (stands' rail)
   and 164 (near rail), chest at local x 56 on the logged position, scaled 1 → 0.88 near to
-  far times the camera zoom about the hooves at 88% of the width; trail from (29, 20); energy
-  bar 24 px under the chest. Labouring from energy 55 down to 20. Winning post: 3 × 24 px
+  far times the camera zoom about the hooves at 88% of the width; trail from (29, 20); Labouring from energy 55 down to 20. Energy bars are in the running order (3 px, max
+  120 px, green/amber/red at 65/35), not under the sprites. Winning post: 3 × 24 px
   white pole with an 8 px red disc on the far rail.
 - Gaits (3 Dec 2026): canter 0.6 s a stride, gallop 0.45 s, flat out 0.42 s; gait blend
   0.4 s; canter below 70% of par, flat out above 104% or when driven. Flat out is the gallop
   stretched: legs ×1.18, body 1.2 px lower, neck −8° with ×1.3 swing, head −10°, jockey
-  lean −12° with a 20° arm pump. Labouring: stride ×0.8, bounce ×1.7, neck +8°, head +4°
-  rolling ±10°, tail flat. Pushed: jockey lean −14°, 1.5 px lower, arm pump 28°.
+  lean −6° with a 20° arm pump. Labouring: stride ×0.8, bounce ×1.7, neck +8°, head +4°
+  rolling ±10°, tail flat. Pushed: jockey lean −6°, 0.8 px lower, arm pump 28° (the jockey
+  was too flat to see at −14° and −12° together). Standing: legs straight, neck +18°, jockey
+  lean +12°. Pre-race: canter to post 3 s at 45% speed, 0.02 f stride, facing left; stalls
+  1.5 s; ease after the line 2.5 s; result after 2.6 s (3.2 s tight).
 
 ### Day-tick overlay
 - Dimmed screen, date rolling, one log line per tick step from the sim's events,
