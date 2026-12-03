@@ -370,11 +370,12 @@ function Disc({ row, world }: { row: RacecardRow; world: World }) {
         </DisplayText>
       </View>
       <Caption
-        numberOfLines={1}
+        numberOfLines={2}
+        align="center"
         style={styles.discName}
         color={row.ours ? colors.accent : colors.muted}
       >
-        {row.horse.name.split(" ")[0]}
+        {row.horse.name}
       </Caption>
     </View>
   );
@@ -436,7 +437,7 @@ const styles = StyleSheet.create({
   titleText: { flex: 1, minWidth: 0 },
   subtitle: { marginTop: 4 },
   field: { gap: 10, paddingHorizontal: 2 },
-  discWrap: { alignItems: "center", width: 48, gap: 2, paddingTop: 2 },
+  discWrap: { alignItems: "center", width: 64, gap: 2, paddingTop: 2 },
   discOurs: {
     borderRadius: 8,
     backgroundColor: lines.ourTint,
