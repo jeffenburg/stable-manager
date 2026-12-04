@@ -16,6 +16,8 @@ export type WeatherIcon =
 
 export interface DayWeather {
   icon: WeatherIcon;
+  /** "Showers, 12°": the corner of Home. */
+  short: string;
   /** "Showers, 14°" or "Heavy rain, 9° · Haydock abandoned (waterlogged)". */
   line: string;
 }
@@ -54,6 +56,7 @@ export function dayWeather(world: World, date: IsoDate): DayWeather | null {
     });
   return {
     icon,
+    short: `${words}, ${temp}°`,
     line: `${words}, ${temp}°${lost.length > 0 ? ` · ${lost.join(", ")}` : ""}`,
   };
 }

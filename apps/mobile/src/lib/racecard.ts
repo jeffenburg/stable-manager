@@ -51,7 +51,7 @@ export interface RacecardRow {
   price: Price | null;
 }
 
-export type RacecardSortKey = "number" | "mark" | "weight" | "draw";
+export type RacecardSortKey = "number" | "mark" | "weight" | "draw" | "odds";
 export interface RacecardSort {
   key: RacecardSortKey;
   dir: "asc" | "desc";
@@ -75,7 +75,9 @@ export function sortRacecardRows(rows: readonly RacecardRow[], sort: RacecardSor
         ? r.mark
         : sort.key === "weight"
           ? r.weight_lb
-          : r.draw;
+          : sort.key === "odds"
+            ? (r.price?.decimal ?? null)
+            : r.draw;
   return [...rows].sort((a, b) => {
     const va = value(a);
     const vb = value(b);

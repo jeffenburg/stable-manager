@@ -133,6 +133,10 @@ export interface AheadRow {
   days: number;
   /** Where an entry stands: "Entered", "Declared · Dr 4", "Balloted out". */
   status: string;
+  /** Runs today (the pre-race screen is the way in). */
+  today: boolean;
+  /** Once run: the placing. Only with `withResults`. */
+  result: { position: number; runners: number } | null;
 }
 
 /**
@@ -140,12 +144,14 @@ export interface AheadRow {
  * "My entries"; a list since 4 Dec 2026, replacing the month calendar). A target the horse is
  * already entered for shows once, as the entry. Pure.
  */
-export function entriesAhead(world: World): AheadRow[] {
+export function entriesAhead(world: World, opts: { withResults?: boolean } = {}): AheadRow[] {
   const today = world.current_date;
   const rows: AheadRow[] = [];
   const seen = new Set<string>();
   for (const r of upcomingRunners(world, today)) {
-    if (r.date < today || r.state.kind === "result") continue;
+    const ran = r.state.kind === "result";
+    if (ran && !opts.withResults) continue;
+    if (!ran && r.date < today) continue;
     seen.add(`${r.horse.id}/${r.race.id}`);
     rows.push({
       key: r.entry.id,
@@ -155,7 +161,10 @@ export function entriesAhead(world: World): AheadRow[] {
       track: r.track,
       date: r.date,
       days: daysBetween(today, r.date),
-      status: runnerStateWords(r.state),
+      status: ran ? "" : runnerStateWords(r.state),
+      today: r.state.kind === "today",
+      result:
+        r.state.kind === "result" ? { position: r.state.position, runners: r.state.runners } : null,
     });
   }
   for (const a of aimedRaces(world)) {
@@ -169,6 +178,8 @@ export function entriesAhead(world: World): AheadRow[] {
       date: a.date,
       days: daysBetween(today, a.date),
       status: "Aimed at",
+      today: false,
+      result: null,
     });
   }
   return rows.sort(

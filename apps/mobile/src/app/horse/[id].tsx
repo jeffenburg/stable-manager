@@ -164,12 +164,14 @@ export default function HorseScreen() {
               onPress={() => setOfferOpen(true)}
             />
           ) : null}
-          <Button
-            label={followed ? "Following ✓" : "Follow"}
-            variant="secondary"
-            flex={false}
-            onPress={() => setFollowOpen(true)}
-          />
+          {ours ? null : (
+            <Button
+              label={followed ? "Following ✓" : "Follow"}
+              variant="secondary"
+              flex={false}
+              onPress={() => setFollowOpen(true)}
+            />
+          )}
         </View>
       }
     >

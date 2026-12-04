@@ -5,13 +5,12 @@ import { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { MessageRow } from "../../components/MessageRow";
 import { PlayerHeader } from "../../components/PlayerHeader";
-import { AimRow } from "../../components/racing/AimRow";
-import { RunnerRow } from "../../components/racing/RunnerRow";
+import { EntryAheadRow } from "../../components/racing/EntryAheadRow";
 import { formatMoneyCompact, formatShortDate, seasonWeek } from "../../lib/format";
 import { meetingLine, nextMeeting } from "../../lib/meetings";
 import { upcomingRunners } from "../../lib/runners";
-import { aimedRaces } from "../../lib/targets";
-import { dayWeather, goingLine } from "../../lib/weather";
+import { entriesAhead } from "../../lib/season";
+import { dayWeather } from "../../lib/weather";
 import { usePlayerHorses, usePlayerStable } from "../../state/selectors";
 import { useWorldStore } from "../../state/world-store";
 import {
@@ -40,7 +39,6 @@ export default function HomeScreen() {
   const horses = usePlayerHorses();
   const runners = useMemo(() => (world ? upcomingRunners(world) : []), [world]);
   const messages = useMemo(() => (world ? inbox(world) : []), [world]);
-  const aims = useMemo(() => (world ? aimedRaces(world) : []), [world]);
   const meeting = useMemo(() => (world ? nextMeeting(world) : null), [world]);
   // The paper's shortcut (DESIGN.md §14): how many pieces the latest edition carries.
   const stories = useMemo(() => {
@@ -50,19 +48,18 @@ export default function HomeScreen() {
     return last ? paperPieces(world, last).length : 0;
   }, [world]);
 
-  // The day's weather and going in a line (DESIGN.md §14; brief 6.3b §5).
+  // The day's weather, top right (DESIGN.md §14; brief 6.3b §5).
   const weather = useMemo(() => (world ? dayWeather(world, world.current_date) : null), [world]);
-  const going = useMemo(() => (world ? goingLine(world, world.current_date) : ""), [world]);
+  const ahead = useMemo(() => (world ? entriesAhead(world, { withResults: true }) : []), [world]);
 
   const today = useMemo(() => {
-    if (!world) return { meetings: 0, races: 0, open: 0 };
+    if (!world) return { meetings: 0, races: 0 };
     const fixtureIds = new Set(
       world.fixtures.filter((f) => f.date === world.current_date).map((f) => f.id),
     );
     return {
       meetings: fixtureIds.size,
       races: world.races.filter((r) => fixtureIds.has(r.fixture_id)).length,
-      open: world.races.filter((r) => r.entries_close_at >= world.current_date).length,
     };
   }, [world]);
 
@@ -70,8 +67,6 @@ export default function HomeScreen() {
 
   const date = world.current_date;
   const todays = runners.filter((r) => r.date <= date);
-  // Every entry, however far off (3 Dec 2026): the season's plan in one list.
-  const soon = runners;
   const unread = messages.filter((m) => m.read_at === null).length;
 
   return (
@@ -93,12 +88,32 @@ export default function HomeScreen() {
             onPress={() => router.push({ pathname: "/(tabs)/racing", params: { view: "season" } })}
             hitSlop={6}
           >
-            <BodyText size={type.row} color={colors.textSoft} style={shadow.text}>
-              Week {seasonWeek(world)} of the season
-              {meeting ? ` · ${meetingLine(meeting)}` : ""} ›
+            <BodyText size={type.row} weight={700} color={colors.text} style={shadow.text}>
+              Week {seasonWeek(world)} of the season ›
             </BodyText>
+            {meeting ? (
+              <BodyText size={type.row} color={colors.textSoft} style={shadow.text}>
+                {meetingLine(meeting)}
+              </BodyText>
+            ) : null}
           </Pressable>
         </View>
+        {/* The day's weather, top right, with the day's meetings under it (4 Dec 2026). */}
+        {weather ? (
+          <View style={styles.weather}>
+            <View style={styles.weatherTop}>
+              <Ionicons name={weather.icon} size={18} color={colors.text} />
+              <BodyText size={type.row} weight={600} style={shadow.text}>
+                {weather.short}
+              </BodyText>
+            </View>
+            <Caption color={colors.textSoft} style={shadow.text}>
+              {today.meetings === 0
+                ? "No racing"
+                : `${today.meetings} ${today.meetings === 1 ? "meeting" : "meetings"}`}
+            </Caption>
+          </View>
+        ) : null}
       </View>
 
       <HeadlineStrip
@@ -118,45 +133,17 @@ export default function HomeScreen() {
         ]}
       />
 
-      {weather ? (
-        <View style={styles.weatherRow}>
-          <Ionicons name={weather.icon} size={16} color={colors.textSoft} />
-          <Caption color={colors.textSoft} numberOfLines={1} style={styles.weatherText}>
-            {weather.line}
-            {going ? ` · ${going}` : ""}
-          </Caption>
-        </View>
+      {/* Entries, with the days to go (4 Dec 2026); no section at all when there are none. */}
+      {ahead.length > 0 ? (
+        <>
+          <SectionHeader title="Entries" />
+          <Pane paddingVertical={2}>
+            {ahead.map((row, i) => (
+              <EntryAheadRow key={row.key} row={row} world={world} last={i === ahead.length - 1} />
+            ))}
+          </Pane>
+        </>
       ) : null}
-
-      <SectionHeader
-        title="Entries"
-        right={
-          <Caption>
-            {today.races === 0
-              ? "No meetings today"
-              : `${today.races} races at ${today.meetings} ${today.meetings === 1 ? "meeting" : "meetings"} today`}
-          </Caption>
-        }
-      />
-      <Pane>
-        {soon.length === 0 && aims.length === 0 ? (
-          <View style={styles.emptyRow}>
-            <BodyText color={colors.muted}>
-              Nothing entered. Find a race from a horse, or in Racing.
-            </BodyText>
-          </View>
-        ) : null}
-        {soon.map((r, i) => (
-          <RunnerRow
-            key={r.entry.id}
-            runner={r}
-            last={aims.length === 0 && i === soon.length - 1}
-          />
-        ))}
-        {aims.map((a, i) => (
-          <AimRow key={`${a.horse.id}/${a.race.id}`} aim={a} last={i === aims.length - 1} />
-        ))}
-      </Pane>
 
       {stories > 0 ? (
         <Pressable
@@ -205,9 +192,6 @@ export default function HomeScreen() {
           </Caption>
         ) : null}
       </Pane>
-      <Caption style={[styles.hint, shadow.text]}>
-        {today.open} races still open for entries · press Continue in the header to advance a day
-      </Caption>
     </Screen>
   );
 }
@@ -227,7 +211,6 @@ const styles = StyleSheet.create({
   emptyRow: { padding: 14 },
   more: { paddingHorizontal: 10, paddingVertical: 6 },
   paperLine: { paddingHorizontal: 4, paddingVertical: 2 },
-  weatherRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4 },
-  weatherText: { flex: 1 },
-  hint: { paddingHorizontal: 2 },
+  weather: { alignItems: "flex-end", gap: 2 },
+  weatherTop: { flexDirection: "row", alignItems: "center", gap: 6 },
 });

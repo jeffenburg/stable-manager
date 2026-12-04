@@ -60,7 +60,11 @@ export function RaceList({ groups, header, goingTerms }: RaceListProps) {
               key={meeting.track.id}
               meeting={meeting}
               goingTerms={goingTerms}
-              onPress={(id) => router.push({ pathname: "/race/[id]", params: { id } })}
+              onPress={(id, run) =>
+                run
+                  ? router.push({ pathname: "/race/live/[id]", params: { id, mode: "result" } })
+                  : router.push({ pathname: "/race/[id]", params: { id } })
+              }
             />
           ))}
         </View>
@@ -76,7 +80,7 @@ function Meeting({
 }: {
   meeting: MeetingGroup;
   goingTerms: RaceListProps["goingTerms"];
-  onPress: (raceId: string) => void;
+  onPress: (raceId: string, run: boolean) => void;
 }) {
   const surface = meeting.track.courses[0]?.surface === "turf" ? "turf" : "aw";
   const going =
@@ -97,7 +101,7 @@ function Meeting({
             key={r.race.id}
             item={r}
             last={i === meeting.races.length - 1}
-            onPress={() => onPress(r.race.id)}
+            onPress={() => onPress(r.race.id, r.race.status === "run")}
           />
         ))}
       </Pane>

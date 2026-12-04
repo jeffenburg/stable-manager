@@ -100,7 +100,7 @@ export function RacecardRow({
   );
 }
 
-export type RacecardHeaderKey = "number" | "mark" | "weight" | "draw";
+export type RacecardHeaderKey = "number" | "mark" | "weight" | "draw" | "odds";
 
 interface RacecardHeaderProps {
   /** Which column is sorted and which way; the arrow sits on it. */
@@ -142,11 +142,7 @@ export function RacecardHeader({
       {head("number", "No", styles.number)}
       {hasLeading ? <View style={styles.leading} /> : null}
       <Label style={styles.text}>Runner · jockey</Label>
-      {hasOdds ? (
-        <Label align="center" color={colors.muted} style={styles.odds}>
-          Odds
-        </Label>
-      ) : null}
+      {hasOdds ? head("odds", "Odds", styles.odds) : null}
       {head("mark", "OR", styles.or)}
       {head("weight", "Wt", styles.weight)}
     </View>

@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import {
@@ -11,7 +12,6 @@ import {
   tracksIn,
   upcomingRaces,
 } from "../../lib/races";
-import { goingLine } from "../../lib/weather";
 import { usePlayerHorses } from "../../state/selectors";
 import { useWorldStore } from "../../state/world-store";
 import {
@@ -54,8 +54,7 @@ export function RaceFinder({
   back?: { label: string; onPress: () => void };
 }) {
   const world = useWorldStore((s) => s.world);
-  // "Soft at Haydock, Good elsewhere" (DESIGN.md §14; brief 6.3b §5).
-  const goingToday = useMemo(() => (world ? goingLine(world, world.current_date) : ""), [world]);
+  const router = useRouter();
   const horses = usePlayerHorses();
   const [filters, setFilters] = useState<RaceFilters>({
     ...DEFAULT_FILTERS,
@@ -144,7 +143,6 @@ export function RaceFinder({
       ) : (
         <TabStrip items={views} value={view} onChange={setView} align="left" />
       )}
-      {world && goingToday ? <Caption style={shadow.text}>Today: {goingToday}</Caption> : null}
       {filters.fixtureId ? (
         <Caption style={shadow.text}>
           One meeting · {filtered.length} races · clear it from Filter
@@ -165,10 +163,11 @@ export function RaceFinder({
       ) : view === "season" ? (
         <SeasonView
           header={header}
-          onOpenFixture={(id) => {
-            setFilters({ ...DEFAULT_FILTERS, fixtureId: id, horseId: horseId ?? null });
-            setView("races");
-          }}
+          onOpenFixture={(id) =>
+            // Its own screen, so Back returns to the Season (4 Dec 2026: switching the view in
+            // place sent Back out of the tab, home).
+            router.push({ pathname: "/races", params: { fixture: id } })
+          }
         />
       ) : (
         <EntriesList header={header} />

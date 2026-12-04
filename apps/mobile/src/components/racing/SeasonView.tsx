@@ -185,7 +185,7 @@ export function SeasonView({
                                     pressed && styles.pressed,
                                   ]}
                                 >
-                                  <PatternBadge level={b.race.pattern_level} />
+                                  <PatternBadge level={b.race.pattern_level} style={styles.badge} />
                                   <BodyText
                                     size={type.row}
                                     weight={600}
@@ -342,9 +342,10 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   dates: { width: 78 },
-  detail: { gap: 10, paddingBottom: 10, paddingLeft: 88 },
+  detail: { gap: 10, paddingBottom: 10 },
   group: { gap: 2 },
   lineRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 32 },
+  badge: { alignSelf: "center" },
   pressed: { backgroundColor: "rgba(255,255,255,0.04)" },
   empty: { paddingVertical: 10 },
   bigRow: {

@@ -8,14 +8,15 @@ import { useWorldStore } from "../state/world-store";
  * 2026: pushing the Racing tab sent Back home instead).
  */
 export default function FindARaceScreen() {
-  const { horse } = useLocalSearchParams<{ horse?: string }>();
+  const { horse, fixture } = useLocalSearchParams<{ horse?: string; fixture?: string }>();
   const router = useRouter();
-  const name = useWorldStore((s) => s.world?.horses.find((h) => h.id === horse)?.name ?? "Horse");
+  const name = useWorldStore((s) => s.world?.horses.find((h) => h.id === horse)?.name ?? null);
   return (
     <RaceFinder
       horseId={horse}
+      fixtureId={fixture}
       back={{
-        label: name,
+        label: name ?? "Back",
         onPress: () => (router.canGoBack() ? router.back() : router.replace("/(tabs)")),
       }}
     />
