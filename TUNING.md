@@ -557,3 +557,18 @@ Open (found in this pass, not caused by it): the market's favourites win about a
 not the cause (no noise: 25.9%); the public record it reads levels handicaps and knows nothing of fitness. The odds
 test's band now reflects what the market does. And the AI yards' balances run negative (median −£45,000 after six
 weeks), so they rarely buy or claim; an AI economy job of its own.
+
+## 2026-12-04 — horse values in real money; the sale and owner bands, the paper and offers to match
+Constant: `generate/horse.ts` `valueFromAbility` 1,500 × e^((ability − 40) / 10) × age → `VALUE` £15,000 at rating 70,
+doubling every 10 lb of the new scale, × the same age factors; `start/sales.ts` `START.lotValueMin/Max` £5,000–24,000 →
+£4,000–20,000; `start/owners.ts` first-owner bands roughly doubled (hobby £5,000–15,000 … businessman £15,000–45,000);
+`perception/press.ts` `PRESS.averagePrice` £12,000 → £19,500, `lbPerDoubling` 7 → 10; `paper/paper.ts`
+`PAPER_EXTRA.bigSale` £25,000 → £100,000; `racing/offers.ts` `OFFERS.minPrice` £3,000 (new), `recentWinner` +0.3 within
+`recentWinDays` 30 (new).
+Why: a horse that had won a £3,600 race sold for £7,500 by offer; values were three to five times below real private
+prices, a rating-65 horse worth two months of its keep.
+Harness: seed 42, six weeks of the tick, median value by rating, before (old scale and values) → after:
+40–55 £1,100 → £6,600; 56–65 £1,800 → £8,900; 66–75 £3,600 → £13,100; 76–85 £7,000 → £20,800; 86–95 £14,200 →
+£39,400; 96–110 £19,800 → £76,500; 111+ none → £260,300. Economy run (`pnpm harness econ --seasons 1 --seeds 2`):
+conservation held; the policies do not buy horses, so values do not move it. New careers start with more modest
+horses (the same £30,000 budget buys horses rated about 55 to 72, not 71 to 85).

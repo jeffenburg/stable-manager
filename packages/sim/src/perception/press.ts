@@ -19,9 +19,12 @@ export const PRESS = {
   /** Par marks by class for a horse that wins; a length costs 12/distance lb. */
   classPar: { 1: 105, 2: 92, 3: 82, 4: 72, 5: 62, 6: 52, 7: 46 } as Record<number, number>,
   patternPar: { group1: 118, group2: 112, group3: 108, listed: 104 } as Record<string, number>,
-  /** Sale price in pounds that reads as an average horse, and the lb per doubling. */
-  averagePrice: 12_000,
-  lbPerDoubling: 7,
+  /**
+   * Sale price in pounds that reads as an average horse (an unraced two-year-old rated 70 on
+   * value, £15,000 × 1.3), and the lb per doubling, the value scale's own (4 Dec 2026).
+   */
+  averagePrice: 19_500,
+  lbPerDoubling: 10,
 } as const;
 
 export function pressEstimate(horse: Horse, runs: readonly Run[]): PerceivedAttributes {

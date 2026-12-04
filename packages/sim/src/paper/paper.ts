@@ -789,7 +789,8 @@ export const PAPER_EXTRA = {
   /** A winner's time this share under the standard for the trip and ground is a fast time. */
   fastTimeShare: 0.02,
   /** A sale at or above this is news on the day. */
-  bigSale: 25_000,
+  /** A private sale at or above this is news on the day (on real prices since 4 Dec 2026). */
+  bigSale: 100_000,
   /** The yards' form is reckoned over this many days, and needs this many runs. */
   formDays: 14,
   formMinRuns: 6,

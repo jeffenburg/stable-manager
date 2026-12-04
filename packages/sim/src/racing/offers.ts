@@ -29,6 +29,11 @@ export const OFFERS = {
   patternWinner: 0.3,
   ambitiousOwner: 0.15,
   ambitiousFrom: 65,
+  /** A horse that won within this many days is held for more: the rise is still to come. */
+  recentWinDays: 30,
+  recentWinner: 0.3,
+  /** No owner lets a horse in training go for less than this. */
+  minPrice: 3_000,
   /** Noise on the owner's price, as a log-normal sd. */
   noiseSd: 0.1,
   /** An offer this share of the owner's price or more gets a counter; less, a no. */
@@ -165,6 +170,17 @@ export function ownerPrice(
       reluctance += OFFERS.patternWinner;
       reasons.push("pattern_winner");
     }
+    const wonLately = world.runs.some(
+      (r) =>
+        r.horse_id === horse.id &&
+        r.position === 1 &&
+        r.date <= made &&
+        daysBetween(r.date, made) <= OFFERS.recentWinDays,
+    );
+    if (wonLately) {
+      reluctance += OFFERS.recentWinner;
+      reasons.push("recent_winner");
+    }
     const owner = world.people.find((p) => p.id === horse.owner_id);
     if (owner?.role === "owner" && owner.attributes.ambition >= OFFERS.ambitiousFrom) {
       reluctance += OFFERS.ambitiousOwner;
@@ -174,7 +190,7 @@ export function ownerPrice(
   const noise = Math.exp(
     createRng(`${world.seed}/offer:${horse.id}:${made}`).normal(0, OFFERS.noiseSd),
   );
-  return { price: Math.max(500, horse.value * reluctance * noise), reasons };
+  return { price: Math.max(OFFERS.minPrice, horse.value * reluctance * noise), reasons };
 }
 
 const REFUSAL: Record<string, string> = {
@@ -184,6 +200,7 @@ const REFUSAL: Record<string, string> = {
   best_in_yard: "It's the best horse in the yard and the trainer won't let it go.",
   pattern_winner: "A pattern winner isn't sold for ordinary money.",
   ambitious_owner: "The owner has big plans and isn't selling.",
+  recent_winner: "It's just won, and the owner wants to see what it does off the new mark first.",
 };
 
 function pronouns(horse: Horse) {

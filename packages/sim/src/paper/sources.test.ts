@@ -26,6 +26,10 @@ describe("the paper's further sources", () => {
     ) as Horse;
     const listed: World = {
       ...w,
+      // Money enough for a big sale on real prices.
+      stables: w.stables.map((s) =>
+        s.id === playerId ? { ...s, balance: 1_000_000, box_count: 500 } : s,
+      ),
       horses: w.horses.map((h) =>
         h.id === horse.id ? { ...h, status: "for_sale", value: PAPER_EXTRA.bigSale + 5000 } : h,
       ),

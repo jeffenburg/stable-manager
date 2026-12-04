@@ -28,6 +28,8 @@ export {
   generateHorse,
   type HorseGenContext,
   initialPerceptionSd,
+  legacyValueFromAbility,
+  VALUE,
   valueFromAbility,
 } from "./horse";
 export {

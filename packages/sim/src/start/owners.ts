@@ -29,10 +29,11 @@ export interface FirstOwnerOption {
 
 /** Types offered, with the value band their horses sit in. */
 const OFFERED: ReadonlyArray<readonly [OwnerType, number, number]> = [
-  ["farmer_breeder", 3_000, 12_000],
-  ["businessman", 8_000, 26_000],
-  ["syndicate", 3_000, 10_000],
-  ["hobby", 2_500, 8_000],
+  // On real prices (4 Dec 2026): a little better than the sale's lots, a businessman best.
+  ["farmer_breeder", 6_000, 22_000],
+  ["businessman", 15_000, 45_000],
+  ["syndicate", 5_000, 18_000],
+  ["hobby", 5_000, 15_000],
 ];
 
 export const OWNER_TYPE_LABEL: Record<OwnerType, string> = {

@@ -12,7 +12,7 @@ import type {
   Sex,
   TrueAttributes,
 } from "../schema";
-import { markFromAbility, overallAbility } from "./ability";
+import { markFromAbility, overallAbility, ratingFromAbility } from "./ability";
 import {
   ARCHETYPES,
   type ArchetypeSpec,
@@ -333,8 +333,25 @@ function generateRunningStyle(rng: Rng, t: TrueAttributes, state: HorseState): R
 
 const AGE_VALUE_FACTOR: readonly number[] = [1.3, 1.1, 1.0, 0.8, 0.6, 0.45, 0.35, 0.3, 0.25];
 
-/** The market's value for a horse of this ability and age, before noise (DESIGN.md §10). */
+/**
+ * The market's value for a horse of this ability and age, before noise (DESIGN.md §10 "Horse
+ * valuation"; rescaled to real money 4 Dec 2026): £15,000 for a four-year-old rated 70,
+ * doubling every ten pounds of rating (rated 60 £7,500, 80 £30,000, 100 £120,000, 125 about
+ * £680,000), more for a two- or three-year-old with time on its side, less with age.
+ */
+export const VALUE = {
+  atRating70: 15_000,
+  doublingLb: 10,
+} as const;
+
 export function valueFromAbility(ability: number, age: number): number {
+  const ageFactor = AGE_VALUE_FACTOR[clamp(age - 2, 0, AGE_VALUE_FACTOR.length - 1)] ?? 0.25;
+  const rating = ratingFromAbility(ability);
+  return VALUE.atRating70 * 2 ** ((rating - 70) / VALUE.doublingLb) * ageFactor;
+}
+
+/** The old value, cheap by three to five times: kept only to upgrade older saves (§15). */
+export function legacyValueFromAbility(ability: number, age: number): number {
   const ageFactor = AGE_VALUE_FACTOR[clamp(age - 2, 0, AGE_VALUE_FACTOR.length - 1)] ?? 0.25;
   return 1500 * Math.exp((ability - 40) / 10) * ageFactor;
 }

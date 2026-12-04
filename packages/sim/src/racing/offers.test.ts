@@ -107,6 +107,43 @@ describe("offers on any horse", () => {
     expect(offerBlocked(later, rival.id, 1_000_000)).toBeNull();
   });
 
+  it("an owner never sells below the floor, and holds a recent winner for more", () => {
+    const cheap: Horse = { ...rival, value: 200 };
+    const w0: World = { ...rich, horses: rich.horses.map((h) => (h.id === rival.id ? cheap : h)) };
+    expect(ownerPrice(w0, cheap, rich.current_date).price).toBeGreaterThanOrEqual(OFFERS.minPrice);
+    const race = rich.races[0];
+    if (!race) throw new Error("race");
+    const won = {
+      id: "run_won",
+      race_id: race.id,
+      horse_id: rival.id,
+      stable_id: rival.stable_id as string,
+      jockey_person: "person_000001",
+      date: addDays(rich.current_date, -10),
+      track_id: race.track_id,
+      course_id: race.course_id,
+      distance_f: race.distance_f,
+      going: 4,
+      surface: "turf" as const,
+      class: race.class,
+      race_type: race.race_type,
+      pattern_level: race.pattern_level,
+      position: 1,
+      runners: 8,
+      lengths_behind: 0,
+      weight_lb: 126,
+      phrase: "",
+      fatigue_added: 25,
+      fitness_change: 0,
+      staff_note: null,
+      stewards_flag: false,
+    };
+    const withWin: World = { ...rich, runs: [...rich.runs, won] };
+    const after = ownerPrice(withWin, rival, rich.current_date);
+    expect(after.reasons).toContain("recent_winner");
+    expect(after.price).toBeGreaterThan(ownerPrice(rich, rival, rich.current_date).price);
+  });
+
   it("an owner asks far more for a horse with a target or a big mark", () => {
     const base = ownerPrice(rich, rival, rich.current_date).price;
     const race = rich.races.find((r) => r.status === "scheduled");

@@ -25,9 +25,13 @@ export const START = {
   bidStep: 500,
   /** What one horse of the player's own costs the yard a month: feed, bedding, a share of wages. */
   keepPerMonth: 1_100,
-  /** The lot generator keeps values inside this band so every lot is a plausible buy. */
-  lotValueMin: 5_000,
-  lotValueMax: 24_000,
+  /**
+   * The lot generator keeps values inside this band so every lot is a plausible buy for the
+   * budget (4 Dec 2026, on real prices: horses rated about 55 to 72; the old band on the old
+   * cheap values bought horses rated 71 to 85, too good for a new yard's money).
+   */
+  lotValueMin: 4_000,
+  lotValueMax: 20_000,
   /** In-training lots carry a mark no higher than this, so the band's prices stay honest. */
   lotMaxMark: 70,
   /** Public estimate noise (log sd): unraced is anyone's guess, form is public. */
