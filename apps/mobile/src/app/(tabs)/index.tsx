@@ -86,11 +86,6 @@ export default function HomeScreen() {
             label: "Horses",
             onPress: () => router.push("/(tabs)/yard"),
           },
-          {
-            value: `${horses.length}/${stable.box_count}`,
-            label: "Boxes",
-            onPress: () => router.push("/(tabs)/yard"),
-          },
           { value: formatMoneyCompact(stable.balance), label: "Balance" },
           {
             value: String(todays.length),
