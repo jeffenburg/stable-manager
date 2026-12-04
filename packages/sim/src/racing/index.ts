@@ -100,6 +100,7 @@ export {
 export {
   fatigueFor,
   formFor,
+  freshnessCostOf,
   observedStyle,
   type RacePendingEvent,
   type RaceRunEvent,

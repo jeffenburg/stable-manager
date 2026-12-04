@@ -113,6 +113,20 @@ export const PULLS: readonly WorkLine[] = [
   (c) => `Fought me for ${c.his} head going down. ${c.He} needs to settle.`,
 ];
 
+/** The head lad, the morning a horse's freshness falls below the line. */
+export const STALE_NOTE: readonly WorkLine[] = [
+  (c) =>
+    `${c.name} has gone in ${c.his} coat and ${c.he}'s not eating up like ${c.he} was. ${c.He}'s had enough racing for now; I'd give ${c.him} a few quiet weeks.`,
+  (c) =>
+    `${c.name} is stale. ${c.He} walked out this morning like ${c.he}'d rather be anywhere else. A break, and a change of routine.`,
+  (c) =>
+    `A word on ${c.name}: the sparkle's gone. ${c.He}'s sour in the box and dull on the walker. Turn ${c.him} away for a bit.`,
+  (c) =>
+    `${c.name} has done a lot this season and it's showing. ${c.He}'s lost the edge. Easy for a month, I'd say.`,
+  (c) =>
+    `${c.name} wants a holiday. Nothing wrong with ${c.him} that three weeks in the paddock won't put right.`,
+];
+
 /** The vet's opening, before the reasons and the number. */
 export const VET_OPEN: readonly WorkLine[] = [
   (c) => `I'm not happy with ${c.name}`,

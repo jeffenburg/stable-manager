@@ -7,6 +7,7 @@ import {
   FORWARD_FRESH,
   FORWARD_HARD,
   FORWARD_MEDIUM,
+  FORWARD_STALE,
   MID,
   OWNER_BEATEN_IMPATIENT,
   OWNER_BEATEN_PATIENT,
@@ -126,7 +127,17 @@ export function debriefFor(input: DebriefInput): string {
   // Forward.
   const added = run.fatigue_added;
   lines.push(
-    pickLine(rng, added >= 40 ? FORWARD_HARD : added >= 30 ? FORWARD_MEDIUM : FORWARD_FRESH, ctx),
+    pickLine(
+      rng,
+      horse.state.freshness < 45
+        ? FORWARD_STALE
+        : added >= 40
+          ? FORWARD_HARD
+          : added >= 30
+            ? FORWARD_MEDIUM
+            : FORWARD_FRESH,
+      ctx,
+    ),
   );
   return lines.join(" ");
 }

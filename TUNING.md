@@ -458,3 +458,12 @@ feature is Listed 40% / Group 3 17% / conditions otherwise. Totals: 290 meetings
 pattern races per season: Group 1 19 → 30, Group 2 23 → 31, Group 3 15 → 17, Listed 17 → 24. Why: the owner's
 career reached mid-August and the season stopped; October's big racing and Champions Day are part of the year.
 Longchamp left out (overseas runners first).
+
+## 2026-12-03 — freshness bites: a run's cost follows the race, and staleness costs pounds
+`RESULT.freshnessCost` 8 → `freshnessBase` 5 + `freshnessPerFatigue` 0.25 × fatigue added (ordinary run ≈ 11,
+hard race ≈ 16). New `RATING.freshnessFrom` 50 / `freshnessPerLb` 5: below 50 freshness every 5 points cost 1 lb
+(30 → −4 lb, 10 → −8 lb); before, freshness had no effect on the race at all. `TRAINING.staleBelow` 40: the head
+lad writes once when a horse crosses it. Why: a two-year-old ran nine times from May to August at 4- to 11-day
+intervals and showed nothing for it. Not re-tuned against the harness yet; the weekly easy days after a run
+(+1.5 a day for five days) still give back most of an ordinary run's cost, so only a horse kept busy in work
+between runs will drift down.

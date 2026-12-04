@@ -15,6 +15,9 @@ export type RatingInput = Pick<RunnerSetup, "true_attributes" | "state" | "weigh
  */
 
 export const RATING = {
+  /** Freshness below this costs pounds: one per `freshnessPerLb` points (DESIGN.md §5, 3 Dec 2026). */
+  freshnessFrom: 50,
+  freshnessPerLb: 5,
   /** mark ≈ 0.9 × ability + 25 (§20). */
   abilitySlope: 0.9,
   abilityIntercept: 25,
@@ -50,6 +53,7 @@ export interface RatingBreakdown {
   base_lb: number;
   fitness_lb: number;
   fatigue_lb: number;
+  freshness_lb: number;
   weight_lb: number;
   form_lb: number;
   day_lb: number;
@@ -130,6 +134,7 @@ export function effectiveRating(
   const s = runner.state;
   const fitness_lb = (s.fitness - 100) / 6;
   const fatigue_lb = -Math.max(0, (s.fatigue - 40) / 5);
+  const freshness_lb = -Math.max(0, (RATING.freshnessFrom - s.freshness) / RATING.freshnessPerLb);
   const weight_lb = -(runner.weight_lb - RATING.weightBase);
   const form_lb = s.form_cycle;
   const day_sd = RATING.dayTermBase + (100 - a.temperament) * RATING.dayTermPerPoint;
@@ -144,10 +149,11 @@ export function effectiveRating(
     base_lb,
     fitness_lb,
     fatigue_lb,
+    freshness_lb,
     weight_lb,
     form_lb,
     day_lb,
     day_sd,
-    rating: base_lb + fitness_lb + fatigue_lb + weight_lb + form_lb + day_lb,
+    rating: base_lb + fitness_lb + fatigue_lb + freshness_lb + weight_lb + form_lb + day_lb,
   };
 }

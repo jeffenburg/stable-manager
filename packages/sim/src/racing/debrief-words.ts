@@ -177,6 +177,27 @@ export const FORWARD_FRESH: readonly Line[] = [
   { text: (c) => `${c.He} is none the worse. I'd run ${c.him} again within ten days.` },
 ];
 
+/** The horse has had a long season (freshness below 45 before the race). */
+export const FORWARD_STALE: readonly Line[] = [
+  {
+    text: (c) => `${c.He}'s had a long season. I'd give ${c.him} a month off and come back fresh.`,
+  },
+  { text: (c) => `${c.He} is going through the motions now. Turn ${c.him} away for a few weeks.` },
+  {
+    text: (c) =>
+      `The spark has gone out of ${c.him}. A proper break, three or four weeks, and no racing.`,
+  },
+  {
+    text: (c) =>
+      `${c.He} has run ${c.his} race for the summer. Easy for a month; ${c.he} has earned it.`,
+  },
+  { text: (c) => `Jaded, if you ask me. ${c.He} wants a holiday more than another race.` },
+  {
+    text: (c) =>
+      `${c.He} is stale. Nothing for a month, and I'd change ${c.his} routine when ${c.he} comes back.`,
+  },
+];
+
 /** The owner's lines, by result and patience. */
 export const OWNER_WON: readonly Line[] = [
   { text: () => "Marvellous. Drinks are on me. What's next?" },

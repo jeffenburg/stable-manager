@@ -186,6 +186,11 @@ export default function HorseScreen() {
           <View style={styles.pills}>
             <Pill label={TYPE_CODE_LABEL[code]} color={typeColors[code]} />
             <Pill label={ours ? STATUS_LABEL[horse.status] : "Press view"} variant="glass" />
+            {ours && horse.state.freshness < 30 ? (
+              <Pill label="Jaded" color={colors.bad} />
+            ) : ours && horse.state.freshness < 45 ? (
+              <Pill label="Tired" color={colors.warn} />
+            ) : null}
             {horse.headgear.length > 0 ? (
               <Pill label={horse.headgear.join(" · ")} variant="dark" />
             ) : null}

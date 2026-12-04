@@ -30,12 +30,19 @@ export const RESULT = {
   fatiguePerFurlong: 1.5,
   /** At constitution 100 the race costs three quarters of the standard amount; at 0, five quarters. */
   constitutionScale: 0.25,
-  freshnessCost: 8,
+  /** Freshness a run costs: a base plus so much per point of fatigue it added (3 Dec 2026). */
+  freshnessBase: 5,
+  freshnessPerFatigue: 0.25,
   /** A race closes this share of the gap to full fitness. */
   fitnessGain: 0.1,
   /** Effort scales the fatigue a race adds (DESIGN.md §7). */
   effortFatigue: { look_after: 0.7, normal: 1, all_out: 1.3 },
 } as const;
+
+/** The freshness a run takes out of a horse, from the fatigue it added. */
+export function freshnessCostOf(fatigueAdded: number): number {
+  return RESULT.freshnessBase + fatigueAdded * RESULT.freshnessPerFatigue;
+}
 
 export type RaceRunEvent = {
   type: "race_run";
@@ -163,7 +170,7 @@ export function runRace(
       state: {
         ...horse.state,
         fatigue: round1(Math.min(100, horse.state.fatigue + fatigueAdded)),
-        freshness: round1(Math.max(0, horse.state.freshness - RESULT.freshnessCost)),
+        freshness: round1(Math.max(0, horse.state.freshness - freshnessCostOf(fatigueAdded))),
         fitness: fitnessAfter,
         handicap_marks: marks,
       },

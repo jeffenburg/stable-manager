@@ -28,6 +28,7 @@ import {
   READY,
   RISING,
   ROUTINE,
+  STALE_NOTE,
   STAYS,
   TIRED,
   TOE,
@@ -178,6 +179,8 @@ export const TRAINING = {
   recurrenceDays: 90,
   /** A healed injury list is kept this long. */
   historyKept: 6,
+  /** The head lad writes when a horse's freshness falls below this (DESIGN.md §5, 3 Dec 2026). */
+  staleBelow: 40,
 } as const;
 
 export const DEFAULT_REGIME: Regime = { kind: "routine", gallop: null };
@@ -933,6 +936,36 @@ export function applyTraining(
     const hrng = rng.fork(horse.id);
     const day = trainHorse(horse, regime, date, hrng);
     let next = day.horse;
+
+    // Gone stale: the head lad says so, once, the morning the line is crossed.
+    if (
+      ours &&
+      horse.state.freshness >= TRAINING.staleBelow &&
+      next.state.freshness < TRAINING.staleBelow
+    ) {
+      const she = horse.sex === "filly" || horse.sex === "mare";
+      messages.push({
+        id: `msg_${String(++msgNo).padStart(6, "0")}`,
+        stable_id: playerId as string,
+        date,
+        kind: "yard_note",
+        from_person: headLad?.id ?? null,
+        subject: `${horse.name} has gone stale`,
+        body: pickWork(hrng.fork("stale"), STALE_NOTE, {
+          he: she ? "she" : "he",
+          He: she ? "She" : "He",
+          him: she ? "her" : "him",
+          his: she ? "her" : "his",
+          name: horse.name,
+          fitness: next.state.fitness,
+          fatigue: next.state.fatigue,
+        }),
+        race_id: null,
+        horse_id: horse.id,
+        actions: [],
+        read_at: null,
+      });
+    }
 
     if (day.worked && isReportDay(horse, date)) {
       next = learnFromWork(next, regime, hrng.fork("work"));
