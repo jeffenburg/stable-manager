@@ -397,7 +397,6 @@ export default function LiveRaceScreen() {
         silks={viewRunners.map((r) => r.silks)}
         jockeys={data.jockeys}
         ours={ours}
-        time={log.result.time_s}
         prizes={prizeBreakdown(race.prize_fund, ctx.jurisdiction.rules.prize_distribution).map(
           (x) => x.amount,
         )}

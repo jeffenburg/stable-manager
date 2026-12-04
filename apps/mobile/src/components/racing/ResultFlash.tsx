@@ -2,23 +2,12 @@ import { formatLengths, type SilksSpec } from "@stable/sim";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, ZoomIn } from "react-native-reanimated";
 import { formatMoney } from "../../lib/format";
-import {
-  BodyText,
-  Button,
-  Caption,
-  colors,
-  DisplayText,
-  Label,
-  lines,
-  Pane,
-  space,
-  type,
-} from "../../ui";
+import { Button, Caption, colors, DisplayText, Label, lines, Pane, space, type } from "../../ui";
 import { Silks } from "../Silks";
 
 /**
  * The result, flashed in over the live race once the field has eased down (DESIGN.md
- * §14 "Live race", 3 Dec 2026): the winner large with its silks, jockey, margin and time,
+ * §14 "Live race", 3 Dec 2026): the winner large with its silks and jockey,
  * then every runner in finishing order, scrollable, with silks, jockey, the margin to the
  * horse in front and the prize. A tap outside or Close dismisses it and leaves the result
  * panel underneath.
@@ -34,7 +23,6 @@ export function ResultFlash({
   silks,
   jockeys,
   ours,
-  time,
   prizes,
 }: {
   visible: boolean;
@@ -48,19 +36,10 @@ export function ResultFlash({
   silks: readonly (SilksSpec | null)[];
   jockeys: readonly string[];
   ours: ReadonlySet<number>;
-  time: number;
   prizes: readonly number[];
 }) {
   const winner = order[0];
-  const second = order[1];
   if (winner === undefined) return null;
-  const margin = lengths[1] ?? 0;
-  const marginWords =
-    margin < 0.05
-      ? "a dead heat"
-      : margin < 1
-        ? formatLengths(margin)
-        : `${formatLengths(margin)} length${margin < 1.4 ? "" : "s"}`;
   const winnerSilks = silks[winner] ?? null;
   const ourWin = ours.has(winner);
   return (
@@ -71,9 +50,14 @@ export function ResultFlash({
       onRequestClose={onClose}
       onShow={onShown}
     >
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Dismiss the result">
+      <View style={styles.backdrop}>
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+          accessibilityLabel="Dismiss the result"
+        />
         <Animated.View entering={ZoomIn.duration(320)} style={styles.centre}>
-          <Pressable onPress={() => undefined}>
+          <View>
             <Pane padding={16} contentStyle={styles.content}>
               <View>
                 <Label color={ourWin ? colors.accent : undefined}>
@@ -96,11 +80,6 @@ export function ResultFlash({
                     {winner + 1}. {names[winner]}
                   </DisplayText>
                   {jockeys[winner] ? <Caption>{jockeys[winner]}</Caption> : null}
-                  <BodyText size={type.row} color={colors.textSoft}>
-                    {second === undefined
-                      ? `Won in ${formatClock(time)}`
-                      : `Won by ${marginWords} from ${names[second]} · ${formatClock(time)}`}
-                  </BodyText>
                   {(prizes[0] ?? 0) > 0 ? (
                     <Caption color={colors.good}>{formatMoney(prizes[0] ?? 0)}</Caption>
                   ) : null}
@@ -217,9 +196,9 @@ export function ResultFlash({
 
               <Button label="Close" variant="secondary" height={40} onPress={onClose} />
             </Pane>
-          </Pressable>
+          </View>
         </Animated.View>
-      </Pressable>
+      </View>
     </Modal>
   );
 }
@@ -229,12 +208,6 @@ function ordinalLabel(position: number): string {
   const suffix =
     v >= 11 && v <= 13 ? "th" : ["th", "st", "nd", "rd"][position % 10 > 3 ? 0 : position % 10];
   return `${position}${suffix}`;
-}
-
-function formatClock(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = seconds - m * 60;
-  return `${m}:${s < 10 ? "0" : ""}${s.toFixed(2)}`;
 }
 
 const styles = StyleSheet.create({
@@ -257,7 +230,7 @@ const styles = StyleSheet.create({
     backgroundColor: lines.ourTint,
   },
   winnerText: { flex: 1, gap: 2, minWidth: 0 },
-  list: { maxHeight: 300 },
+  list: { maxHeight: 300, flexGrow: 0 },
   listContent: { paddingVertical: 2 },
   row: {
     flexDirection: "row",
