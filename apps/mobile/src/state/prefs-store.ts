@@ -81,10 +81,21 @@ export const usePrefsStore = create<PrefsState>((set, get) => {
     save(get());
   };
   return {
-    ...load(),
+    ...DEFAULTS,
     setShowRanges: (showRanges) => update({ showRanges }),
     setShowEnergy: (showEnergy) => update({ showEnergy }),
     setShowSprites: (showSprites) => update({ showSprites }),
     setRaceSpeed: (raceSpeed) => update({ raceSpeed }),
   };
 });
+
+// Hydrate after the modules have loaded rather than while they load (4 Dec 2026): the
+// key-value store opens SQLite synchronously, and the app's first render must not wait on
+// or fall over a native module that is still coming up. The defaults stand until then.
+setTimeout(() => {
+  try {
+    usePrefsStore.setState(load());
+  } catch {
+    // The defaults stay.
+  }
+}, 0);
