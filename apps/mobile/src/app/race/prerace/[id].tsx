@@ -13,7 +13,7 @@ import { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../../components/PlayerHeader";
-import { PatternBadge } from "../../../components/racing/PatternBadge";
+import { PatternMasthead } from "../../../components/racing/PatternMasthead";
 import { WithdrawLink } from "../../../components/racing/WithdrawLink";
 import { Silks } from "../../../components/Silks";
 import { formatMoneyCompact, formatShortDate } from "../../../lib/format";
@@ -101,6 +101,10 @@ export default function PreRaceScreen() {
     router.replace({ pathname: "/race/live/[id]", params: { id: race.id, mode } });
   };
 
+  const winnerPrize =
+    prizeBreakdown(race.prize_fund, ctx.jurisdiction.rules.prize_distribution)[0]?.amount ?? 0;
+  const placesTo = ctx.jurisdiction.rules.prize_distribution.filter((x) => x > 0).length;
+  const factsLine = `${distanceLabel(race)} · ${rows.length} runners · going ${goingShort(goingTerm(ctx))}${ctx.goingAnnounced ? " (declared)" : " (forecast)"}${!raceDay && declared ? ` · runs ${formatShortDate(fixture.date)}` : ""}`;
   return (
     <Screen
       header={<PlayerHeader />}
@@ -157,44 +161,47 @@ export default function PreRaceScreen() {
           <Ionicons name="chevron-back" size={24} color={colors.label} />
         </Pressable>
         <View style={styles.titleText}>
-          <DisplayText
-            size={15}
-            weight={700}
-            uppercase
-            tracking={0.06}
-            color={colors.textSoft}
-            style={shadow.text}
-          >
-            {formatShortDate(fixture.date)} · {race.off_time} · {shortTrackName(track.name)}
-          </DisplayText>
-          <View style={styles.nameLine}>
-            <PatternBadge level={race.pattern_level} large style={styles.nameBadge} />
-            <DisplayText
-              size={type.screenTitleLong}
-              weight={800}
-              uppercase
-              style={[shadow.text, styles.nameText]}
-            >
-              {raceTitle(race)}
-            </DisplayText>
-          </View>
-          <BodyText size={type.row} color={colors.textSoft} style={[shadow.text, styles.subtitle]}>
-            {distanceLabel(race)} · {rows.length} runners · going {goingShort(goingTerm(ctx))}
-            {ctx.goingAnnounced ? " (declared)" : " (forecast)"}
-            {!raceDay && declared ? ` · runs ${formatShortDate(fixture.date)}` : ""}
-          </BodyText>
-          <BodyText size={type.row} color={colors.good} style={[shadow.text, styles.subtitle]}>
-            {formatMoneyCompact(
-              prizeBreakdown(race.prize_fund, ctx.jurisdiction.rules.prize_distribution)[0]
-                ?.amount ?? 0,
-            )}{" "}
-            to the winner · {formatMoneyCompact(race.prize_fund)} fund
-            {ctx.jurisdiction.rules.prize_distribution.length > 1
-              ? ` · places to ${ordinalWord(ctx.jurisdiction.rules.prize_distribution.filter((x) => x > 0).length)}`
-              : ""}
-          </BodyText>
+          {race.pattern_level === null ? (
+            <>
+              <DisplayText
+                size={15}
+                weight={700}
+                uppercase
+                tracking={0.06}
+                color={colors.textSoft}
+                style={shadow.text}
+              >
+                {formatShortDate(fixture.date)} · {race.off_time} · {shortTrackName(track.name)}
+              </DisplayText>
+              <DisplayText size={type.screenTitleLong} weight={800} uppercase style={shadow.text}>
+                {raceTitle(race)}
+              </DisplayText>
+              <BodyText
+                size={type.row}
+                color={colors.textSoft}
+                style={[shadow.text, styles.subtitle]}
+              >
+                {factsLine}
+              </BodyText>
+              <BodyText size={type.row} color={colors.good} style={[shadow.text, styles.subtitle]}>
+                {formatMoneyCompact(winnerPrize)} to the winner ·{" "}
+                {formatMoneyCompact(race.prize_fund)} fund
+                {placesTo > 1 ? ` · places to ${ordinalWord(placesTo)}` : ""}
+              </BodyText>
+            </>
+          ) : null}
         </View>
       </View>
+      {race.pattern_level !== null ? (
+        <PatternMasthead
+          race={race}
+          level={race.pattern_level}
+          when={`${formatShortDate(fixture.date)} · ${race.off_time}`}
+          where={track.name}
+          line={`${factsLine}${placesTo > 1 ? ` · places to ${ordinalWord(placesTo)}` : ""}`}
+          winnerPrize={winnerPrize}
+        />
+      ) : null}
 
       <SectionHeader title="The field" right={<Caption>{rows.length} runners</Caption>} />
       <Pane paddingVertical={10} paddingHorizontal={10}>
@@ -457,9 +464,6 @@ function ordinalWord(n: number): string {
 }
 
 const styles = StyleSheet.create({
-  nameLine: { flexDirection: "row", alignItems: "baseline", gap: 8 },
-  nameBadge: { transform: [{ translateY: -3 }] },
-  nameText: { flex: 1, minWidth: 0 },
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   back: { width: 44, height: 44, marginLeft: -12, alignItems: "center", justifyContent: "center" },
   titleText: { flex: 1, minWidth: 0 },

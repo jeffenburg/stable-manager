@@ -15,7 +15,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { EntrySheet } from "../../components/racing/EntrySheet";
-import { PatternBadge } from "../../components/racing/PatternBadge";
+import { PatternMasthead } from "../../components/racing/PatternMasthead";
 import { TargetSheet } from "../../components/racing/TargetSheet";
 import { WithdrawLink } from "../../components/racing/WithdrawLink";
 import { Silks } from "../../components/Silks";
@@ -226,33 +226,49 @@ export default function RaceScreen() {
           <Ionicons name="chevron-back" size={24} color={colors.label} />
         </Pressable>
         <View style={styles.titleText}>
-          <DisplayText
-            size={15}
-            weight={700}
-            uppercase
-            tracking={0.06}
-            color={colors.textSoft}
-            style={shadow.text}
-          >
-            {formatShortDate(fixture.date)} · {race.off_time} · {shortTrackName(track.name)}
-          </DisplayText>
-          <View style={styles.nameLine}>
-            <PatternBadge level={race.pattern_level} large style={styles.nameBadge} />
-            <DisplayText
-              size={type.screenTitleLong}
-              weight={800}
-              uppercase
-              tracking={0.01}
-              style={[shadow.text, styles.nameText]}
-            >
-              {raceTitle(race)}
-            </DisplayText>
-          </View>
-          <BodyText size={type.row} color={colors.textSoft} style={[shadow.text, styles.subtitle]}>
-            {conditionsLine(race)} · {formatMoney(race.prize_fund)} · {raceStatusLine(race, rows)}
-          </BodyText>
+          {race.pattern_level === null ? (
+            <>
+              <DisplayText
+                size={15}
+                weight={700}
+                uppercase
+                tracking={0.06}
+                color={colors.textSoft}
+                style={shadow.text}
+              >
+                {formatShortDate(fixture.date)} · {race.off_time} · {shortTrackName(track.name)}
+              </DisplayText>
+              <DisplayText
+                size={type.screenTitleLong}
+                weight={800}
+                uppercase
+                tracking={0.01}
+                style={shadow.text}
+              >
+                {raceTitle(race)}
+              </DisplayText>
+              <BodyText
+                size={type.row}
+                color={colors.textSoft}
+                style={[shadow.text, styles.subtitle]}
+              >
+                {conditionsLine(race)} · {formatMoney(race.prize_fund)} ·{" "}
+                {raceStatusLine(race, rows)}
+              </BodyText>
+            </>
+          ) : null}
         </View>
       </View>
+      {race.pattern_level !== null ? (
+        <PatternMasthead
+          race={race}
+          level={race.pattern_level}
+          when={`${formatShortDate(fixture.date)} · ${race.off_time}`}
+          where={track.name}
+          line={`${conditionsLine(race)} · ${raceStatusLine(race, rows)}`}
+          winnerPrize={prizes[0]?.amount ?? 0}
+        />
+      ) : null}
 
       <HeadlineStrip
         items={[
@@ -405,9 +421,6 @@ function describeCourse(handedness: "left" | "right" | "straight", straightF: nu
 }
 
 const styles = StyleSheet.create({
-  nameLine: { flexDirection: "row", alignItems: "baseline", gap: 8 },
-  nameBadge: { transform: [{ translateY: -3 }] },
-  nameText: { flex: 1, minWidth: 0 },
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   back: {
     width: 44,
