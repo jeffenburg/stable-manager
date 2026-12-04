@@ -1,7 +1,16 @@
-import { columnDays, columnFor, columnist, formatLengths, paperPieces } from "@stable/sim";
+import {
+  columnDays,
+  columnFor,
+  columnist,
+  followingRows,
+  formatLengths,
+  type Horse,
+  paperPieces,
+} from "@stable/sim";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { FollowSheet } from "../../components/news/FollowSheet";
 import {
   Body,
   Byline,
@@ -23,6 +32,7 @@ import {
   racingDaysBefore,
 } from "../../lib/paper";
 import { shortTrackName } from "../../lib/races";
+import { placingWords } from "../../lib/tick-log";
 import { useWorldStore } from "../../state/world-store";
 import { Screen } from "../../ui";
 
@@ -36,6 +46,11 @@ export default function NewsScreen() {
   const world = useWorldStore((s) => s.world);
   const [section, setSection] = useState<PaperSection>("today");
   const [resultsDay, setResultsDay] = useState<string | null>(null);
+  const [followTarget, setFollowTarget] = useState<Horse | null>(null);
+  const followedIds = useWorldStore(
+    (s) => new Set((s.world?.player?.following ?? []).map((f) => f.horse_id)),
+  );
+  const following = useMemo(() => (world ? followingRows(world) : []), [world]);
   const today = world?.current_date ?? "";
   const latest = useMemo(() => (world ? lastRacingDay(world) : null), [world]);
   const day = resultsDay ?? latest;
@@ -217,6 +232,21 @@ export default function NewsScreen() {
                 </Kicker>
                 <Headline size={i === 0 ? 22 : 16}>{c.headline}</Headline>
                 <Byline>By {c.writer}</Byline>
+                {c.tip ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      const h = world.horses.find((x) => x.id === c.tip?.horse_id);
+                      if (h) setFollowTarget(h);
+                    }}
+                    style={styles.tipRow}
+                  >
+                    <Text style={styles.tipText}>
+                      {followedIds.has(c.tip.horse_id) ? "★ Following" : "☆ Follow"} {c.tip.name}
+                      {" · the column's one to follow"}
+                    </Text>
+                  </Pressable>
+                ) : null}
                 {c.paragraphs.map((p, j) => (
                   <Pressable
                     key={`${c.date}/${p.topic}/${p.text.slice(0, 24)}`}
@@ -245,14 +275,69 @@ export default function NewsScreen() {
           )
         ) : null}
         {section === "following" ? (
-          <>
-            <Kicker>Following</Kicker>
-            <Headline size={20}>Nobody followed yet</Headline>
-            <Body style={styles.lead}>
-              When horses can be followed, the one that thrashed you will be listed here with your
-              note, and the paper will tell you when it runs again.
-            </Body>
-          </>
+          following.length === 0 ? (
+            <>
+              <Kicker>Following</Kicker>
+              <Headline size={20}>Nobody followed yet</Headline>
+              <Body style={styles.lead}>
+                Follow a horse from its page, from a result's star, or from the column's tip. The
+                one that thrashed you will be listed here with your note, and the office will write
+                when it runs again.
+              </Body>
+            </>
+          ) : (
+            <>
+              <Kicker>Following · {following.length}</Kicker>
+              {following.map((row, i) => (
+                <View key={row.horse.id}>
+                  {i > 0 ? <Hairline /> : null}
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Open ${row.horse.name}`}
+                    onPress={() =>
+                      router.push({ pathname: "/horse/[id]", params: { id: row.horse.id } })
+                    }
+                    style={styles.followRow}
+                  >
+                    <View style={styles.followText}>
+                      <Headline size={16}>
+                        {row.horse.name}
+                        {row.mark !== null ? ` · OR ${row.mark}` : ""}
+                      </Headline>
+                      <Body size={11}>
+                        {row.trainer}
+                        {row.lastRun
+                          ? ` · last ran ${paperDateline(row.lastRun.date)}, ${placingWords(row.lastRun.position, row.lastRun.runners)}`
+                          : " · unraced on your watch"}
+                      </Body>
+                      <Body size={11}>
+                        {row.next
+                          ? `Next: ${row.next.race.name}, ${shortTrackName(world.tracks.find((t) => t.id === row.next?.race.track_id)?.name ?? "")}, ${paperDateline(row.next.date)}`
+                          : "No entry yet"}
+                      </Body>
+                      {row.follow.note ? (
+                        <Body size={11} style={styles.note}>
+                          "{row.follow.note}"
+                        </Body>
+                      ) : null}
+                    </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Edit the note on ${row.horse.name}`}
+                      hitSlop={8}
+                      onPress={() => setFollowTarget(row.horse)}
+                      style={styles.followEdit}
+                    >
+                      <Text style={styles.followEditText}>Note</Text>
+                    </Pressable>
+                  </Pressable>
+                </View>
+              ))}
+            </>
+          )
+        ) : null}
+        {followTarget ? (
+          <FollowSheet horse={followTarget} visible onClose={() => setFollowTarget(null)} />
         ) : null}
         {section === "archive" ? (
           <>
@@ -322,4 +407,17 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   leadText: { flex: 1 },
+  followRow: { flexDirection: "row", alignItems: "flex-start", gap: 10, paddingVertical: 8 },
+  followText: { flex: 1, gap: 2 },
+  note: { fontStyle: "italic" },
+  followEdit: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: "#8a7f6a",
+    borderRadius: 3,
+  },
+  followEditText: { fontSize: 11, color: "#5a5247", fontWeight: "700", letterSpacing: 0.5 },
+  tipRow: { paddingVertical: 6 },
+  tipText: { fontSize: 12, color: "#7a2e1d", fontWeight: "700" },
 });

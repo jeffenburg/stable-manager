@@ -52,12 +52,14 @@ export interface DebriefInput {
   rng: Rng;
   /** The moment's weight, when the run is ours and it has been weighed. */
   moment?: Moment;
+  /** The winner's name when it was not ours, for the eye on a horse that thrashed us (DESIGN.md §12). */
+  winnerName?: string;
 }
 
 const EMPTY_BELOW_PAR = 12;
 
 export function debriefFor(input: DebriefInput): string {
-  const { log, runner, horse, run, trackName, going, rng, moment } = input;
+  const { log, runner, horse, run, trackName, going, rng, moment, winnerName } = input;
   const she = horse.sex === "filly" || horse.sex === "mare";
   const he = she ? "she" : "he";
   const him = she ? "her" : "him";
@@ -161,6 +163,22 @@ export function debriefFor(input: DebriefInput): string {
   }
   if (won && fit < 70) reasons.push(`And ${he} did that at ${Math.round(fit)} per cent fit`);
   for (const r of reasons.slice(0, 2)) lines.push(`${r}.`);
+  // Beaten a long way by the winner: the one to keep an eye on (brief 6.3b §4).
+  if (!won && winnerName && margin >= 3) {
+    lines.push(
+      pickLine(
+        rng,
+        [
+          { text: () => `Don't be disheartened: ${winnerName} is one to keep an eye on.` },
+          { text: () => `We bumped into a good one in ${winnerName}. Worth following.` },
+          {
+            text: () => `${winnerName} did that easily; I'd want to know where that one goes next.`,
+          },
+        ],
+        ctx,
+      ),
+    );
+  }
 
   // Forward.
   const added = run.fatigue_added;

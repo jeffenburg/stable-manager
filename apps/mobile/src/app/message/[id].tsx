@@ -136,7 +136,7 @@ export default function MessageScreen() {
                   ? " · The stewards"
                   : message.kind === "market"
                     ? " · The market"
-                    : message.kind === "reminder"
+                    : message.kind === "reminder" || message.kind === "following"
                       ? " · The office"
                       : message.kind === "yard_note"
                         ? " · The yard"

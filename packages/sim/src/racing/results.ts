@@ -7,6 +7,7 @@ import { sortById } from "../schema/ordering";
 import { debriefFor, ownerLine } from "./debrief";
 import { simulateRace } from "./engine";
 import { setupFromEntries } from "./entries";
+import { followedRan } from "./following";
 import { claimAfterRace } from "./market";
 import { yardVoice } from "./messages";
 import { type MomentTier, momentFor } from "./moment";
@@ -285,6 +286,7 @@ export function runRace(
       });
       run.moment = moment;
       ourMoments.push({ horse_id: horseId, tier: moment.tier, blow: moment.blow });
+      const winnerRun = runs.find((r) => r.position === 1);
       const debrief = debriefFor({
         log,
         runner: runnerIndex,
@@ -294,6 +296,10 @@ export function runRace(
         going: setup.going,
         rng: drng.fork("assistant"),
         moment,
+        winnerName:
+          winnerRun && winnerRun.horse_id !== horse.id
+            ? horses.get(winnerRun.horse_id)?.name
+            : undefined,
       });
       const ownerText =
         owner?.role === "owner"
@@ -315,6 +321,16 @@ export function runRace(
     }
   }
 
+  // Horses the player follows that ran today: a line each from the office (DESIGN.md §12).
+  messages.push(
+    ...followedRan(
+      { ...world, messages: [...world.messages, ...messages] },
+      race,
+      runs,
+      track.name,
+      date,
+    ),
+  );
   const winnerIndex = log.result.order[0] ?? 0;
   const written: World = {
     ...world,

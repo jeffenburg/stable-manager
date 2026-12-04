@@ -30,6 +30,8 @@ export const MessageKindSchema = z.enum([
   "reminder",
   /** The head lad: a horse has gone stale (DESIGN.md §5, 3 Dec 2026). */
   "yard_note",
+  /** The office: a horse the player follows is declared, or has run (DESIGN.md §12; 4 Dec 2026). */
+  "following",
 ]);
 export type MessageKind = z.infer<typeof MessageKindSchema>;
 

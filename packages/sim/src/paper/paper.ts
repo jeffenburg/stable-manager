@@ -1,6 +1,7 @@
 import { formatDistance } from "../generate/calendar";
 import { formatLengths } from "../racing/commentary";
 import { parSpeed } from "../racing/engine";
+import { isFollowed } from "../racing/following";
 import { formatOdds } from "../racing/odds";
 import { createRng, type Rng } from "../rng";
 import type { IsoDate, PatternLevel, Race, Run, World } from "../schema";
@@ -611,7 +612,9 @@ export function paperPieces(world: World, date: IsoDate): PaperPiece[] {
         kicker: `${f.level} · ${f.short}`,
         headline: pick(prng.fork("h"), PATTERN_HEAD)(f),
         dateline,
-        body: pick(prng.fork("b"), PATTERN_BODY)(f),
+        body:
+          pick(prng.fork("b"), PATTERN_BODY)(f) +
+          (isFollowed(world, f.winnerId) ? ` ${f.winner} is on your list.` : ""),
         horse_id: f.winnerId,
         race_id: raceId,
         stable_id: f.runs[0]?.stable_id ?? null,

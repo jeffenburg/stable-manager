@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { IsoDateSchema } from "./common";
+import { IdSchema, IsoDateSchema } from "./common";
 import { SilksSpecSchema } from "./silks";
 
 /**
@@ -16,6 +16,14 @@ export type Region = z.infer<typeof RegionSchema>;
 export const StartModeSchema = z.enum(["sales", "first_owner"]);
 export type StartMode = z.infer<typeof StartModeSchema>;
 
+/** A horse the player follows (DESIGN.md §12 "Following"; 4 Dec 2026), with their own note. */
+export const FollowSchema = z.strictObject({
+  horse_id: IdSchema,
+  since: IsoDateSchema,
+  note: z.string().max(200),
+  reason: z.string().nullable(),
+});
+
 export const PlayerSchema = z.strictObject({
   name: z.string().min(1),
   stable_name: z.string().min(1),
@@ -26,6 +34,8 @@ export const PlayerSchema = z.strictObject({
   months_past_limit: z.number().int().min(0).default(0),
   /** The day the bank called it; the save is then read-only. */
   game_over_on: IsoDateSchema.nullable().default(null),
+  /** Horses to follow (DESIGN.md §12; 4 Dec 2026). Absent in older saves, so defaulted. */
+  following: z.array(FollowSchema).default([]),
 });
 export type Player = z.infer<typeof PlayerSchema>;
 

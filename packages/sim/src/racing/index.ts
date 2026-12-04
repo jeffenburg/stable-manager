@@ -39,6 +39,21 @@ export {
   withdrawEntry,
 } from "./entries";
 export { type FieldOptions, flatMark, syntheticField, typicalFieldSize } from "./field";
+export {
+  FOLLOWING,
+  type Follow,
+  type FollowingRow,
+  type FollowOffer,
+  follow,
+  followedDeclared,
+  followedRan,
+  followingOf,
+  followingRows,
+  followOffers,
+  isFollowed,
+  setFollowNote,
+  unfollow,
+} from "./following";
 export { forecastGoing, type GoingStep } from "./going";
 export {
   deltaForRun,

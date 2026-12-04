@@ -10,6 +10,7 @@ import {
 } from "../money/money";
 import { settleArrears } from "../money/owners";
 import { closeEntries, type DayEvent, declareRunners } from "../racing/entries";
+import { followedDeclared } from "../racing/following";
 import { handicapperDay } from "../racing/handicapper";
 import { hasPlayerRunner } from "../racing/instructions";
 import { isMarketDay, marketWeek } from "../racing/market";
@@ -81,6 +82,8 @@ export function tickDay(world: World): DayTick {
       const declared = declareRunners(w, race.id, rng.fork(`declare:${race.id}`), date);
       w = declared.world;
       if (declared.event) events.push(declared.event);
+      // A horse the player follows is in the field: a line from the office (DESIGN.md §12).
+      if (declared.event) w = followedDeclared(w, race.id, date);
     }
   }
   // Tuesday: the handicapper reassesses everything that has run since last week

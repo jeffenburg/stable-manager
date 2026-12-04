@@ -24,6 +24,7 @@ import {
   buyHorse as simBuyHorse,
   decideInjury as simDecideInjury,
   enterHorse as simEnterHorse,
+  follow as simFollow,
   markAllRead as simMarkAllRead,
   setFee as simSetFee,
   setInstructions as simSetInstructions,
@@ -32,6 +33,7 @@ import {
   setTarget as simSetTarget,
   setTrainingPolicy as simSetTrainingPolicy,
   startRace as simStartRace,
+  unfollow as simUnfollow,
   withdrawEntry as simWithdrawEntry,
   startingOwners,
   startingSales,
@@ -185,6 +187,9 @@ export interface WorldState {
   setTarget: (horseId: string, raceId: string | null) => void;
   /** The vet's options on an injury message: rest, treat or retire. */
   decideInjury: (messageId: string, decision: InjuryDecision) => void;
+  /** Follow a horse with a note (DESIGN.md §12), or stop following it. */
+  follow: (horseId: string, note: string, reason: string | null) => void;
+  unfollow: (horseId: string) => void;
 }
 
 export interface NewCareerInput {
@@ -665,6 +670,17 @@ export const useWorldStore = create<WorldState>((set, get) => {
       const { world } = get();
       if (!world) return;
       commit(simMarkAllRead(world));
+    },
+
+    follow: (horseId, note, reason) => {
+      const { world } = get();
+      if (!world) return;
+      commit(simFollow(world, horseId, world.current_date, note, reason));
+    },
+    unfollow: (horseId) => {
+      const { world } = get();
+      if (!world) return;
+      commit(simUnfollow(world, horseId));
     },
 
     startRace: (raceId) => {

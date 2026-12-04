@@ -1,7 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import {
+  type FollowOffer,
+  followOffers,
   formatLengths,
   formatOdds,
+  type Horse,
   isoWeekday,
   marketFor,
   marksPassed,
@@ -17,6 +20,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { FollowSheet } from "../../../components/news/FollowSheet";
 import { PlayerHeader } from "../../../components/PlayerHeader";
 import { patternWord } from "../../../components/racing/PatternBadge";
 import {
@@ -198,6 +202,12 @@ export default function LiveRaceScreen() {
   const [expanded, setExpanded] = useState(false);
   const [stage, setStage] = useState<RaceViewStage>(mode === "result" ? "eased" : "going_in");
   const [flash, setFlash] = useState(false);
+  const [followTarget, setFollowTarget] = useState<{ horse: Horse; reason: string | null } | null>(
+    null,
+  );
+  const followedIds = useWorldStore(
+    (s) => new Set((s.world?.player?.following ?? []).map((f) => f.horse_id)),
+  );
 
   // Opened straight at the result with the log still loading from the save: jump to the finish once it is in.
   useEffect(() => {
@@ -281,6 +291,8 @@ export default function LiveRaceScreen() {
   // Line k and the statuses describe the end of segment k, so they wait for the leader to get there.
   const segment = Math.min(S - 1, Math.max(0, passed - 1));
   const order = orderAtTime(model, time);
+  // The rivals worth following after this race (DESIGN.md §12), once it has been run.
+  const offers = finished && mode !== "preview" ? followOffers(world, race, log, track.name) : [];
   const ourIndex = [...ours][0];
   const ourHorse = ourIndex === undefined ? undefined : horses[ourIndex];
   const she = ourHorse?.sex === "filly" || ourHorse?.sex === "mare";
@@ -469,6 +481,14 @@ export default function LiveRaceScreen() {
           </Pane>
         </Animated.View>
       ) : null}
+      {followTarget ? (
+        <FollowSheet
+          horse={followTarget.horse}
+          reason={followTarget.reason}
+          visible
+          onClose={() => setFollowTarget(null)}
+        />
+      ) : null}
       <ResultFlash
         visible={flash}
         onClose={() => setFlash(false)}
@@ -535,6 +555,10 @@ export default function LiveRaceScreen() {
           sectionals={log.result.sectionals_s}
           jockeys={data.jockeys}
           sp={sps}
+          horses={horses}
+          offers={offers}
+          followed={followedIds}
+          onFollow={(h, reason) => setFollowTarget({ horse: h, reason })}
           runsByHorse={new Map(runs.map((r) => [r.horse_id, r]))}
           horseIds={log.runners}
           prizes={prizeBreakdown(race.prize_fund, ctx.jurisdiction.rules.prize_distribution).map(
@@ -660,8 +684,18 @@ function ResultPanel({
   runsByHorse,
   horseIds,
   prizes,
+  horses,
+  offers,
+  followed,
+  onFollow,
 }: {
   order: readonly number[];
+  /** The horses by runner index, for the follow sheet. */
+  horses: readonly (Horse | undefined)[];
+  /** The rivals worth following after this race, with the reason (DESIGN.md §12). */
+  offers: readonly FollowOffer[];
+  followed: ReadonlySet<string>;
+  onFollow: (horse: Horse, reason: string | null) => void;
   /** Starting price per runner index, as a decimal; null when the market has none. */
   sp: readonly (number | null)[];
   /** Prize money by finishing place, gross, from the jurisdiction's table. */
@@ -740,6 +774,24 @@ function ResultPanel({
                   </BodyText>
                 ) : null}
               </View>
+              {!mine && horses[runner] ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${followed.has(horseId ?? "") ? "Following" : "Follow"} ${names[runner] ?? ""}`}
+                  hitSlop={8}
+                  onPress={() => {
+                    const h = horses[runner];
+                    if (h) onFollow(h, offers.find((o) => o.horse_id === h.id)?.reason ?? null);
+                  }}
+                  style={styles.star}
+                >
+                  <Ionicons
+                    name={followed.has(horseId ?? "") ? "star" : "star-outline"}
+                    size={18}
+                    color={followed.has(horseId ?? "") ? colors.accent : colors.faint}
+                  />
+                </Pressable>
+              ) : null}
               <View style={styles.resultRight}>
                 {/* The winner's row carries the time where the others carry their margin. */}
                 <DisplayText
@@ -766,6 +818,31 @@ function ResultPanel({
           {sectionals.map((s) => s.toFixed(1)).join("  ")}
         </BodyText>
       </Pane>
+      {offers.filter((o) => !followed.has(o.horse_id)).length > 0 ? (
+        <Pane paddingVertical={9} paddingHorizontal={12} leftBorder={colors.accentBright}>
+          <Label>One to follow</Label>
+          {offers
+            .filter((o) => !followed.has(o.horse_id))
+            .slice(0, 2)
+            .map((o) => {
+              const h = horses[horseIds.indexOf(o.horse_id)];
+              return (
+                <Pressable
+                  key={o.horse_id}
+                  accessibilityRole="button"
+                  onPress={() => (h ? onFollow(h, o.reason) : undefined)}
+                  style={styles.offer}
+                >
+                  <Ionicons name="star-outline" size={16} color={colors.accentBright} />
+                  <BodyText size={type.row} weight={600} color={colors.accentBright}>
+                    Follow {o.name}
+                  </BodyText>
+                  <Caption> · {o.reason}</Caption>
+                </Pressable>
+              );
+            })}
+        </Pane>
+      ) : null}
       {ourNotes.length > 0 ? <SectionHeader title="Our runner" /> : null}
       {ourNotes.map(({ name, run }) => (
         <Pane key={name} paddingVertical={9} paddingHorizontal={12} leftBorder={colors.accent}>
@@ -818,6 +895,14 @@ const styles = StyleSheet.create({
     maxWidth: 120,
   },
   energyFill: { position: "absolute", top: 0, height: 3, borderRadius: 1.5 },
+  star: { paddingHorizontal: 4, paddingVertical: 6 },
+  offer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 4,
+    flexWrap: "wrap",
+  },
   energyCentre: {
     position: "absolute",
     left: "50%",

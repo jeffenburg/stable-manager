@@ -22,6 +22,7 @@ import {
   TrainingTab,
 } from "../../components/horse/HorseTabs";
 import { BuySheet } from "../../components/market/BuySheet";
+import { FollowSheet } from "../../components/news/FollowSheet";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { AimRow } from "../../components/racing/AimRow";
 import { RunnerRow } from "../../components/racing/RunnerRow";
@@ -99,6 +100,10 @@ export default function HorseScreen() {
     [world, id],
   );
   const [buyOpen, setBuyOpen] = useState(false);
+  const [followOpen, setFollowOpen] = useState(false);
+  const followed = useWorldStore(
+    (s) => s.world?.player?.following.some((f) => f.horse_id === id) ?? false,
+  );
   const forSale = horse !== null && !ours && horse.status === "for_sale";
   const sellerName = world?.stables.find((s) => s.id === horse?.stable_id)?.name ?? "the yard";
   const [tab, setTab] = useState<Tab>(() =>
@@ -131,26 +136,30 @@ export default function HorseScreen() {
       header={<PlayerHeader />}
       topInset={false}
       footer={
-        ours ? (
-          <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+          {ours ? (
             <Button
               label="Find a race"
               flex
               onPress={() => router.push({ pathname: "/races", params: { horse: horse.id } })}
             />
-            <Button label="Vet check" variant="secondary" flex disabled />
-          </View>
-        ) : forSale ? (
-          <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+          ) : forSale ? (
             <Button
               label={`Buy · ${formatMoney(horse.value)} · from ${sellerName}`}
               flex
               onPress={() => setBuyOpen(true)}
             />
-          </View>
-        ) : undefined
+          ) : null}
+          <Button
+            label={followed ? "Following ✓" : "Follow"}
+            variant="secondary"
+            flex={!ours && !forSale}
+            onPress={() => setFollowOpen(true)}
+          />
+        </View>
       }
     >
+      <FollowSheet horse={horse} visible={followOpen} onClose={() => setFollowOpen(false)} />
       {forSale ? (
         <BuySheet
           horse={horse}
