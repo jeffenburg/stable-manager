@@ -20,6 +20,12 @@ import type {
 import { dayNumber, daysBetween, isoWeekday, racingAge } from "../time/date";
 import { injuryOptions, severityWords, treatmentCost } from "./injuries";
 import {
+  backInTrainingNote,
+  INJURY_NEWS,
+  injuryEntriesNote,
+  injuryMoraleDelta,
+} from "./injury-news";
+import {
   GALLOP_AWAY,
   GALLOP_SPRINT,
   GALLOP_SUSTAINED,
@@ -661,6 +667,31 @@ export function trainHorse(horse: Horse, regime: Regime, date: IsoDate, rng: Rng
     }
   }
 
+  // Wellbeing (DESIGN.md §5 `condition`): an injury knocks it and the fitness down at once;
+  // it creeps back while the horse is hurt and recovers properly once it is sound.
+  let condition = s.condition;
+  if (injury) {
+    fitness = Math.max(
+      0,
+      fitness - (INJURY_HIT.fitnessBase + INJURY_HIT.fitnessPerSeverity * injury.severity),
+    );
+    condition = Math.max(
+      INJURY_HIT.conditionFloor,
+      condition -
+        (INJURY_HIT.conditionBase +
+          INJURY_HIT.conditionPerSeverity * injury.severity +
+          (injury.type === "illness" ? INJURY_HIT.conditionIllnessExtra : 0)),
+    );
+  } else if (status === "injured") {
+    if (condition < INJURY_HIT.conditionHurtCeiling)
+      condition = Math.min(
+        INJURY_HIT.conditionHurtCeiling,
+        condition + INJURY_HIT.conditionHurtPerDay,
+      );
+  } else if (condition < INJURY_HIT.conditionSound) {
+    condition = Math.min(INJURY_HIT.conditionSound, condition + INJURY_HIT.conditionSoundPerDay);
+  }
+
   return {
     horse: {
       ...horse,
@@ -669,6 +700,7 @@ export function trainHorse(horse: Horse, regime: Regime, date: IsoDate, rng: Rng
       state: {
         ...s,
         fitness: round1(fitness),
+        condition: round1(condition),
         fatigue: round1(fatigue),
         freshness: round1(freshness),
         injuries,
@@ -682,17 +714,61 @@ export function trainHorse(horse: Horse, regime: Regime, date: IsoDate, rng: Rng
   };
 }
 
-const INJURY_KINDS: ReadonlyArray<[Injury["type"], number, number, number]> = [
-  // type, weight, min severity, max severity
-  ["knock", 30, 1, 2],
-  ["muscle", 25, 1, 2],
-  ["joint", 15, 1, 3],
-  ["foot", 10, 1, 2],
-  ["tendon", 10, 3, 4],
-  ["ligament", 5, 2, 3],
-  ["respiratory", 5, 1, 2],
-  ["fracture", 3, 3, 5],
+/**
+ * The diagnoses (DESIGN.md §6 "Injuries"; widened 4 Dec 2026 from eight kinds to the yard's
+ * own words): the kind, the name, the weight, and the severity range. Minor knocks and
+ * muscle trouble are the everyday run; tendons, fractures and bleeding the ones that matter.
+ */
+export const DIAGNOSES: ReadonlyArray<[Injury["type"], string, number, number, number]> = [
+  // kind, name, weight, min severity, max severity
+  ["knock", "a knock on a joint", 12, 1, 1],
+  ["knock", "a cut leg", 8, 1, 2],
+  ["knock", "a kick at exercise", 5, 1, 2],
+  ["knock", "a night cast in the box", 5, 1, 2],
+  ["muscle", "a pulled muscle", 10, 1, 2],
+  ["muscle", "a sore back", 8, 1, 2],
+  ["muscle", "tying up after work", 6, 1, 2],
+  ["joint", "a sore joint", 6, 1, 2],
+  ["joint", "heat in a knee", 5, 1, 3],
+  ["joint", "a chip in a knee", 3, 3, 4],
+  ["foot", "a bruised foot", 5, 1, 2],
+  ["foot", "a stone bruise", 4, 1, 2],
+  ["foot", "an abscess in a foot", 3, 1, 2],
+  ["foot", "a cracked heel", 2, 1, 1],
+  ["other", "sore shins", 4, 1, 2],
+  ["tendon", "heat in a tendon", 6, 3, 3],
+  ["tendon", "a tendon strain", 3, 3, 4],
+  ["tendon", "a bowed tendon", 1, 4, 5],
+  ["ligament", "a strained suspensory", 4, 2, 3],
+  ["ligament", "a check ligament strain", 1, 2, 3],
+  ["respiratory", "a bit of a cough", 3, 1, 1],
+  ["respiratory", "mucus on the scope", 2, 1, 2],
+  ["respiratory", "a nosebleed after work", 1, 2, 3],
+  ["illness", "a temperature", 3, 1, 1],
+  ["illness", "a virus", 3, 1, 2],
+  ["illness", "a bout of colic", 1, 2, 3],
+  ["illness", "ringworm", 1, 1, 1],
+  ["fracture", "a hairline fracture", 2, 3, 4],
+  ["fracture", "a fractured pastern", 1, 4, 5],
+  ["fracture", "a pelvic stress fracture", 0.5, 4, 5],
 ];
+
+/** What an injury does to the horse on the day (4 Dec 2026, when one out for a week read fitness 89 and wellbeing 100). */
+export const INJURY_HIT = {
+  /** Fitness lost at once, per point of severity, on top of a base. */
+  fitnessBase: 4,
+  fitnessPerSeverity: 4,
+  /** Wellbeing lost at once, likewise; an illness takes more. */
+  conditionBase: 12,
+  conditionPerSeverity: 8,
+  conditionIllnessExtra: 10,
+  conditionFloor: 20,
+  /** Wellbeing drifts back: toward this while hurt, this when sound, at these rates a day. */
+  conditionHurtCeiling: 75,
+  conditionSound: 90,
+  conditionHurtPerDay: 0.4,
+  conditionSoundPerDay: 1.2,
+} as const;
 /** Permanent damage: the chance by severity, and what a bad injury takes. */
 const PERMANENT = {
   chance: { 3: 0.5, 4: 0.8, 5: 1 } as Record<number, number>,
@@ -708,17 +784,17 @@ const DAYS_OUT: Record<number, [number, number]> = {
 };
 
 export function rollInjury(rng: Rng, date: IsoDate, regime: Regime): Injury {
-  const total = INJURY_KINDS.reduce((n, k) => n + k[1], 0);
+  const total = DIAGNOSES.reduce((n, k) => n + k[2], 0);
   let r = rng.next() * total;
-  let picked = INJURY_KINDS[0] as (typeof INJURY_KINDS)[number];
-  for (const k of INJURY_KINDS) {
-    r -= k[1];
+  let picked = DIAGNOSES[0] as (typeof DIAGNOSES)[number];
+  for (const k of DIAGNOSES) {
+    r -= k[2];
     if (r < 0) {
       picked = k;
       break;
     }
   }
-  const [type, , lo, hi] = picked;
+  const [type, name, , lo, hi] = picked;
   // Strong work pushes severities up a notch.
   const severity = Math.min(
     5,
@@ -733,6 +809,7 @@ export function rollInjury(rng: Rng, date: IsoDate, regime: Regime): Injury {
   }
   return {
     type,
+    name,
     severity,
     started: date,
     days_out: rng.int(dMin, dMax),
@@ -886,7 +963,7 @@ export function injuryWords(horse: Horse, injury: Injury): string {
     weeks <= 2
       ? `${weeks === 1 ? "A week" : "A fortnight"} in the box and ${he}'ll be fine.`
       : `${cap(he)}'s off for ${weeks} weeks. Box rest from today.`;
-  return `${horse.name} came in with ${what[injury.type]}. ${back}`;
+  return `${horse.name} came in with ${injury.name ?? what[injury.type]}. ${back}`;
 }
 
 /** The vet's note: the diagnosis, how serious, how long, and the choices if there are any. */
@@ -928,6 +1005,7 @@ export function applyTraining(
   const vet = staff.find((p) => p.attributes.staff_role === "vet");
   const messages: Message[] = [];
   let msgNo = world.messages.length;
+  let moraleHit = 0;
   const injured: string[] = [];
   let worked = 0;
 
@@ -1007,6 +1085,19 @@ export function applyTraining(
         actions: injuryOptions(day.injury),
         read_at: null,
       });
+      // The assistant on what it costs: the entries and target in doubt (DESIGN.md §6).
+      const entriesNote = injuryEntriesNote(
+        { ...world, messages: [...world.messages, ...messages] },
+        horse,
+        day.injury,
+        date,
+      );
+      if (entriesNote)
+        messages.push({ ...entriesNote, id: `msg_${String(++msgNo).padStart(6, "0")}` });
+      moraleHit += injuryMoraleDelta(world, horse, day.injury, date);
+    } else if (ours && horse.status === "injured" && next.status === "in_training") {
+      const back = backInTrainingNote(world, next, date);
+      if (back) messages.push({ ...back, id: `msg_${String(++msgNo).padStart(6, "0")}` });
     } else if (ours && day.weekly_risk > TRAINING.warnWeeklyRiskAbove) {
       const last = horse.state.last_vet_warning;
       if (!last || daysBetween(last, date) >= TRAINING.reportEveryDays) {
@@ -1042,6 +1133,8 @@ export function applyTraining(
     });
     if (bestHurt) next = shiftMorale(next, MORALE.bestHorseInjured);
   }
+  // The injuries themselves weigh on the staff, more when a big race goes with them.
+  if (moraleHit < 0) next = shiftMorale(next, Math.max(INJURY_NEWS.moraleFloor, moraleHit));
   return {
     world: next,
     event: { type: "training", date, worked, injured_horse_ids: injured },

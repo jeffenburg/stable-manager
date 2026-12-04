@@ -197,6 +197,8 @@ export type InjuryType = z.infer<typeof InjuryTypeSchema>;
 
 export const InjurySchema = z.strictObject({
   type: InjuryTypeSchema,
+  /** The diagnosis in the yard's words, "a stone bruise" (4 Dec 2026); absent in older saves. */
+  name: z.string().min(1).optional(),
   /** 1 (minor) to 5 (career-threatening). */
   severity: z.number().int().min(1).max(5),
   started: IsoDateSchema,

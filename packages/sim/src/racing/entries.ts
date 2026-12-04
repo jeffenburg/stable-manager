@@ -522,7 +522,13 @@ export function declareRunners(
   if (!ctx) return { world, event: null };
   const horses = new Map(world.horses.map((h) => [h.id, h]));
   const stables = new Map(world.stables.map((s) => [s.id, s]));
-  const entries = activeEntries(world, race.id).filter((e) => horses.has(e.horse_id));
+  // A horse that is not in training (injured, retired) cannot be declared: it comes out with
+  // the reason, the fee stays paid (4 Dec 2026, when an injured horse could still run).
+  const active = activeEntries(world, race.id).filter((e) => horses.has(e.horse_id));
+  const unfit = new Set(
+    active.filter((e) => horses.get(e.horse_id)?.status !== "in_training").map((e) => e.id),
+  );
+  const entries = active.filter((e) => !unfit.has(e.id));
 
   const going = ctx.fixture.going ?? forecastGoing(ctx.track, ctx.fixture);
   const ranked = entries
@@ -578,7 +584,17 @@ export function declareRunners(
   return {
     world: {
       ...world,
-      entries: world.entries.map((e) => declared.get(e.id) ?? e),
+      entries: world.entries.map(
+        (e) =>
+          declared.get(e.id) ??
+          (unfit.has(e.id)
+            ? {
+                ...e,
+                withdrawn_reason:
+                  horses.get(e.horse_id)?.status === "injured" ? "injured" : "not in training",
+              }
+            : e),
+      ),
       races: world.races.map((r) => (r.id === race.id ? { ...r, status: "declared" as const } : r)),
       fixtures: world.fixtures.map((f) =>
         f.id === ctx.fixture.id && f.going === null ? { ...f, going } : f,

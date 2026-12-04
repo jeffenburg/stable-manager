@@ -19,6 +19,13 @@ export {
   treatmentCost,
 } from "./injuries";
 export {
+  backInTrainingNote,
+  INJURY_NEWS,
+  injuryEntriesNote,
+  injuryMoraleDelta,
+  racesMissed,
+} from "./injury-news";
+export {
   aiRegime,
   applyTraining,
   buildRegime,

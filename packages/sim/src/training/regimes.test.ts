@@ -107,6 +107,10 @@ describe("one day of a regime", () => {
     }
     if (!injured?.injury) throw new Error("no injury in 400 rolls");
     expect(injured.horse.status).toBe("injured");
+    // A named diagnosis, and the hit on the day: wellbeing and fitness both down at once.
+    expect(injured.injury.name?.length ?? 0).toBeGreaterThan(3);
+    expect(injured.horse.state.condition).toBeLessThanOrEqual(fragile.state.condition - 20);
+    expect(injured.horse.state.fitness).toBeLessThan(fragile.state.fitness - 7);
     expect(injured.horse.state.regime).toEqual({ kind: "box_rest", gallop: null });
     expect(injured.horse.state.injuries).toHaveLength(1);
     const daysOut = injured.injury.days_out;
@@ -116,6 +120,18 @@ describe("one day of a regime", () => {
     }
     expect(h.state.injuries).toHaveLength(0);
     expect(h.status).toBe("in_training");
+    // Wellbeing crept back while hurt but no further than the hurt ceiling, then recovers when sound.
+    // (the healing day itself counts as sound, so one sound day's gain on top)
+    expect(h.state.condition).toBeLessThanOrEqual(75 + 1.2);
+    let sound = h;
+    for (let d = 0; d < 40; d++)
+      sound = trainHorse(
+        sound,
+        { kind: "routine", gallop: null },
+        "2026-07-01",
+        createRng(`s${d}`),
+      ).horse;
+    expect(sound.state.condition).toBeGreaterThan(h.state.condition);
   });
 });
 

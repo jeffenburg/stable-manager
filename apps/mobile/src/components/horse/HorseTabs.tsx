@@ -332,8 +332,8 @@ export function TrainingTab({ horse, world }: { horse: Horse; world: World }) {
           <View style={styles.injuryRow}>
             <Pill label="Injured" color={colors.bad} />
             <BodyText size={type.row} color={colors.bad}>
-              {horse.state.injuries[0]?.type ?? "injury"} · {horse.state.injuries[0]?.days_out ?? 0}{" "}
-              days to go
+              {horse.state.injuries[0]?.name ?? horse.state.injuries[0]?.type ?? "injury"} ·{" "}
+              {horse.state.injuries[0]?.days_out ?? 0} days to go
             </BodyText>
           </View>
         ) : null}
