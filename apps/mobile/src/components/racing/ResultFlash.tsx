@@ -66,8 +66,16 @@ export function ResultFlash({
                 <Caption numberOfLines={2}>{title}</Caption>
               </View>
 
-              <Animated.View entering={FadeIn.delay(120).duration(300)} style={styles.winner}>
-                {winnerSilks ? <Silks spec={winnerSilks} size={64} /> : null}
+              <Animated.View
+                entering={FadeIn.delay(120).duration(300)}
+                style={[styles.winner, ourWin && styles.oursBlock]}
+              >
+                {ourWin ? (
+                  <DisplayText size={34} weight={800} uppercase color={colors.good}>
+                    1st
+                  </DisplayText>
+                ) : null}
+                {winnerSilks ? <Silks spec={winnerSilks} size={ourWin ? 48 : 64} /> : null}
                 <View style={styles.winnerText}>
                   <DisplayText
                     size={26}
