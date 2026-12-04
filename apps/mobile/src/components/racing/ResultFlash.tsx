@@ -143,7 +143,7 @@ export function ResultFlash({
                           {runner + 1}. {names[runner]}
                         </DisplayText>
                         <Caption numberOfLines={1}>
-                          Ours · of {order.length} · {behindWords} behind
+                          {behindWords} behind
                           {jockeys[runner] ? ` · ${jockeys[runner]}` : ""}
                         </Caption>
                         {(prizes[place] ?? 0) > 0 ? (
