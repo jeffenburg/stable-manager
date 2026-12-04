@@ -187,12 +187,34 @@ export function buyHorse(
   if (!horse) return { ok: false, reason: "horse not found" };
   if (horse.stable_id === playerId) return { ok: false, reason: "already yours" };
   if (horse.status !== "for_sale" || !horse.stable_id) return { ok: false, reason: "not for sale" };
+  return purchase(world, horse.id, horse.value, date, flow, `${horse.name}, bought privately`);
+}
+
+/**
+ * The player buys a horse from another yard at a price: a box and the money (overdraft
+ * included) are needed; the old yard's entries are withdrawn, the money goes through the
+ * ledger, and the horse arrives in training in the assistant's hands. Shared by the private
+ * sales and by offers (DESIGN.md §12).
+ */
+export function purchase(
+  world: World,
+  horseId: string,
+  price: number,
+  date: IsoDate,
+  flow: MoneyFlow,
+  note: string,
+): BuyResult {
+  const playerId = world.player_stable_id;
+  const buyer = world.stables.find((s) => s.id === playerId);
+  if (!buyer) return { ok: false, reason: "no stable" };
+  const horse = world.horses.find((h) => h.id === horseId);
+  if (!horse?.stable_id) return { ok: false, reason: "horse not found" };
+  if (horse.stable_id === playerId) return { ok: false, reason: "already yours" };
   const inYard = world.horses.filter(
     (h) => h.stable_id === playerId && h.status !== "retired",
   ).length;
   if (inYard >= buyer.box_count)
     return { ok: false, reason: `no box free (${inYard} of ${buyer.box_count})` };
-  const price = horse.value;
   if (buyer.balance - price < -buyer.overdraft_limit)
     return {
       ok: false,
@@ -204,7 +226,7 @@ export function buyHorse(
     const r = withdrawEntry(w, e.id);
     if (r.ok) w = r.world;
   }
-  w = transfer(w, horse, buyer, price, date, flow, `${horse.name}, bought privately`);
+  w = transfer(w, horse, buyer, price, date, flow, note);
   return {
     ok: true,
     world: {

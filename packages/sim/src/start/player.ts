@@ -46,6 +46,7 @@ export function registerPlayer(world: World, input: PlayerRegistration): World {
     months_past_limit: 0,
     game_over_on: null,
     following: [],
+    offers: [],
   };
   return {
     ...world,

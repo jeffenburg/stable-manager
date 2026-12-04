@@ -22,6 +22,7 @@ import {
   TrainingTab,
 } from "../../components/horse/HorseTabs";
 import { BuySheet } from "../../components/market/BuySheet";
+import { OfferSheet } from "../../components/market/OfferSheet";
 import { FollowSheet } from "../../components/news/FollowSheet";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { AimRow } from "../../components/racing/AimRow";
@@ -101,6 +102,10 @@ export default function HorseScreen() {
   );
   const [buyOpen, setBuyOpen] = useState(false);
   const [followOpen, setFollowOpen] = useState(false);
+  const [offerOpen, setOfferOpen] = useState(false);
+  const pendingOffer = useWorldStore((s) =>
+    s.world?.player?.offers.find((o) => o.horse_id === id && o.outcome === "pending"),
+  );
   const followed = useWorldStore(
     (s) => s.world?.player?.following.some((f) => f.horse_id === id) ?? false,
   );
@@ -149,17 +154,34 @@ export default function HorseScreen() {
               flex
               onPress={() => setBuyOpen(true)}
             />
+          ) : horse.stable_id && horse.status !== "retired" ? (
+            <Button
+              label={
+                pendingOffer ? `Offer made · ${formatMoney(pendingOffer.amount)}` : "Make an offer"
+              }
+              flex
+              disabled={pendingOffer !== undefined}
+              onPress={() => setOfferOpen(true)}
+            />
           ) : null}
           <Button
             label={followed ? "Following ✓" : "Follow"}
             variant="secondary"
-            flex={!ours && !forSale}
+            flex={false}
             onPress={() => setFollowOpen(true)}
           />
         </View>
       }
     >
       <FollowSheet horse={horse} visible={followOpen} onClose={() => setFollowOpen(false)} />
+      {!ours && !forSale ? (
+        <OfferSheet
+          horse={horse}
+          yardName={trainerStable?.name ?? "the yard"}
+          visible={offerOpen}
+          onClose={() => setOfferOpen(false)}
+        />
+      ) : null}
       {forSale ? (
         <BuySheet
           horse={horse}

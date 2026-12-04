@@ -22,10 +22,12 @@ import {
   type SilksSpec,
   settleLot,
   acceptAim as simAcceptAim,
+  acceptCounter as simAcceptCounter,
   buyHorse as simBuyHorse,
   decideInjury as simDecideInjury,
   enterHorse as simEnterHorse,
   follow as simFollow,
+  makeOffer as simMakeOffer,
   markAllRead as simMarkAllRead,
   setFee as simSetFee,
   setInstructions as simSetInstructions,
@@ -188,6 +190,10 @@ export interface WorldState {
   setTarget: (horseId: string, raceId: string | null) => void;
   /** The vet's options on an injury message: rest, treat or retire. */
   decideInjury: (messageId: string, decision: InjuryDecision) => void;
+  /** Offer for a horse in another yard; the owner answers in the morning (DESIGN.md §12). */
+  makeOffer: (horseId: string, amount: number) => { ok: true } | { ok: false; reason: string };
+  /** Take a counter offer from its message. */
+  acceptCounter: (messageId: string) => { ok: true } | { ok: false; reason: string };
   /** Take the assistant's suggested target from a message (DESIGN.md §6 "After a race"). */
   acceptAim: (messageId: string) => void;
   /** Follow a horse with a note (DESIGN.md §12), or stop following it. */
@@ -673,6 +679,23 @@ export const useWorldStore = create<WorldState>((set, get) => {
       const { world } = get();
       if (!world) return;
       commit(simMarkAllRead(world));
+    },
+
+    makeOffer: (horseId, amount) => {
+      const { world } = get();
+      if (!world) return { ok: false, reason: "no career open" };
+      const r = simMakeOffer(world, horseId, amount);
+      if (!r.ok) return r;
+      commit(r.world);
+      return { ok: true };
+    },
+    acceptCounter: (messageId) => {
+      const { world } = get();
+      if (!world) return { ok: false, reason: "no career open" };
+      const r = simAcceptCounter(world, messageId);
+      if (!r.ok) return r;
+      commit(r.world);
+      return { ok: true };
     },
 
     acceptAim: (messageId) => {

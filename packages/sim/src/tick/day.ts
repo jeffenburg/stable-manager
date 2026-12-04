@@ -16,6 +16,7 @@ import { handicapperDay } from "../racing/handicapper";
 import { hasPlayerRunner } from "../racing/instructions";
 import { isMarketDay, marketWeek } from "../racing/market";
 import { moraleWeek } from "../racing/morale";
+import { answerOffers } from "../racing/offers";
 import { reputationWeek } from "../racing/reputation";
 import { runRace } from "../racing/results";
 import { createRng } from "../rng";
@@ -93,6 +94,8 @@ export function tickDay(world: World): DayTick {
   const inspected = abandonFixtures(w, date, flow);
   w = inspected.world;
   events.push(...inspected.events);
+  // The owners answer yesterday's offers (DESIGN.md §12 "Offers").
+  w = answerOffers(w, date, flow);
   // Tuesday: the handicapper reassesses everything that has run since last week
   // (DESIGN.md §7), before today's racing so a Tuesday run waits for next week.
   // Targets (DESIGN.md §6 "Aim at"): drop those gone by or missed, remind before entries close.

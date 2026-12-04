@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { currentInjury, type Injury, treatmentCost } from "@stable/sim";
+import { counterOf, currentInjury, type Injury, treatmentCost } from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -31,6 +31,7 @@ export default function MessageScreen() {
   const markRead = useWorldStore((s) => s.markRead);
   const decideInjury = useWorldStore((s) => s.decideInjury);
   const acceptAim = useWorldStore((s) => s.acceptAim);
+  const acceptCounter = useWorldStore((s) => s.acceptCounter);
   const message = useMemo(() => world?.messages.find((m) => m.id === id) ?? null, [world, id]);
   // The race a message names: its result once run, its card before (4 Dec 2026, when every race button opened a result).
   const race = useMemo(
@@ -99,6 +100,16 @@ export default function MessageScreen() {
               variant="secondary"
               flex
               onPress={() => router.push({ pathname: "/horse/[id]", params: { id: horse.id } })}
+            />
+          ) : null}
+          {message && counterOf(message) !== null ? (
+            <Button
+              label={`Accept · ${formatMoney(counterOf(message) ?? 0)}`}
+              flex
+              onPress={() => {
+                const r = acceptCounter(message.id);
+                if (!r.ok) showToast("Couldn't buy", r.reason);
+              }}
             />
           ) : null}
           {message.race_id && message.actions.includes("aim") ? (

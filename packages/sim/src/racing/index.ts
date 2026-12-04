@@ -91,6 +91,7 @@ export {
   MARKET,
   type MarketEvent,
   marketWeek,
+  purchase,
   type TrainerRow,
   trainersTable,
   yardMedianMark,
@@ -133,6 +134,18 @@ export {
   oddsWords,
   type Price,
 } from "./odds";
+export {
+  ACCEPT_OFFER,
+  acceptCounter,
+  answerOffers,
+  counterOf,
+  makeOffer,
+  OFFERS,
+  type OfferResult,
+  offerBlocked,
+  offerGuide,
+  ownerPrice,
+} from "./offers";
 export { phraseFor } from "./phrases";
 export {
   FIT,

@@ -24,6 +24,18 @@ export const FollowSchema = z.strictObject({
   reason: z.string().nullable(),
 });
 
+/** An offer the player made for a horse in another yard (DESIGN.md §12 "Offers"; 4 Dec 2026). */
+export const OfferSchema = z.strictObject({
+  horse_id: IdSchema,
+  amount: z.number().positive(),
+  made: IsoDateSchema,
+  answered: IsoDateSchema.nullable(),
+  outcome: z.enum(["pending", "accepted", "countered", "refused", "lapsed"]),
+  /** The price the owner would take, when they countered. */
+  counter: z.number().positive().nullable(),
+});
+export type Offer = z.infer<typeof OfferSchema>;
+
 export const PlayerSchema = z.strictObject({
   name: z.string().min(1),
   stable_name: z.string().min(1),
@@ -36,6 +48,8 @@ export const PlayerSchema = z.strictObject({
   game_over_on: IsoDateSchema.nullable().default(null),
   /** Horses to follow (DESIGN.md §12; 4 Dec 2026). Absent in older saves, so defaulted. */
   following: z.array(FollowSchema).default([]),
+  /** Offers made for other yards' horses, pending and recently answered (4 Dec 2026). */
+  offers: z.array(OfferSchema).default([]),
 });
 export type Player = z.infer<typeof PlayerSchema>;
 

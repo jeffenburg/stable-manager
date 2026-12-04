@@ -38,6 +38,7 @@ describe("registerPlayer", () => {
       months_past_limit: 0,
       game_over_on: null,
       following: [],
+      offers: [],
     });
     const stable = after.stables.find((s) => s.id === after.player_stable_id);
     expect(stable?.name).toBe("Knight Lodge");
