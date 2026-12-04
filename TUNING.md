@@ -572,3 +572,21 @@ Harness: seed 42, six weeks of the tick, median value by rating, before (old sca
 £39,400; 96–110 £19,800 → £76,500; 111+ none → £260,300. Economy run (`pnpm harness econ --seasons 1 --seeds 2`):
 conservation held; the policies do not buy horses, so values do not move it. New careers start with more modest
 horses (the same £30,000 budget buys horses rated about 55 to 72, not 71 to 85).
+
+## 2026-12-04 — the handicapper reads each race against its field: no more inflation
+Constant: `racing/handicapper.ts` `deltaForRun` (winner + 3 + 1.5 a length to the second, capped 12; placed within 3 L
++1 to +3; beaten 5 L or more −1 a run; floor −3 an assessment) → `relativeDelta`: performance = weight carried − lengths
+beaten (capped at `lengthsCap` 15) × lb per length, anchored so the race's rated runners average their marks; the mark
+moves `moveShare` 0.5 of the way to the mean reading each Tuesday, at most `winCap` +12 and `floorPerAssessment` −4, a
+winner never down, races with fewer than `minRatedRunners` 2 not read. New harness command `pnpm harness handicap`.
+Why: the two-season check owed since 6.2, run in the ratings pass: marks inflated whatever the scale (the same drift on
+the code before the pass), because the old rules put more pounds in than they took out.
+Harness: `pnpm harness handicap --seasons 2`, seed 42, at the end of the second season:
+| measure | old rules (before the pass) | old rules, new scale | read against the field, 0.5 | the same, 0.7 |
+| --- | --- | --- | --- | --- |
+| mean mark − true | +5.87 lb | +6.01 lb | −1.30 lb | +2.11 lb |
+| mean absolute gap | 7.85 lb | 8.28 lb | 5.01 lb | 5.72 lb |
+| correlation | n/a | 0.753 | 0.798 | 0.775 |
+| median / best | 77 / 140 | 77 / 140 | 72 / 119 | 76 / 120 |
+0.5 kept. The correlation falls each winter (0.92 at the start, about 0.77 by March) as horses develop unraced, and
+recovers as they run.

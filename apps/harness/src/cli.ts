@@ -14,6 +14,7 @@ import { dbRoundtrip } from "./db-roundtrip";
 import { formatEcon, runEcon } from "./econ";
 import { loadEnv, requireEnv } from "./env";
 import { formatRoundtrip, formatStats, formatWorldStats, table } from "./format";
+import { runHandicap } from "./handicap";
 import { formatRaceCard, formatResult, formatRunningOrder } from "./race-print";
 import { runStats } from "./race-stats";
 import { worldStats } from "./stats";
@@ -39,6 +40,7 @@ Commands:
   speed           The speed gate: 1,000 16-runner races, must average under 5 ms each (exit 2 if not)
   econ            AI-piloted player on the naive and sensible policies: survival and median balance by month
   tick            Run the day tick for N days: entries close, fields form, runners declared, races run
+  handicap        Tick a world through N seasons: do official ratings track true ability without inflating? (exit 2 if not)
   db:roundtrip    Write a world to Postgres, read it back, compare, delete
 
 Options:
@@ -51,7 +53,7 @@ Options:
   --race-seed <s> Seed for the race itself (default: the world seed) [race]
   --races <n>     Races to run (default: 10000)              [stats]
   --days <n>      Days to advance (default: 7)               [tick]
-  --seasons <n>   Seasons to run (default: 3)                 [econ]
+  --seasons <n>   Seasons to run (default: 3; handicap 2)     [econ, handicap]
   --seeds <n>     Careers per policy (default: 4)             [econ]
   --policy <p>    naive | sensible | both (default: both)     [econ]
   --race <id>     Declared race whose card to print (default: the first) [tick]
@@ -123,12 +125,38 @@ async function main(argv: string[]): Promise<number> {
       return econ(values);
     case "tick":
       return tick(values);
+    case "handicap":
+      return handicap(values);
     case "db:roundtrip":
       return roundtrip(values);
     default:
       process.stderr.write(`Unknown command "${command}"\n\n${USAGE}`);
       return 1;
   }
+}
+
+/** The handicapper check (DESIGN.md §7, §17): the gap between ratings and true ability by season. */
+function handicap(values: Values): number {
+  const seasons = values.seasons !== undefined ? parseCount(values.seasons, "--seasons") : 2;
+  const seed = values.seed ?? "42";
+  const t0 = performance.now();
+  process.stdout.write(`handicap: seed "${seed}", ${seasons} season(s)
+`);
+  const points = runHandicap(seed, seasons, (p) =>
+    process.stdout.write(
+      `  ${p.date}  rated ${p.rated}  median ${p.median}  p99 ${p.p99}  max ${p.max}  mark−true ${p.meanGap >= 0 ? "+" : ""}${p.meanGap.toFixed(2)} lb  |gap| ${p.meanAbsGap.toFixed(2)} lb  r ${p.r.toFixed(3)}
+`,
+    ),
+  );
+  const last = points[points.length - 1];
+  // No inflation either way, no runaway at the top, and ratings still read the horses (the
+  // correlation dips each winter, when horses develop unraced, and recovers as they run).
+  const ok = !!last && Math.abs(last.meanGap) <= 2 && last.max <= 135 && last.r >= 0.75;
+  process.stdout.write(
+    `${ok ? "PASS" : "FAIL"}: mean gap within ±2 lb, max ≤ 135 and r ≥ 0.75 at the end (${((performance.now() - t0) / 1000).toFixed(1)} s)
+`,
+  );
+  return ok ? 0 : 2;
 }
 
 /** The economy run: survival and median balance by month, conservation on every tick. */

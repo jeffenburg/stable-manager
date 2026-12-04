@@ -6,13 +6,13 @@ import { tickDay } from "../tick/day";
 import { addDays, isoWeekday } from "../time/date";
 import { isEligible } from "./eligibility";
 import {
-  deltaForRun,
   HANDICAPPER,
   handicapperDay,
   isAssessmentDay,
   lbPerLength,
   performanceEstimate,
   reassessMarks,
+  relativeDelta,
 } from "./handicapper";
 
 const generated = generateWorld("42", { horses: 1500, stables: 40 });
@@ -59,21 +59,29 @@ const run = (over: Partial<Run>): Run => ({
 });
 
 describe("the handicapper's arithmetic", () => {
-  it("puts winners up by the margin, capped, placed horses up a little, and beaten horses down", () => {
-    const second = run({
-      id: "run_000002",
-      horse_id: "horse_00002",
-      position: 2,
-      lengths_behind: 3,
-    });
-    const field = [run({}), second];
-    expect(deltaForRun(run({}), field)).toBe(Math.round(3 + 1.5 * 3));
-    const wide = [run({}), { ...second, lengths_behind: 20 }];
-    expect(deltaForRun(run({}), wide)).toBe(HANDICAPPER.winCap);
-    expect(deltaForRun(run({ position: 2, lengths_behind: 0.5 }), field)).toBe(3);
-    expect(deltaForRun(run({ position: 3, lengths_behind: 2.5 }), field)).toBe(1);
-    expect(deltaForRun(run({ position: 5, lengths_behind: 4 }), field)).toBe(0);
-    expect(deltaForRun(run({ position: 7, lengths_behind: 9 }), field)).toBe(-1);
+  it("reads each run against its field: above the mark up, below it down, the field's sum nothing", () => {
+    // Three horses rated 70 at level weights over a mile (1.5 lb a length): 0, 3 and 6 lengths.
+    const field = [
+      run({}),
+      run({ id: "run_000002", horse_id: "horse_00002", position: 2, lengths_behind: 3 }),
+      run({ id: "run_000003", horse_id: "horse_00003", position: 3, lengths_behind: 6 }),
+    ];
+    const marks = (id: string) => (id.startsWith("horse_0000") ? 70 : null);
+    const d = field.map((r) => relativeDelta(r, field, marks) ?? Number.NaN);
+    expect(d[0]).toBeCloseTo(4.5, 6);
+    expect(d[1]).toBeCloseTo(0, 6);
+    expect(d[2]).toBeCloseTo(-4.5, 6);
+    expect(d.reduce((a, b) => a + b, 0)).toBeCloseTo(0, 6);
+    // Carrying more weight to the same place is the better run.
+    const weighted = [{ ...field[0], weight_lb: 133 } as Run, field[1] as Run, field[2] as Run];
+    expect(relativeDelta(weighted[0] as Run, weighted, marks)).toBeGreaterThan(d[0] as number);
+    // A tailed-off horse is read no worse than the cap, and a lone rated runner is not read.
+    const tailed = [field[0] as Run, { ...(field[1] as Run), lengths_behind: 60 }];
+    expect(relativeDelta(tailed[1] as Run, tailed, marks)).toBeCloseTo(
+      (-HANDICAPPER.lengthsCap * 1.5) / 2,
+      6,
+    );
+    expect(relativeDelta(field[0] as Run, [field[0] as Run], marks)).toBeNull();
   });
 
   it("reads a performance from the winner's mark and the lengths beaten at the trip's lb per length", () => {

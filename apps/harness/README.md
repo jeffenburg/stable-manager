@@ -33,6 +33,7 @@ Planned (DESIGN.md §17, Phase 2):
 
 | Command | What it will do |
 | --- | --- |
+| `handicap` | The handicapper check (DESIGN.md §7, §17): tick a world through `--seasons` (default 2) and print, every eight weeks, the rated horses, the median, top one per cent and best rating, the mean gap between rating and true ability on the same scale, the mean absolute gap and the correlation. Exit 2 unless at the end the mean gap is within ±2 lb, the best is at most 135 and the correlation at least 0.75. About three minutes for two seasons. |
 | `tick` | Run the day tick for N days (default 7, `--days`): entries close, AI stables form fields on their perceived attributes, the ballot runs, runners are declared with weights, draws and jockeys, and every race on the day's card is run with the results written back (form lines, fatigue, what each yard learned). Prints a per-day summary, every declared or run race with its field size, ballot count and status, mean field by race type, and the card of one race (`--race <id>` to choose) with its running order and result once run. |
 | `seasons` | Run N seasons with scripted AI policies in the player's seat and write per-season stats |
 

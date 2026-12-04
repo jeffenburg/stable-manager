@@ -65,7 +65,6 @@ export {
 } from "./following";
 export { forecastGoing, type GoingStep } from "./going";
 export {
-  deltaForRun,
   HANDICAPPER,
   handicapperDay,
   isAssessmentDay,
@@ -73,6 +72,7 @@ export {
   type MarksEvent,
   performanceEstimate,
   reassessMarks,
+  relativeDelta,
 } from "./handicapper";
 export {
   hasPlayerRunner,

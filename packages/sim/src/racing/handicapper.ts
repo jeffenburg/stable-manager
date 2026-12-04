@@ -25,18 +25,20 @@ import { nextMessageId, yardVoice } from "./messages";
 export const HANDICAPPER = {
   /** ISO weekday of the reassessment: Tuesday. */
   weekday: 2,
-  /** Winner: + (winBase + winPerLength × lengths to the second), capped. */
-  winBase: 3,
-  winPerLength: 1.5,
+  /**
+   * The reassessment reads each race against its own field (4 Dec 2026; the fixed rules it
+   * replaces, winners up 3 + 1.5 a length and beaten horses down 1 a run, put more pounds in
+   * than they took out, and marks drifted 6 lb above true ability over two seasons): a horse
+   * moves this share of the way toward what its runs showed.
+   */
+  moveShare: 0.5,
+  /** The most a mark rises, and falls, in one assessment. */
   winCap: 12,
-  /** Placed within this many lengths of the winner: +1 to +3, closer is more. */
-  placedWithinLengths: 3,
-  placedMax: 3,
-  /** Beaten this far or further: down by beatenDrop per run. */
-  beatenFromLengths: 5,
-  beatenDrop: 1,
-  /** The most a mark falls in one assessment. */
-  floorPerAssessment: -3,
+  floorPerAssessment: -4,
+  /** Lengths beaten count up to this; a horse tailed off is not read as far worse. */
+  lengthsCap: 15,
+  /** A race is read only when it has at least this many rated runners. */
+  minRatedRunners: 2,
   /** σ of the handicapper's own estimate when allotting a first mark, in lb. */
   firstMarkNoiseSd: 1.5,
   /** A first mark is the mean of this many best readings of the horse's runs. */
@@ -80,19 +82,31 @@ function winningMargin(runsInRace: readonly Run[]): number {
   return runsInRace.find((r) => r.position === 2)?.lengths_behind ?? 0;
 }
 
-/** The change a single run earns a rated horse. */
-export function deltaForRun(run: Run, runsInRace: readonly Run[]): number {
-  const h = HANDICAPPER;
-  if (run.position === 1) {
-    const margin = winningMargin(runsInRace);
-    return Math.min(h.winCap, Math.round(h.winBase + h.winPerLength * margin));
-  }
-  if (run.lengths_behind <= h.placedWithinLengths && run.position <= 4) {
-    // Within a length +3, within two +2, within three +1.
-    return Math.max(1, Math.min(h.placedMax, h.placedMax + 1 - Math.ceil(run.lengths_behind)));
-  }
-  if (run.lengths_behind >= h.beatenFromLengths) return -h.beatenDrop;
-  return 0;
+/**
+ * What one run says about a rated horse against its own mark, read against the field (DESIGN.md
+ * §7 "Handicapper"; 4 Dec 2026): each rated runner's performance is the weight it carried less
+ * the lengths it was beaten at the trip's pounds per length, and the race is anchored so its
+ * rated runners on average ran to their marks. Positive when the horse ran above its mark. The
+ * same arithmetic as the engine, so a horse that improves is seen to, and the field's marks
+ * neither inflate nor deflate together. Null when fewer than two rated horses ran.
+ */
+export function relativeDelta(
+  run: Run,
+  runsInRace: readonly Run[],
+  markOf: (horseId: string) => number | null,
+): number | null {
+  const perLength = lbPerLength(run.distance_f);
+  const rated = runsInRace.flatMap((r) => {
+    const mark = markOf(r.horse_id);
+    if (mark === null) return [];
+    const shown = r.weight_lb - Math.min(HANDICAPPER.lengthsCap, r.lengths_behind) * perLength;
+    return [{ horse_id: r.horse_id, mark, shown }];
+  });
+  if (rated.length < HANDICAPPER.minRatedRunners) return null;
+  const me = rated.find((x) => x.horse_id === run.horse_id);
+  if (!me) return null;
+  const anchor = rated.reduce((s, x) => s + (x.mark - x.shown), 0) / rated.length;
+  return me.shown + anchor - me.mark;
 }
 
 /**
@@ -257,16 +271,27 @@ export function reassessMarks(world: World, date: IsoDate, rng: Rng): ReassessRe
         changes.push({ horse, change, code: m.code, reason: change.reason });
         return { ...m, mark: first, last_assessed: date, history: [...history, change] };
       }
-      let delta = 0;
-      let lastReason: MarkChange["reason"] = "beaten";
+      // Part of the way toward what the runs since the last assessment showed, read against
+      // their fields; a winner is never put down.
+      const readings: number[] = [];
+      let won = false;
       let lastRace = (fresh[fresh.length - 1] as Run).race_id;
       for (const r of fresh) {
-        const d = deltaForRun(r, runsByRace.get(r.race_id) ?? [r]);
-        delta += d;
-        if (d > 0) lastReason = r.position === 1 ? "won" : "placed";
-        if (d !== 0) lastRace = r.race_id;
+        const d = relativeDelta(r, runsByRace.get(r.race_id) ?? [r], markOf);
+        if (r.position === 1) {
+          won = true;
+          lastRace = r.race_id;
+        }
+        if (d === null) continue;
+        readings.push(d);
+        if (!won) lastRace = r.race_id;
       }
-      delta = Math.max(HANDICAPPER.floorPerAssessment, delta);
+      if (readings.length === 0) return { ...m, last_assessed: date, history };
+      const shown = readings.reduce((a, b) => a + b, 0) / readings.length;
+      let delta = Math.round(HANDICAPPER.moveShare * shown);
+      delta = Math.max(HANDICAPPER.floorPerAssessment, Math.min(HANDICAPPER.winCap, delta));
+      if (won) delta = Math.max(0, delta);
+      const lastReason: MarkChange["reason"] = won ? "won" : "placed";
       if (delta === 0) return { ...m, last_assessed: date, history };
       const to = clampMark(m.mark + delta);
       if (to === m.mark) return { ...m, last_assessed: date, history };
