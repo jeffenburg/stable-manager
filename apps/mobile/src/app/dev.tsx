@@ -192,6 +192,28 @@ export default function DevScreen() {
         >
           <Text style={styles.buttonLabel}>Group 1 test run (with our runner)</Text>
         </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          disabled={!world}
+          onPress={() => {
+            if (!world) return;
+            // Twenty round the Roodee over five furlongs: the draw and the wide-in-running cost on show.
+            const preview = previewRace(world, previewSeed(), "any", true, {
+              track: "Chester",
+              distance_f: 5,
+              size: 20,
+            });
+            if (!preview) return;
+            setPreview(preview);
+            router.push({
+              pathname: "/race/live/[id]",
+              params: { id: preview.raceId, mode: "preview" },
+            });
+          }}
+          style={({ pressed }) => [styles.button, (pressed || !world) && styles.buttonPressed]}
+        >
+          <Text style={styles.buttonLabel}>Chester 5f, 20 runners (with our runner)</Text>
+        </Pressable>
       </View>
 
       <Text style={styles.section}>Display</Text>

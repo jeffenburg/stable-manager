@@ -22,20 +22,35 @@ export function previewRace(
   want: "any" | "group1" | "pattern" = "any",
   /** Mark one runner, drawn from the field, as ours. */
   withOurs = false,
+  /** Narrow the race to a track (by name prefix) and trip, and ask for a field size (the dev screen's Chester 5f test, 4 Dec 2026). */
+  pick: { track?: string; distance_f?: number; size?: number } = {},
 ): PreviewRace | null {
   const rng = createRng(`preview:${seed}`);
   const all = world.races.filter((r) => r.status === "scheduled");
-  const wanted =
+  const byWant =
     want === "group1"
       ? all.filter((r) => r.pattern_level === "group1")
       : want === "pattern"
         ? all.filter((r) => r.pattern_level !== null)
         : all;
-  const scheduled = wanted.length > 0 ? wanted : all;
+  const trackIds = new Set(
+    pick.track
+      ? world.tracks.filter((t) => t.name.startsWith(pick.track as string)).map((t) => t.id)
+      : [],
+  );
+  const atTrack = pick.track ? byWant.filter((r) => trackIds.has(r.track_id)) : byWant;
+  const atTrip =
+    pick.distance_f !== undefined
+      ? atTrack.filter((r) => r.distance_f === pick.distance_f)
+      : atTrack;
+  // Fall back a step at a time: the trip at the track, then the track, then anything.
+  const scheduled =
+    atTrip.length > 0 ? atTrip : atTrack.length > 0 ? atTrack : byWant.length > 0 ? byWant : all;
+  const options = pick.size !== undefined ? { size: pick.size } : {};
   for (let attempt = 0; attempt < 20 && scheduled.length > 0; attempt++) {
     const race = scheduled[rng.fork(`pick:${attempt}`).int(0, scheduled.length - 1)];
     if (!race) break;
-    const setup = syntheticField(world, race, rng.fork(`field:${attempt}`));
+    const setup = syntheticField(world, race, rng.fork(`field:${attempt}`), options);
     if (!setup || setup.runners.length < 6) continue;
     const log = simulateRace(setup, `preview:${seed}/race:${race.id}`);
     const jockeys: Record<string, string> = {};
