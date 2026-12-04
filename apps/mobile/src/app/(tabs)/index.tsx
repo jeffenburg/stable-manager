@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { addDays, inbox } from "@stable/sim";
+import { inbox } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
@@ -55,10 +55,9 @@ export default function HomeScreen() {
   if (!world || !stable) return null;
 
   const date = world.current_date;
-  const weekEnd = addDays(date, 7);
   const todays = runners.filter((r) => r.date <= date);
-  const soon = runners.filter((r) => r.date <= weekEnd);
-  const later = runners.length - soon.length;
+  // Every entry, however far off (3 Dec 2026): the season's plan in one list.
+  const soon = runners;
   const unread = messages.filter((m) => m.read_at === null).length;
 
   return (
@@ -116,9 +115,7 @@ export default function HomeScreen() {
         {soon.length === 0 && aims.length === 0 ? (
           <View style={styles.emptyRow}>
             <BodyText color={colors.muted}>
-              {later > 0
-                ? `Nothing running this week · ${later} entered later`
-                : "Nothing entered. Find a race from a horse, or in Racing."}
+              Nothing entered. Find a race from a horse, or in Racing.
             </BodyText>
           </View>
         ) : null}
@@ -132,11 +129,6 @@ export default function HomeScreen() {
         {aims.map((a, i) => (
           <AimRow key={`${a.horse.id}/${a.race.id}`} aim={a} last={i === aims.length - 1} />
         ))}
-        {soon.length > 0 && later > 0 ? (
-          <Caption color={colors.faint} style={styles.more}>
-            and {later} entered later
-          </Caption>
-        ) : null}
       </Pane>
 
       <SectionHeader

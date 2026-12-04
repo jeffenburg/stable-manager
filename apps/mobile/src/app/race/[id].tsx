@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import {
   courseCharacterWords,
+  entriesOpenAt,
   formatWeight,
   isEligible,
   isGameOver,
@@ -111,7 +112,9 @@ export default function RaceScreen() {
   const prizes = prizeBreakdown(race.prize_fund, jurisdiction.rules.prize_distribution);
   const courseNote = `${describeCourse(course.handedness, course.straight_length_f)} ${courseCharacterWords(course, race.distance_f, ctx.going)}`;
   const raceDay = fixture.date === world.current_date;
-  const open = acceptsEntries(race, world.current_date);
+  const open = acceptsEntries(race, world.current_date, fixture.date);
+  const opens = entriesOpenAt(race, fixture.date);
+  const beforeOpen = world.current_date < opens;
   const fee = feeToday(ctx, world.current_date);
   const supplementary = open && world.current_date > race.entries_close_at;
   // Something left to enter: one of ours that is eligible and not already in.
@@ -123,7 +126,7 @@ export default function RaceScreen() {
       (h) => !inRace.has(h.id) && isEligible(h, race, { raceDate: fixture.date }).eligible,
     );
   const aimed = myHorses.filter((h) => targetOf(h) === race.id).length;
-  const canAim = open && !raceDay && !isGameOver(world);
+  const canAim = (open || beforeOpen) && !raceDay && !isGameOver(world);
   const assistant = world.people.find(
     (p) =>
       p.role === "staff" &&
@@ -192,11 +195,13 @@ export default function RaceScreen() {
               ) : null}
               <Button
                 label={
-                  ours.length > 0
-                    ? canEnter
-                      ? `Entered ${ours.length} · enter another`
-                      : `Entered ${ours.length}`
-                    : "Enter a horse"
+                  beforeOpen
+                    ? `Entries open ${formatDayMonth(opens)}`
+                    : ours.length > 0
+                      ? canEnter
+                        ? `Entered ${ours.length} · enter another`
+                        : `Entered ${ours.length}`
+                      : "Enter a horse"
                 }
                 variant={ours.length > 0 ? "secondary" : "primary"}
                 flex

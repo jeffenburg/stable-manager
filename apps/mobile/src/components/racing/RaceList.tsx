@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import type { ReactElement } from "react";
 import { FlatList, Pressable, StyleSheet, View } from "react-native";
-import { formatMoneyCompact, formatShortDate } from "../../lib/format";
+import { formatDayMonth, formatMoneyCompact, formatShortDate } from "../../lib/format";
 import { goingShort } from "../../lib/racecard";
 import {
   type DateGroup,
@@ -10,6 +10,7 @@ import {
   raceTitle,
   type UpcomingRace,
 } from "../../lib/races";
+import { useWorldStore } from "../../state/world-store";
 import {
   BodyText,
   Caption,
@@ -108,7 +109,8 @@ function RaceRow({
   last: boolean;
   onPress: () => void;
 }) {
-  const { race, track, eligible, entered, ours, open } = item;
+  const { race, track, eligible, entered, ours, open, opens } = item;
+  const today = useWorldStore((s) => s.world?.current_date ?? "");
   const declared = race.status === "declared" || race.status === "run";
   const right =
     ours > 0
@@ -118,7 +120,9 @@ function RaceRow({
         : declared
           ? { text: `${entered} declared`, color: colors.label }
           : !open
-            ? { text: "No entry", color: colors.faint }
+            ? today < opens
+              ? { text: `Opens ${formatDayMonth(opens)}`, color: colors.muted }
+              : { text: "No entry", color: colors.faint }
             : eligible > 0
               ? { text: `${eligible} eligible`, color: colors.accent }
               : { text: entered > 0 ? `${entered} entered` : "", color: colors.muted };

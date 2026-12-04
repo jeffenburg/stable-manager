@@ -26,6 +26,7 @@ export {
   ENTRIES,
   type EnterResult,
   enterHorse,
+  entriesOpenAt,
   entryFee,
   setupFromEntries,
   type WithdrawResult,

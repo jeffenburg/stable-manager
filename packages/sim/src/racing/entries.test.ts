@@ -18,7 +18,9 @@ import {
   ballotOut,
   closeEntries,
   declareRunners,
+  ENTRIES,
   enterHorse,
+  entriesOpenAt,
   entryFee,
   setupFromEntries,
 } from "./entries";
@@ -64,6 +66,33 @@ function tickUntilDeclared(w: World, raceId: string, max = 60): World {
 }
 
 describe("enterHorse", () => {
+  it("takes no entry before the race's window opens: three weeks out, six for a pattern race", () => {
+    const far = world.races.find(
+      (r) =>
+        r.pattern_level === null &&
+        daysBetween(world.current_date, dateOf(r)) > ENTRIES.opensDaysBefore + 2 &&
+        world.horses.some(
+          (h) => h.stable_id === playerId && isEligible(h, r, { raceDate: dateOf(r) }).eligible,
+        ),
+    );
+    if (!far) throw new Error("no far race");
+    const horse = world.horses.find(
+      (h) => h.stable_id === playerId && isEligible(h, far, { raceDate: dateOf(far) }).eligible,
+    );
+    if (!horse) throw new Error("horse");
+    const opens = entriesOpenAt(far, dateOf(far));
+    expect(daysBetween(opens, dateOf(far))).toBe(ENTRIES.opensDaysBefore);
+    const early = enterHorse(world, horse.id, far.id);
+    expect(early.ok).toBe(false);
+    if (!early.ok) expect(early.reason).toContain("entries open on");
+    expect(enterHorse(world, horse.id, far.id, opens).ok).toBe(true);
+    const pattern = world.races.find((r) => r.pattern_level !== null);
+    if (!pattern) throw new Error("pattern");
+    expect(daysBetween(entriesOpenAt(pattern, dateOf(pattern)), dateOf(pattern))).toBe(
+      ENTRIES.opensDaysBeforePattern,
+    );
+  });
+
   it("adds an entry and charges the stable one per cent of the prize fund", () => {
     const { race, horse } = openRaceFor(playerId);
     const before = world.stables.find((s) => s.id === playerId)?.balance ?? 0;

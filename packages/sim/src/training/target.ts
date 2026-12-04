@@ -1,3 +1,4 @@
+import { entriesOpenAt } from "../racing/entries";
 import { nextMessageId } from "../racing/messages";
 import type { Horse, IsoDate, Message, RegimeKind, World } from "../schema";
 import { addDays, dayNumber, daysBetween, parseIsoDate } from "../time/date";
@@ -233,6 +234,15 @@ export function targetsDay(world: World, date: IsoDate): { world: World; event: 
         `Entries for the ${race.name} at ${track} on ${dayWords(fixture.date)} closed without ${h.name}. The target is dropped; ${she(h) ? "she" : "he"} is back on the yard's ordinary routine.`,
       );
       return clear();
+    }
+    if (!isEntered && date === entriesOpenAt(race, fixture.date)) {
+      const b = buildUp(h, world, date, index);
+      event.reminded++;
+      note(
+        `${h.name}: entries open for the ${race.name}`,
+        `Entries open today for the ${race.name} at ${track} on ${dayWords(fixture.date)}, and ${h.name} is aimed at it. They close on ${dayWords(race.entries_close_at)}.${b ? ` ${verdictSentence(h, b)}` : ""}`,
+      );
+      return h;
     }
     if (!isEntered && daysBetween(date, race.entries_close_at) === TARGET.remindDays) {
       const b = buildUp(h, world, date, index);

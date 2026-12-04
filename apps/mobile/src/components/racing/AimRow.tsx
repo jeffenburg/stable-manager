@@ -30,11 +30,13 @@ export function AimRow({
       android_ripple={{ color: "rgba(255,255,255,0.08)" }}
       style={({ pressed }) => [styles.row, pressed && styles.pressed, last && styles.last]}
     >
-      <View style={styles.aim}>
-        <DisplayText size={type.numberSm} weight={800} uppercase color={colors.accent}>
-          Aim
-        </DisplayText>
-      </View>
+      {showHorse ? (
+        <View style={styles.aim}>
+          <DisplayText size={type.numberSm} weight={800} uppercase color={colors.accent}>
+            Aim
+          </DisplayText>
+        </View>
+      ) : null}
       <View style={styles.text}>
         <DisplayText size={type.numberMd} weight={700} numberOfLines={1}>
           {showHorse ? horse.name : raceTitle(race)}

@@ -16,7 +16,7 @@ import type {
   Track,
   World,
 } from "../schema";
-import { dayNumber } from "../time/date";
+import { addDays, dayNumber } from "../time/date";
 import type { DevelopmentEvent } from "../training/development";
 import type { TrainingEvent } from "../training/regimes";
 import type { TargetsEvent } from "../training/target";
@@ -70,6 +70,9 @@ export type DayEvent =
 export type EnterResult = { ok: true; world: World; entry: Entry } | { ok: false; reason: string };
 
 export const ENTRIES = {
+  /** Entries open this many days before the race: ordinary races, and pattern races (DESIGN.md §7). */
+  opensDaysBefore: 21,
+  opensDaysBeforePattern: 42,
   /** A horse with an entry within this many days of a race is not entered in it by its AI stable. */
   busyWindowDays: 4,
   /** An AI stable enters at most this many horses in one race. */
@@ -112,6 +115,14 @@ function raceContext(world: World, race: Race) {
 
 function nextEntryId(world: World): string {
   return `entry_${String(world.entries.length + 1).padStart(5, "0")}`;
+}
+
+/** The day a race starts taking entries (DESIGN.md §7). */
+export function entriesOpenAt(race: Race, raceDate: IsoDate): IsoDate {
+  return addDays(
+    raceDate,
+    -(race.pattern_level !== null ? ENTRIES.opensDaysBeforePattern : ENTRIES.opensDaysBefore),
+  );
 }
 
 function isOpen(race: Race): boolean {
@@ -179,6 +190,8 @@ export function enterHorse(
   if (race.status === "declared" || race.status === "run" || race.status === "abandoned") {
     return { ok: false, reason: "declarations have closed" };
   }
+  const opens = entriesOpenAt(race, ctx.fixture.date);
+  if (date < opens) return { ok: false, reason: `entries open on ${opens}` };
   const closed = !isOpen(race) || date > race.entries_close_at;
   let supplementary = false;
   if (closed) {

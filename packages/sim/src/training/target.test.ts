@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { generateWorld } from "../generate/world";
-import { enterHorse } from "../racing/entries";
+import { isEligible } from "../racing/eligibility";
+import { enterHorse, entriesOpenAt } from "../racing/entries";
 import type { Horse, World } from "../schema";
 import { tickDay } from "../tick/day";
 import { addDays, daysBetween } from "../time/date";
@@ -35,7 +36,7 @@ function raceAhead(minDays: number, maxDays: number): string {
     const date = raceDate(start, race.id);
     const d = daysBetween(start.current_date, date);
     if (d < minDays || d > maxDays) continue;
-    if (enterHorse(start, mine.id, race.id).ok) return race.id;
+    if (isEligible(mine, race, { raceDate: date }).eligible) return race.id;
   }
   throw new Error("no race ahead");
 }
@@ -115,8 +116,14 @@ describe("the target race", () => {
     expect(m?.race_id).toBe(raceId);
     expect(m?.body).toContain("not yet entered");
     expect(targetOf(find(reminded.world, mine.id))).toBe(raceId);
+    // The day entries open: a note too, with the verdict.
+    const opens = entriesOpenAt(race, raceDate(w, raceId));
+    const opened = targetsDay(w, opens);
+    expect(opened.event.reminded).toBe(1);
+    expect(opened.world.messages.at(-1)?.subject).toContain("entries open");
+    expect(targetsDay(w, addDays(opens, 1)).event.reminded).toBe(0);
     // Entered: no reminder.
-    const entered = enterHorse(w, mine.id, raceId);
+    const entered = enterHorse({ ...w, current_date: opens }, mine.id, raceId);
     if (!entered.ok) throw new Error(entered.reason);
     expect(targetsDay(entered.world, remindDay).event.reminded).toBe(0);
     // Entries closed without the horse: the target goes with a note.

@@ -1,5 +1,6 @@
 import {
   type AgeCondition,
+  entriesOpenAt,
   formatDistance,
   type Horse,
   type IsoDate,
@@ -112,10 +113,16 @@ export interface UpcomingRace {
   ours: number;
   /** The race still takes an entry on `from` (the day the list was built for). */
   open: boolean;
+  /** The day entries open (DESIGN.md §7); before it the race is for aiming at only. */
+  opens: IsoDate;
 }
 
-/** Whether a race takes an entry on `today`: open, or a pattern race before declarations. */
-export function acceptsEntries(race: Race, today: IsoDate): boolean {
+/**
+ * Whether a race takes an entry on `today`: open, or a pattern race before declarations.
+ * With the race's date, not before its window opens (DESIGN.md §7).
+ */
+export function acceptsEntries(race: Race, today: IsoDate, raceDate?: IsoDate): boolean {
+  if (raceDate !== undefined && today < entriesOpenAt(race, raceDate)) return false;
   if (race.status === "scheduled" || race.status === "entries_open") {
     return (
       today <= race.entries_close_at || (race.pattern_level !== null && today < race.decs_close_at)
@@ -160,7 +167,8 @@ export function upcomingRaces(
       eligibleIds,
       entered: count.all,
       ours: count.ours,
-      open: acceptsEntries(race, from),
+      open: acceptsEntries(race, from, fixture.date),
+      opens: entriesOpenAt(race, fixture.date),
     });
   }
   return out.sort(
