@@ -1,6 +1,6 @@
 import { nextMessageId, yardVoice } from "../racing/messages";
-import type { Fixture, Horse, LatLng, Message, Owner, Track, World } from "../schema";
-import { addDays } from "../time/date";
+import type { Fixture, Horse, IsoDate, LatLng, Message, Owner, Track, World } from "../schema";
+import { addDays, racingAge } from "../time/date";
 import { type HorseOrigin, originWords, ownerDisplayName } from "./owners";
 
 /**
@@ -54,15 +54,45 @@ export function localMeetings(world: World, days: number = DAY_ONE.days): LocalM
   return out.sort((a, b) => a.fixture.date.localeCompare(b.fixture.date) || a.km - b.km);
 }
 
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+const NUMBER_WORDS = [
+  "none",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+  "eleven",
+  "twelve",
+];
 
-function weekday(iso: string): string {
-  const d = new Date(`${iso}T00:00:00Z`).getUTCDay();
-  return WEEKDAYS[(d + 6) % 7] ?? "";
+function numberWord(n: number): string {
+  return NUMBER_WORDS[n] ?? String(n);
 }
 
-function shortTrack(name: string): string {
-  return name.replace(/\s*\(.*\)$/, "");
+const AGE_WORDS = [
+  "",
+  "yearling",
+  "two-year-old",
+  "three-year-old",
+  "four-year-old",
+  "five-year-old",
+  "six-year-old",
+];
+
+/** "Steel Arrow, a three-year-old colt; Pennine, a two-year-old filly; and ..." */
+function described(horses: readonly Horse[], date: IsoDate): string {
+  const each = horses.map((h) => {
+    const age = racingAge(h.dob, date);
+    const ageWord = AGE_WORDS[age] ?? `${age}-year-old`;
+    return `${h.name}, a ${ageWord} ${h.sex}`;
+  });
+  if (each.length <= 1) return each[0] ?? "";
+  return `${each.slice(0, -1).join("; ")}; and ${each[each.length - 1]}`;
 }
 
 function names(horses: readonly Horse[]): string {
@@ -86,16 +116,14 @@ export function dayOne(world: World, origin: HorseOrigin | null = null): World {
   );
   const owners = world.people.filter((p): p is Owner => p.role === "owner" && ownerIds.has(p.id));
   const voice = yardVoice(world);
-  const meetings = localMeetings(world);
   const date = world.current_date;
 
-  const racing =
-    meetings.length === 0
-      ? "Nothing local this week; a quiet start."
-      : `Local this week: ${meetings
-          .slice(0, 4)
-          .map((m) => `${shortTrack(m.track.name)} ${weekday(m.fixture.date)}`)
-          .join(", ")}.`;
+  // The welcome (rewritten 4 Dec 2026): short paragraphs, the boxes and who is in them by name,
+  // who pays, and the first week; the local meetings line went, travel being no headline.
+  const boxes =
+    yard.length === 0
+      ? `Welcome to your new yard. We've ${stable.box_count} boxes and none of them filled yet.`
+      : `Welcome to your new yard. We've ${stable.box_count} boxes, and ${numberWord(yard.length)} ${yard.length === 1 ? "is" : "are"} filled: ${described(yard, date)}.`;
   const horsesLine =
     yard.length === 0
       ? "The boxes are empty. Owners will come once we have something to show them; until then, keep the overheads down."
@@ -109,7 +137,17 @@ export function dayOne(world: World, origin: HorseOrigin | null = null): World {
     kind: "welcome",
     from_person: voice?.id ?? null,
     subject: `Welcome to ${stable.name}`,
-    body: `${stable.box_count} boxes, ${yard.length === 0 ? "none filled yet" : `${yard.length} filled`}. ${horsesLine} ${racing} Entries close five days out, so the first week is for working out what we have. ${voice ? `I'll write after every run. — ${voice.first_name}` : ""}`.trim(),
+    body: [
+      boxes,
+      horsesLine,
+      yard.length === 0
+        ? ""
+        : "Entries close five days out, so the first week is for working out what we have. I'll canter them all and you'll have a work report on each by the weekend.",
+      voice ? `I'll write after every run.\n\n— ${voice.first_name}` : "",
+    ]
+      .map((x) => x.trim())
+      .filter((x) => x.length > 0)
+      .join("\n\n"),
     race_id: null,
     horse_id: null,
     actions: [],
