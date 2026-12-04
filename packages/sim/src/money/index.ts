@@ -48,5 +48,7 @@ export {
   overdraftLine,
   type Pnl,
   type PnlLine,
+  pnlBetween,
+  seasonToDate,
   statementsOf,
 } from "./report";

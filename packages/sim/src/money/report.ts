@@ -48,7 +48,15 @@ function sumBy(rows: readonly Transaction[], category: TransactionCategory): num
  * against entries; a horse bought shows under costs as a negative sale.
  */
 export function monthToDate(world: World, date: IsoDate = world.current_date): Pnl {
-  const from = monthStart(date);
+  return pnlBetween(world, monthStart(date), date);
+}
+
+/** The player's season to date: the calendar year's ledger, since a season is one year (3 Dec 2026). */
+export function seasonToDate(world: World, date: IsoDate = world.current_date): Pnl {
+  return pnlBetween(world, `${date.slice(0, 4)}-01-01`, date);
+}
+
+export function pnlBetween(world: World, from: IsoDate, date: IsoDate): Pnl {
   const rows = world.transactions.filter(
     (t) => t.stable_id === world.player_stable_id && t.date >= from && t.date <= date,
   );

@@ -4,7 +4,9 @@ import {
   feeWords,
   monthToDate,
   overdraftLine,
+  type Pnl,
   planOf,
+  seasonToDate,
   statementsOf,
   trainersTable,
 } from "@stable/sim";
@@ -71,13 +73,14 @@ export default function OfficeScreen() {
   const stable = usePlayerStable();
   const [tab, setTab] = useState<OfficeTab>("finances");
   const pnl = useMemo(() => (world ? monthToDate(world) : null), [world]);
+  const season = useMemo(() => (world ? seasonToDate(world) : null), [world]);
   const statements = useMemo(() => (world ? statementsOf(world) : []), [world]);
   const bank = useMemo(() => (world ? overdraftLine(world) : null), [world]);
   const table = useMemo(
     () => (world ? trainersTable(world, world.current_date.slice(0, 4)) : []),
     [world],
   );
-  if (!world || !stable || !pnl || !bank) return null;
+  if (!world || !stable || !pnl || !season || !bank) return null;
   const ourRank = table.findIndex((r) => r.is_player);
   const inTraining = world.horses.filter(
     (h) => h.stable_id === stable.id && h.status !== "retired",
@@ -233,32 +236,16 @@ export default function OfficeScreen() {
             ) : null}
           </Pane>
 
-          <SectionHeader
+          <PnlSection
             title={`${monthName} so far`}
-            right={
-              <Caption color={pnl.net >= 0 ? colors.good : colors.bad}>
-                net {pnl.net >= 0 ? "+" : "−"}
-                {formatMoney(Math.abs(pnl.net))}
-              </Caption>
-            }
+            pnl={pnl}
+            empty="Nothing has moved yet this month."
           />
-          <Pane paddingVertical={6} paddingHorizontal={14}>
-            {pnl.income.length === 0 && pnl.costs.length === 0 ? (
-              <BodyText color={colors.muted} style={styles.empty}>
-                Nothing has moved yet this month.
-              </BodyText>
-            ) : null}
-            {pnl.income.map((l) => (
-              <Line key={l.label} label={l.label} amount={l.amount} tone={colors.good} />
-            ))}
-            {pnl.income.length > 0 ? (
-              <Line label="Income" amount={pnl.income_total} tone={colors.good} total />
-            ) : null}
-            {pnl.costs.map((l) => (
-              <Line key={l.label} label={l.label} amount={-l.amount} />
-            ))}
-            {pnl.costs.length > 0 ? <Line label="Costs" amount={-pnl.costs_total} total /> : null}
-          </Pane>
+          <PnlSection
+            title="Season so far"
+            pnl={season}
+            empty="Nothing has moved yet this season."
+          />
 
           <SectionHeader title="Training fee" right={<Caption>per horse per day</Caption>} />
           <Pane paddingVertical={12} paddingHorizontal={14} contentStyle={styles.fee}>
@@ -361,6 +348,40 @@ export default function OfficeScreen() {
         Today {formatShortDate(world.current_date)}
       </Caption>
     </Screen>
+  );
+}
+
+/** A ledger summary: the header with the net, then income and costs with their totals. */
+function PnlSection({ title, pnl, empty }: { title: string; pnl: Pnl; empty: string }) {
+  return (
+    <>
+      <SectionHeader
+        title={title}
+        right={
+          <Caption color={pnl.net >= 0 ? colors.good : colors.bad}>
+            net {pnl.net >= 0 ? "+" : "−"}
+            {formatMoney(Math.abs(pnl.net))}
+          </Caption>
+        }
+      />
+      <Pane paddingVertical={6} paddingHorizontal={14}>
+        {pnl.income.length === 0 && pnl.costs.length === 0 ? (
+          <BodyText color={colors.muted} style={styles.empty}>
+            {empty}
+          </BodyText>
+        ) : null}
+        {pnl.income.map((l) => (
+          <Line key={l.label} label={l.label} amount={l.amount} tone={colors.good} />
+        ))}
+        {pnl.income.length > 0 ? (
+          <Line label="Income" amount={pnl.income_total} tone={colors.good} total />
+        ) : null}
+        {pnl.costs.map((l) => (
+          <Line key={l.label} label={l.label} amount={-l.amount} />
+        ))}
+        {pnl.costs.length > 0 ? <Line label="Costs" amount={-pnl.costs_total} total /> : null}
+      </Pane>
+    </>
   );
 }
 
