@@ -1,6 +1,14 @@
 import { RACE_EVENT, type SilksSpec } from "@stable/sim";
 import { LinearGradient } from "expo-linear-gradient";
-import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useState } from "react";
+import {
+  forwardRef,
+  memo,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useState,
+} from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
   runOnJS,
@@ -43,6 +51,7 @@ import {
 } from "../../lib/replay";
 import { colors, DisplayText, fontFamily, Label } from "../../ui";
 import { RunnerSprite, SPRITE_FRONT, SPRITE_H, SPRITE_W } from "./RunnerSprite";
+import { FarTile, type SceneInput, type SceneSpec, StandBlock, sceneFor } from "./Scene";
 
 export interface RaceViewRunner {
   /** Racecard number shown on the disc. */
@@ -72,6 +81,8 @@ interface RaceViewProps {
   surfaceColour: string;
   /** The track's prestige (1–5): a grandstand at 4 and 5, a small stand below. */
   prestige?: number;
+  /** The scenery's seed and the day's crowd (Scene.tsx); prestige alone gives a plain scene. */
+  scene?: SceneInput;
   playing: boolean;
   speed: number;
   /** Start eased down past the line (the result view). */
@@ -159,6 +170,7 @@ export const RaceView = memo(
       runners,
       surfaceColour,
       prestige = 3,
+      scene,
       playing,
       speed,
       startAtLine = false,
@@ -294,6 +306,10 @@ export const RaceView = memo(
       return { opacity: slowMo.value * 0.07 * (0.5 + 0.5 * Math.sin(phase)) };
     });
 
+    const sceneSpec = useMemo(
+      () => sceneFor(scene ?? { seed: "plain", prestige, crowd: 0 }),
+      [scene, prestige],
+    );
     const furlongs: number[] = [];
     for (let f = 0; f <= Math.floor(model.distance_f + 1e-9); f++) furlongs.push(f);
     if (model.distance_f % 1 !== 0) furlongs.push(model.distance_f);
@@ -308,7 +324,7 @@ export const RaceView = memo(
               camLeft={cam}
               width={width}
               distance={model.distance_f}
-              prestige={prestige}
+              spec={sceneSpec}
             />
           ) : null}
           <View style={[styles.track, { backgroundColor: surfaceColour }]}>
@@ -366,21 +382,21 @@ const FurlongMarkerMemo = memo(FurlongMarker);
 const RunnerMarkerMemo = memo(RunnerMarker);
 
 /**
- * The stands' side beyond the far rail, scrolling at half the track's speed: a tiled line
- * of trees and hedge, and the stand, which arrives with the winning post and stops where
- * the camera stops. A grandstand (two tiers, a roof, a crowd along its front) for the big
- * tracks, a small stand for the rest.
+ * The stands' side beyond the far rail, scrolling at half the track's speed: the scene's
+ * tiles of trees, hedge, fence and rail-side crowd, and the stand with its apron of
+ * marquees and trucks, which arrives with the winning post and stops where the camera stops.
+ * What is drawn comes from Scene.tsx, by track and by the day (3 Dec 2026).
  */
 function FarLayer({
   camLeft,
   width,
   distance,
-  prestige,
+  spec,
 }: {
   camLeft: SharedValue<number>;
   width: number;
   distance: number;
-  prestige: number;
+  spec: SceneSpec;
 }) {
   const par = VIEW.farParallax;
   const tiles = Math.ceil(width / FAR_TILE) + 2;
@@ -392,79 +408,23 @@ function FarLayer({
   // The stand's right end meets the post where the camera stops at the line.
   const camFinal = cameraLeft(distance, width, distance, VIEW.zoomMax);
   const standRight = VIEW.postAnchor * width + camFinal * PX_PER_FURLONG * par;
-  const stand = standFor(prestige);
+  const blockWidth = spec.stand.width + spec.apron.reduce((n, a) => n + a.width + 6, 0);
   const standStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: standRight - stand.width - camLeft.value * PX_PER_FURLONG * par }],
+    transform: [{ translateX: standRight - blockWidth - camLeft.value * PX_PER_FURLONG * par }],
   }));
-  const trees = Array.from({ length: tiles }, (_, i) => i);
+  const indexes = Array.from({ length: tiles }, (_, i) => i);
   return (
     <View style={styles.far} pointerEvents="none">
       <Animated.View style={[styles.farTiles, { width: FAR_TILE * tiles }, tileStyle]}>
-        {trees.map((i) => (
-          <View key={i} style={[styles.farTile, { left: i * FAR_TILE }]}>
-            <View style={[styles.tree, { left: 12, width: 34, height: 26, borderRadius: 14 }]} />
-            <View style={[styles.tree, { left: 60, width: 22, height: 18, borderRadius: 10 }]} />
-            <View style={[styles.hedge, { left: 90, width: 70 }]} />
-            <View style={[styles.tree, { left: 170, width: 40, height: 30, borderRadius: 16 }]} />
-            <View style={[styles.tree, { left: 216, width: 26, height: 20, borderRadius: 12 }]} />
+        {indexes.map((i) => (
+          <View key={i} style={{ position: "absolute", left: i * FAR_TILE, bottom: 0 }}>
+            <FarTile spec={spec} width={FAR_TILE} index={i} />
           </View>
         ))}
       </Animated.View>
-      <Animated.View style={[styles.stand, { width: stand.width }, standStyle]}>
-        <Stand spec={stand} />
+      <Animated.View style={[styles.stand, standStyle]}>
+        <StandBlock spec={spec} />
       </Animated.View>
-    </View>
-  );
-}
-
-interface StandSpec {
-  width: number;
-  tiers: number;
-  roof: number;
-  crowd: number;
-}
-
-function standFor(prestige: number): StandSpec {
-  if (prestige >= 4) return { width: 380, tiers: 2, roof: 8, crowd: 46 };
-  if (prestige >= 2) return { width: 150, tiers: 1, roof: 6, crowd: 18 };
-  return { width: 100, tiers: 1, roof: 5, crowd: 12 };
-}
-
-/** The crowd's colours: a mix of clothes, drawn as pixels along the stand's front. */
-const CROWD = ["#e8e2d4", "#b94a3a", "#3b5a8a", "#d9a441", "#5c7a44", "#2b2a2e", "#c77aa0"];
-
-function Stand({ spec }: { spec: StandSpec }) {
-  const tierH = 11;
-  const bodyH = spec.tiers * tierH + 6;
-  const windows = Array.from({ length: Math.floor((spec.width - 8) / 10) }, (_, i) => i);
-  const crowd = Array.from({ length: spec.crowd }, (_, i) => i);
-  return (
-    <View style={{ width: spec.width, height: bodyH + spec.roof + 4 }}>
-      <View style={[styles.roof, { height: spec.roof }]} />
-      <View style={[styles.standBody, { height: bodyH }]}>
-        {Array.from({ length: spec.tiers }, (_, tier) => 3 + tier * tierH).map((top) => (
-          <View key={top} style={[styles.tier, { top, height: tierH - 3 }]}>
-            {windows.map((w) => (
-              <View key={w} style={[styles.window, { left: 4 + w * 10 }]} />
-            ))}
-          </View>
-        ))}
-      </View>
-      <View style={styles.crowdRow}>
-        {crowd.map((i) => (
-          <View
-            key={i}
-            style={[
-              styles.person,
-              {
-                left: 3 + i * ((spec.width - 8) / spec.crowd),
-                height: 3 + ((i * 7) % 3),
-                backgroundColor: CROWD[(i * 5) % CROWD.length],
-              },
-            ]}
-          />
-        ))}
-      </View>
     </View>
   );
 }
@@ -901,28 +861,7 @@ const styles = StyleSheet.create({
   },
   far: { position: "absolute", top: 0, left: 0, right: 0, height: FAR_RAIL_Y },
   farTiles: { position: "absolute", left: 0, bottom: FAR_RAIL_Y - FAR_GROUND_Y, height: 40 },
-  farTile: { position: "absolute", bottom: 0, width: FAR_TILE, height: 40 },
-  tree: { position: "absolute", bottom: 0, backgroundColor: "#2f5a2b" },
-  hedge: {
-    position: "absolute",
-    bottom: 0,
-    height: 9,
-    borderRadius: 3,
-    backgroundColor: "#3a6b33",
-  },
   stand: { position: "absolute", left: 0, bottom: FAR_RAIL_Y - FAR_GROUND_Y },
-  roof: { backgroundColor: "#3b3f46", borderTopLeftRadius: 2, borderTopRightRadius: 2 },
-  standBody: { backgroundColor: "#d9d3c4" },
-  tier: { position: "absolute", left: 0, right: 0, backgroundColor: "#8d9aa6" },
-  window: {
-    position: "absolute",
-    top: 1,
-    width: 6,
-    bottom: 1,
-    backgroundColor: "#41526a",
-  },
-  crowdRow: { height: 5, backgroundColor: "#6f6a5e" },
-  person: { position: "absolute", bottom: 1, width: 2 },
   track: {
     position: "absolute",
     top: FAR_RAIL_Y,

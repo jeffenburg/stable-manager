@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import {
   formatLengths,
+  isoWeekday,
   marksPassed,
   raceCommentary,
   runnerStatus,
@@ -187,6 +188,19 @@ export default function LiveRaceScreen() {
     const t = setTimeout(showResult, 900);
     return () => clearTimeout(t);
   }, [flash, phase, showResult]);
+
+  // The day's crowd (Scene.tsx): a big race, a weekend or evening meeting, or a weekday.
+  const scene = useMemo(() => {
+    const c = data?.ctx;
+    if (!c) return undefined;
+    const big = c.race.pattern_level !== null || c.race.prize_fund >= 100_000;
+    const busy = isoWeekday(c.fixture.date) >= 6 || c.fixture.meeting_type === "evening";
+    return {
+      seed: c.track.id,
+      prestige: c.track.prestige,
+      crowd: (big ? 2 : busy ? 1 : 0) as 0 | 1 | 2,
+    };
+  }, [data]);
 
   if (!world || !data) {
     return (
@@ -375,6 +389,7 @@ export default function LiveRaceScreen() {
               runners={viewRunners}
               surfaceColour={SURFACE_COLOUR[course.surface]}
               prestige={track.prestige}
+              scene={scene}
               playing={phase === "running"}
               speed={speed}
               showSprites={showSprites}
