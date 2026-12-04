@@ -296,7 +296,8 @@ const styles = StyleSheet.create({
     marginTop: 24,
     marginBottom: 8,
   },
-  row: { flexDirection: "row", gap: 10, alignItems: "center", marginBottom: 10 },
+  // Rows wrap, so a run of buttons never pushes one off the screen (4 Dec 2026).
+  row: { flexDirection: "row", flexWrap: "wrap", gap: 10, alignItems: "center", marginBottom: 10 },
   input: {
     flex: 1,
     minHeight: 44,
