@@ -27,7 +27,7 @@ import {
 } from "../../ui";
 import { PrivateSales } from "../market/PrivateSales";
 import { PlayerHeader } from "../PlayerHeader";
-import { EntriesCalendar } from "./EntriesCalendar";
+import { EntriesList } from "./EntriesList";
 import { FilterSheet } from "./FilterSheet";
 import { RaceList } from "./RaceList";
 import { SeasonView } from "./SeasonView";
@@ -171,10 +171,7 @@ export function RaceFinder({
           }}
         />
       ) : (
-        <View style={styles.calendar}>
-          {header}
-          <EntriesCalendar world={world} onOpenDay={() => setView("races")} />
-        </View>
+        <EntriesList header={header} />
       )}
       <FilterSheet
         visible={sheetOpen}
@@ -190,7 +187,6 @@ export function RaceFinder({
 
 const styles = StyleSheet.create({
   header: { paddingBottom: space[3], gap: space[3] },
-  calendar: { flex: 1, gap: space[3] },
   marketScroll: { gap: space[3], paddingBottom: space[4] },
   titleRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
   titleBlock: { gap: 2 },

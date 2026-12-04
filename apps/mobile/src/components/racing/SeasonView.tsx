@@ -13,7 +13,7 @@ import {
   shortTrackName,
   tracksIn,
 } from "../../lib/races";
-import { bigRaces, seasonMonths } from "../../lib/season";
+import { bigMeetings, bigRaces, type MeetingRow, monthLabel } from "../../lib/season";
 import { usePlayerHorses } from "../../state/selectors";
 import { useWorldStore } from "../../state/world-store";
 import {
@@ -31,18 +31,16 @@ import {
   space,
   type,
 } from "../../ui";
-import { AimRow } from "./AimRow";
 import { FilterSheet } from "./FilterSheet";
 import { PatternBadge } from "./PatternBadge";
-import { RunnerRow } from "./RunnerRow";
 
 const BIG_RACES_SHOWN = 120;
 
 /**
- * The season (DESIGN.md §14 "Season"; brief 6.3b §2; built 4 Dec 2026): a calendar of the
- * months with the named meetings as bands and our entries and targets marked, and the
- * season's races still to come ranked by prize, filterable like the finder, so a horse
- * with a big target in it can be pointed at the big days.
+ * The season (DESIGN.md §14 "Season"; reworked 4 Dec 2026): Big meetings, the named meetings
+ * still to come as one light row each under its month, opening out to its days and its pattern
+ * races; and Big races, every race still to come by prize, with the finder's filters. Our
+ * entries live in My entries, not here.
  */
 export function SeasonView({
   header,
@@ -55,10 +53,20 @@ export function SeasonView({
   const router = useRouter();
   const world = useWorldStore((s) => s.world);
   const horses = usePlayerHorses();
-  const [mode, setMode] = useState<"calendar" | "big">("calendar");
+  const [mode, setMode] = useState<"meetings" | "big">("meetings");
+  const [open, setOpen] = useState<string | null>(null);
   const [filters, setFilters] = useState<RaceFilters>(DEFAULT_FILTERS);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const months = useMemo(() => (world ? seasonMonths(world) : []), [world]);
+  const meetings = useMemo(() => (world ? bigMeetings(world) : []), [world]);
+  const byMonth = useMemo(() => {
+    const out: { month: string; rows: MeetingRow[] }[] = [];
+    for (const m of meetings) {
+      const last = out[out.length - 1];
+      if (last && last.month === m.month) last.rows.push(m);
+      else out.push({ month: m.month, rows: [m] });
+    }
+    return out;
+  }, [meetings]);
   const all = useMemo(() => (world ? bigRaces(world, horses) : []), [world, horses]);
   const tracks = useMemo(() => tracksIn(all), [all]);
   const distances = useMemo(() => distancesIn(all), [all]);
@@ -68,15 +76,16 @@ export function SeasonView({
   );
   const active = activeFilterCount(filters);
   if (!world) return null;
+  const today = world.current_date;
 
   return (
     <ScrollView contentContainerStyle={styles.scroll}>
       {header}
       <View style={styles.modeRow}>
         <OptionPill
-          label="Calendar"
-          selected={mode === "calendar"}
-          onPress={() => setMode("calendar")}
+          label="Big meetings"
+          selected={mode === "meetings"}
+          onPress={() => setMode("meetings")}
         />
         <OptionPill label="Big races" selected={mode === "big"} onPress={() => setMode("big")} />
         <View style={styles.flex} />
@@ -97,90 +106,131 @@ export function SeasonView({
         ) : null}
       </View>
 
-      {mode === "calendar"
-        ? months.map((m) => (
-            <View key={m.key}>
-              <SectionHeader
-                title={m.label}
-                right={m.current ? <Caption color={colors.accent}>this month</Caption> : undefined}
-              />
-              {m.meetings.length === 0 && m.runners.length === 0 && m.aims.length === 0 ? (
-                <Pane paddingVertical={10} paddingHorizontal={14}>
-                  <Caption>Ordinary racing all month.</Caption>
-                </Pane>
-              ) : null}
-              {m.meetings.map((band) => (
-                <Pane
-                  key={band.name}
-                  paddingVertical={10}
-                  paddingHorizontal={14}
-                  leftBorder={colors.accentBright}
-                >
-                  <View style={styles.bandHead}>
-                    <View style={styles.flex}>
-                      <DisplayText size={type.headline} weight={800} uppercase numberOfLines={1}>
-                        {band.name}
-                      </DisplayText>
-                      <Caption>
-                        {shortTrackName(band.track.name)} ·{" "}
-                        {band.days.length === 1 ? "one day" : `${band.days.length} days`} · richest
-                        race {formatMoneyCompact(band.topPrize)}
-                      </Caption>
-                    </View>
-                  </View>
-                  {band.character ? (
-                    <BodyText size={12} color={colors.textSoft} italic style={styles.character}>
-                      {band.character}
-                    </BodyText>
-                  ) : null}
-                  <View style={styles.days}>
-                    {band.days.map((d) => (
+      {mode === "meetings" ? (
+        byMonth.length === 0 ? (
+          <Pane paddingVertical={10} paddingHorizontal={14}>
+            <Caption>No named meetings left this season.</Caption>
+          </Pane>
+        ) : (
+          byMonth.map(({ month, rows }) => (
+            <View key={month} style={styles.monthBlock}>
+              <SectionHeader title={monthLabel(month)} />
+              <Pane paddingVertical={2} paddingHorizontal={12}>
+                {rows.map((m, i) => {
+                  const isOpen = open === m.key;
+                  const now = m.first <= today && m.last >= today;
+                  return (
+                    <View
+                      key={m.key}
+                      style={[styles.meeting, i === rows.length - 1 && styles.last]}
+                    >
                       <Pressable
-                        key={d.fixture.id}
                         accessibilityRole="button"
-                        accessibilityLabel={`${band.name}, day ${d.day}, ${formatShortDate(d.fixture.date)}`}
-                        onPress={() => onOpenFixture(d.fixture.id)}
-                        style={({ pressed }) => [styles.dayRow, pressed && styles.pressed]}
+                        accessibilityState={{ expanded: isOpen }}
+                        accessibilityLabel={`${m.name}, ${shortTrackName(m.track.name)}`}
+                        onPress={() => setOpen(isOpen ? null : m.key)}
+                        style={({ pressed }) => [styles.meetingHead, pressed && styles.pressed]}
                       >
-                        <DisplayText
-                          size={type.numberSm}
-                          weight={700}
-                          color={colors.label}
-                          style={styles.dayDate}
-                        >
-                          {formatShortDate(d.fixture.date)}
-                        </DisplayText>
-                        <Caption style={styles.flex}>
-                          {band.days.length > 1 ? `Day ${d.day} · ` : ""}
-                          {d.races} races
-                        </Caption>
-                        <Ionicons name="chevron-forward" size={14} color={colors.faint} />
+                        <View style={styles.dates}>
+                          <DisplayText
+                            size={type.numberSm}
+                            weight={800}
+                            color={now ? colors.accent : colors.label}
+                          >
+                            {dateSpan(m.first, m.last)}
+                          </DisplayText>
+                          {now ? <Label color={colors.accent}>On now</Label> : null}
+                        </View>
+                        <View style={styles.flex}>
+                          <DisplayText size={type.numberMd} weight={800} numberOfLines={1}>
+                            {m.name}
+                          </DisplayText>
+                          <Caption numberOfLines={1}>
+                            {shortTrackName(m.track.name)} ·{" "}
+                            {m.days.length === 1 ? "one day" : `${m.days.length} days`} · top race{" "}
+                            {formatMoneyCompact(m.topPrize)}
+                          </Caption>
+                        </View>
+                        {m.ours > 0 ? (
+                          <Caption color={colors.accent}>{m.ours} of ours</Caption>
+                        ) : null}
+                        <Ionicons
+                          name={isOpen ? "chevron-up" : "chevron-down"}
+                          size={16}
+                          color={colors.faint}
+                        />
                       </Pressable>
-                    ))}
-                  </View>
-                </Pane>
-              ))}
-              {m.runners.length > 0 || m.aims.length > 0 ? (
-                <Pane>
-                  {m.runners.map((r, i) => (
-                    <RunnerRow
-                      key={r.entry.id}
-                      runner={r}
-                      last={m.aims.length === 0 && i === m.runners.length - 1}
-                    />
-                  ))}
-                  {m.aims.map((a, i) => (
-                    <AimRow
-                      key={`${a.horse.id}/${a.race.id}`}
-                      aim={a}
-                      last={i === m.aims.length - 1}
-                    />
-                  ))}
-                </Pane>
-              ) : null}
+                      {isOpen ? (
+                        <View style={styles.detail}>
+                          {m.character ? (
+                            <BodyText size={12} color={colors.textSoft} italic>
+                              {m.character}
+                            </BodyText>
+                          ) : null}
+                          {m.big.length > 0 ? (
+                            <View style={styles.group}>
+                              <Label>The big races</Label>
+                              {m.big.map((b) => (
+                                <Pressable
+                                  key={b.race.id}
+                                  accessibilityRole="button"
+                                  onPress={() =>
+                                    router.push({
+                                      pathname: "/race/[id]",
+                                      params: { id: b.race.id },
+                                    })
+                                  }
+                                  style={({ pressed }) => [
+                                    styles.lineRow,
+                                    pressed && styles.pressed,
+                                  ]}
+                                >
+                                  <PatternBadge level={b.race.pattern_level} />
+                                  <BodyText
+                                    size={type.row}
+                                    weight={600}
+                                    numberOfLines={1}
+                                    style={styles.flex}
+                                  >
+                                    {raceTitle(b.race)}
+                                  </BodyText>
+                                  <Caption>{formatShortDate(b.date)}</Caption>
+                                  <Caption color={colors.good}>
+                                    {formatMoneyCompact(b.race.prize_fund)}
+                                  </Caption>
+                                </Pressable>
+                              ))}
+                            </View>
+                          ) : null}
+                          <View style={styles.group}>
+                            <Label>The cards</Label>
+                            {m.days.map((d) => (
+                              <Pressable
+                                key={d.fixture.id}
+                                accessibilityRole="button"
+                                accessibilityLabel={`${m.name}, day ${d.day}, ${formatShortDate(d.fixture.date)}`}
+                                onPress={() => onOpenFixture(d.fixture.id)}
+                                style={({ pressed }) => [styles.lineRow, pressed && styles.pressed]}
+                              >
+                                <BodyText size={type.row} style={styles.flex}>
+                                  {m.days.length > 1 ? `Day ${d.day} · ` : ""}
+                                  {formatShortDate(d.fixture.date)}
+                                </BodyText>
+                                <Caption>{d.races} races</Caption>
+                                <Ionicons name="chevron-forward" size={14} color={colors.faint} />
+                              </Pressable>
+                            ))}
+                          </View>
+                        </View>
+                      ) : null}
+                    </View>
+                  );
+                })}
+              </Pane>
             </View>
           ))
-        : null}
+        )
+      ) : null}
 
       {mode === "big" ? (
         <>
@@ -263,22 +313,38 @@ export function SeasonView({
   );
 }
 
+/** "16–20 Jun", "2 Jul", "30 Jul–2 Aug". */
+function dateSpan(first: string, last: string): string {
+  const fmt = (iso: string, withMonth: boolean) => {
+    const d = new Date(`${iso}T00:00:00Z`);
+    return d.toLocaleDateString("en-GB", {
+      day: "numeric",
+      ...(withMonth ? { month: "short" } : {}),
+      timeZone: "UTC",
+    });
+  };
+  if (first === last) return fmt(first, true);
+  if (first.slice(0, 7) === last.slice(0, 7)) return `${fmt(first, false)}–${fmt(last, true)}`;
+  return `${fmt(first, true)}–${fmt(last, true)}`;
+}
+
 const styles = StyleSheet.create({
   scroll: { gap: space[3], paddingBottom: space[4] },
   modeRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   flex: { flex: 1, minWidth: 0 },
-  bandHead: { flexDirection: "row", alignItems: "center", gap: 10 },
-  character: { marginTop: 4 },
-  days: { marginTop: 8, gap: 2 },
-  dayRow: {
+  monthBlock: { gap: space[2] },
+  meeting: { borderBottomWidth: 1, borderBottomColor: lines.row },
+  meetingHead: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    minHeight: 32,
-    paddingHorizontal: 4,
-    borderRadius: 6,
+    minHeight: 54,
+    paddingVertical: 6,
   },
-  dayDate: { width: 92 },
+  dates: { width: 78 },
+  detail: { gap: 10, paddingBottom: 10, paddingLeft: 88 },
+  group: { gap: 2 },
+  lineRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 32 },
   pressed: { backgroundColor: "rgba(255,255,255,0.04)" },
   empty: { paddingVertical: 10 },
   bigRow: {

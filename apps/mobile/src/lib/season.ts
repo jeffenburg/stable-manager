@@ -1,33 +1,21 @@
-import type { Fixture, IsoDate, Track, World } from "@stable/sim";
-import { seasonStart } from "./format";
+import {
+  daysBetween,
+  type Fixture,
+  type Horse,
+  type IsoDate,
+  type Race,
+  type Track,
+  type World,
+} from "@stable/sim";
 import { type UpcomingRace, upcomingRaces } from "./races";
-import { type UpcomingRunner, upcomingRunners } from "./runners";
-import { type AimedRace, aimedRaces } from "./targets";
+import { runnerStateWords, upcomingRunners } from "./runners";
+import { aimedRaces } from "./targets";
 
 /**
- * The season as a whole (DESIGN.md §14 "Season"; brief 6.3b §2; built 4 Dec 2026): the
- * months with their named meetings as bands and our entries and targets in each, and the
- * season's races still to come ranked by prize for a horse with a big target in it. Pure.
+ * The season (DESIGN.md §14 "Season" and "My entries"; reworked 4 Dec 2026): the named
+ * meetings still to come, the season's races by prize, and our entries and targets with the
+ * days to go. Pure.
  */
-
-export interface MeetingBand {
-  name: string;
-  character: string | null;
-  track: Track;
-  days: { fixture: Fixture; day: number; races: number }[];
-  /** The band's richest race, for the money on the band. */
-  topPrize: number;
-}
-
-export interface SeasonMonth {
-  /** "2026-06". */
-  key: string;
-  label: string;
-  current: boolean;
-  meetings: MeetingBand[];
-  runners: UpcomingRunner[];
-  aims: AimedRace[];
-}
 
 const MONTHS = [
   "January",
@@ -44,64 +32,6 @@ const MONTHS = [
   "December",
 ];
 
-export function seasonMonths(world: World): SeasonMonth[] {
-  const tracks = new Map(world.tracks.map((t) => [t.id, t]));
-  const racesByFixture = new Map<string, { count: number; top: number }>();
-  for (const r of world.races) {
-    const row = racesByFixture.get(r.fixture_id) ?? { count: 0, top: 0 };
-    row.count++;
-    row.top = Math.max(row.top, r.prize_fund);
-    racesByFixture.set(r.fixture_id, row);
-  }
-  const first = seasonStart(world);
-  let last: IsoDate = first;
-  for (const f of world.fixtures) if (f.date > last) last = f.date;
-  const runners = upcomingRunners(world, first);
-  const aims = aimedRaces(world);
-  const months: SeasonMonth[] = [];
-  for (let key = first.slice(0, 7); key <= last.slice(0, 7); key = nextMonth(key)) {
-    const inMonth = world.fixtures.filter((f) => f.date.startsWith(key) && f.meeting_name);
-    const byName = new Map<string, Fixture[]>();
-    for (const f of inMonth)
-      byName.set(f.meeting_name as string, [...(byName.get(f.meeting_name as string) ?? []), f]);
-    const meetings: MeetingBand[] = [];
-    for (const [name, fixtures] of byName) {
-      fixtures.sort((a, b) => a.date.localeCompare(b.date));
-      const track = tracks.get(fixtures[0]?.track_id ?? "");
-      if (!track) continue;
-      meetings.push({
-        name,
-        character: fixtures[0]?.meeting_character ?? null,
-        track,
-        days: fixtures.map((f) => ({
-          fixture: f,
-          day: f.meeting_day ?? 1,
-          races: racesByFixture.get(f.id)?.count ?? 0,
-        })),
-        topPrize: Math.max(...fixtures.map((f) => racesByFixture.get(f.id)?.top ?? 0)),
-      });
-    }
-    meetings.sort((a, b) =>
-      (a.days[0]?.fixture.date ?? "").localeCompare(b.days[0]?.fixture.date ?? ""),
-    );
-    months.push({
-      key,
-      label: `${MONTHS[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`,
-      current: world.current_date.startsWith(key),
-      meetings,
-      runners: runners.filter((r) => r.date.startsWith(key)),
-      aims: aims.filter((a) => a.date.startsWith(key)),
-    });
-  }
-  return months;
-}
-
-function nextMonth(key: string): string {
-  const y = Number(key.slice(0, 4));
-  const m = Number(key.slice(5, 7));
-  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
-}
-
 /** The season's races still to come, richest first; the finder's filters apply to it. */
 export function bigRaces(
   world: World,
@@ -112,5 +42,139 @@ export function bigRaces(
       b.race.prize_fund - a.race.prize_fund ||
       a.date.localeCompare(b.date) ||
       a.race.id.localeCompare(b.race.id),
+  );
+}
+
+/** A named meeting still to come, as one row of the Season view (DESIGN.md §14; reworked 4 Dec 2026). */
+export interface MeetingRow {
+  key: string;
+  name: string;
+  character: string | null;
+  track: Track;
+  first: IsoDate;
+  last: IsoDate;
+  days: { fixture: Fixture; day: number; races: number }[];
+  topPrize: number;
+  /** The meeting's pattern races, richest first, with their dates. */
+  big: { race: Race; date: IsoDate }[];
+  /** Our entries at the meeting. */
+  ours: number;
+  /** "2026-06": the month it starts in, for the headers. */
+  month: string;
+}
+
+/** The named meetings whose last day is today or later, soonest first. Pure. */
+export function bigMeetings(world: World): MeetingRow[] {
+  const today = world.current_date;
+  const tracks = new Map(world.tracks.map((t) => [t.id, t]));
+  const racesByFixture = new Map<string, Race[]>();
+  for (const r of world.races)
+    racesByFixture.set(r.fixture_id, [...(racesByFixture.get(r.fixture_id) ?? []), r]);
+  const ourByRace = new Map<string, number>();
+  for (const e of world.entries) {
+    if (e.stable_id !== world.player_stable_id || e.withdrawn_reason !== null) continue;
+    ourByRace.set(e.race_id, (ourByRace.get(e.race_id) ?? 0) + 1);
+  }
+  const groups = new Map<string, Fixture[]>();
+  for (const f of world.fixtures) {
+    if (!f.meeting_name) continue;
+    const key = `${f.track_id}/${f.meeting_name}`;
+    groups.set(key, [...(groups.get(key) ?? []), f]);
+  }
+  const rows: MeetingRow[] = [];
+  for (const [key, fixtures] of groups) {
+    fixtures.sort((a, b) => a.date.localeCompare(b.date));
+    const first = fixtures[0];
+    const last = fixtures[fixtures.length - 1];
+    const track = tracks.get(first?.track_id ?? "");
+    if (!first || !last || !track || last.date < today) continue;
+    const races = fixtures.flatMap((f) =>
+      (racesByFixture.get(f.id) ?? []).map((race) => ({ race, date: f.date })),
+    );
+    rows.push({
+      key,
+      name: first.meeting_name as string,
+      character: first.meeting_character ?? null,
+      track,
+      first: first.date,
+      last: last.date,
+      days: fixtures.map((f) => ({
+        fixture: f,
+        day: f.meeting_day ?? 1,
+        races: racesByFixture.get(f.id)?.length ?? 0,
+      })),
+      topPrize: Math.max(0, ...races.map((x) => x.race.prize_fund)),
+      big: races
+        .filter((x) => x.race.pattern_level !== null)
+        .sort(
+          (a, b) => b.race.prize_fund - a.race.prize_fund || a.race.id.localeCompare(b.race.id),
+        ),
+      ours: races.reduce((n, x) => n + (ourByRace.get(x.race.id) ?? 0), 0),
+      month: first.date.slice(0, 7),
+    });
+  }
+  return rows.sort((a, b) => a.first.localeCompare(b.first) || a.key.localeCompare(b.key));
+}
+
+/** "June 2026" for a "2026-06" key. */
+export function monthLabel(key: string): string {
+  return `${MONTHS[Number(key.slice(5, 7)) - 1] ?? ""} ${key.slice(0, 4)}`;
+}
+
+/** One line of My entries: an entry or a target, with the days to go. */
+export interface AheadRow {
+  key: string;
+  kind: "entry" | "aim";
+  horse: Horse;
+  race: Race;
+  track: Track;
+  date: IsoDate;
+  /** Days from today; 0 is today. */
+  days: number;
+  /** Where an entry stands: "Entered", "Declared · Dr 4", "Balloted out". */
+  status: string;
+}
+
+/**
+ * Our entries and targets from today on, soonest first, with the days to go (DESIGN.md §14
+ * "My entries"; a list since 4 Dec 2026, replacing the month calendar). A target the horse is
+ * already entered for shows once, as the entry. Pure.
+ */
+export function entriesAhead(world: World): AheadRow[] {
+  const today = world.current_date;
+  const rows: AheadRow[] = [];
+  const seen = new Set<string>();
+  for (const r of upcomingRunners(world, today)) {
+    if (r.date < today || r.state.kind === "result") continue;
+    seen.add(`${r.horse.id}/${r.race.id}`);
+    rows.push({
+      key: r.entry.id,
+      kind: "entry",
+      horse: r.horse,
+      race: r.race,
+      track: r.track,
+      date: r.date,
+      days: daysBetween(today, r.date),
+      status: runnerStateWords(r.state),
+    });
+  }
+  for (const a of aimedRaces(world)) {
+    if (a.date < today || seen.has(`${a.horse.id}/${a.race.id}`)) continue;
+    rows.push({
+      key: `aim/${a.horse.id}/${a.race.id}`,
+      kind: "aim",
+      horse: a.horse,
+      race: a.race,
+      track: a.track,
+      date: a.date,
+      days: daysBetween(today, a.date),
+      status: "Aimed at",
+    });
+  }
+  return rows.sort(
+    (a, b) =>
+      a.date.localeCompare(b.date) ||
+      a.race.off_time.localeCompare(b.race.off_time) ||
+      a.key.localeCompare(b.key),
   );
 }
