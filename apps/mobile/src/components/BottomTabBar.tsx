@@ -1,4 +1,4 @@
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import type { Tabs } from "expo-router";
 import type { ComponentProps } from "react";
@@ -8,25 +8,50 @@ import { colors, gradients, Label, lines } from "../ui";
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
 
-const ICON_SIZE = 22;
+const ICON_SIZE = 24;
 
-/** Line icons for the five tabs (DESIGN.md §14). */
-function TabIcon({ route, color }: { route: string; color: string }) {
-  switch (route) {
-    case "index":
-      return <Ionicons name="home-outline" size={ICON_SIZE} color={color} />;
-    case "yard":
-      return <MaterialCommunityIcons name="barn" size={ICON_SIZE} color={color} />;
-    case "racing":
-      return <Ionicons name="list-outline" size={ICON_SIZE} color={color} />;
-    case "news":
-      return <Ionicons name="newspaper-outline" size={ICON_SIZE} color={color} />;
-    default:
-      return <Ionicons name="document-text-outline" size={ICON_SIZE} color={color} />;
+/**
+ * The five tabs' icons (DESIGN.md §14; redrawn 4 Dec 2026, when the line icons read as a
+ * spreadsheet): a horse's head for the Yard, a chequered flag for Racing, a folded paper for
+ * News, a rosette for the Office's standings and money, a house for Home. The active one is
+ * filled and sits on a warm glow; the rest are outlines.
+ */
+const ICONS: Record<
+  string,
+  {
+    on: ComponentProps<typeof MaterialCommunityIcons>["name"];
+    off: ComponentProps<typeof MaterialCommunityIcons>["name"];
   }
+> = {
+  index: { on: "home-variant", off: "home-variant-outline" },
+  yard: { on: "horse-variant", off: "horse-variant" },
+  racing: { on: "flag-checkered", off: "flag-outline" },
+  news: { on: "newspaper-variant", off: "newspaper-variant-outline" },
+  office: { on: "seal-variant", off: "seal" },
+};
+
+function TabIcon({ route, color, focused }: { route: string; color: string; focused: boolean }) {
+  const icon = ICONS[route] ?? { on: "circle", off: "circle-outline" };
+  return (
+    <View style={[styles.iconWrap, focused && styles.iconWrapOn]}>
+      {focused ? (
+        <LinearGradient
+          colors={["rgba(255,169,76,0.28)", "rgba(240,138,36,0.10)"]}
+          start={{ x: 0.5, y: 0 }}
+          end={{ x: 0.5, y: 1 }}
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
+      <MaterialCommunityIcons
+        name={focused ? icon.on : icon.off}
+        size={focused ? ICON_SIZE + 2 : ICON_SIZE}
+        color={color}
+        style={focused ? styles.iconOn : undefined}
+      />
+    </View>
+  );
 }
 
-/** Home · Yard · Racing · News · Office. Active in the accent, the rest faint. */
 export function BottomTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
   return (
@@ -58,7 +83,7 @@ export function BottomTabBar({ state, descriptors, emitter, navigateToTab }: Tab
             }}
             style={styles.tab}
           >
-            <TabIcon route={route.name} color={color} />
+            <TabIcon route={route.name} color={color} focused={focused} />
             <Label color={color} style={styles.label}>
               {label}
             </Label>
@@ -86,6 +111,20 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: lines.header,
   },
-  tab: { flex: 1, alignItems: "center", gap: 3, paddingVertical: 4, minHeight: 44 },
+  tab: { flex: 1, alignItems: "center", gap: 2, paddingVertical: 2, minHeight: 48 },
+  iconWrap: {
+    width: 44,
+    height: 30,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  iconWrapOn: { borderWidth: 1, borderColor: "rgba(255,169,76,0.35)" },
+  iconOn: {
+    textShadowColor: "rgba(255,169,76,0.55)",
+    textShadowRadius: 8,
+    textShadowOffset: { width: 0, height: 0 },
+  },
   label: { textTransform: "none", letterSpacing: 0 },
 });
