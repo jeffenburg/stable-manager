@@ -28,14 +28,15 @@ function sorted(table: readonly TrainerRow[], stat: Stat): TrainerRow[] {
     return rows.sort(
       (a, b) => b.wins - a.wins || b.prize - a.prize || a.name.localeCompare(b.name),
     );
-  // Strike rate needs a few runs to mean anything: yards under ten runs go to the back.
-  return rows.sort((a, b) => {
-    const am = a.runs >= 10 ? 1 : 0;
-    const bm = b.runs >= 10 ? 1 : 0;
-    return (
-      bm - am || strikeRate(b) - strikeRate(a) || b.wins - a.wins || a.name.localeCompare(b.name)
-    );
-  });
+  // Strike rate alone, wins splitting ties; a yard that has run once and won ranks first
+  // (3 Dec 2026: a ten-run qualification put the player's small yard last at 25%).
+  return rows.sort(
+    (a, b) =>
+      strikeRate(b) - strikeRate(a) ||
+      b.wins - a.wins ||
+      b.prize - a.prize ||
+      a.name.localeCompare(b.name),
+  );
 }
 
 export function ordinal(n: number): string {
@@ -72,7 +73,7 @@ export function ChampionshipTable({ world }: { world: World }) {
           ? "The championship: decided on prize money won this season."
           : stat === "wins"
             ? "Ranked by wins, prize money splitting ties; the title is still decided on prize money."
-            : "Ranked by strike rate; yards with ten runs or more rank first."}
+            : "Ranked by wins per run, wins splitting ties; the title is still decided on prize money."}
       </Caption>
       <Pane paddingVertical={2} paddingHorizontal={12}>
         {rows.map((row, i) => (
