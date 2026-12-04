@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { formatMoney, formatPersonShort, formatShortDate } from "../../lib/format";
 import { personRoleWords, signOff } from "../../lib/people";
+import { showToast } from "../../state/toast-store";
 import { useWorldStore } from "../../state/world-store";
 import {
   BodyText,
@@ -29,7 +30,13 @@ export default function MessageScreen() {
   const world = useWorldStore((s) => s.world);
   const markRead = useWorldStore((s) => s.markRead);
   const decideInjury = useWorldStore((s) => s.decideInjury);
+  const acceptAim = useWorldStore((s) => s.acceptAim);
   const message = useMemo(() => world?.messages.find((m) => m.id === id) ?? null, [world, id]);
+  // The race a message names: its result once run, its card before (4 Dec 2026, when every race button opened a result).
+  const race = useMemo(
+    () => (message?.race_id ? world?.races.find((r) => r.id === message.race_id) : undefined),
+    [world, message],
+  );
   const from = useMemo(
     () => (message?.from_person ? world?.people.find((p) => p.id === message.from_person) : null),
     [world, message],
@@ -94,15 +101,28 @@ export default function MessageScreen() {
               onPress={() => router.push({ pathname: "/horse/[id]", params: { id: horse.id } })}
             />
           ) : null}
+          {message.race_id && message.actions.includes("aim") ? (
+            <Button
+              label="Aim at it"
+              flex
+              onPress={() => {
+                acceptAim(message.id);
+                showToast("Aimed", race ? race.name : undefined);
+              }}
+            />
+          ) : null}
           {message.race_id && !(message.kind === "injury" && message.actions.length > 0) ? (
             <Button
-              label="Result"
+              label={race?.status === "run" ? "Result" : "Race card"}
+              variant={message.actions.includes("aim") ? "secondary" : "primary"}
               flex
               onPress={() =>
-                router.push({
-                  pathname: "/race/live/[id]",
-                  params: { id: message.race_id ?? "", mode: "result" },
-                })
+                race?.status === "run"
+                  ? router.push({
+                      pathname: "/race/live/[id]",
+                      params: { id: message.race_id ?? "", mode: "result" },
+                    })
+                  : router.push({ pathname: "/race/[id]", params: { id: message.race_id ?? "" } })
               }
             />
           ) : null}

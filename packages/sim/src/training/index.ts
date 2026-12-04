@@ -1,4 +1,13 @@
 export {
+  AFTERMATH,
+  AIM_ACTION,
+  acceptAim,
+  aftermathNote,
+  raceAftermath,
+  type Suggestion,
+  suggestTarget,
+} from "./aftermath";
+export {
   DEVELOPMENT,
   type DevelopmentEvent,
   developHorse,

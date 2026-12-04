@@ -21,6 +21,7 @@ import { runRace } from "../racing/results";
 import { createRng } from "../rng";
 import type { IsoDate, World } from "../schema";
 import { addDays } from "../time/date";
+import { raceAftermath } from "../training/aftermath";
 import { developWorld, isDevelopmentDay } from "../training/development";
 import { applyTraining, regimeFor, regimeIndex } from "../training/regimes";
 import { targetsDay } from "../training/target";
@@ -151,6 +152,8 @@ export function tickDay(world: World): DayTick {
   const trained = applyTraining(w, date, rng.fork("training"), racing);
   w = trained.world;
   events.push(trained.event);
+  // Two days after a run of ours: how the horse came out of it, and a next target (DESIGN.md §6).
+  w = raceAftermath(w, date);
 
   // Late owners whose grace period ends today settle up.
   w = settleArrears(w, date, flow);

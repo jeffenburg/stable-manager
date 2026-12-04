@@ -21,6 +21,7 @@ import {
   SCHEMA_VERSION,
   type SilksSpec,
   settleLot,
+  acceptAim as simAcceptAim,
   buyHorse as simBuyHorse,
   decideInjury as simDecideInjury,
   enterHorse as simEnterHorse,
@@ -187,6 +188,8 @@ export interface WorldState {
   setTarget: (horseId: string, raceId: string | null) => void;
   /** The vet's options on an injury message: rest, treat or retire. */
   decideInjury: (messageId: string, decision: InjuryDecision) => void;
+  /** Take the assistant's suggested target from a message (DESIGN.md §6 "After a race"). */
+  acceptAim: (messageId: string) => void;
   /** Follow a horse with a note (DESIGN.md §12), or stop following it. */
   follow: (horseId: string, note: string, reason: string | null) => void;
   unfollow: (horseId: string) => void;
@@ -670,6 +673,12 @@ export const useWorldStore = create<WorldState>((set, get) => {
       const { world } = get();
       if (!world) return;
       commit(simMarkAllRead(world));
+    },
+
+    acceptAim: (messageId) => {
+      const { world } = get();
+      if (!world) return;
+      commit(simAcceptAim(world, messageId));
     },
 
     follow: (horseId, note, reason) => {
