@@ -38,7 +38,7 @@ import {
 } from "../../../lib/replay";
 import { placingWords } from "../../../lib/tick-log";
 import { conditionWords } from "../../../lib/unsaddling";
-import { usePrefsStore } from "../../../state/prefs-store";
+import { type RaceSpeed, usePrefsStore } from "../../../state/prefs-store";
 import { usePreviewStore } from "../../../state/preview-store";
 import { useRaceLog } from "../../../state/race-log";
 import { useSeenStore } from "../../../state/seen-store";
@@ -60,7 +60,6 @@ import {
   type,
 } from "../../../ui";
 
-type Speed = 1 | 2 | 4;
 type Phase = "running" | "frozen" | "result";
 
 /** Commentary lines kept on screen; older ones have faded out. */
@@ -88,6 +87,8 @@ export default function LiveRaceScreen() {
   const view = useRef<RaceViewHandle>(null);
   const showEnergy = usePrefsStore((s) => s.showEnergy);
   const showSprites = usePrefsStore((s) => s.showSprites);
+  const savedSpeed = usePrefsStore((s) => s.raceSpeed);
+  const setRaceSpeed = usePrefsStore((s) => s.setRaceSpeed);
   const unsaddled = useSeenStore((s) => (id ? !!s.unsaddled[id] : false));
   const markUnsaddled = useSeenStore((s) => s.markUnsaddled);
   const storedLog = useRaceLog(id, mode === "preview");
@@ -136,7 +137,12 @@ export default function LiveRaceScreen() {
 
   const S = data?.log.segments.length ?? 1;
   const [phase, setPhase] = useState<Phase>(mode === "result" ? "result" : "running");
-  const [speed, setSpeed] = useState<Speed>(1);
+  // The speed the player last chose, kept across races and restarts.
+  const [speed, setSpeedState] = useState<RaceSpeed>(savedSpeed);
+  const setSpeed = (s: RaceSpeed) => {
+    setSpeedState(s);
+    setRaceSpeed(s);
+  };
   const [passed, setPassed] = useState(mode === "result" ? S : 0);
   const [tenths, setTenths] = useState(
     mode === "result" && data ? Math.floor(data.model.total * 10) : 0,
@@ -155,7 +161,6 @@ export default function LiveRaceScreen() {
   // "Another" replaces the route with a new race id: start that one from the off.
   useEffect(() => {
     setPhase(mode === "result" ? "result" : "running");
-    setSpeed(1);
     setPassed(0);
     setTenths(0);
     setExpanded(false);

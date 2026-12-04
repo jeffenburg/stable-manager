@@ -1,6 +1,9 @@
 import { create } from "zustand";
 
-/** Player preferences. In memory for now; persisted with saves later. */
+/** The race view's playback speed, as a multiple of real time. */
+export type RaceSpeed = 1 | 2 | 4;
+
+/** Player preferences, kept on the device across restarts (DESIGN.md §14). */
 export interface PrefsState {
   /** Show the numeric band (mean ± sd) beside perceived attributes (DESIGN.md §5, §19). */
   showRanges: boolean;
@@ -11,13 +14,77 @@ export interface PrefsState {
   /** The procedural runner sprites in the race view (DESIGN.md §8 "Third pass"); off shows the discs. */
   showSprites: boolean;
   setShowSprites: (value: boolean) => void;
+  /** The speed the player last watched a race at; the next race starts there (3 Dec 2026). */
+  raceSpeed: RaceSpeed;
+  setRaceSpeed: (value: RaceSpeed) => void;
 }
 
-export const usePrefsStore = create<PrefsState>((set) => ({
-  showRanges: true,
-  setShowRanges: (showRanges) => set({ showRanges }),
-  showEnergy: true,
-  setShowEnergy: (showEnergy) => set({ showEnergy }),
-  showSprites: true,
-  setShowSprites: (showSprites) => set({ showSprites }),
-}));
+type Saved = Pick<PrefsState, "showRanges" | "showEnergy" | "showSprites" | "raceSpeed">;
+const DEFAULTS: Saved = { showRanges: true, showEnergy: true, showSprites: true, raceSpeed: 1 };
+const KEY = "prefs";
+
+/**
+ * The device's key-value store from expo-sqlite, loaded lazily so the store module can be
+ * imported where there is no native module (tests); there the preferences stay in memory.
+ */
+function storage(): {
+  getItemSync(k: string): string | null;
+  setItemSync(k: string, v: string): void;
+} | null {
+  try {
+    // biome-ignore lint/suspicious/noExplicitAny: the module's shape is checked below
+    const mod = require("expo-sqlite/kv-store") as any;
+    const s = mod.Storage ?? mod.default;
+    return s && typeof s.getItemSync === "function" ? s : null;
+  } catch {
+    return null;
+  }
+}
+
+function load(): Saved {
+  try {
+    const raw = storage()?.getItemSync(KEY);
+    if (!raw) return DEFAULTS;
+    const parsed = JSON.parse(raw) as Partial<Saved>;
+    return {
+      showRanges: typeof parsed.showRanges === "boolean" ? parsed.showRanges : DEFAULTS.showRanges,
+      showEnergy: typeof parsed.showEnergy === "boolean" ? parsed.showEnergy : DEFAULTS.showEnergy,
+      showSprites:
+        typeof parsed.showSprites === "boolean" ? parsed.showSprites : DEFAULTS.showSprites,
+      raceSpeed:
+        parsed.raceSpeed === 1 || parsed.raceSpeed === 2 || parsed.raceSpeed === 4
+          ? parsed.raceSpeed
+          : DEFAULTS.raceSpeed,
+    };
+  } catch {
+    return DEFAULTS;
+  }
+}
+
+function save(state: PrefsState): void {
+  try {
+    const saved: Saved = {
+      showRanges: state.showRanges,
+      showEnergy: state.showEnergy,
+      showSprites: state.showSprites,
+      raceSpeed: state.raceSpeed,
+    };
+    storage()?.setItemSync(KEY, JSON.stringify(saved));
+  } catch {
+    // The preference stays for this session only.
+  }
+}
+
+export const usePrefsStore = create<PrefsState>((set, get) => {
+  const update = (patch: Partial<Saved>) => {
+    set(patch);
+    save(get());
+  };
+  return {
+    ...load(),
+    setShowRanges: (showRanges) => update({ showRanges }),
+    setShowEnergy: (showEnergy) => update({ showEnergy }),
+    setShowSprites: (showSprites) => update({ showSprites }),
+    setRaceSpeed: (raceSpeed) => update({ raceSpeed }),
+  };
+});
