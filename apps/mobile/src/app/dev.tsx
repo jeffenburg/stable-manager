@@ -179,8 +179,8 @@ export default function DevScreen() {
           disabled={!world}
           onPress={() => {
             if (!world) return;
-            // A Group 1 on a synthetic field, opened straight into the big-day scene.
-            const preview = previewRace(world, previewSeed(), "group1");
+            // A Group 1 on a synthetic field with one runner as ours, straight into the big-day scene.
+            const preview = previewRace(world, previewSeed(), "group1", true);
             if (!preview) return;
             setPreview(preview);
             router.push({
@@ -190,7 +190,7 @@ export default function DevScreen() {
           }}
           style={({ pressed }) => [styles.button, (pressed || !world) && styles.buttonPressed]}
         >
-          <Text style={styles.buttonLabel}>Group 1 test run</Text>
+          <Text style={styles.buttonLabel}>Group 1 test run (with our runner)</Text>
         </Pressable>
       </View>
 

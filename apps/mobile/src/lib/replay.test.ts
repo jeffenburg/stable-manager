@@ -159,7 +159,7 @@ describe("second pass: effort, stride and camera helpers", () => {
         expect(e[0]).toBe(100);
       }
       for (const ev of m.event) expect(ev).toHaveLength(S);
-      expect(typeof m.tightFinish).toBe("boolean");
+      expect(typeof m.photoFinish).toBe("boolean");
     }
   });
 

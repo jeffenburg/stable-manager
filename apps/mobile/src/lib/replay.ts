@@ -35,10 +35,8 @@ export const VIEW = {
   /** The camera zooms in to this scale over the last furlongs. */
   zoomMax: 1.35,
   zoomFurlongs: 2,
-  /** Half speed for the last 50 m when the first two are within a length at the furlong pole. */
-  slowMoFurlongs: 0.25,
-  slowMoFactor: 0.5,
-  tightAtPoleLengths: 1,
+  /** The photographer's flash as the leader crosses the line in a tight finish (4 Dec 2026). */
+  photoFlashMs: 420,
   /** How fast the camera and the zoom ease toward their targets, per second. */
   cameraEase: 6,
   zoomEase: 3,
@@ -79,8 +77,8 @@ export interface ReplayModel {
   energy: number[][];
   /** Per runner, the RACE_EVENT code for each segment (one fewer than the samples). */
   event: number[][];
-  /** The first two were within a length at the last boundary before the line. */
-  tightFinish: boolean;
+  /** A neck or less in it at the line: the finish gets the photo flash. */
+  photoFinish: boolean;
 }
 
 export function replayModel(log: RaceLog): ReplayModel {
@@ -102,10 +100,10 @@ export function replayModel(log: RaceLog): ReplayModel {
   const event = log.runners.map((_, i) =>
     Array.from({ length: S }, (_, k) => logCell(log, "event", i, k)),
   );
-  // The last boundary before the line: within a length there and the finish is close.
-  const atPole = pos.map((p) => p[S - 1] ?? 0).sort((a, b) => b - a);
-  const tightFinish =
-    atPole.length >= 2 && (atPole[0] ?? 0) - (atPole[1] ?? 0) <= VIEW.tightAtPoleLengths * LENGTH_F;
+  // A neck or less between the first two at the line.
+  const photoFinish =
+    log.result.lengths_behind.length >= 2 &&
+    (log.result.lengths_behind[1] ?? 0) <= VIEW.tightLengths;
   // Each runner reaches the line at its last-segment speed from where the winner's time left it.
   const total = times[S] ?? 0;
   const lineTimes = pos.map((p) => {
@@ -124,7 +122,7 @@ export function replayModel(log: RaceLog): ReplayModel {
     total,
     energy,
     event,
-    tightFinish,
+    photoFinish,
   };
 }
 

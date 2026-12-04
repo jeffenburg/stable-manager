@@ -196,7 +196,8 @@ export const RaceView = memo(
     const cam = useSharedValue(Number.NaN);
     const scale = useSharedValue(startAtLine ? VIEW.zoomMax : 1);
     const shake = useSharedValue(0);
-    const slowMo = useSharedValue(0);
+    /** The photo flash: 1 as the leader crosses the line in a tight finish, fading at once. */
+    const flash = useSharedValue(0);
 
     useEffect(() => {
       playingSv.value = playing;
@@ -229,15 +230,20 @@ export const RaceView = memo(
       const dt = (frame.timeSincePreviousFrame ?? 16) / 1000;
       const w = widthSv.value;
       if (w <= 0) return;
-      // Race time: half speed for the last 50 m of a tight finish. The ease-down past the
-      // line always plays out, paused or not.
+      // Race time. The ease-down past the line always plays out, paused or not. A tight
+      // finish gets the photographer's flash as the leader crosses the line.
       let lead = leaderPosAt(t.value);
-      const tightNow = model.tightFinish && lead > model.distance_f - VIEW.slowMoFurlongs;
-      slowMo.value = tightNow && t.value < total ? 1 : 0;
       if ((playingSv.value || t.value >= total) && t.value < end) {
-        const mult = speedSv.value * (tightNow ? VIEW.slowMoFactor : 1);
-        t.value = Math.min(t.value + dt * mult, end);
+        const before = t.value;
+        t.value = Math.min(t.value + dt * speedSv.value, end);
         lead = leaderPosAt(t.value);
+        if (model.photoFinish && before < total && t.value >= total) {
+          flash.value = 1;
+          flash.value = withTiming(0, {
+            duration: VIEW.photoFlashMs,
+            easing: Easing.out(Easing.quad),
+          });
+        }
       }
       // Zoom and camera ease toward their targets; the first frame snaps.
       const left = model.distance_f - lead;
@@ -303,11 +309,7 @@ export const RaceView = memo(
         { translateY: shake.value * Math.cos(t.value * 131) },
       ],
     }));
-    // The strip breathes with the stride during the slow-motion finish.
-    const pulseStyle = useAnimatedStyle(() => {
-      const phase = (t.value / 0.45) * Math.PI * 2;
-      return { opacity: slowMo.value * 0.07 * (0.5 + 0.5 * Math.sin(phase)) };
-    });
+    const flashStyle = useAnimatedStyle(() => ({ opacity: flash.value * 0.85 }));
 
     const sceneSpec = useMemo(
       () => sceneFor(scene ?? { seed: "plain", prestige, crowd: 0 }),
@@ -372,7 +374,7 @@ export const RaceView = memo(
             : null}
         </Animated.View>
         <Animated.View
-          style={[StyleSheet.absoluteFill, styles.pulse, pulseStyle]}
+          style={[StyleSheet.absoluteFill, styles.flash, flashStyle]}
           pointerEvents="none"
         />
       </View>
@@ -404,11 +406,6 @@ function FarLayer({
 }) {
   const par = VIEW.farParallax;
   const tiles = Math.ceil(width / FAR_TILE) + 2;
-  const tileStyle = useAnimatedStyle(() => {
-    const px = camLeft.value * PX_PER_FURLONG * par;
-    const shift = ((px % FAR_TILE) + FAR_TILE) % FAR_TILE;
-    return { transform: [{ translateX: -shift }] };
-  });
   // The stand's right end meets the post where the camera stops at the line.
   const camFinal = cameraLeft(distance, width, distance, VIEW.zoomMax);
   const standRight = VIEW.postAnchor * width + camFinal * PX_PER_FURLONG * par;
@@ -435,17 +432,49 @@ function FarLayer({
   }, [spec.jumping, bob]);
   return (
     <View style={styles.far} pointerEvents="none">
-      <Animated.View style={[styles.farTiles, { width: FAR_TILE * tiles }, tileStyle]}>
+      <View style={[styles.farTiles, { width: FAR_TILE * tiles }]}>
         {indexes.map((i) => (
-          <View key={i} style={{ position: "absolute", left: i * FAR_TILE, bottom: 0 }}>
-            <FarTile spec={spec} width={FAR_TILE} index={i} bob={bob} />
-          </View>
+          <FarTileSlot key={i} index={i} tiles={tiles} camLeft={camLeft} spec={spec} bob={bob} />
         ))}
-      </Animated.View>
+      </View>
       <Animated.View style={[styles.stand, standStyle]}>
         <StandBlock spec={spec} bob={bob} />
       </Animated.View>
     </View>
+  );
+}
+
+/**
+ * One tile of the far strip. The tiles differ (each has its own trees and people), so the
+ * strip cannot wrap by a single tile width as it used to: the crowd jumped every 260 px
+ * (4 Dec 2026). Each tile now rides round the whole strip on its own, leaving at the left
+ * edge and re-entering off the right, so the scenery repeats with the strip's period and
+ * nothing moves but the scroll.
+ */
+function FarTileSlot({
+  index,
+  tiles,
+  camLeft,
+  spec,
+  bob,
+}: {
+  index: number;
+  tiles: number;
+  camLeft: SharedValue<number>;
+  spec: SceneSpec;
+  bob: SharedValue<number>;
+}) {
+  const par = VIEW.farParallax;
+  const period = tiles * FAR_TILE;
+  const style = useAnimatedStyle(() => {
+    const px = camLeft.value * PX_PER_FURLONG * par;
+    const x = ((((index * FAR_TILE - px) % period) + period) % period) - FAR_TILE;
+    return { transform: [{ translateX: x }] };
+  });
+  return (
+    <Animated.View style={[styles.farTileSlot, style]}>
+      <FarTile spec={spec} width={FAR_TILE} index={index} bob={bob} />
+    </Animated.View>
   );
 }
 
@@ -896,6 +925,7 @@ const styles = StyleSheet.create({
   },
   far: { position: "absolute", top: 0, left: 0, right: 0, height: FAR_RAIL_Y },
   farTiles: { position: "absolute", left: 0, bottom: FAR_RAIL_Y - FAR_GROUND_Y, height: 40 },
+  farTileSlot: { position: "absolute", left: 0, bottom: 0 },
   stand: { position: "absolute", left: 0, bottom: FAR_RAIL_Y - FAR_GROUND_Y },
   track: {
     position: "absolute",
@@ -906,7 +936,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   trackShade: { position: "absolute", top: 0, left: 0, right: 0, height: 56 },
-  pulse: { backgroundColor: "#ffffff" },
+  flash: { backgroundColor: "#ffffff" },
   rail: {
     position: "absolute",
     left: 0,

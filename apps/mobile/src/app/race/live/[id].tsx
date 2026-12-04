@@ -107,7 +107,7 @@ export default function LiveRaceScreen() {
     const names = horses.map((h, i) => h?.name ?? `No ${i + 1}`);
     const ours = new Set<number>();
     horses.forEach((h, i) => {
-      if (h && h.stable_id === playerStableId) ours.add(i);
+      if (h && (h.stable_id === playerStableId || h.id === preview?.ours)) ours.add(i);
     });
     const runs = world.runs.filter((r) => r.race_id === id);
     const jockeys = log.runners.map((hid) => {
@@ -304,10 +304,10 @@ export default function LiveRaceScreen() {
                   }
                 />
                 <Button
-                  label={ours.size > 0 && !unsaddled ? "Unsaddle" : "Done"}
+                  label={ours.size > 0 && !unsaddled && mode !== "preview" ? "Unsaddle" : "Done"}
                   flex
                   onPress={() => {
-                    if (ours.size > 0 && !unsaddled) {
+                    if (ours.size > 0 && !unsaddled && mode !== "preview") {
                       markUnsaddled(race.id);
                       router.replace({
                         pathname: "/race/unsaddling/[id]",
