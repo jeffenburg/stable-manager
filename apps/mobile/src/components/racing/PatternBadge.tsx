@@ -1,5 +1,5 @@
 import type { PatternLevel } from "@stable/sim";
-import { StyleSheet, View } from "react-native";
+import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { DisplayText } from "../../ui";
 
 /**
@@ -39,9 +39,11 @@ const LOOK: Record<PatternLevel, { bg: string; fg: string; border: string }> = {
 export function PatternBadge({
   level,
   large = false,
+  style,
 }: {
   level: PatternLevel | null | undefined;
   large?: boolean;
+  style?: StyleProp<ViewStyle>;
 }) {
   if (!level) return null;
   const look = LOOK[level];
@@ -52,6 +54,7 @@ export function PatternBadge({
         styles.badge,
         large && styles.large,
         { backgroundColor: look.bg, borderColor: look.border },
+        style,
       ]}
     >
       <DisplayText size={size} weight={800} uppercase tracking={0.06} color={look.fg}>

@@ -237,7 +237,7 @@ export default function RaceScreen() {
             {formatShortDate(fixture.date)} · {race.off_time} · {shortTrackName(track.name)}
           </DisplayText>
           <View style={styles.nameLine}>
-            <PatternBadge level={race.pattern_level} large />
+            <PatternBadge level={race.pattern_level} large style={styles.nameBadge} />
             <DisplayText
               size={type.screenTitleLong}
               weight={800}
@@ -405,7 +405,8 @@ function describeCourse(handedness: "left" | "right" | "straight", straightF: nu
 }
 
 const styles = StyleSheet.create({
-  nameLine: { flexDirection: "row", alignItems: "center", gap: 8 },
+  nameLine: { flexDirection: "row", alignItems: "baseline", gap: 8 },
+  nameBadge: { transform: [{ translateY: -3 }] },
   nameText: { flex: 1, minWidth: 0 },
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   back: {

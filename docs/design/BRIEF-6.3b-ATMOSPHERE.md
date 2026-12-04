@@ -6,8 +6,12 @@ sim. Everything here is built from events the tick already emits or can emit
 cheaply; nothing here changes the race engine or the economy. All copy is
 templated and deterministic from the seed, with voices, as the messages are.
 Add new design decisions to DESIGN.md first (§12 gains "The paper" and
-"Following horses"; §14 gains the screens), then build. One sub-step at a
-time; `pnpm check`; commit; stop for review.
+"Following horses"; §14 gains the News tab and the screens), then build.
+**Build §6 first**: the moment's weight is consumed by the paper (§1), the
+debriefs, the owner lines and the follow prompts (§4). Then §7 (the News tab
+and the paper's look), then §1–§5. One sub-step at a time; `pnpm check`;
+commit; stop for review. The News mockup is `docs/design/news.png` with its
+source in `docs/design/mockup-source/News.dc.html`.
 
 ## 1. The paper
 
@@ -36,11 +40,14 @@ A daily racing paper the player reads, mostly about other people.
   follow, and occasionally the player, flattering or not according to results.
   Three to five short paragraphs assembled from paragraph templates keyed on
   the week's events.
-- **Screen.** A **Paper** entry on Home under Today ("The paper · 3 stories")
-  opening a feed: today at the top, previous days below, the column pinned on
-  Saturdays. Items are read-only cards in the panel style; horses, races and
-  people in them open their pages. Unread count is not shown; the paper is
-  ambient, not a to-do.
+- **Screen.** The paper lives in the **News** tab (§7), in its own look. Its
+  sections: **Today** (the day's pieces, lead first), **Column** (Saturday's,
+  with the previous ones below), **Results** (the day's results by meeting:
+  race, winner, margin, jockey, SP once the market exists, our runners
+  highlighted; it is what racing people read first), **Following** (§4's list,
+  rendered in the paper), **Archive** (previous days). Home keeps a one-line
+  shortcut under Today ("The paper · 3 stories") that opens the News tab.
+  Unread counts are not shown; the paper is ambient, not a to-do.
 
 ## 2. The season
 
@@ -146,6 +153,26 @@ Test: the filly who had never won more than £4,000 finishes second for £20,000
 in a Listed trial. The tier is big day. Tom's note, the owner's message and the
 paper's line should all make you feel it. Then she wins a seller: routine, one
 line.
+
+## 7. The News tab and the paper's look
+
+News replaces Market in the footer: Home · Yard · Racing · News · Office
+(Market returns inside Racing when the sales arrive). The paper is its own
+visual object, per `docs/design/news.png`: a cream stock panel with a drop
+shadow between the standard dark header and footer; a serif masthead in a
+heavy Didone (Playfair Display 900) with dateline, issue number and today's
+going across the top and a double rule beneath; headlines in Playfair 700,
+body in Libre Baskerville (both via expo-font); kickers in the condensed face
+in a dark red (#7a2e12); hairline rules between pieces; a drop cap on the lead;
+a two-column lower deck with a rule between columns; italic bylines and
+captions; the paper's own tab strip (Today · Column · Results · Following ·
+Archive) in the condensed face with a dark underline. The masthead name is a
+placeholder ("The Sporting Gallop") until the owner picks one; it must not be
+a real publication's name. The paper's look appears nowhere else in the app.
+
+Photos are **optional for v1**: when built, a monochrome silhouette scene
+drawn from the race log (the finish, our horse nearest) on a dark halftone
+ground with a caption; until then, captions only.
 
 ## Done when
 
