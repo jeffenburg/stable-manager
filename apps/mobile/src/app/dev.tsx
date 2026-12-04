@@ -1,7 +1,9 @@
+import { silksFor } from "@stable/sim";
 import { Link, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ParadeRing, type ParadeRunner } from "../components/racing/ParadeRing";
 import { API_URL, DEFAULT_SEED } from "../config";
 import { previewRace, previewSeed } from "../lib/preview-race";
 import { DEFAULT_SILKS } from "../lib/silks-picker";
@@ -24,6 +26,11 @@ export default function DevScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const setPreview = usePreviewStore((s) => s.setPreview);
+  const [parade, setParade] = useState<{
+    raceId: string;
+    title: string;
+    runners: ParadeRunner[];
+  } | null>(null);
   const status = useWorldStore((s) => s.status);
   const seed = useWorldStore((s) => s.seed);
   const generationMs = useWorldStore((s) => s.generationMs);
@@ -174,7 +181,45 @@ export default function DevScreen() {
         >
           <Text style={styles.buttonLabel}>Random race</Text>
         </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          disabled={!world}
+          onPress={() => {
+            if (!world) return;
+            // A Group 1 on a synthetic field: the parade ring, then the race in the big-day scene.
+            const preview = previewRace(world, previewSeed(), "group1");
+            if (!preview) return;
+            setPreview(preview);
+            const names = new Map(world.horses.map((h) => [h.id, h]));
+            setParade({
+              raceId: preview.raceId,
+              title: `${world.races.find((r) => r.id === preview.raceId)?.name ?? "Group 1"} · test run`,
+              runners: preview.log.runners.map((id, i) => {
+                const horse = names.get(id);
+                return {
+                  silks: horse ? silksFor(world, horse) : null,
+                  number: i + 1,
+                  ours: i === 0,
+                };
+              }),
+            });
+          }}
+          style={({ pressed }) => [styles.button, (pressed || !world) && styles.buttonPressed]}
+        >
+          <Text style={styles.buttonLabel}>Group 1 test run</Text>
+        </Pressable>
       </View>
+      <ParadeRing
+        visible={parade !== null}
+        runners={parade?.runners ?? []}
+        title={parade?.title ?? ""}
+        onDone={() => {
+          const raceId = parade?.raceId;
+          setParade(null);
+          if (raceId)
+            router.push({ pathname: "/race/live/[id]", params: { id: raceId, mode: "preview" } });
+        }}
+      />
 
       <Text style={styles.section}>Display</Text>
       <View style={styles.row}>

@@ -13,9 +13,21 @@ export interface PreviewRace {
   seed: string;
 }
 
-export function previewRace(world: World, seed: string): PreviewRace | null {
+export function previewRace(
+  world: World,
+  seed: string,
+  /** "group1" for the big-day scene and the parade (the dev screen's test run); any race otherwise. */
+  want: "any" | "group1" | "pattern" = "any",
+): PreviewRace | null {
   const rng = createRng(`preview:${seed}`);
-  const scheduled = world.races.filter((r) => r.status === "scheduled");
+  const all = world.races.filter((r) => r.status === "scheduled");
+  const wanted =
+    want === "group1"
+      ? all.filter((r) => r.pattern_level === "group1")
+      : want === "pattern"
+        ? all.filter((r) => r.pattern_level !== null)
+        : all;
+  const scheduled = wanted.length > 0 ? wanted : all;
   for (let attempt = 0; attempt < 20 && scheduled.length > 0; attempt++) {
     const race = scheduled[rng.fork(`pick:${attempt}`).int(0, scheduled.length - 1)];
     if (!race) break;
