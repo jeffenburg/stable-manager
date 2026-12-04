@@ -29,6 +29,7 @@ import { PlayerHeader } from "../PlayerHeader";
 import { EntriesCalendar } from "./EntriesCalendar";
 import { FilterSheet } from "./FilterSheet";
 import { RaceList } from "./RaceList";
+import { SeasonView } from "./SeasonView";
 
 /**
  * The race finder (DESIGN.md §14 "Race finder"): the Racing tab's body, and on its own
@@ -38,11 +39,14 @@ import { RaceList } from "./RaceList";
  */
 export function RaceFinder({
   fixtureId,
+  initialView,
   horseId,
   back,
 }: {
   /** Home's "Local this week": the finder narrowed to one meeting. */
   fixtureId?: string;
+  /** Open on this view (Home's meeting line opens the Season). */
+  initialView?: "races" | "entries" | "season" | "market";
   /** From a horse's profile: only the races this horse could run in. */
   horseId?: string;
   /** Where the back arrow goes when the finder is its own screen. */
@@ -55,7 +59,9 @@ export function RaceFinder({
     horseId: horseId ?? null,
   });
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [view, setView] = useState<"races" | "entries" | "market">("races");
+  const [view, setView] = useState<"races" | "entries" | "season" | "market">(
+    initialView ?? "races",
+  );
 
   useEffect(() => {
     if (!fixtureId) return;
@@ -81,6 +87,7 @@ export function RaceFinder({
   const views = [
     { key: "races", label: "Races" },
     { key: "entries", label: "My entries" },
+    { key: "season", label: "Season" },
     { key: "market", label: "Market" },
   ] as const;
 
@@ -151,6 +158,14 @@ export function RaceFinder({
           {header}
           <PrivateSales />
         </ScrollView>
+      ) : view === "season" ? (
+        <SeasonView
+          header={header}
+          onOpenFixture={(id) => {
+            setFilters({ ...DEFAULT_FILTERS, fixtureId: id, horseId: horseId ?? null });
+            setView("races");
+          }}
+        />
       ) : (
         <View style={styles.calendar}>
           {header}

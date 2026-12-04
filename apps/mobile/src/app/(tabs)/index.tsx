@@ -82,10 +82,17 @@ export default function HomeScreen() {
           >
             {formatShortDate(date)}
           </DisplayText>
-          <BodyText size={type.row} color={colors.textSoft} style={shadow.text}>
-            Week {seasonWeek(world)} of the season
-            {meeting ? ` · ${meetingLine(meeting)}` : ""}
-          </BodyText>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open the season"
+            onPress={() => router.push({ pathname: "/(tabs)/racing", params: { view: "season" } })}
+            hitSlop={6}
+          >
+            <BodyText size={type.row} color={colors.textSoft} style={shadow.text}>
+              Week {seasonWeek(world)} of the season
+              {meeting ? ` · ${meetingLine(meeting)}` : ""} ›
+            </BodyText>
+          </Pressable>
         </View>
       </View>
 
