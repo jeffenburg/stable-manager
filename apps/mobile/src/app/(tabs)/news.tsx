@@ -1,4 +1,4 @@
-import { formatLengths, paperPieces } from "@stable/sim";
+import { columnDays, columnFor, columnist, formatLengths, paperPieces } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -45,6 +45,16 @@ export default function NewsScreen() {
   const pieces = useMemo(
     () => (world && latest ? paperPieces(world, latest) : []),
     [world, latest],
+  );
+
+  const columns = useMemo(
+    () =>
+      world
+        ? columnDays(world)
+            .map((d) => columnFor(world, d))
+            .filter((x): x is NonNullable<typeof x> => x !== null)
+        : [],
+    [world],
   );
   if (!world) return null;
   const ordinal = (n: number) => {
@@ -190,14 +200,49 @@ export default function NewsScreen() {
           )
         ) : null}
         {section === "column" ? (
-          <>
-            <Kicker>The column · Saturdays</Kicker>
-            <Headline size={20}>No column yet</Headline>
-            <Body style={styles.lead}>
-              A named writer with opinions on the handicapper, the going, a yard in form and a horse
-              to follow, every Saturday, comes with the paper's next build.
-            </Body>
-          </>
+          columns.length === 0 ? (
+            <>
+              <Kicker>The column · Saturdays</Kicker>
+              <Headline size={20}>No column yet</Headline>
+              <Body style={styles.lead}>
+                {columnist(world)} writes on Saturdays once the season has a week of racing in it.
+              </Body>
+            </>
+          ) : (
+            columns.map((c, i) => (
+              <View key={c.date}>
+                {i > 0 ? <Rule /> : null}
+                <Kicker>
+                  {i === 0 ? "The column" : "Earlier"} · {paperDateline(c.date)}
+                </Kicker>
+                <Headline size={i === 0 ? 22 : 16}>{c.headline}</Headline>
+                <Byline>By {c.writer}</Byline>
+                {c.paragraphs.map((p, j) => (
+                  <Pressable
+                    key={`${c.date}/${p.topic}/${p.text.slice(0, 24)}`}
+                    accessibilityRole={p.horse_id ? "button" : undefined}
+                    disabled={!p.horse_id}
+                    onPress={() =>
+                      p.horse_id
+                        ? router.push({ pathname: "/horse/[id]", params: { id: p.horse_id } })
+                        : undefined
+                    }
+                  >
+                    {i === 0 && j === 0 ? (
+                      <View style={styles.leadBody}>
+                        <Text style={styles.dropCap}>{p.text.charAt(0)}</Text>
+                        <Body style={styles.leadText}>{p.text.slice(1)}</Body>
+                      </View>
+                    ) : (
+                      <Body size={i === 0 ? 12 : 11} style={styles.lead}>
+                        {p.text}
+                      </Body>
+                    )}
+                  </Pressable>
+                ))}
+              </View>
+            ))
+          )
         ) : null}
         {section === "following" ? (
           <>
