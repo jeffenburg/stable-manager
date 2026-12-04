@@ -36,7 +36,7 @@ describe("the paper's writers", () => {
         expect(p.body.length).toBeGreaterThan(60);
         expect(p.body).toMatch(/\.$/);
         expect(p.kicker).toContain("·");
-        expect(p.race_id).toBeTruthy();
+        expect(p.race_id || p.horse_id || p.stable_id).toBeTruthy();
       }
     }
   });

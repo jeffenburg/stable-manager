@@ -1,7 +1,9 @@
 import { formatDistance } from "../generate/calendar";
 import { formatLengths } from "../racing/commentary";
+import { parSpeed } from "../racing/engine";
 import { createRng, type Rng } from "../rng";
 import type { IsoDate, PatternLevel, Race, Run, World } from "../schema";
+import { addDays, isoWeekday } from "../time/date";
 
 /**
  * The paper's writers (DESIGN.md §12 "The paper", brief 6.3b §1; built 4 Dec 2026). Each
@@ -19,7 +21,12 @@ export type PieceKind =
   | "our_career_day"
   | "our_big_day"
   | "our_first_winner"
-  | "our_pattern_winner";
+  | "our_pattern_winner"
+  | "fast_time"
+  | "yards_in_form"
+  | "handicapper_rises"
+  | "big_sale"
+  | "our_losing_run";
 
 export interface PaperPiece {
   id: string;
@@ -474,6 +481,8 @@ export function paperPieces(world: World, date: IsoDate): PaperPiece[] {
     }
   }
 
+  candidates.push(...extraPieces(day, rng.fork("extra"), byRace));
+
   // Rank and cut: a feature about ourselves leads when it has earned it; the rest by weight.
   candidates.sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id));
   const max = bigDay ? PAPER_RULES.piecesPerDay.bigDay : PAPER_RULES.piecesPerDay.max;
@@ -511,4 +520,297 @@ export function paperPieces(world: World, date: IsoDate): PaperPiece[] {
     }
   }
   return chosen;
+}
+
+/**
+ * The further sources (DESIGN.md §12; built 4 Dec 2026): a fast time against the standard,
+ * the yards in and out of form on a Monday, the handicapper's biggest rises on his Tuesday,
+ * a big private sale, and a long losing run of ours, noted drily once at each fifteen.
+ */
+export const PAPER_EXTRA = {
+  /** A winner's time this share under the standard for the trip and ground is a fast time. */
+  fastTimeShare: 0.02,
+  /** A sale at or above this is news on the day. */
+  bigSale: 25_000,
+  /** The yards' form is reckoned over this many days, and needs this many runs. */
+  formDays: 14,
+  formMinRuns: 6,
+  /** The handicapper's rises worth a line, and how many. */
+  riseAtLeast: 4,
+  risesShown: 3,
+  /** A losing run of ours is noted at each multiple of this. */
+  losingRunEvery: 15,
+} as const;
+
+function extraPieces(day: Day, rng: Rng, byRace: Map<string, Run[]>): PaperPiece[] {
+  const { world, date } = day;
+  const out: PaperPiece[] = [];
+  const weekday = isoWeekday(date);
+  const logs = new Map(world.race_logs.map((r) => [r.id, r.log]));
+
+  // A fast time: the winner's time against the standard for the trip, ground and surface.
+  for (const [raceId, runs] of byRace) {
+    const f = facts(day, raceId, runs);
+    const log = logs.get(raceId);
+    if (!f || !log) continue;
+    const first = f.runs[0];
+    if (!first) continue;
+    const par = f.race.distance_f / parSpeed(f.race.distance_f, first.going, first.surface);
+    const under = par - log.result.time_s;
+    if (under >= par * PAPER_EXTRA.fastTimeShare) {
+      const secs = under.toFixed(1);
+      const prng = rng.fork(`time:${raceId}`);
+      out.push({
+        id: `${raceId}/time`,
+        kind: "fast_time",
+        kicker: `The clock · ${f.short}`,
+        headline: pick(prng.fork("h"), [
+          `${f.winner} stops the clock at ${f.short}`,
+          `Fast time from ${f.winner}`,
+          `${f.winner} ${secs}s under standard`,
+          `The clock says ${f.winner} is good`,
+          `${f.winner} quick in every sense`,
+          `Time to take notice of ${f.winner}`,
+          `${f.winner} sets the watches going`,
+          `A time to remember from ${f.winner}`,
+        ]),
+        dateline: `${f.short}, ${day.weekday}`,
+        body: pick<Tmpl>(prng.fork("b"), [
+          (x) =>
+            `${x.winner} won over ${x.distance} at ${x.track} in a time ${secs} seconds under the standard for the trip and the ground, which is the kind of number that makes the clock-watchers put down their sandwiches. ${x.second} was ${x.margin} back and ran a fast time too; the winner ran a faster one.`,
+          (x) =>
+            `Forget the margin: the time is the story. ${x.winner} covered ${x.distance} at ${x.short} ${secs} seconds inside standard, ${x.jockey} up, and the form of the race will look better every week.`,
+          (x) =>
+            `The ${x.race.race_type} at ${x.track} was run in ${secs} seconds under standard and ${x.winner} ran it. ${x.trainer} said the horse had been working well. The clock said more.`,
+          (x) =>
+            `${x.winner}'s win at ${x.short} would have been ordinary at the margin, ${x.margin}, and was anything but on the clock: ${secs} seconds under standard over ${x.distance}. Whoever finished behind ran well too, and lost.`,
+          (x) =>
+            `Those who judge a race by its time had a good afternoon at ${x.track}: ${x.winner} beat the standard for ${x.distance} by ${secs} seconds. ${x.yard} will be wondering how good this one is. So are we.`,
+          (x) =>
+            `A quick race and a quick horse. ${x.winner}, ${secs} seconds inside standard at ${x.short}, ${x.second} chasing in vain. Keep the result; it will be quoted.`,
+          (x) =>
+            `The stopwatch does not care who you are, which is why ${x.winner}'s time at ${x.track}, ${secs} seconds under the standard, matters more than the ${x.margin} between first and second.`,
+          (x) =>
+            `${x.trainer}'s ${x.winner} ran the fastest time of the day at ${x.short} and one of the fastest of the week anywhere: ${secs} seconds under standard over ${x.distance}. The handicapper reads the clock too.`,
+        ])(f),
+        horse_id: f.winnerId,
+        race_id: raceId,
+        stable_id: first.stable_id,
+        weight: 3 + Math.min(3, under),
+        ours: f.ours,
+      });
+    }
+  }
+
+  // Monday: the yards in form and out of it, from the fortnight against the season.
+  if (weekday === 1) {
+    const since = addDays(date, -PAPER_EXTRA.formDays);
+    const rows = new Map<string, { runs: number; wins: number; sRuns: number; sWins: number }>();
+    for (const r of world.runs) {
+      if (r.date > date) continue;
+      const row = rows.get(r.stable_id) ?? { runs: 0, wins: 0, sRuns: 0, sWins: 0 };
+      row.sRuns++;
+      if (r.position === 1) row.sWins++;
+      if (r.date > since) {
+        row.runs++;
+        if (r.position === 1) row.wins++;
+      }
+      rows.set(r.stable_id, row);
+    }
+    const scored = [...rows.entries()]
+      .filter(([, r]) => r.runs >= PAPER_EXTRA.formMinRuns)
+      .map(([id, r]) => ({ id, r, rate: r.wins / r.runs, season: r.sWins / Math.max(1, r.sRuns) }));
+    const hot = [...scored].sort((a, b) => b.rate - a.rate || b.r.wins - a.r.wins)[0];
+    const cold = [...scored].sort((a, b) => a.rate - b.rate || b.r.runs - a.r.runs)[0];
+    if (hot && cold && hot.id !== cold.id && hot.r.wins >= 3) {
+      const yard = (id: string) => day.yardName.get(id) ?? "a yard";
+      const trainer = (id: string) => day.trainerName.get(id) ?? yard(id);
+      const prng = rng.fork("form");
+      const h = {
+        yard: yard(hot.id),
+        trainer: trainer(hot.id),
+        wins: hot.r.wins,
+        runs: hot.r.runs,
+      };
+      const c = {
+        yard: yard(cold.id),
+        trainer: trainer(cold.id),
+        wins: cold.r.wins,
+        runs: cold.r.runs,
+      };
+      out.push({
+        id: `${date}/form`,
+        kind: "yards_in_form",
+        kicker: "In form · the fortnight",
+        headline: pick(prng.fork("h"), [
+          `${h.yard} the yard to follow`,
+          `${h.trainer} hot, ${c.trainer} not`,
+          `Form: ${h.yard} ${h.wins} from ${h.runs}`,
+          `${h.yard} on a roll`,
+          `Who's hot: ${h.yard}`,
+          `${h.trainer} can do no wrong this fortnight`,
+          `The fortnight's form book`,
+          `${h.yard} flying, ${c.yard} grounded`,
+        ]),
+        dateline: `Newmarket, ${day.weekday}`,
+        body: pick(prng.fork("b"), [
+          `${h.yard} has sent out ${h.wins} winners from ${h.runs} runners in the last fortnight, a strike rate well above the yard's season. At the other end ${c.yard} has had ${c.runs} runners for ${c.wins === 0 ? "no winners" : `${c.wins} winner${c.wins === 1 ? "" : "s"}`}; ${c.trainer} will say the horses are coming to themselves, and may be right.`,
+          `The fortnight belongs to ${h.trainer}: ${h.wins} from ${h.runs}. Backers have noticed and the prices have shortened accordingly. ${c.yard}, ${c.wins} from ${c.runs}, is the yard to leave alone until something changes; something usually does.`,
+          `Form in a yard is the most useful thing the paper prints and the least read. For the record: ${h.yard} ${h.wins} winners from ${h.runs} this fortnight, ${c.yard} ${c.wins} from ${c.runs}. Draw your own conclusions; the bookmakers have drawn theirs.`,
+          `${h.trainer}'s string is in form, ${h.wins} winners from ${h.runs} runners since this time a fortnight ago, and the yard's own season rate is nowhere near that. ${c.trainer}, with ${c.wins} from ${c.runs}, will be checking the gallops, the feed and the staff, in that order.`,
+          `If you want a trainer to follow this week, the numbers point at ${h.yard}: ${h.wins} from ${h.runs}. If you want one to avoid, they point at ${c.yard}: ${c.wins} from ${c.runs}. Numbers are not everything, but they are not nothing.`,
+          `${h.yard}, ${h.wins} winners from ${h.runs} in a fortnight, is the hottest yard in the country and ${h.trainer} knows it, though the trainer would not say so. ${c.yard} is the coldest, ${c.wins} from ${c.runs}, and ${c.trainer} would rather we did not say so either.`,
+          `The in-form yard: ${h.yard}, ${h.wins} from ${h.runs}. The out-of-form yard: ${c.yard}, ${c.wins} from ${c.runs}. Both will be something else by the end of the month. That is what a fortnight is for.`,
+          `Hot and cold this Monday. ${h.trainer} has had ${h.wins} winners from ${h.runs} runners; ${c.trainer} has had ${c.wins} from ${c.runs}. The gap says more about horses than about trainers, which is true of most gaps in this game.`,
+        ]),
+        horse_id: null,
+        race_id: null,
+        stable_id: hot.id,
+        weight: 2.5,
+        ours: hot.id === world.player_stable_id || cold.id === world.player_stable_id,
+      });
+    }
+  }
+
+  // Tuesday: the handicapper's biggest rises of his week.
+  if (weekday === 2) {
+    const rises: { name: string; id: string; from: number; to: number }[] = [];
+    for (const h of world.horses) {
+      for (const m of h.state.handicap_marks) {
+        for (const c of m.history ?? []) {
+          if (c.date !== date || c.from === null) continue;
+          if (c.to - c.from >= PAPER_EXTRA.riseAtLeast)
+            rises.push({ name: h.name, id: h.id, from: c.from, to: c.to });
+        }
+      }
+    }
+    rises.sort((a, b) => b.to - b.from - (a.to - a.from) || a.name.localeCompare(b.name));
+    const top = rises.slice(0, PAPER_EXTRA.risesShown);
+    const lead = top[0];
+    if (lead) {
+      const prng = rng.fork("rises");
+      const list = top.map((r) => `${r.name} (${r.from} to ${r.to})`).join(", ");
+      out.push({
+        id: `${date}/rises`,
+        kind: "handicapper_rises",
+        kicker: "The handicapper · Tuesday",
+        headline: pick(prng.fork("h"), [
+          `${lead.name} up ${lead.to - lead.from} as the handicapper has his say`,
+          `The handicapper's week: ${lead.name} leads the rises`,
+          `${lead.name} to ${lead.to}: the marks move`,
+          `Up they go: ${lead.name} and friends`,
+          `${lead.to - lead.from} for ${lead.name} in the new marks`,
+          `Tuesday's reckoning: ${lead.name} pays for winning`,
+          `The pencil comes out for ${lead.name}`,
+          `New marks, old arguments`,
+        ]),
+        dateline: `Newmarket, ${day.weekday}`,
+        body: pick(prng.fork("b"), [
+          `The handicapper's weekly reassessment put ${lead.name} up ${lead.to - lead.from} to ${lead.to}, the biggest rise of the week. Also up: ${list}. Connections will say it is harsh; connections are paid to.`,
+          `Biggest rises this week: ${list}. ${lead.name}'s ${lead.to - lead.from} is the one that will be talked about, and the trainer's face when told was a study.`,
+          `The marks are out. ${lead.name} goes to ${lead.to}, ${lead.to - lead.from} higher, for winning the way it did, and the rest of the week's climbers are ${list}. A good week to be a horse that finished second.`,
+          `${lead.name} is ${lead.to - lead.from} worse off in the handicap this morning, rated ${lead.to}, and will be entered accordingly, which is to say somewhere else. The other rises of note: ${list}.`,
+          `Tuesday is the handicapper's day and he used it: ${list}. ${lead.name} takes the week's biggest hit and, on the evidence, deserved it.`,
+          `Up ${lead.to - lead.from}: ${lead.name}, now ${lead.to}. The rest of the week's rises, for those who like to know where the handicapper has been: ${list}.`,
+          `The new marks reward the week's winners in the usual way: ${list}. Whether ${lead.name} can win off ${lead.to} is now the question, and the answer is usually once.`,
+          `${lead.name} was ${lead.from} on Monday and is ${lead.to} today. The handicapper's reasons are the horse's own fault. Others moved too: ${list}.`,
+        ]),
+        horse_id: lead.id,
+        race_id: null,
+        stable_id: null,
+        weight: 2 + Math.min(2, (lead.to - lead.from) / 4),
+        ours: false,
+      });
+    }
+  }
+
+  // A big private sale on the day it happened.
+  for (const h of world.horses) {
+    const sale = h.state.last_sale;
+    if (!sale || sale.date !== date || sale.kind !== "private" || sale.price < PAPER_EXTRA.bigSale)
+      continue;
+    const from = sale.from_stable_id
+      ? (day.yardName.get(sale.from_stable_id) ?? "a yard")
+      : "a yard";
+    const to = day.yardName.get(sale.to_stable_id) ?? "a yard";
+    const toTrainer = day.trainerName.get(sale.to_stable_id) ?? to;
+    const price = pounds(sale.price);
+    const prng = rng.fork(`sale:${h.id}`);
+    out.push({
+      id: `${h.id}/sale`,
+      kind: "big_sale",
+      kicker: "Sales · private",
+      headline: pick(prng.fork("h"), [
+        `${h.name} sold for ${price}`,
+        `${toTrainer} pays ${price} for ${h.name}`,
+        `${h.name} moves to ${to} in a ${price} deal`,
+        `${price} changes hands for ${h.name}`,
+        `${h.name} the week's big private sale`,
+        `${from} cashes in ${h.name}`,
+        `A ${price} horse: ${h.name}`,
+        `${h.name} bought by ${to}`,
+      ]),
+      dateline: `Newmarket, ${day.weekday}`,
+      body: pick(prng.fork("b"), [
+        `${h.name} has left ${from} for ${to} in a private deal said to be worth ${price}. ${toTrainer} said the horse had been on the yard's list for a while; the selling yard said nothing, which is what selling yards say.`,
+        `A private sale worth noting: ${h.name}, from ${from} to ${to}, for ${price}. Horses do not often change hands for that outside the ring. Someone knows something, or thinks they do.`,
+        `${to} has bought ${h.name} from ${from} for ${price}. ${toTrainer} will have a plan; whether it is a good one we shall find out at the entries stage.`,
+        `${price} is the figure being quoted for ${h.name}, who moves from ${from} to ${toTrainer}'s yard this week. The vendor is understood to be content. The vendor usually is, at that money.`,
+        `The private market moved: ${h.name} to ${to} for ${price}. ${from} loses a horse and gains a cheque; which was the better end of the deal will take a season to tell.`,
+        `${toTrainer} has not been shy this week, paying ${price} for ${h.name} from ${from}. The new yard says the horse will not be rushed. New yards always say that.`,
+        `${h.name} is a ${to} horse now, ${price} having passed to ${from}. Private sales do not carry a hammer price, but this one carried a story; we will tell it when the horse runs.`,
+        `Deal of the week off the course: ${h.name}, ${from} to ${to}, ${price}. Expect the horse out within the month and the vendor to be asked about it for longer.`,
+      ]),
+      horse_id: h.id,
+      race_id: null,
+      stable_id: sale.to_stable_id,
+      weight: 2 + Math.min(3, sale.price / 50_000),
+      ours:
+        sale.to_stable_id === world.player_stable_id ||
+        sale.from_stable_id === world.player_stable_id,
+    });
+  }
+
+  // A long losing run of ours, noted drily at each fifteen.
+  const playerId = world.player_stable_id;
+  if (playerId !== null) {
+    const ours = world.runs
+      .filter((r) => r.stable_id === playerId && r.date <= date)
+      .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+    const ranToday = ours.some((r) => r.date === date);
+    let streak = 0;
+    for (let i = ours.length - 1; i >= 0; i--) {
+      if (ours[i]?.position === 1) break;
+      streak++;
+    }
+    if (ranToday && streak > 0 && streak % PAPER_EXTRA.losingRunEvery === 0) {
+      const yard = day.yardName.get(playerId) ?? "the yard";
+      const trainer = day.trainerName.get(playerId) ?? yard;
+      const prng = rng.fork("losing");
+      out.push({
+        id: `${date}/losing`,
+        kind: "our_losing_run",
+        kicker: "In brief",
+        headline: pick(prng.fork("h"), [
+          `${yard}: ${streak} without a winner`,
+          `Still waiting at ${yard}`,
+          `${trainer}'s drought reaches ${streak}`,
+          `No change at ${yard}`,
+        ]),
+        dateline: `Newmarket, ${day.weekday}`,
+        body: pick(prng.fork("b"), [
+          `${yard} has now sent out ${streak} runners since its last winner. ${trainer} is not the first trainer to go through one of these and will not be the last; the paper merely counts.`,
+          `${streak} runners, no winners, for ${yard}. The horses are sound, we are told. That is something.`,
+          `A dry line for ${trainer}: ${streak} without a win. It will end; they all do. We shall note when.`,
+          `For those keeping score at ${yard}, the score is ${streak} and nil. The trainer declined to comment, which was wise.`,
+        ]),
+        horse_id: null,
+        race_id: null,
+        stable_id: playerId,
+        weight: 1.5,
+        ours: true,
+      });
+    }
+  }
+  return out;
 }

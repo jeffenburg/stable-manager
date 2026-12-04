@@ -7,4 +7,11 @@ export {
   columnFor,
   columnist,
 } from "./column";
-export { lengthsWords, PAPER_RULES, type PaperPiece, type PieceKind, paperPieces } from "./paper";
+export {
+  lengthsWords,
+  PAPER_EXTRA,
+  PAPER_RULES,
+  type PaperPiece,
+  type PieceKind,
+  paperPieces,
+} from "./paper";

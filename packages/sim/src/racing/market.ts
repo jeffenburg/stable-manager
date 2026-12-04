@@ -148,7 +148,18 @@ function transfer(
             stable_id: to.id,
             owner_id: to.trainer_person,
             status: "in_training",
-            state: { ...h.state, listed_at: undefined, regime: undefined },
+            state: {
+              ...h.state,
+              listed_at: undefined,
+              regime: undefined,
+              last_sale: {
+                date,
+                price,
+                from_stable_id: horse.stable_id,
+                to_stable_id: to.id,
+                kind: note.includes("claimed") ? "claim" : "private",
+              },
+            },
           }
         : h,
     ),
