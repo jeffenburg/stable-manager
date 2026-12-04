@@ -4620,6 +4620,234 @@
       ]
     },
     {
+      "id": "ft_epsom_derby_fri",
+      "weeks": [6],
+      "weekday": 5,
+      "track_id": "track_epsom",
+      "meeting_type": "afternoon",
+      "races": [
+        {
+          "id": "ft_epsom_derby_fri_r1",
+          "code": "flat",
+          "race_type": "maiden",
+          "class": 4,
+          "pattern_level": null,
+          "distance_f": 6,
+          "age": "2yo",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 9000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_epsom_derby_fri_r2",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 2,
+          "pattern_level": null,
+          "distance_f": 7,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 100
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 50000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_epsom_derby_fri_r3",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group1",
+          "distance_f": 12,
+          "age": "4yo+",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 400000,
+          "fixed_name": "Epsom Summer Cup"
+        },
+        {
+          "id": "ft_epsom_derby_fri_r4",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group1",
+          "distance_f": 12,
+          "age": "3yo",
+          "sex": "fillies",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 600000,
+          "fixed_name": "Epsom Fillies' Classic"
+        },
+        {
+          "id": "ft_epsom_derby_fri_r5",
+          "code": "flat",
+          "race_type": "listed",
+          "class": 1,
+          "pattern_level": "listed",
+          "distance_f": 8.5,
+          "age": "3yo+",
+          "sex": "fillies_and_mares",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 40000,
+          "fixed_name": "Epsom Fillies' Mile"
+        },
+        {
+          "id": "ft_epsom_derby_fri_r6",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 3,
+          "pattern_level": null,
+          "distance_f": 10,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 90
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 18000,
+          "fixed_name": null
+        }
+      ]
+    },
+    {
+      "id": "ft_epsom_derby_sat",
+      "weeks": [6],
+      "weekday": 6,
+      "track_id": "track_epsom",
+      "meeting_type": "afternoon",
+      "races": [
+        {
+          "id": "ft_epsom_derby_sat_r1",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 2,
+          "pattern_level": null,
+          "distance_f": 6,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 105
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 60000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_epsom_derby_sat_r2",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group3",
+          "distance_f": 5,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 60000,
+          "fixed_name": "Epsom Flying Five"
+        },
+        {
+          "id": "ft_epsom_derby_sat_r3",
+          "code": "flat",
+          "race_type": "listed",
+          "class": 1,
+          "pattern_level": "listed",
+          "distance_f": 8.5,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 40000,
+          "fixed_name": "Epsom Mile Stakes"
+        },
+        {
+          "id": "ft_epsom_derby_sat_r4",
+          "code": "flat",
+          "race_type": "group",
+          "class": 1,
+          "pattern_level": "group1",
+          "distance_f": 12,
+          "age": "3yo",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 1500000,
+          "fixed_name": "Epsom Downs Classic"
+        },
+        {
+          "id": "ft_epsom_derby_sat_r5",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 2,
+          "pattern_level": null,
+          "distance_f": 12,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 100
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 50000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_epsom_derby_sat_r6",
+          "code": "flat",
+          "race_type": "maiden",
+          "class": 4,
+          "pattern_level": null,
+          "distance_f": 7,
+          "age": "2yo",
+          "sex": "any",
+          "rating_band": null,
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 9000,
+          "fixed_name": null
+        },
+        {
+          "id": "ft_epsom_derby_sat_r7",
+          "code": "flat",
+          "race_type": "handicap",
+          "class": 4,
+          "pattern_level": null,
+          "distance_f": 10,
+          "age": "3yo+",
+          "sex": "any",
+          "rating_band": {
+            "min": 0,
+            "max": 80
+          },
+          "novice_max_wins": null,
+          "claiming_price": null,
+          "base_prize": 9000,
+          "fixed_name": null
+        }
+      ]
+    },
+    {
       "id": "ft_windsor_mon_1_reg",
       "weeks": [1, 2, 3, 4, 5, 6],
       "weekday": 1,
