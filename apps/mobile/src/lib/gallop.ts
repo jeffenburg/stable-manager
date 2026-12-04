@@ -12,6 +12,8 @@
  * `jockeyY` in logical px, positive down. `jockeyLean` positive sits the jockey up, negative
  * lays him along the neck. `arm` is the jockey's arm pump.
  */
+
+import { coatColour } from "@stable/sim";
 export interface Pose {
   bodyY: number;
   bodyRot: number;
@@ -342,17 +344,10 @@ export const COAT_PALETTE: Record<Coat, { body: string; points: string; far: str
 };
 
 /**
- * A horse's coat. The schema carries no coat yet (adding one is a save-format change), so
- * until it does the coat is a stable hash of the horse id: the same horse is always the
- * same colour, and the mix is about a third bay, a quarter chestnut and the rest shared.
+ * A horse's coat: the sim's cosmetic colour from the id, the same one the profile names, so
+ * a horse described as black runs black (3 Dec 2026: the race view had its own hash and
+ * the two disagreed).
  */
 export function coatFor(horseId: string): Coat {
-  let h = 2166136261;
-  for (let i = 0; i < horseId.length; i++) h = Math.imul(h ^ horseId.charCodeAt(i), 16777619) >>> 0;
-  const u = (h % 1000) / 1000;
-  if (u < 0.35) return "bay";
-  if (u < 0.6) return "chestnut";
-  if (u < 0.75) return "grey";
-  if (u < 0.87) return "brown";
-  return "black";
+  return coatColour(horseId);
 }
