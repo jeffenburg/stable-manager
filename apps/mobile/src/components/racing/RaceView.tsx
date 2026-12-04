@@ -249,7 +249,9 @@ export const RaceView = memo(
       let lead = leaderPosAt(t.value);
       if ((playingSv.value || t.value >= total) && t.value < end) {
         const before = t.value;
-        t.value = Math.min(t.value + dt * speedSv.value, end);
+        // The going-in always runs at real time, whatever speed the race is set to (4 Dec 2026).
+        const rate = t.value < 0 ? Math.min(1, speedSv.value) : speedSv.value;
+        t.value = Math.min(t.value + dt * rate, end);
         lead = leaderPosAt(t.value);
         if (model.photoFinish && before < total && t.value >= total) {
           flash.value = 1;

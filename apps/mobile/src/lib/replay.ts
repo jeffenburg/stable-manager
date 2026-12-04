@@ -47,8 +47,8 @@ export const VIEW = {
    * stalls and goes in one at a time, each walking in over `loadWalkS`, the last one home a
    * moment before the gates open. Race time runs from minus `goingInS`.
    */
-  goingInS: 5.2,
-  loadWalkS: 0.9,
+  goingInS: 6,
+  loadWalkS: 1.1,
   /** A horse that missed the break stands in its stall this long after the Off before it gets going. */
   missedBreakS: 0.55,
   /** The rest leave a shade apart, up to this long after the gates open. */
