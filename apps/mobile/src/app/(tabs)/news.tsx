@@ -89,7 +89,10 @@ export default function NewsScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={`${row.race.off_time} ${row.title}, won by ${row.winner}`}
                       onPress={() =>
-                        router.push({ pathname: "/race/[id]", params: { id: row.race.id } })
+                        router.push({
+                          pathname: "/race/live/[id]",
+                          params: { id: row.race.id, mode: "result" },
+                        })
                       }
                       style={styles.resultRow}
                     >
@@ -161,7 +164,10 @@ export default function NewsScreen() {
                   accessibilityLabel={p.headline}
                   onPress={() =>
                     p.race_id
-                      ? router.push({ pathname: "/race/[id]", params: { id: p.race_id } })
+                      ? router.push({
+                          pathname: "/race/live/[id]",
+                          params: { id: p.race_id, mode: "result" },
+                        })
                       : undefined
                   }
                 >
