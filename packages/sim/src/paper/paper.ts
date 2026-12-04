@@ -1,0 +1,514 @@
+import { formatDistance } from "../generate/calendar";
+import { formatLengths } from "../racing/commentary";
+import { createRng, type Rng } from "../rng";
+import type { IsoDate, PatternLevel, Race, Run, World } from "../schema";
+
+/**
+ * The paper's writers (DESIGN.md §12 "The paper", brief 6.3b §1; built 4 Dec 2026). Each
+ * day the paper prints two to four pieces from the day's results, ranked by what racing
+ * people would read first: a pattern race, a wide-margin win, a two-year-old winning on
+ * debut, and our yard only when it has earned a line. Templated, a little dry and a little
+ * sly, deterministic from the world's seed and the date; nothing is stored, the paper is
+ * read straight from the record, so any day's edition can be reprinted.
+ */
+
+export type PieceKind =
+  | "pattern_result"
+  | "wide_margin"
+  | "debut_winner"
+  | "our_career_day"
+  | "our_big_day"
+  | "our_first_winner"
+  | "our_pattern_winner";
+
+export interface PaperPiece {
+  id: string;
+  kind: PieceKind;
+  /** The condensed red label: "Group 1 · Ascot". */
+  kicker: string;
+  headline: string;
+  /** "Ascot, Saturday". */
+  dateline: string;
+  body: string;
+  /** Who it is about, for the links. */
+  horse_id: string | null;
+  race_id: string | null;
+  stable_id: string | null;
+  /** Newsworthiness, for the order; the lead is the heaviest. */
+  weight: number;
+  /** The piece is about the player's yard. */
+  ours: boolean;
+}
+
+export const PAPER_RULES = {
+  piecesPerDay: { min: 2, max: 4, bigDay: 6 },
+  wideMarginLengths: 5,
+  patternWeight: { group1: 10, group2: 8, group3: 6, listed: 5 } as Record<PatternLevel, number>,
+  classWeight: { 1: 3, 2: 2.5, 3: 1.5, 4: 1, 5: 0.6, 6: 0.3, 7: 0.2 } as Record<number, number>,
+} as const;
+
+interface Day {
+  world: World;
+  date: IsoDate;
+  races: Map<string, Race>;
+  trackName: Map<string, string>;
+  horseName: Map<string, string>;
+  yardName: Map<string, string>;
+  trainerName: Map<string, string>;
+  personName: Map<string, string>;
+  prizeOf: (race: Race, position: number) => number;
+  weekday: string;
+}
+
+function dayOf(world: World, date: IsoDate): Day {
+  const people = new Map(world.people.map((p) => [p.id, p]));
+  const tracks = new Map(world.tracks.map((t) => [t.id, t]));
+  const rules = new Map(world.jurisdictions.map((j) => [j.code, j.rules.prize_distribution]));
+  const trainerName = new Map<string, string>();
+  for (const s of world.stables) {
+    const t = people.get(s.trainer_person);
+    trainerName.set(s.id, t ? `${t.first_name.charAt(0)}. ${t.last_name}` : s.name);
+  }
+  const d = new Date(`${date}T00:00:00Z`);
+  return {
+    world,
+    date,
+    races: new Map(world.races.map((r) => [r.id, r])),
+    trackName: new Map(world.tracks.map((t) => [t.id, t.name])),
+    horseName: new Map(world.horses.map((h) => [h.id, h.name])),
+    yardName: new Map(world.stables.map((s) => [s.id, s.name])),
+    trainerName,
+    personName: new Map(
+      world.people.map((p) => [p.id, `${p.first_name.charAt(0)}. ${p.last_name}`]),
+    ),
+    prizeOf: (race, position) => {
+      const track = tracks.get(race.track_id);
+      const share = (track ? rules.get(track.jurisdiction) : undefined)?.[position - 1] ?? 0;
+      return Math.round(race.prize_fund * share);
+    },
+    weekday: d.toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" }),
+  };
+}
+
+interface ResultFacts {
+  race: Race;
+  track: string;
+  short: string;
+  winner: string;
+  winnerId: string;
+  yard: string;
+  trainer: string;
+  jockey: string;
+  second: string;
+  margin: string;
+  marginLengths: number;
+  runners: number;
+  distance: string;
+  prize: string;
+  level: string;
+  ours: boolean;
+  runs: Run[];
+}
+
+const LEVEL_WORD: Record<PatternLevel, string> = {
+  group1: "Group 1",
+  group2: "Group 2",
+  group3: "Group 3",
+  listed: "Listed",
+};
+
+function pounds(n: number): string {
+  return `£${Math.round(n).toLocaleString("en-GB")}`;
+}
+
+function facts(day: Day, raceId: string, runs: Run[]): ResultFacts | null {
+  const race = day.races.get(raceId);
+  if (!race) return null;
+  const sorted = [...runs].sort((a, b) => a.position - b.position);
+  const first = sorted[0];
+  if (!first) return null;
+  const track = day.trackName.get(race.track_id) ?? "the races";
+  return {
+    race,
+    track,
+    short: track.replace(/ \(.*\)$/, "").replace(/ Park$/, ""),
+    winner: day.horseName.get(first.horse_id) ?? "the winner",
+    winnerId: first.horse_id,
+    yard: day.yardName.get(first.stable_id) ?? "the yard",
+    trainer: day.trainerName.get(first.stable_id) ?? "the trainer",
+    jockey: day.personName.get(first.jockey_person) ?? "the jockey",
+    second: sorted[1] ? (day.horseName.get(sorted[1].horse_id) ?? "the runner-up") : "",
+    margin: lengthsWords(sorted[1]?.lengths_behind ?? 0),
+    marginLengths: sorted[1]?.lengths_behind ?? 0,
+    runners: sorted.length,
+    distance: formatDistance(race.distance_f),
+    prize: pounds(day.prizeOf(race, 1)),
+    level: race.pattern_level ? LEVEL_WORD[race.pattern_level] : `Class ${race.class}`,
+    ours: first.stable_id === day.world.player_stable_id,
+    runs: sorted,
+  };
+}
+
+/** "a neck", "three and a half lengths", "a distance". */
+export function lengthsWords(l: number): string {
+  if (l < 0.05) return "a dead-heat";
+  if (l < 0.1) return "a nose";
+  if (l < 0.2) return "a short head";
+  if (l < 0.4) return "a head";
+  if (l < 0.7) return "a neck";
+  if (l < 1) return "half a length";
+  if (l >= 30) return "a distance";
+  const short = formatLengths(l);
+  return `${short} length${l < 1.4 ? "" : "s"}`;
+}
+
+const pick = <T>(rng: Rng, xs: readonly T[]): T => xs[rng.int(0, xs.length - 1)] as T;
+
+type Tmpl = (f: ResultFacts) => string;
+
+/** A pattern race: the day's lead when there is one. */
+const PATTERN_HEAD: readonly Tmpl[] = [
+  (f) => `${f.winner} lands the ${f.race.name}`,
+  (f) => `${f.winner} takes ${f.short}'s ${f.level} by ${f.margin}`,
+  (f) => `${f.trainer}'s ${f.winner} too good in the ${f.race.name}`,
+  (f) => `${f.winner} wins the ${f.race.name} going away`,
+  (f) => `${f.race.name} to ${f.winner}`,
+  (f) => `${f.winner} has ${f.second} back in ${f.race.name}`,
+  (f) => `No fuss from ${f.winner} in the ${f.race.name}`,
+  (f) => `${f.winner} makes the ${f.race.name} look easy`,
+  (f) => `${f.winner} the class act at ${f.short}`,
+  (f) => `${f.jockey} steers ${f.winner} to ${f.level} glory`,
+  (f) => `${f.winner} keeps ${f.yard} in the headlines`,
+  (f) => `${f.winner} wins a tight one in the ${f.race.name}`,
+];
+const PATTERN_BODY: readonly Tmpl[] = [
+  (f) =>
+    `${f.winner} won the ${f.race.name} at ${f.track} by ${f.margin} from ${f.second}, ${f.jockey} in the saddle for ${f.trainer}. The ${f.level} over ${f.distance} drew ${f.runners} runners and was worth ${f.prize} to the winner. Nobody in the stands argued with the result.`,
+  (f) =>
+    `There was a moment, two furlongs out, when the ${f.race.name} looked open. Then ${f.winner} picked up for ${f.jockey} and that was that: ${f.margin} back to ${f.second} at the line, and ${f.prize} to ${f.yard}.`,
+  (f) =>
+    `${f.trainer} has not had a better afternoon this season. ${f.winner} travelled best of the ${f.runners} throughout the ${f.race.name} and beat ${f.second} by ${f.margin} with something in hand. ${f.distance} at ${f.short} suits.`,
+  (f) =>
+    `The ${f.level} at ${f.short} went to ${f.winner}, who made ${f.second} look ordinary over the last furlong and won by ${f.margin}. ${f.jockey} sat still for as long as he dared. ${f.prize} and a mention in the record for the winner.`,
+  (f) =>
+    `${f.winner} is a ${f.level} winner this evening, and a deserved one. ${f.second} chased ${f.winner} home at ${f.margin} in a ${f.race.name} that was run at a proper gallop. ${f.yard} will be making plans.`,
+  (f) =>
+    `Whatever ${f.trainer} has been feeding ${f.winner}, it is working. The ${f.race.name} was won by ${f.margin} over ${f.distance}, ${f.second} the only one to land a blow. ${f.jockey} said afterwards that the horse had never felt better; they always say that, but today it was true.`,
+  (f) =>
+    `A field of ${f.runners} for the ${f.race.name} at ${f.track}, and one of them was a class above. ${f.winner}, ridden by ${f.jockey}, beat ${f.second} by ${f.margin} and earned ${f.prize} for ${f.yard}.`,
+  (f) =>
+    `${f.second}'s connections will say the ground, the trip or the draw. The truth is simpler: ${f.winner} was better. The ${f.race.name} went to ${f.yard}'s runner by ${f.margin}, ${f.jockey} up.`,
+  (f) =>
+    `${f.winner} added the ${f.race.name} to the ${f.yard} roll of honour, beating ${f.second} by ${f.margin} over ${f.distance} at ${f.short}. The ${f.level} carried ${f.prize} to the winner. ${f.trainer} called it the plan all along.`,
+  (f) =>
+    `Not the most dramatic ${f.race.name} in memory, but ${f.winner} does not do drama: in front when it mattered, ${f.margin} clear of ${f.second} at the post, ${f.jockey} looking round for dangers that never came.`,
+  (f) =>
+    `${f.jockey} had ${f.winner} handy from the start of the ${f.race.name} and asked at the right moment. ${f.second} ran on but the gap of ${f.margin} never closed. A ${f.level} for ${f.trainer}, and ${f.prize} with it.`,
+  (f) =>
+    `The ${f.race.name} at ${f.track} was won by ${f.winner}. That sentence will be read out at the sales for years. ${f.second} was second, ${f.margin} away, and ${f.jockey} did not need to be hard on the winner.`,
+];
+const WIDE_HEAD: readonly Tmpl[] = [
+  (f) => `${f.winner} wins by ${f.margin} at ${f.short}`,
+  (f) => `${f.winner} runs away with it at ${f.short}`,
+  (f) => `${f.margin} the margin as ${f.winner} romps home`,
+  (f) => `${f.winner} leaves them standing at ${f.short}`,
+  (f) => `A one-horse race: ${f.winner} by ${f.margin}`,
+  (f) => `${f.winner} wide-margin winner for ${f.trainer}`,
+  (f) => `${f.second} and the rest well beaten by ${f.winner}`,
+  (f) => `${f.winner} wins unchallenged at ${f.short}`,
+  (f) => `${f.trainer}'s ${f.winner} in a different race at ${f.short}`,
+  (f) => `${f.winner} bolts up over ${f.distance}`,
+  (f) => `${f.jockey} a passenger as ${f.winner} wins by ${f.margin}`,
+  (f) => `${f.winner} too good by a long way`,
+];
+const WIDE_BODY: readonly Tmpl[] = [
+  (f) =>
+    `${f.winner} won the ${f.level} ${f.race.race_type} over ${f.distance} at ${f.track} by ${f.margin}, which is the sort of margin that gets a horse talked about and a handicapper reaching for a pencil. ${f.second} was second of ${f.runners}. ${f.jockey} was merely a passenger.`,
+  (f) =>
+    `There was no finish to speak of at ${f.short}. ${f.winner}, trained by ${f.trainer}, drew clear of ${f.second} a long way out and won by ${f.margin}. Connections will now find out what the handicapper thinks of that.`,
+  (f) =>
+    `${f.winner} beat ${f.runners - 1} rivals by ${f.margin} and upwards over ${f.distance}. The time was ordinary, the ground was ordinary, the horse was not. ${f.trainer} said the horse had been working like that at home, which is the kind of thing trainers say afterwards.`,
+  (f) =>
+    `The ${f.race.race_type} at ${f.track} will be remembered for one thing: the ${f.margin} between ${f.winner} and ${f.second} at the line. ${f.jockey} spent the last furlong looking for something to beat and found nothing.`,
+  (f) =>
+    `Form students will want to know what ${f.winner} beat. The answer is ${f.second} by ${f.margin} and the rest by more, in a ${f.level} contest over ${f.distance}. Whatever it was worth, it looked good.`,
+  (f) =>
+    `${f.trainer} does not usually win by ${f.margin}. ${f.winner} did, at ${f.short}, in a race that was over before the furlong pole. ${f.second} was best of the rest; it was not close.`,
+  (f) =>
+    `${f.winner} made every yard of the ${f.distance} at ${f.track} and came home ${f.margin} clear. The question of whether the field was any good will be answered next time; the margin was real either way.`,
+  (f) =>
+    `${f.jockey} had the easiest ride of the week on ${f.winner}, who won the ${f.level} ${f.race.race_type} at ${f.short} by ${f.margin}. ${f.second} chased in vain. ${f.yard} will be entitled to think about better things.`,
+  (f) =>
+    `Some wins are workmanlike. ${f.winner}'s was not: ${f.margin} clear of ${f.second} at ${f.track}, ears pricked, ${f.jockey} with a double handful. A horse to note, for the right reasons and for the handicapper's.`,
+  (f) =>
+    `The ${f.race.race_type} over ${f.distance} drew ${f.runners} and produced one performance of note. ${f.winner} beat ${f.second} by ${f.margin}. ${f.trainer} smiled, which is rare, and declined to name a target, which is not.`,
+  (f) =>
+    `${f.winner} turned a ${f.level} ${f.race.race_type} at ${f.short} into an exhibition, winning by ${f.margin} from ${f.second}. The stewards did not need to look at it. The handicapper will.`,
+  (f) =>
+    `By ${f.margin}. That was ${f.winner}'s winning margin at ${f.track} this afternoon, ${f.second} the nearest pursuer, ${f.jockey} never moving. The rest of the ${f.runners} were running for second a long way out.`,
+];
+const DEBUT_HEAD: readonly Tmpl[] = [
+  (f) => `${f.winner} wins first time out at ${f.short}`,
+  (f) => `Debut winner ${f.winner} catches the eye`,
+  (f) => `${f.trainer}'s newcomer ${f.winner} does it first time`,
+  (f) => `${f.winner} makes a winning start`,
+  (f) => `First run, first win for ${f.winner}`,
+  (f) => `${f.winner} the one to take out of ${f.short}`,
+  (f) => `${f.winner} announces himself at ${f.short}`,
+  (f) => `A debut to remember from ${f.winner}`,
+  (f) => `${f.winner} green but good at ${f.short}`,
+  (f) => `${f.jockey} wins on the newcomer ${f.winner}`,
+  (f) => `${f.winner} wins the ${f.race.race_type} on debut`,
+  (f) => `Watch ${f.winner}, says ${f.short}`,
+];
+const DEBUT_BODY: readonly Tmpl[] = [
+  (f) =>
+    `${f.winner} had never seen a racecourse before this afternoon and left ${f.short} a winner, beating ${f.second} by ${f.margin} over ${f.distance}. Two-year-olds who win first time out are not always the best of their year, but they are always the ones the paper writes about.`,
+  (f) =>
+    `The juvenile ${f.race.race_type} at ${f.track} went to a newcomer. ${f.winner}, trained by ${f.trainer} and ridden by ${f.jockey}, was green early and good late, getting up to beat ${f.second} by ${f.margin}. Keep the name.`,
+  (f) =>
+    `${f.trainer} has a nice one. ${f.winner} won on debut at ${f.short} by ${f.margin} from ${f.second}, did it without being knocked about, and will improve for the experience, as they all say. In this case it looked true.`,
+  (f) =>
+    `First time out, ${f.winner} beat ${f.runners - 1} others over ${f.distance} at ${f.track}. ${f.jockey} said the horse knew nothing and won anyway. That is usually the most interesting kind.`,
+  (f) =>
+    `A debut win for ${f.winner} at ${f.short}, by ${f.margin} from ${f.second}, in the ${f.race.race_type}. The yard had been quiet about this one; yards usually are about the good ones.`,
+  (f) =>
+    `${f.winner} is the newcomer to note from ${f.track}: a ${f.margin} win over ${f.distance} at the first attempt, ${f.jockey} barely moving. ${f.trainer} will find a better race now.`,
+  (f) =>
+    `Not many two-year-olds win on debut at ${f.short} and fewer do it like ${f.winner}, who travelled sweetly and beat ${f.second} by ${f.margin}. Expect a sharp rise in the price of any relations.`,
+  (f) =>
+    `The ${f.race.race_type} at ${f.track} introduced ${f.winner}, who won by ${f.margin} from ${f.second} on his first start for ${f.trainer}. The second has form in the book; the winner now has the better of it.`,
+  (f) =>
+    `${f.winner} won the juvenile ${f.race.race_type} at ${f.short} on debut. Green at the start, straight at the finish, ${f.margin} clear at the line. ${f.jockey} looked pleased, which he does not often.`,
+  (f) =>
+    `${f.trainer} unveiled ${f.winner} at ${f.track} and the horse unveiled itself: ${f.margin} too good for ${f.second} over ${f.distance}. First-time winners are a dime a dozen in May and worth a look in September; this one was worth a look.`,
+  (f) =>
+    `From the stalls to the line ${f.winner} looked like a horse that had done it before. He had not. A debut win by ${f.margin} at ${f.short} for ${f.trainer} and ${f.jockey}, ${f.second} the runner-up.`,
+  (f) =>
+    `${f.winner} ran green, hung a little and still won by ${f.margin} at ${f.track}. ${f.trainer} said there was plenty to work on. Rivals will hope there is not.`,
+];
+
+/** Our yard, when it has earned a line. */
+const OUR_CAREER_HEAD: readonly Tmpl[] = [
+  (f) => `${f.yard}'s big day: ${f.winner} wins the ${f.race.name}`,
+  (f) => `${f.winner} gives ${f.trainer} the day of a career`,
+  (f) => `The small yard and the big race: ${f.winner} at ${f.short}`,
+  (f) => `${f.winner} puts ${f.yard} on the map`,
+  (f) => `${f.trainer} will remember ${f.short} for a long time`,
+  (f) => `${f.winner} and ${f.yard}: a story worth telling`,
+];
+const OUR_CAREER_BODY: readonly Tmpl[] = [
+  (f) =>
+    `${f.yard} is not a name that often appears on this page. It does today. ${f.winner} won the ${f.race.name} at ${f.track} by ${f.margin} from ${f.second}, ${f.jockey} riding, and ${f.trainer} stood in the winner's enclosure looking like someone who had not expected to be there. "${quote(f)}," the trainer said.`,
+  (f) =>
+    `Every season produces one of these and they never get old. ${f.winner}, from ${f.yard}, beat ${f.second} by ${f.margin} in the ${f.race.name} over ${f.distance}. The prize was ${f.prize}, which will matter to a yard of that size; the result will matter more. ${f.trainer}: "${quote(f)}"`,
+  (f) =>
+    `${f.trainer} has been sending out winners at the smaller tracks without anyone paying much attention. Attention was paid at ${f.short}. ${f.winner} won the ${f.race.name} by ${f.margin}, ${f.second} second, and the yard's name was read out in company it has not kept before. "${quote(f)}," said the trainer, and meant it.`,
+  (f) =>
+    `The ${f.race.name} does not usually go to yards like ${f.yard}. ${f.winner} did not read the script: in front when it counted, ${f.margin} clear of ${f.second} at the line, ${f.jockey} punching the air. ${f.trainer} said, "${quote(f)}"`,
+  (f) =>
+    `${f.winner} won the ${f.race.name} for ${f.yard} by ${f.margin}. That is the news. The rest is colour: a trainer who had to be told twice where the winner's enclosure was, a jockey who said it was the best horse he had sat on this year, and a crowd that enjoyed every second. "${quote(f)}," said ${f.trainer}.`,
+  (f) =>
+    `There was a bigger yard's horse favourite for the ${f.race.name}. ${f.second}, as it turned out, finished ${f.margin} behind ${f.yard}'s ${f.winner}, whose trainer ${f.trainer} has had the kind of day most trainers only talk about. "${quote(f)}"`,
+];
+const OUR_BIG_HEAD: readonly Tmpl[] = [
+  (f) => `${f.winner} gives ${f.yard} a day to remember`,
+  (f) => `${f.trainer}'s ${f.winner} wins well at ${f.short}`,
+  (f) => `${f.winner} steps up for ${f.yard}`,
+  (f) => `Good day at ${f.short} for ${f.trainer}`,
+  (f) => `${f.winner} the best result yet for ${f.yard}`,
+  (f) => `${f.winner} earns ${f.yard} a line in the paper`,
+];
+const OUR_BIG_BODY: readonly Tmpl[] = [
+  (f) =>
+    `${f.winner} won at ${f.track} for ${f.yard}, beating ${f.second} by ${f.margin} over ${f.distance}. ${f.prize} to the winner and a good deal of noise from a small corner of the stands. ${f.trainer} will be entitled to a quiet drink.`,
+  (f) =>
+    `A nice one for ${f.trainer}: ${f.winner} beat ${f.second} by ${f.margin} at ${f.short}, ridden by ${f.jockey}, in a race that carried ${f.prize} to the winner. The yard has had better-bred horses; it has not had many better days.`,
+  (f) =>
+    `${f.yard}'s ${f.winner} was the one they went home talking about at ${f.short}. ${f.margin} too good for ${f.second} over ${f.distance}, and the sort of win that makes an owner ring the trainer rather than the other way round.`,
+  (f) =>
+    `${f.winner} won the ${f.race.race_type} at ${f.track} by ${f.margin} from ${f.second}. For a yard the size of ${f.yard}, ${f.prize} is a serious afternoon's work. ${f.trainer} said the horse had been crying out for the trip.`,
+  (f) =>
+    `${f.trainer} does not get many of these, which is why the trainer enjoyed it. ${f.winner} beat ${f.second} by ${f.margin} at ${f.short}, ${f.jockey} up, and ${f.yard} is on the scoresheet in a race that mattered.`,
+  (f) =>
+    `Our man at ${f.short} reports ${f.yard}'s ${f.winner} winning by ${f.margin} from ${f.second} and a trainer, ${f.trainer}, who looked genuinely surprised to be interviewed. The horse deserved the attention.`,
+];
+const OUR_FIRST: readonly Tmpl[] = [
+  (f) =>
+    `A first winner for ${f.trainer}'s ${f.yard}: ${f.winner}, by ${f.margin} at ${f.short}. There will be others; there is never another first.`,
+  (f) =>
+    `${f.yard} is off the mark. ${f.winner} won at ${f.track} by ${f.margin} from ${f.second}, the first winner sent out by ${f.trainer}. The yard was small enough to fit in the winner's enclosure, and did.`,
+  (f) =>
+    `First blood to ${f.yard}: ${f.winner} beat ${f.second} by ${f.margin} over ${f.distance} at ${f.short}. ${f.trainer} kept the plate.`,
+  (f) =>
+    `${f.trainer} has a winner. ${f.winner}, at ${f.short}, by ${f.margin}. We note it here because the trainer will not forget it and nor, in a few years, will we.`,
+  (f) =>
+    `${f.winner} gave ${f.yard} its first winner at ${f.track}, ${f.jockey} riding. The margin was ${f.margin}; the champagne, we are told, was cheap and quick.`,
+  (f) =>
+    `The first winner for ${f.yard} came at ${f.short}: ${f.winner}, over ${f.distance}, by ${f.margin}. Every big yard started with one of these.`,
+];
+const QUOTES: readonly Tmpl[] = [
+  (f) =>
+    `I've dreamed about this and it was better than the dream. ${f.winner} is the best horse I've had anything to do with`,
+  () => "I'm not sure it's sunk in. Ask me tomorrow and I'll still be saying that",
+  (f) =>
+    `${f.jockey} said he'd never sat on a better one and I'm not going to argue with him today`,
+  () => "We're a small yard. Days like this are why you get up in the dark",
+  (f) => `I thought ${f.winner} would run well. I didn't dare think ${f.winner} would do that`,
+  () =>
+    "I'd like to thank the lads at home. They'll be unbearable for a week and they've earned it",
+];
+function quote(f: ResultFacts): string {
+  const rng = createRng(`${f.race.id}/quote/${f.winnerId}`);
+  return pick(rng, QUOTES)(f);
+}
+
+/** The day's pieces, lead first. Two to four on an ordinary day, up to six on a Group 1 day. */
+export function paperPieces(world: World, date: IsoDate): PaperPiece[] {
+  const day = dayOf(world, date);
+  const byRace = new Map<string, Run[]>();
+  for (const r of world.runs) {
+    if (r.date !== date) continue;
+    byRace.set(r.race_id, [...(byRace.get(r.race_id) ?? []), r]);
+  }
+  if (byRace.size === 0) return [];
+  const rng = createRng(`${world.seed}/paper:${date}`);
+  const candidates: PaperPiece[] = [];
+  const firstRunToday = (horseId: string) =>
+    !world.runs.some((r) => r.horse_id === horseId && r.date < date);
+  let bigDay = false;
+
+  for (const [raceId, runs] of byRace) {
+    const f = facts(day, raceId, runs);
+    if (!f) continue;
+    const dateline = `${f.short}, ${day.weekday}`;
+    const prng = rng.fork(raceId);
+    const ourRun = f.runs.find((r) => r.stable_id === world.player_stable_id);
+    const moment = ourRun?.moment;
+
+    // Our yard, when earned: a career day or a big day as a winner is a feature; a first
+    // winner a line. Never a daily item about the routine.
+    if (f.ours && moment && (moment.tier === "career_day" || moment.tier === "big_day")) {
+      const career = moment.tier === "career_day";
+      candidates.push({
+        id: `${raceId}/ours`,
+        kind: career ? "our_career_day" : "our_big_day",
+        kicker: `${f.level} · ${f.short}`,
+        headline: pick(prng.fork("h"), career ? OUR_CAREER_HEAD : OUR_BIG_HEAD)(f),
+        dateline,
+        body: pick(prng.fork("b"), career ? OUR_CAREER_BODY : OUR_BIG_BODY)(f),
+        horse_id: f.winnerId,
+        race_id: raceId,
+        stable_id: ourRun?.stable_id ?? null,
+        weight: (career ? 12 : 7) + (f.race.pattern_level ? 3 : 0),
+        ours: true,
+      });
+      if (career) bigDay = true;
+      continue;
+    }
+    if (f.ours && moment?.reasons.includes("first_winner")) {
+      candidates.push({
+        id: `${raceId}/first`,
+        kind: "our_first_winner",
+        kicker: `First winner · ${f.short}`,
+        headline: `${f.yard} off the mark with ${f.winner}`,
+        dateline,
+        body: pick(prng.fork("b"), OUR_FIRST)(f),
+        horse_id: f.winnerId,
+        race_id: raceId,
+        stable_id: ourRun?.stable_id ?? null,
+        weight: 4,
+        ours: true,
+      });
+      continue;
+    }
+
+    if (f.race.pattern_level) {
+      if (f.race.pattern_level === "group1") bigDay = true;
+      candidates.push({
+        id: `${raceId}/pattern`,
+        kind: "pattern_result",
+        kicker: `${f.level} · ${f.short}`,
+        headline: pick(prng.fork("h"), PATTERN_HEAD)(f),
+        dateline,
+        body: pick(prng.fork("b"), PATTERN_BODY)(f),
+        horse_id: f.winnerId,
+        race_id: raceId,
+        stable_id: f.runs[0]?.stable_id ?? null,
+        weight: PAPER_RULES.patternWeight[f.race.pattern_level] + f.race.prize_fund / 200_000,
+        ours: f.ours,
+      });
+      continue;
+    }
+    if (f.marginLengths >= PAPER_RULES.wideMarginLengths) {
+      candidates.push({
+        id: `${raceId}/wide`,
+        kind: "wide_margin",
+        kicker: `${f.short} · ${f.distance}`,
+        headline: pick(prng.fork("h"), WIDE_HEAD)(f),
+        dateline,
+        body: pick(prng.fork("b"), WIDE_BODY)(f),
+        horse_id: f.winnerId,
+        race_id: raceId,
+        stable_id: f.runs[0]?.stable_id ?? null,
+        weight:
+          1 + (PAPER_RULES.classWeight[f.race.class] ?? 0.5) + Math.min(1.5, f.marginLengths / 6),
+        ours: f.ours,
+      });
+      continue;
+    }
+    if (f.race.conditions.age === "2yo" && firstRunToday(f.winnerId)) {
+      candidates.push({
+        id: `${raceId}/debut`,
+        kind: "debut_winner",
+        kicker: `Juvenile · ${f.short}`,
+        headline: pick(prng.fork("h"), DEBUT_HEAD)(f),
+        dateline,
+        body: pick(prng.fork("b"), DEBUT_BODY)(f),
+        horse_id: f.winnerId,
+        race_id: raceId,
+        stable_id: f.runs[0]?.stable_id ?? null,
+        weight: 1.5 + (PAPER_RULES.classWeight[f.race.class] ?? 0.5) + (f.race.class <= 4 ? 1 : 0),
+        ours: f.ours,
+      });
+    }
+  }
+
+  // Rank and cut: a feature about ourselves leads when it has earned it; the rest by weight.
+  candidates.sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id));
+  const max = bigDay ? PAPER_RULES.piecesPerDay.bigDay : PAPER_RULES.piecesPerDay.max;
+  const chosen = candidates.slice(0, max);
+  // At least two when the day had racing at all: fill from the best remaining results.
+  if (chosen.length < PAPER_RULES.piecesPerDay.min) {
+    const used = new Set(chosen.map((c) => c.race_id));
+    const fillers = [...byRace.entries()]
+      .filter(([raceId]) => !used.has(raceId))
+      .map(([raceId, runs]) => ({ raceId, runs, f: facts(day, raceId, runs) }))
+      .filter((x): x is { raceId: string; runs: Run[]; f: ResultFacts } => x.f !== null)
+      .sort(
+        (a, b) => b.f.race.prize_fund - a.f.race.prize_fund || a.raceId.localeCompare(b.raceId),
+      );
+    for (const x of fillers) {
+      if (chosen.length >= PAPER_RULES.piecesPerDay.min) break;
+      const prng = rng.fork(x.raceId);
+      chosen.push({
+        id: `${x.raceId}/result`,
+        kind: "wide_margin",
+        kicker: `${x.f.level} · ${x.f.short}`,
+        headline: pick(prng.fork("h"), WIDE_HEAD.slice(0, 2))(x.f),
+        dateline: `${x.f.short}, ${day.weekday}`,
+        body: pick(prng.fork("b"), [
+          PATTERN_BODY[0] as Tmpl,
+          PATTERN_BODY[6] as Tmpl,
+          PATTERN_BODY[10] as Tmpl,
+        ])(x.f),
+        horse_id: x.f.winnerId,
+        race_id: x.raceId,
+        stable_id: x.f.runs[0]?.stable_id ?? null,
+        weight: 1,
+        ours: x.f.ours,
+      });
+    }
+  }
+  return chosen;
+}

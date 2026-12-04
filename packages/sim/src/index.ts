@@ -3,6 +3,7 @@
 export * from "./content";
 export * from "./generate";
 export * from "./money";
+export * from "./paper";
 export * from "./perception";
 export * from "./policy";
 export * from "./racing";

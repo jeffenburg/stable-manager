@@ -1,9 +1,10 @@
-import { formatLengths } from "@stable/sim";
+import { formatLengths, paperPieces } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import {
   Body,
+  Byline,
   Hairline,
   Headline,
   Kicker,
@@ -33,13 +34,18 @@ import { Screen } from "../../ui";
 export default function NewsScreen() {
   const router = useRouter();
   const world = useWorldStore((s) => s.world);
-  const [section, setSection] = useState<PaperSection>("results");
+  const [section, setSection] = useState<PaperSection>("today");
   const [resultsDay, setResultsDay] = useState<string | null>(null);
   const today = world?.current_date ?? "";
   const latest = useMemo(() => (world ? lastRacingDay(world) : null), [world]);
   const day = resultsDay ?? latest;
   const results = useMemo(() => (world && day ? paperResults(world, day) : []), [world, day]);
   const archive = useMemo(() => (world ? racingDaysBefore(world, today) : []), [world, today]);
+  // Today's pieces are written about the latest racing day: the paper comes out the morning after.
+  const pieces = useMemo(
+    () => (world && latest ? paperPieces(world, latest) : []),
+    [world, latest],
+  );
   if (!world) return null;
   const ordinal = (n: number) => {
     const v = n % 100;
@@ -136,15 +142,46 @@ export default function NewsScreen() {
           </>
         ) : null}
         {section === "today" ? (
-          <>
-            <Kicker>Today</Kicker>
-            <Headline size={20}>The presses are warming up</Headline>
-            <Body style={styles.lead}>
-              The paper's writers arrive with the next build: two to four pieces a day on the racing
-              that matters, mostly about other people, and about you when you have earned it. The
-              results are in already, under Results.
-            </Body>
-          </>
+          pieces.length === 0 ? (
+            <>
+              <Kicker>Today</Kicker>
+              <Headline size={20}>Nothing to report</Headline>
+              <Body style={styles.lead}>
+                No racing worth a line yet. The paper writes the morning after a meeting: a pattern
+                race, a wide-margin winner, a two-year-old winning first time out, and this yard
+                when it has earned it.
+              </Body>
+            </>
+          ) : (
+            pieces.map((p, i) => (
+              <View key={p.id}>
+                {i === 1 ? <Rule /> : i > 1 ? <Hairline /> : null}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={p.headline}
+                  onPress={() =>
+                    p.race_id
+                      ? router.push({ pathname: "/race/[id]", params: { id: p.race_id } })
+                      : undefined
+                  }
+                >
+                  <Kicker>{p.kicker}</Kicker>
+                  <Headline size={i === 0 ? 22 : 15}>{p.headline}</Headline>
+                  <Byline>{p.ours && i === 0 ? "By our racing staff" : p.dateline}</Byline>
+                  {i === 0 ? (
+                    <View style={styles.leadBody}>
+                      <Text style={styles.dropCap}>{p.body.charAt(0)}</Text>
+                      <Body style={styles.leadText}>{p.body.slice(1)}</Body>
+                    </View>
+                  ) : (
+                    <Body size={11} style={styles.lead}>
+                      {p.body}
+                    </Body>
+                  )}
+                </Pressable>
+              </View>
+            ))
+          )
         ) : null}
         {section === "column" ? (
           <>
@@ -224,4 +261,14 @@ const styles = StyleSheet.create({
   archiveOn: { color: PAPER.ink, textDecorationLine: "underline" },
   archiveItem: { paddingVertical: 4 },
   bottomGap: { height: 10 },
+  leadBody: { flexDirection: "row", alignItems: "flex-start", marginTop: 8 },
+  dropCap: {
+    fontFamily: PAPER.fonts.mast,
+    fontSize: 34,
+    lineHeight: 34,
+    color: PAPER.ink,
+    marginRight: 5,
+    marginTop: 2,
+  },
+  leadText: { flex: 1 },
 });

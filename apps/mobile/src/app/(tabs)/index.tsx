@@ -1,8 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
-import { inbox } from "@stable/sim";
+import { inbox, paperPieces } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { MessageRow } from "../../components/MessageRow";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { AimRow } from "../../components/racing/AimRow";
@@ -39,6 +39,13 @@ export default function HomeScreen() {
   const runners = useMemo(() => (world ? upcomingRunners(world) : []), [world]);
   const messages = useMemo(() => (world ? inbox(world) : []), [world]);
   const aims = useMemo(() => (world ? aimedRaces(world) : []), [world]);
+  // The paper's shortcut (DESIGN.md §14): how many pieces the latest edition carries.
+  const stories = useMemo(() => {
+    if (!world) return 0;
+    let last: string | null = null;
+    for (const r of world.runs) if (last === null || r.date > last) last = r.date;
+    return last ? paperPieces(world, last).length : 0;
+  }, [world]);
 
   const today = useMemo(() => {
     if (!world) return { meetings: 0, races: 0, open: 0 };
@@ -126,6 +133,19 @@ export default function HomeScreen() {
         ))}
       </Pane>
 
+      {stories > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open the paper"
+          onPress={() => router.push("/(tabs)/news")}
+          style={styles.paperLine}
+        >
+          <Caption color={colors.textSoft} style={shadow.text}>
+            The paper · {stories} {stories === 1 ? "story" : "stories"} ›
+          </Caption>
+        </Pressable>
+      ) : null}
+
       <SectionHeader
         title="Inbox"
         right={unread > 0 ? <Caption color={colors.accent}>{unread} unread</Caption> : undefined}
@@ -181,5 +201,6 @@ const styles = StyleSheet.create({
   inboxText: { flex: 1, gap: 3 },
   emptyRow: { padding: 14 },
   more: { paddingHorizontal: 10, paddingVertical: 6 },
+  paperLine: { paddingHorizontal: 4, paddingVertical: 2 },
   hint: { paddingHorizontal: 2 },
 });
