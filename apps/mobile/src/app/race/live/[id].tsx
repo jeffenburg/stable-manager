@@ -341,6 +341,7 @@ export default function LiveRaceScreen() {
             style={shadow.text}
             numberOfLines={2}
           >
+            {patternWord(race.pattern_level) ? `${patternWord(race.pattern_level)} · ` : ""}
             {shortTrackName(track.name)} · {distanceLabel(race)} · {raceTitle(race)}
           </DisplayText>
           <View style={styles.liveRow}>
@@ -615,6 +616,7 @@ function ResultPanel({
   >;
   horseIds: readonly string[];
 }) {
+  const router = useRouter();
   const ourNotes = [...ours].flatMap((i) => {
     const run = runsByHorse.get(horseIds[i] ?? "");
     return run ? [{ name: names[i] ?? "", run }] : [];
@@ -626,12 +628,22 @@ function ResultPanel({
           const mine = ours.has(runner);
           const gap = lengths[place] ?? 0;
           const prev = place > 0 ? (lengths[place - 1] ?? 0) : 0;
+          const horseId = horseIds[runner];
           return (
-            <View
+            <Pressable
               key={runner}
-              style={[
+              accessibilityRole="button"
+              accessibilityLabel={`${names[runner] ?? ""}, open the horse`}
+              onPress={() =>
+                horseId
+                  ? router.push({ pathname: "/horse/[id]", params: { id: horseId } })
+                  : undefined
+              }
+              android_ripple={{ color: "rgba(255,255,255,0.08)" }}
+              style={({ pressed }) => [
                 styles.resultRow,
                 mine && styles.ourRow,
+                pressed && styles.pressed,
                 place === order.length - 1 && styles.last,
               ]}
             >
@@ -675,7 +687,7 @@ function ResultPanel({
                   </Caption>
                 ) : null}
               </View>
-            </View>
+            </Pressable>
           );
         })}
       </Pane>
@@ -712,6 +724,7 @@ function formatClock(seconds: number): string {
 }
 
 const styles = StyleSheet.create({
+  pressed: { backgroundColor: "rgba(255,255,255,0.04)" },
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   back: { width: 44, height: 44, marginLeft: -12, alignItems: "center", justifyContent: "center" },
   titleText: { flex: 1, minWidth: 0 },
