@@ -67,7 +67,13 @@ export function ChampionshipTable({ world }: { world: World }) {
           />
         ))}
       </View>
-      {stat === "strike" ? <Caption>Yards with ten runs or more rank first.</Caption> : null}
+      <Caption>
+        {stat === "prize"
+          ? "The championship: decided on prize money won this season."
+          : stat === "wins"
+            ? "Ranked by wins, prize money splitting ties; the title is still decided on prize money."
+            : "Ranked by strike rate; yards with ten runs or more rank first."}
+      </Caption>
       <Pane paddingVertical={2} paddingHorizontal={12}>
         {rows.map((row, i) => (
           <View
