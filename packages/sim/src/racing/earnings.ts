@@ -1,4 +1,4 @@
-import type { World } from "../schema";
+import type { Run, World } from "../schema";
 
 /**
  * Career prize money per horse: the gross prize for each placing it has run into, from
@@ -48,6 +48,18 @@ export function yardEarnings(world: World, horseId: string): number {
     total += own ? Math.round(gross * (1 - jockeyPct)) : Math.round(gross * r.trainer_pct);
   }
   return total;
+}
+
+/** The gross prize one run earned, as the form book counts it; 0 when unplaced. */
+export function runPrize(world: World, run: Run): number {
+  const race = world.races.find((r) => r.id === run.race_id);
+  const track = world.tracks.find((t) => t.id === run.track_id);
+  const rules = track
+    ? world.jurisdictions.find((j) => j.code === track.jurisdiction)?.rules
+    : undefined;
+  if (!race || !rules) return 0;
+  const share = rules.prize_distribution[run.position - 1] ?? 0;
+  return share > 0 ? Math.round(race.prize_fund * share) : 0;
 }
 
 /** One horse's career prize money, gross. */

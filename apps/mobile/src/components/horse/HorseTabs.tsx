@@ -16,6 +16,7 @@ import {
   type Run,
   regimeOf,
   regimeToday,
+  runPrize,
   type Stable,
   staffOpinion,
   VERDICT_WORDS,
@@ -184,6 +185,11 @@ export function FormTab({ horse, world, ours }: { horse: Horse; world: World; ou
               {run.stewards_flag ? (
                 <Caption color={colors.bad} style={styles.note}>
                   Running noted by the stewards
+                </Caption>
+              ) : null}
+              {runPrize(world, run) > 0 ? (
+                <Caption color={colors.good} style={styles.prize}>
+                  {formatMoney(runPrize(world, run))}
                 </Caption>
               ) : null}
             </View>
@@ -422,7 +428,7 @@ export function TrainingTab({ horse, world }: { horse: Horse; world: World }) {
 
 /** STAFF: the latest debrief, then the assistant trainer's and head lad's opinions, from perceived attributes only. */
 export function StaffTab({ horse, world, stable }: { horse: Horse; world: World; stable: Stable }) {
-  const opinion = staffOpinion(horse.perceived_attributes, horse.sex);
+  const opinion = staffOpinion(horse.perceived_attributes, horse.sex, horse.id);
   const debrief = [...world.messages]
     .filter((m) => m.kind === "race_debrief" && m.horse_id === horse.id)
     .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))[0];
@@ -464,7 +470,7 @@ export function PressTab({
   world: World;
   press: PerceivedAttributes;
 }) {
-  const opinion = staffOpinion(press, horse.sex);
+  const opinion = staffOpinion(press, horse.sex, horse.id);
   const stable = world.stables.find((s) => s.id === horse.stable_id);
   const trainer = world.people.find((p) => p.id === stable?.trainer_person);
   return (
@@ -644,6 +650,7 @@ const styles = StyleSheet.create({
   },
   placingWon: { backgroundColor: colors.accent },
   note: { marginTop: 3, fontStyle: "italic" },
+  prize: { marginTop: 2 },
   flex: { flex: 1, minWidth: 0 },
   markMove: { alignItems: "flex-end", minWidth: 30, marginTop: 2 },
   kv: {

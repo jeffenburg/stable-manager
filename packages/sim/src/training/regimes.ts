@@ -18,6 +18,25 @@ import type {
 } from "../schema";
 import { dayNumber, daysBetween, isoWeekday, racingAge } from "../time/date";
 import { injuryOptions, severityWords, treatmentCost } from "./injuries";
+import {
+  GALLOP_AWAY,
+  GALLOP_SPRINT,
+  GALLOP_SUSTAINED,
+  GALLOP_UPHILL,
+  PULLS,
+  pickWork,
+  READY,
+  RISING,
+  ROUTINE,
+  STAYS,
+  TIRED,
+  TOE,
+  UNFIT,
+  UNKNOWN,
+  VET_CLOSE,
+  VET_OPEN,
+  type WorkContext,
+} from "./work-words";
 
 /**
  * Training regimes, minimal (DESIGN.md §6, §20). One regime per horse; the
@@ -758,70 +777,63 @@ export function workReport(
   const p = horse.perceived_attributes;
   const s = horse.state;
   const pick = <T>(xs: readonly T[]): T => xs[rng.int(0, xs.length - 1)] as T;
-  const gallop =
+  const c: WorkContext = {
+    he,
+    He: cap(he),
+    him,
+    his: she ? "her" : "his",
+    name: horse.name,
+    fitness: s.fitness,
+    fatigue: s.fatigue,
+  };
+  const gallop = pick(
     regime.kind === "away_day"
-      ? "went through the stalls and had a canter on the racecourse"
+      ? GALLOP_AWAY
       : regime.gallop === "sprint"
-        ? "did a sharp piece over five"
+        ? GALLOP_SPRINT
         : regime.gallop === "uphill"
-          ? "went up the hill"
-          : "did a steady seven furlongs";
+          ? GALLOP_UPHILL
+          : GALLOP_SUSTAINED,
+  );
   const lines: string[] = [`${horse.name} ${gallop} this morning.`];
 
   // How it went: fitness and fatigue, with the regime's trend.
   const rising = s.yesterday ? s.fitness > s.yesterday.fitness : true;
-  if (s.fatigue > 65)
-    lines.push(
-      pick([
-        `${cap(he)} was flat; ${he}'s feeling the work.`,
-        `Blew hard after and took a while to come back. ${cap(he)} needs an easier week.`,
-      ]),
-    );
-  else if (s.fitness < 60)
-    lines.push(
-      pick([
-        `${cap(he)} blew hard after; a long way off fit yet.`,
-        `Honest enough but ${he} tired. Plenty more to come.`,
-      ]),
-    );
-  else if (s.fitness >= 85)
-    lines.push(
-      pick([
-        `${cap(he)} did it on the bridle and hardly blew. Ready to run.`,
-        `Sharp as a tack. ${cap(he)}'s as fit as I can get ${him}.`,
-      ]),
-    );
-  else if (rising)
-    lines.push(
-      pick([
-        `${cap(he)}'s coming on nicely for it.`,
-        `Better than last week; ${he} finished the work well.`,
-      ]),
-    );
-  else lines.push(pick([`${cap(he)} did what was asked, nothing more.`, `A routine morning.`]));
+  lines.push(
+    pickWork(
+      rng,
+      s.fatigue > 65
+        ? TIRED
+        : s.fitness < 60
+          ? UNFIT
+          : s.fitness >= 85
+            ? READY
+            : rising
+              ? RISING
+              : ROUTINE,
+      c,
+    ),
+  );
 
   // What the yard thinks it saw.
-  if (p.speed.sd < 10 && p.speed.mean >= 70)
-    lines.push(pick([`There's plenty of toe there.`, `${cap(he)} quickened when asked.`]));
+  if (p.speed.sd < 10 && p.speed.mean >= 70) lines.push(pickWork(rng, TOE, c));
   else if (p.stamina.sd < 10 && p.stamina.mean >= 65 && regime.gallop !== "sprint")
-    lines.push(`${cap(he)} kept galloping to the end; ${he}'ll stay further.`);
-  else if (p.speed.sd >= 12 || p.stamina.sd >= 12)
-    lines.push(
-      pick([
-        `Hard to read yet. Give me another couple of weeks.`,
-        `Can't tell you much more until ${he} works upsides something decent.`,
-      ]),
-    );
-  if (p.temperament.sd < 10 && p.temperament.mean < 45) lines.push(`Pulled hard early, as usual.`);
+    lines.push(pickWork(rng, STAYS, c));
+  else if (p.speed.sd >= 12 || p.stamina.sd >= 12) lines.push(pickWork(rng, UNKNOWN, c));
+  if (p.temperament.sd < 10 && p.temperament.mean < 45) lines.push(pickWork(rng, PULLS, c));
   if (regime.kind === "away_day" && p.gate.sd < 12)
-    lines.push(p.gate.mean >= 60 ? `Good as gold in the stalls.` : `Still not keen on the stalls.`);
+    lines.push(
+      p.gate.mean >= 60
+        ? pick(["Good as gold in the stalls.", "Walked into the stalls like an old hand."])
+        : pick(["Still not keen on the stalls.", "Sticky at the stalls again; more practice."]),
+    );
 
   const who = rider ? `${rider.first_name}` : "the work rider";
   return `${lines.join(" ")} — ${who}`;
 }
 
-/** The vet's warning, from what drives the risk. */
-export function vetWarning(horse: Horse, regime: Regime, weekly: number): string {
+/** The vet's warning, from what drives the risk; the rng only chooses the words. */
+export function vetWarning(horse: Horse, regime: Regime, weekly: number, rng?: Rng): string {
   const she = horse.sex === "filly" || horse.sex === "mare";
   const his = she ? "her" : "his";
   const reasons: string[] = [];
@@ -831,7 +843,20 @@ export function vetWarning(horse: Horse, regime: Regime, weekly: number): string
     reasons.push(`${his} legs have never been the strongest`);
   const regimeText = REGIMES[regime.kind].label.toLowerCase();
   const why = reasons.length > 0 ? ` ${cap(reasons.join(" and "))}.` : "";
-  return `I'm not happy with ${horse.name} on ${regimeText}.${why} I'd put the risk of breaking down this week at about ${Math.max(1, Math.round(weekly * 100))} in a hundred. Your call, but I've said it.`;
+  const c: WorkContext = {
+    he: she ? "she" : "he",
+    He: she ? "She" : "He",
+    him: she ? "her" : "him",
+    his,
+    name: horse.name,
+    fitness: horse.state.fitness,
+    fatigue: horse.state.fatigue,
+  };
+  const open = rng ? pickWork(rng, VET_OPEN, c) : (VET_OPEN[0] as (x: WorkContext) => string)(c);
+  const close = rng
+    ? (VET_CLOSE[rng.int(0, VET_CLOSE.length - 1)] as string)
+    : (VET_CLOSE[0] as string);
+  return `${open} on ${regimeText}.${why} I'd put the risk of breaking down this week at about ${Math.max(1, Math.round(weekly * 100))} in a hundred. ${close}`;
 }
 
 export function injuryWords(horse: Horse, injury: Injury): string {
@@ -956,7 +981,7 @@ export function applyTraining(
           kind: "vet_warning",
           from_person: vet?.id ?? null,
           subject: `The vet on ${horse.name}`,
-          body: vetWarning(horse, regime, day.weekly_risk),
+          body: vetWarning(horse, regime, day.weekly_risk, hrng.fork("vet")),
           race_id: null,
           horse_id: horse.id,
           actions: [],

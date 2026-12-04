@@ -128,23 +128,34 @@ const UP = [
   "The handicapper has put {name} up {n} to {mark}. Fair enough after that.",
   "{name} goes up {n} to {mark}. We'll need to find a bit more now.",
   "Up {n}. {name} is a {mark} horse in the handicapper's book from today.",
+  "{name} is up {n} to {mark}. We knew it was coming; it's still a lot.",
+  "The handicapper has had his say on {name}: up {n}, {mark} now.",
+  "{mark} for {name} from today, up {n}. We'll have to be cleverer.",
 ];
 const UP_PLACED = [
   "Up {n} to {mark} for running well in defeat. That's the way it goes.",
   "{name} nudged up {n} for the place. {mark} now.",
+  "Up {n} without winning. {name} is on {mark} and the handicapper is watching.",
+  "{name} goes up {n} to {mark} for a placed effort. That's the price of running well.",
 ];
 const DOWN = [
   "Down {n} to {mark}. {name} has dropped to a rating we can win off.",
   "The handicapper has relented: {name} down {n} to {mark}.",
   "{name} eases down {n}. {mark} looks workable.",
+  "Down {n} for {name}. {mark} is a mark I can do something with.",
+  "{name} is now rated {mark}, {n} lower. Patience pays.",
+  "A gift from the handicapper: {name} down {n} to {mark}.",
 ];
 const FIRST = [
   "{name} has an official rating at last: {mark}. Now we know where we stand.",
   "The handicapper has given {name} a {mark}. We can go handicapping.",
+  "{name}'s first official rating is {mark}. Fair, I'd say.",
+  "{mark} for {name} to start with. The nurseries and handicaps open up now.",
 ];
 const PROVISIONAL = [
   "{name} gets a provisional {mark} for winning on debut. They don't waste time.",
   "An OR of {mark} straight away for {name}. The maiden win did that.",
+  "{name} has a provisional {mark} after the debut win. It will move.",
 ];
 
 function pick<T>(rng: Rng, list: readonly T[]): T {

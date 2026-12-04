@@ -662,7 +662,7 @@ function ResultPanel({
             {name} {placingWords(run.position, run.runners)}
           </BodyText>
           <BodyText size={12} color={colors.textSoft} italic>
-            {run.staff_note ?? conditionWords(run.fatigue_added)}
+            {run.staff_note ?? conditionWords(run.fatigue_added, `${name}/${run.position}`)}
           </BodyText>
         </Pane>
       ))}

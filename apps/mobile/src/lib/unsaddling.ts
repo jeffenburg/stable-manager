@@ -84,7 +84,7 @@ export function unsaddlingFor(world: World, raceId: string): UnsaddlingRow[] {
         assistantName: assistant ? assistant.first_name : null,
         debrief,
         ownerLine,
-        condition: conditionWords(run.fatigue_added),
+        condition: conditionWords(run.fatigue_added, `${raceId}/${horse.id}`),
         sharpened: run.fitness_change > 0,
       },
     ];
@@ -106,11 +106,37 @@ export function splitDebrief(body: string | null): {
   return { debrief: body, ownerLine: null };
 }
 
-/** How much the race took out of the horse, in the yard's words. */
-export function conditionWords(fatigueAdded: number): string {
-  if (fatigueAdded >= 40) return "That took plenty out. A quiet fortnight.";
-  if (fatigueAdded >= 30) return "A hard race. Ten days before anything strenuous.";
-  return "Hardly blew. Could run again soon.";
+/**
+ * How much the race took out of the horse, in the yard's words; `seed` (race and horse)
+ * picks one of several phrasings, the first without one.
+ */
+export function conditionWords(fatigueAdded: number, seed?: string): string {
+  const pool =
+    fatigueAdded >= 40
+      ? [
+          "That took plenty out. A quiet fortnight.",
+          "A hard race; the lad says the legs are cold but the horse is tired. A fortnight easy.",
+          "Flat out to the line and it shows. Nothing for a fortnight.",
+          "Emptied the tank. Box walk tomorrow, then a quiet fortnight.",
+        ]
+      : fatigueAdded >= 30
+        ? [
+            "A hard race. Ten days before anything strenuous.",
+            "Blew for a while after. Ten days easy.",
+            "Had a race there. A quiet ten days and then back to work.",
+            "Will be stiff in the morning. Ten days.",
+          ]
+        : [
+            "Took little out. Could run again soon.",
+            "Walked back in cool. Could go again inside a fortnight.",
+            "Ate up tonight as if nothing had happened. Soon.",
+            "Pulled up full of running. Next week, if there's a race.",
+            "None the worse. Back in work the day after tomorrow.",
+          ];
+  if (seed === undefined) return pool[0] as string;
+  let h = 2166136261;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  return pool[h % pool.length] as string;
 }
 
 /** "Won", "2nd", "11th": the placing as the screen shows it. */

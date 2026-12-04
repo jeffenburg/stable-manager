@@ -124,7 +124,8 @@ describe("the race debrief", () => {
       going: run.going,
       rng: createRng("x"),
     });
-    expect(text).toMatch(/week|days|arguments|soon/);
+    // The forward line: when the horse runs again, in one of the yard's ways of saying it.
+    expect(text).toMatch(/week|days|arguments|soon|fortnight|month|again|tomorrow|on the go/i);
     expect(text).toMatch(/\.$/);
     expect(
       debriefFor({

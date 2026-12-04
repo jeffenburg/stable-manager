@@ -2,6 +2,22 @@ import { formatDistance } from "../generate/calendar";
 import type { Rng } from "../rng";
 import { type Horse, logCell, type Owner, RACE_EVENT, type RaceLog, type Run } from "../schema";
 import { orderAt } from "./commentary";
+import {
+  type DebriefContext,
+  FORWARD_FRESH,
+  FORWARD_HARD,
+  FORWARD_MEDIUM,
+  MID,
+  OWNER_BEATEN_IMPATIENT,
+  OWNER_BEATEN_PATIENT,
+  OWNER_PLACED_IMPATIENT,
+  OWNER_PLACED_PATIENT,
+  OWNER_WON,
+  PLACED,
+  pickLine,
+  WELL_BEATEN,
+  WON,
+} from "./debrief-words";
 import { goingFactor, tripFactor } from "./rating";
 
 /**
@@ -56,41 +72,26 @@ export function debriefFor(input: DebriefInput): string {
   const trip = tripFactor(run.distance_f, p.optimal_trip.mean, p.trip_tolerance.mean);
   const ground = goingFactor(going, p.going_pref.mean, p.going_tolerance.mean);
   const fit = horse.state.fitness;
-  const pick = <T>(xs: readonly T[]): T => xs[rng.int(0, xs.length - 1)] as T;
 
   const lines: string[] = [];
+  const ctx: DebriefContext = {
+    he,
+    He: cap(he),
+    him,
+    his: his(she),
+    name: horse.name,
+    margin: lengths(won ? (log.result.lengths_behind[1] ?? 0) : margin),
+    lengths: won ? (log.result.lengths_behind[1] ?? 0) : margin,
+    ordinal: ordinal(run.position),
+    position: run.position,
+    runners: run.runners,
+    dist,
+    track: trackName,
+    fitness: fit,
+  };
 
   // The verdict.
-  if (won) {
-    lines.push(
-      pick([
-        `Well, that's the first one out of the way. ${cap(he)} did it ${margin === 0 && (log.result.lengths_behind[1] ?? 0) > 2 ? "easily" : "nicely"} in the end.`,
-        `${cap(he)} won. I'll say it again because it sounds good: ${he} won.`,
-        `That'll do. ${cap(he)} travelled, ${he} quickened, ${he} won.`,
-      ]),
-    );
-  } else if (placed) {
-    lines.push(
-      pick([
-        `${ordinal(run.position)}, beaten ${lengths(margin)}. Nothing wrong with that.`,
-        `A sound ${ordinal(run.position)}. ${cap(he)} ran ${his(she)} race.`,
-      ]),
-    );
-  } else if (margin > 10) {
-    lines.push(
-      pick([
-        `Well beaten, ${lengths(margin)} off them.`,
-        `Not ${his(she)} day. ${cap(he)} was never going well enough.`,
-      ]),
-    );
-  } else {
-    lines.push(
-      pick([
-        `${ordinal(run.position)} of ${run.runners}, ${lengths(margin)} down. Honest, no more.`,
-        `Mid-division, ${lengths(margin)} behind. ${cap(he)} ran all right without threatening.`,
-      ]),
-    );
-  }
+  lines.push(pickLine(rng, won ? WON : placed ? PLACED : margin > 10 ? WELL_BEATEN : MID, ctx));
 
   // The reason, one or two.
   const reasons: string[] = [];
@@ -125,20 +126,7 @@ export function debriefFor(input: DebriefInput): string {
   // Forward.
   const added = run.fatigue_added;
   lines.push(
-    added >= 40
-      ? pick([
-          `That took plenty out of ${him}. Three weeks, and no arguments.`,
-          `A hard race. Give ${him} three weeks before we look at anything.`,
-        ])
-      : added >= 30
-        ? pick([
-            `Give ${him} ten days and ${he}'ll come on a lot for it.`,
-            `${cap(he)}'ll be stiff tomorrow. Ten days, then we go again.`,
-          ])
-        : pick([
-            `Hardly blew. ${cap(he)} could run again next week.`,
-            `${cap(he)} came out of it fresh. We can look for something soon.`,
-          ]),
+    pickLine(rng, added >= 40 ? FORWARD_HARD : added >= 30 ? FORWARD_MEDIUM : FORWARD_FRESH, ctx),
   );
   return lines.join(" ");
 }
@@ -148,37 +136,25 @@ export function ownerLine(owner: Owner, horse: Horse, run: Run, rng: Rng): strin
   const she = horse.sex === "filly" || horse.sex === "mare";
   const he = she ? "she" : "he";
   const patience = owner.attributes.patience;
-  const pick = <T>(xs: readonly T[]): T => xs[rng.int(0, xs.length - 1)] as T;
-  if (run.position === 1) {
-    return pick([
-      "Marvellous. Drinks are on me. What's next?",
-      `Delighted. I knew ${he} had it in ${she ? "her" : "him"}.`,
-      "That's what we're in it for. Well done, all of you.",
-    ]);
-  }
-  if (run.position <= 3) {
-    return patience >= 50
-      ? pick([
-          `Pleased enough with that. ${cap(he)}'ll win one soon.`,
-          "A good run. Let's find the right race.",
-        ])
-      : pick([
-          "Second is the first loser, as they say. Expected more.",
-          `${cap(he)} should be winning races like that.`,
-        ]);
-  }
-  if (patience < 40) {
-    return pick([
-      "I'm not paying training fees to watch that. What went wrong?",
-      `Disappointing. Is ${he} actually any good?`,
-      "That was poor. I want a proper explanation.",
-    ]);
-  }
-  return pick([
-    "Not our day. These things happen.",
-    `${cap(he)}'ll learn from it. Onwards.`,
-    "Ah well. The horse is sound, that's the main thing.",
-  ]);
+  const ctx: DebriefContext = {
+    he,
+    He: cap(he),
+    him: she ? "her" : "him",
+    his: his(she),
+    name: horse.name,
+    margin: lengths(run.lengths_behind),
+    lengths: run.lengths_behind,
+    ordinal: ordinal(run.position),
+    position: run.position,
+    runners: run.runners,
+    dist: formatDistance(run.distance_f),
+    track: "",
+    fitness: 0,
+  };
+  if (run.position === 1) return pickLine(rng, OWNER_WON, ctx);
+  if (run.position <= 3)
+    return pickLine(rng, patience >= 50 ? OWNER_PLACED_PATIENT : OWNER_PLACED_IMPATIENT, ctx);
+  return pickLine(rng, patience < 40 ? OWNER_BEATEN_IMPATIENT : OWNER_BEATEN_PATIENT, ctx);
 }
 
 function lengths(l: number): string {

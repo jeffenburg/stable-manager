@@ -15,80 +15,180 @@ export interface StaffOpinion {
   headLad: string;
 }
 
-export function staffOpinion(p: PerceivedAttributes, sex: Sex): StaffOpinion {
-  return { assistant: assistantView(p), headLad: headLadView(p, sex) };
+/**
+ * `seed` (the horse's id) picks which of several phrasings each belief gets, so two horses
+ * with the same belief do not read identically while one horse always reads the same;
+ * without a seed the first phrasing is used (3 Dec 2026).
+ */
+export function staffOpinion(p: PerceivedAttributes, sex: Sex, seed?: string): StaffOpinion {
+  const v = variantPicker(seed);
+  return { assistant: assistantView(p, v), headLad: headLadView(p, sex, v) };
 }
 
-function assistantView(p: PerceivedAttributes): string {
+type Pick = (key: string, options: readonly string[]) => string;
+
+function variantPicker(seed: string | undefined): Pick {
+  return (key, options) => {
+    if (seed === undefined) return options[0] as string;
+    let h = 2166136261;
+    for (const ch of `${seed}/${key}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+    return options[h % options.length] as string;
+  };
+}
+
+function assistantView(p: PerceivedAttributes, v: Pick): string {
   const parts: string[] = [];
   switch (horseTypeCode(p)) {
     case "SP":
-      parts.push("looks a sprinter");
+      parts.push(v("type", ["looks a sprinter", "a sprinter, I'd say", "all speed; a sprinter"]));
       break;
     case "SM":
-      parts.push("looks a sprinter-miler");
+      parts.push(
+        v("type", [
+          "looks a sprinter-miler",
+          "six or seven furlongs is the game",
+          "a sprinter-miler type",
+        ]),
+      );
       break;
     case "M":
-      parts.push("looks a miler");
+      parts.push(
+        v("type", ["looks a miler", "a mile should be the trip", "a miler through and through"]),
+      );
       break;
     case "MD":
-      parts.push("should want middle distances");
+      parts.push(
+        v("type", [
+          "should want middle distances",
+          "a mile and a quarter to a mile and a half, I'd think",
+          "a middle-distance horse",
+        ]),
+      );
       break;
     case "ST":
-      parts.push("looks a stayer");
+      parts.push(v("type", ["looks a stayer", "the further the better", "a stayer, all day long"]));
       break;
     case "AW":
-      parts.push("looks an all-weather horse");
+      parts.push(
+        v("type", [
+          "looks an all-weather horse",
+          "the sand suits",
+          "an all-weather horse if ever I saw one",
+        ]),
+      );
       break;
     default:
-      parts.push("hard to say what trip suits yet");
+      parts.push(
+        v("type", [
+          "hard to say what trip suits yet",
+          "no idea of the trip yet",
+          "trip a mystery for now",
+        ]),
+      );
   }
   switch (describeGoing(p)) {
     case "Good or faster":
-      parts.push("probably best on fast ground");
+      parts.push(
+        v("going", [
+          "probably best on fast ground",
+          "wants it quick underfoot",
+          "a fast-ground horse",
+        ]),
+      );
       break;
     case "Soft or slower":
-      parts.push("wants some cut in the ground");
+      parts.push(
+        v("going", [
+          "wants some cut in the ground",
+          "comes alive when it rains",
+          "a soft-ground horse",
+        ]),
+      );
       break;
     case "Any":
-      parts.push("handles most ground");
+      parts.push(
+        v("going", ["handles most ground", "goes on anything", "ground doesn't matter much"]),
+      );
       break;
     case "Good":
-      parts.push("goes on good ground");
+      parts.push(
+        v("going", ["goes on good ground", "happiest on good ground", "good ground is the thing"]),
+      );
       break;
     default:
-      parts.push("ground preference unknown");
+      parts.push(
+        v("going", ["ground preference unknown", "no clue on the ground yet", "ground untested"]),
+      );
   }
-  if (p.stamina.sd >= 10) parts.push("stamina unproven");
-  else if (p.stamina.mean >= 65) parts.push("stays well");
-  else if (p.stamina.mean <= 40) parts.push("does not get far");
+  if (p.stamina.sd >= 10)
+    parts.push(v("stam", ["stamina unproven", "stamina a question", "no proof of stamina yet"]));
+  else if (p.stamina.mean >= 65)
+    parts.push(v("stam", ["stays well", "gets the trip and more", "stamina no worry"]));
+  else if (p.stamina.mean <= 40)
+    parts.push(v("stam", ["does not get far", "runs out of petrol", "stamina is the weakness"]));
   if (p.speed.sd < 10) {
-    if (p.speed.mean >= 70) parts.push("plenty of toe");
-    else if (p.speed.mean <= 40) parts.push("short of pace");
+    if (p.speed.mean >= 70)
+      parts.push(v("speed", ["plenty of toe", "a real turn of foot", "quick"]));
+    else if (p.speed.mean <= 40)
+      parts.push(v("speed", ["short of pace", "one-paced", "lacks a gear"]));
   }
   return sentence(parts);
 }
 
-function headLadView(p: PerceivedAttributes, sex: Sex): string {
+function headLadView(p: PerceivedAttributes, sex: Sex, v: Pick): string {
   const she = sex === "filly" || sex === "mare";
   const subject = she ? "she" : "he";
   const object = she ? "her" : "him";
   const parts: string[] = [];
   if (p.soundness.sd < 10) {
-    if (p.soundness.mean >= 75) parts.push("sound as a bell");
-    else if (p.soundness.mean <= 40) parts.push(`${subject} needs minding, legs are a worry`);
+    if (p.soundness.mean >= 75)
+      parts.push(v("sound", ["sound as a bell", "never a day's lameness", "legs like iron"]));
+    else if (p.soundness.mean <= 40)
+      parts.push(
+        v("sound", [
+          `${subject} needs minding, legs are a worry`,
+          `${subject} needs minding, I check those legs every morning`,
+          `${subject} needs minding, the legs won't stand much`,
+        ]),
+      );
   }
   if (p.temperament.sd < 10) {
-    if (p.temperament.mean <= 40) parts.push(`a bit of a character in the box`);
-    else if (p.temperament.mean >= 75) parts.push(`nothing bothers ${object}`);
+    if (p.temperament.mean <= 40)
+      parts.push(
+        v("temper", [
+          "a bit of a character in the box",
+          `${subject} has opinions, and shares them`,
+          "not the easiest to do",
+        ]),
+      );
+    else if (p.temperament.mean >= 75)
+      parts.push(
+        v("temper", [`nothing bothers ${object}`, "a lovely quiet horse to do", "bombproof"]),
+      );
   }
   if (p.constitution.sd < 10) {
-    if (p.constitution.mean >= 70) parts.push("takes plenty of racing");
-    else if (p.constitution.mean <= 40) parts.push("takes a while to get over a run");
+    if (p.constitution.mean >= 70)
+      parts.push(v("const", ["takes plenty of racing", "thrives on work", "a tough horse"]));
+    else if (p.constitution.mean <= 40)
+      parts.push(
+        v("const", [
+          "takes a while to get over a run",
+          "a delicate sort",
+          "needs time between races",
+        ]),
+      );
   }
   if (parts.length === 0) {
-    parts.push(`eating up and well in ${she ? "herself" : "himself"}`);
-    parts.push("too early to say more");
+    parts.push(
+      v("well", [
+        `eating up and well in ${she ? "herself" : "himself"}`,
+        `doing well, eating everything ${subject}'s given`,
+        "a good doer, no trouble",
+      ]),
+    );
+    parts.push(
+      v("early", ["too early to say more", "ask me again in a month", "nothing to add yet"]),
+    );
   }
   return sentence(parts);
 }

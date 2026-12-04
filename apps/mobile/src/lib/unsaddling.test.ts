@@ -69,6 +69,6 @@ describe("unsaddling", () => {
     expect(placingLabel(12)).toBe("12th");
     expect(placingLabel(21)).toBe("21st");
     expect(conditionWords(45)).toContain("fortnight");
-    expect(conditionWords(10)).toContain("Hardly");
+    expect(conditionWords(10)).toContain("soon");
   });
 });
