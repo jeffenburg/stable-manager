@@ -279,6 +279,50 @@ describe("simulateRace", () => {
     expect(crossings).toBeLessThanOrEqual(Math.ceil(pairs * 0.01));
   });
 
+  it("a wide trip round Chester costs ground and energy; a straight course charges nothing", () => {
+    const chester = world.tracks.find((t) => t.name === "Chester")?.courses[0];
+    if (!chester) throw new Error("Chester");
+    // The same course drawn straight: the start's draw bias stays, the bends go.
+    const straight = { ...chester, handedness: "straight" as const };
+    const base = fieldFor(7, 12);
+    /** Mean finishing place of the runners told to race wide minus those told to hug the rail. */
+    const gapOn = (course: typeof chester): number => {
+      let wide = 0;
+      let inside = 0;
+      let n = 0;
+      for (let s = 0; s < 40; s++) {
+        const field = evenField(base, 12, []);
+        const setup = {
+          ...field,
+          course,
+          runners: field.runners.map((r, i) => ({
+            ...r,
+            // Wide runners get the favoured low draws, so the start works against the test.
+            draw: i % 2 === 0 ? i / 2 + 1 : 6 + (i + 1) / 2,
+            position: (i % 2 === 0 ? "wide" : "inside") as "wide" | "inside",
+          })),
+        };
+        const log = simulateRace(setup, `wide-${s}`);
+        for (const [place, idx] of log.result.order.entries()) {
+          if (idx % 2 === 0) wide += place + 1;
+          else inside += place + 1;
+        }
+        n += 6;
+      }
+      return wide / n - inside / n;
+    };
+    const onChester = gapOn(chester);
+    const onStraight = gapOn(straight);
+    // Round Chester the wide half finishes a place and more behind the inside half, for all the
+    // better draws; drawn straight the better draws tell and the wide half finishes level or ahead.
+    expect(onChester, `Chester gap ${onChester.toFixed(2)}`).toBeGreaterThan(onStraight + 0.8);
+    expect(onStraight, `straight gap ${onStraight.toFixed(2)}`).toBeLessThan(0.3);
+    const field = evenField(base, 12, []);
+    expect(simulateRace({ ...field, course: chester }, "wide-same")).toEqual(
+      simulateRace({ ...field, course: chester }, "wide-same"),
+    );
+  });
+
   it("runs a 16-runner race in a sane time (the 5 ms gate is `pnpm harness speed`)", () => {
     const field = fieldFor(7, 16, "speed");
     for (let i = 0; i < 20; i++) simulateRace(field, `warm-${i}`); // warm up

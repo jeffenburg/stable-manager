@@ -109,8 +109,17 @@ export const ENGINE = {
   /** Finish-phase cost per stiffness point above 3; soft-ground cost per index above 4, × sensitivity/3. */
   stiffnessCostPerPoint: 0.06,
   softCostPerIndex: 0.04,
-  /** Wide trips on turning tracks: cost per tightness point for the outer half of the field. */
-  wideCostPerTightness: 0.012,
+  /**
+   * Wide in running on a turning course (DESIGN.md §8 "Wide in running", 4 Dec 2026): on the
+   * bends, every slot off the rail beyond `wideFreeSlots` costs this much ground per furlong
+   * and this share of the furlong's energy, times the course's wide key (its inside draw bias
+   * for the trip plus half its turns beyond two, over three: Chester 1.2–1.5, Beverley 1.3,
+   * Wolverhampton 1, Chelmsford 0.7, a tight course with no inside bias 0.3). Nothing on a
+   * straight course, in the home straight, or for the two slots nearest the rail.
+   */
+  wideFreeSlots: 2,
+  wideGroundPerSlotFurlong: 0.02,
+  wideEnergyPerSlot: 0.003,
   /** Leaders' energy cost × (1 − paceBiasCost × pace_bias): front-runners are cheaper where the course favours them. */
   paceBiasCost: 0.08,
 
@@ -239,6 +248,13 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
 
   // Starts: gate head starts, slow starts, and the draw.
   const bias = drawBiasFor(course, d, going);
+  // How much the course punishes a wide trip in running: its inside bias and its turns.
+  const wideKey =
+    course.handedness === "straight"
+      ? 0
+      : ((bias?.favoured === "low" ? bias.strength : 0) + 0.5 * Math.max(0, course.tightness - 2)) /
+        3;
+  const bendEnd = d - course.straight_length_f;
   const paceSide = averageSide(leaders.length > 0 ? leaders : runners, n);
   for (const r of runners) {
     const a = r.setup.true_attributes;
@@ -307,6 +323,11 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
       if (furlongsLeft <= 1 + 1e-9) mult *= ENGINE.finalFurlongFactor;
       let tag: number = RACE_EVENT.none;
       let penaltyLengths = 0;
+      // Wide on the bends: ground lost for every slot off the rail beyond the free two.
+      const wideSlots =
+        wideKey > 0 && boundary <= bendEnd + 1e-9 ? Math.max(0, r.slot - ENGINE.wideFreeSlots) : 0;
+      if (wideSlots > 0)
+        penaltyLengths += ENGINE.wideGroundPerSlotFurlong * segLen * wideKey * wideSlots;
 
       if (phase === "early") {
         mult *= earlySpeed(r) / r.v;
@@ -384,9 +405,7 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
       if (phase !== "finish") {
         if (rank >= 2) cost *= draftingMult;
         else cost *= 1 - ENGINE.paceBiasCost * course.pace_bias;
-        if (course.tightness >= 3 && r.slot >= LATERAL_SLOTS / 2) {
-          cost *= 1 + ENGINE.wideCostPerTightness * course.tightness;
-        }
+        if (wideSlots > 0) cost *= 1 + ENGINE.wideEnergyPerSlot * wideKey * wideSlots;
       }
       r.energy = Math.max(0, r.energy - cost);
 

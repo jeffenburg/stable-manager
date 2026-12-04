@@ -481,3 +481,26 @@ a 4σ week). Now `WEATHER` in `generate/calendar.ts`: weekly spells (dry / ordin
 persistence 0.45, rainfall per fixture N(mean, sd) by spell (0.2/0.4, 1.5/2.5, 9/5, 19/7 mm) plus 1.5 mm in October
 and 3 mm in November; `forecastGoing` unchanged (0.25 index per mm × (1 − drainage)). Expected: soft or worse at a
 few per cent of fixtures overall, concentrated in wet weeks and the autumn; checked by `generate/weather.test.ts`.
+
+## 2026-12-04 — wide in running on the bends, by how wide, keyed to the inside bias
+Constant: `racing/engine.ts` `ENGINE.wideCostPerTightness` 0.012 (energy, outer half of the track, tightness ≥ 3) removed;
+`ENGINE.wideFreeSlots` 2, `ENGINE.wideGroundPerSlotFurlong` 0.05, `ENGINE.wideEnergyPerSlot` 0.01 (new), times a course
+wide key = (inside draw bias strength + 0.5 × max(0, tightness − 2)) / 3, on the bends only, never on a straight course.
+Why: asked whether Chester punishes wide runners in running. It did, but as a step at the halfway slot keyed to
+tightness alone, so a horse three wide paid nothing and Chelmsford (tightness 2, inside bias 2) charged nothing.
+Harness: 120 synthetic 12-runner races per line, even going; wins by draw third low/mid/high, and mean place of
+runners whose mean slot was ≥ 6 (wide) against ≤ 3 (rail):
+| course, trip | low/mid/high draw third wins, before → after | wide runners (slot ≥ 6) win share, before → after |
+| --- | --- | --- |
+| Chester 5f | 46/28/26% → 56/29/15% | 26% → 15% |
+| Chester 6f | 51/31/18% → 60/27/13% | 18% → 15% |
+| Chester 7f | 45/40/15% → 53/36/11% | 16% → 11% |
+| Chester 10f | 37/38/25% → 43/37/20% | 18% → 14% |
+| Beverley 5f | 46/32/23% → 48/32/21% | 26% → 24% |
+| Beverley 7f | 47/33/20% → 56/30/14% | 19% → 14% |
+| Wolverhampton 6f | 52/29/19% → 59/26/15% | 21% → 18% |
+| Goodwood 10f (no inside bias, key 0.3) | 38/36/27% → 38/33/28% | 20% → 20% |
+| Newmarket Rowley Mile 6f (straight) | 33/28/39% → 33/28/39% | 40% → 40% |
+
+A first try at 0.05 lengths and 1% a slot took Chester 6f to 78/20/2% with wide runners winning 1%: the energy
+multiplier compounds over every bend furlong, which the old step never did, so both were cut to a third or less.
