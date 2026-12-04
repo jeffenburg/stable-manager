@@ -457,8 +457,8 @@ function ordinalWord(n: number): string {
 }
 
 const styles = StyleSheet.create({
-  nameLine: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
-  nameText: { flexShrink: 1 },
+  nameLine: { flexDirection: "row", alignItems: "center", gap: 8 },
+  nameText: { flex: 1, minWidth: 0 },
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   back: { width: 44, height: 44, marginLeft: -12, alignItems: "center", justifyContent: "center" },
   titleText: { flex: 1, minWidth: 0 },

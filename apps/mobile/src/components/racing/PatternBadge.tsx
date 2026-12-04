@@ -1,12 +1,11 @@
-import { Ionicons } from "@expo/vector-icons";
 import type { PatternLevel } from "@stable/sim";
 import { StyleSheet, View } from "react-native";
 import { DisplayText } from "../../ui";
 
 /**
- * The pattern level worn as a badge (DESIGN.md §14, 4 Dec 2026): gold with a trophy for a
- * Group 1, silver for a Group 2, bronze for a Group 3, a quiet plate for Listed. Nothing
- * for an ordinary race, so the badge is a signal, not furniture.
+ * The pattern level worn as a badge (DESIGN.md §14, 4 Dec 2026): the code, gold for a
+ * Group 1, silver for a Group 2, bronze for a Group 3, a quiet plate for Listed; larger on
+ * the race's own screens, in line with the name. Nothing for an ordinary race.
  */
 
 export const PATTERN_WORD: Record<PatternLevel, string> = {
@@ -26,15 +25,14 @@ export function patternWord(level: PatternLevel | null | undefined): string | nu
   return level ? PATTERN_WORD[level] : null;
 }
 
-const LOOK: Record<PatternLevel, { bg: string; fg: string; border: string; trophy: boolean }> = {
-  group1: { bg: "#c9a227", fg: "#1a1408", border: "#f3d976", trophy: true },
-  group2: { bg: "#b9bcc4", fg: "#15171c", border: "#e6e8ee", trophy: false },
-  group3: { bg: "#b06a35", fg: "#1a0f08", border: "#e0a26e", trophy: false },
+const LOOK: Record<PatternLevel, { bg: string; fg: string; border: string }> = {
+  group1: { bg: "#c9a227", fg: "#1a1408", border: "#f3d976" },
+  group2: { bg: "#b9bcc4", fg: "#15171c", border: "#e6e8ee" },
+  group3: { bg: "#b06a35", fg: "#1a0f08", border: "#e0a26e" },
   listed: {
     bg: "rgba(255,255,255,0.14)",
     fg: "#f1e9d8",
     border: "rgba(255,255,255,0.28)",
-    trophy: false,
   },
 };
 
@@ -56,11 +54,8 @@ export function PatternBadge({
         { backgroundColor: look.bg, borderColor: look.border },
       ]}
     >
-      {look.trophy && large ? (
-        <Ionicons name="trophy" size={large ? 13 : 10} color={look.fg} style={styles.icon} />
-      ) : null}
       <DisplayText size={size} weight={800} uppercase tracking={0.06} color={look.fg}>
-        {large ? PATTERN_WORD[level] : PATTERN_CODE[level]}
+        {PATTERN_CODE[level]}
       </DisplayText>
     </View>
   );
@@ -78,5 +73,4 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   large: { height: 24, paddingHorizontal: 8, gap: 5, borderRadius: 6 },
-  icon: { marginTop: -1 },
 });

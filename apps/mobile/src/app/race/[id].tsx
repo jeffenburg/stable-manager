@@ -405,8 +405,8 @@ function describeCourse(handedness: "left" | "right" | "straight", straightF: nu
 }
 
 const styles = StyleSheet.create({
-  nameLine: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
-  nameText: { flexShrink: 1 },
+  nameLine: { flexDirection: "row", alignItems: "center", gap: 8 },
+  nameText: { flex: 1, minWidth: 0 },
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   back: {
     width: 44,
