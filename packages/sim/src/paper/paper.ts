@@ -4,6 +4,7 @@ import { parSpeed } from "../racing/engine";
 import { createRng, type Rng } from "../rng";
 import type { IsoDate, PatternLevel, Race, Run, World } from "../schema";
 import { addDays, isoWeekday } from "../time/date";
+import { previewPieces } from "./preview";
 
 /**
  * The paper's writers (DESIGN.md §12 "The paper", brief 6.3b §1; built 4 Dec 2026). Each
@@ -482,11 +483,15 @@ export function paperPieces(world: World, date: IsoDate): PaperPiece[] {
   }
 
   candidates.push(...extraPieces(day, rng.fork("extra"), byRace));
+  const previews = previewPieces(world, date);
+  candidates.push(...previews);
 
   // Rank and cut: a feature about ourselves leads when it has earned it; the rest by weight.
   candidates.sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id));
   const max = bigDay ? PAPER_RULES.piecesPerDay.bigDay : PAPER_RULES.piecesPerDay.max;
   const chosen = candidates.slice(0, max);
+  // A meeting's preview prints once a week and is never cut for space.
+  for (const pv of previews) if (!chosen.some((c) => c.id === pv.id)) chosen.push(pv);
   // At least two when the day had racing at all: fill from the best remaining results.
   if (chosen.length < PAPER_RULES.piecesPerDay.min) {
     const used = new Set(chosen.map((c) => c.race_id));

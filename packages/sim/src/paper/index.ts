@@ -15,3 +15,4 @@ export {
   type PieceKind,
   paperPieces,
 } from "./paper";
+export { PREVIEW, previewPieces } from "./preview";
