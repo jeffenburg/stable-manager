@@ -18,6 +18,8 @@ export const VIEW = {
   spriteScale: 0.55,
   /** The far layer (trees, the stand) scrolls at this share of the track's speed. */
   farParallax: 0.5,
+  /** The foreground crowd scrolls this much faster than the track (nearer the camera). */
+  nearParallax: 1.18,
   /** Where the leader sits across the width through the race. */
   anchor: 0.5,
   /** Where the winning post stops; from then on the field runs toward it. */

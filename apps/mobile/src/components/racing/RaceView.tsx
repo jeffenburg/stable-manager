@@ -51,7 +51,7 @@ import {
 } from "../../lib/replay";
 import { colors, DisplayText, fontFamily, Label } from "../../ui";
 import { RunnerSprite, SPRITE_FRONT, SPRITE_H, SPRITE_W } from "./RunnerSprite";
-import { FarTile, type SceneInput, type SceneSpec, StandBlock, sceneFor } from "./Scene";
+import { FarTile, NearTile, type SceneInput, type SceneSpec, StandBlock, sceneFor } from "./Scene";
 
 export interface RaceViewRunner {
   /** Racecard number shown on the disc. */
@@ -347,9 +347,13 @@ export const RaceView = memo(
                   scale={scale}
                   width={width}
                   t={t}
+                  banner={sceneSpec.banner}
                 />
               ))
             : null}
+          {width > 0 && sceneSpec.nearCrowd > 0 ? (
+            <NearLayerMemo camLeft={cam} scale={scale} width={width} spec={sceneSpec} />
+          ) : null}
           {width > 0
             ? runners.map((r, i) => (
                 <RunnerMarkerMemo
@@ -377,6 +381,7 @@ export const RaceView = memo(
 );
 
 const FarLayerMemo = memo(FarLayer);
+const NearLayerMemo = memo(NearLayer);
 const TrackTextureMemo = memo(TrackTexture);
 const FurlongMarkerMemo = memo(FurlongMarker);
 const RunnerMarkerMemo = memo(RunnerMarker);
@@ -426,6 +431,43 @@ function FarLayer({
         <StandBlock spec={spec} />
       </Animated.View>
     </View>
+  );
+}
+
+/**
+ * The foreground crowd on a busy day: a strip of heads and shoulders below the near rail,
+ * tiled and scrolled a shade faster than the track since it is nearer the camera.
+ */
+function NearLayer({
+  camLeft,
+  scale,
+  width,
+  spec,
+}: {
+  camLeft: SharedValue<number>;
+  scale: SharedValue<number>;
+  width: number;
+  spec: SceneSpec;
+}) {
+  const par = VIEW.nearParallax;
+  const tiles = Math.ceil((width * VIEW.zoomMax) / FAR_TILE) + 2;
+  const style = useAnimatedStyle(() => {
+    const px = camLeft.value * PX_PER_FURLONG * scale.value * par;
+    const shift = ((px % FAR_TILE) + FAR_TILE) % FAR_TILE;
+    return { transform: [{ translateX: -shift }] };
+  });
+  const indexes = Array.from({ length: tiles }, (_, i) => i);
+  return (
+    <Animated.View
+      style={[styles.nearLayer, { width: FAR_TILE * tiles }, style]}
+      pointerEvents="none"
+    >
+      {indexes.map((i) => (
+        <View key={i} style={{ position: "absolute", left: i * FAR_TILE, bottom: 0 }}>
+          <NearTile spec={spec} width={FAR_TILE} index={i} />
+        </View>
+      ))}
+    </Animated.View>
   );
 }
 
@@ -529,6 +571,7 @@ function FurlongMarker({
   scale,
   width,
   t,
+  banner = false,
 }: {
   furlong: number;
   distance: number;
@@ -536,6 +579,7 @@ function FurlongMarker({
   scale: SharedValue<number>;
   width: number;
   t: SharedValue<number>;
+  banner?: boolean;
 }) {
   const isPost = Math.abs(furlong - distance) < 1e-9;
   const isStart = furlong === 0;
@@ -554,6 +598,13 @@ function FurlongMarker({
       {isPost ? (
         <View style={styles.winningPost}>
           <View style={styles.winningPostDisc} />
+        </View>
+      ) : null}
+      {isPost && banner ? (
+        <View style={styles.gantry}>
+          <Label color="#f0d36a" style={styles.gantryText}>
+            FINISH
+          </Label>
         </View>
       ) : null}
       <Label color={isPost ? colors.accent : "rgba(255,255,255,0.75)"} style={styles.markerLabel}>
@@ -941,6 +992,21 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bad,
   },
   markerLabel: { position: "absolute", bottom: VIEW_H - NEAR_RAIL_Y + 3, left: 5 },
+  nearLayer: { position: "absolute", left: 0, bottom: 0, height: 16 },
+  gantry: {
+    position: "absolute",
+    top: SKY_H - 2,
+    left: -22,
+    width: 46,
+    height: 14,
+    borderRadius: 3,
+    backgroundColor: "#1a1d1b",
+    borderWidth: 1,
+    borderColor: "#f0d36a",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  gantryText: { fontSize: 8, letterSpacing: 1.5 },
   stalls: {
     position: "absolute",
     left: -STALL_W + 8,

@@ -47,8 +47,11 @@ export interface SceneSpec {
     flags: boolean;
   };
   apron: readonly ApronItemSpec[];
-  /** People along the far rail per tile. */
+  /** People along the far rail per tile, and in the foreground strip below the near rail. */
   railPeople: number;
+  nearCrowd: number;
+  /** A finish gantry over the post on a big day. */
+  banner: boolean;
   /** Where the tile's shapes sit, 0–1 of the tile width, from the seed. */
   layout: readonly number[];
 }
@@ -86,7 +89,7 @@ export function sceneFor(input: SceneInput): SceneSpec {
   const treeStyle = pickFrom<TreeStyle>(next, ["round", "tall", "mixed", "round", "mixed"]);
   const density = 1 + Math.floor(next() * 3); // 1–3
   const prestige = input.prestige;
-  const crowdMult = [1, 1.6, 2.4][input.crowd] as number;
+  const crowdMult = [1, 1.8, 3.2][input.crowd] as number;
   const base =
     prestige >= 4
       ? { width: 380, tiers: 2, roof: 8, crowd: 46 }
@@ -96,11 +99,11 @@ export function sceneFor(input: SceneInput): SceneSpec {
   const apronCount = [
     prestige >= 3 ? 1 : 0,
     2 + (prestige >= 3 ? 1 : 0),
-    4 + (prestige >= 4 ? 1 : 0),
+    6 + (prestige >= 4 ? 1 : 0),
   ][input.crowd] as number;
   const kinds: readonly ApronKind[] =
     input.crowd === 2
-      ? ["marquee", "truck", "screen", "truck", "marquee", "van"]
+      ? ["marquee", "truck", "screen", "truck", "marquee", "van", "bookies", "marquee"]
       : input.crowd === 1
         ? ["truck", "marquee", "bookies", "van"]
         : ["bookies", "van"];
@@ -145,11 +148,13 @@ export function sceneFor(input: SceneInput): SceneSpec {
       bodyColour: pickFrom(next, BODIES),
       tierColour: pickFrom(next, TIERS),
       crowd: Math.round(base.crowd * crowdMult),
-      rows: input.crowd === 2 ? 2 : 1,
+      rows: input.crowd === 2 ? 3 : input.crowd === 1 ? 2 : 1,
       flags: input.crowd === 2 || prestige >= 4,
     },
     apron,
-    railPeople: [1, 5, 12][input.crowd] as number,
+    railPeople: [2, 9, 30][input.crowd] as number,
+    nearCrowd: [0, 6, 24][input.crowd] as number,
+    banner: input.crowd === 2,
     layout,
   };
 }
@@ -206,7 +211,9 @@ export const FarTile = memo(function FarTile({
       key: `p${i}-${left}`,
       left,
       colour: CROWD[(i + index) % CROWD.length] as string,
-      h: 3 + (i % 3),
+      h: 4 + (i % 3),
+      // The second rank stands behind the first: a touch higher, a touch dimmer.
+      back: spec.railPeople > 12 && i % 2 === 1,
     };
   });
   return (
@@ -232,8 +239,48 @@ export const FarTile = memo(function FarTile({
       {people.map((p) => (
         <View
           key={p.key}
-          style={[styles.person, { left: p.left, height: p.h, backgroundColor: p.colour }]}
-        />
+          style={[
+            styles.person,
+            { left: p.left, height: p.h, backgroundColor: p.colour },
+            p.back && styles.personBack,
+          ]}
+        >
+          <View style={[styles.head, { backgroundColor: p.colour }]} />
+        </View>
+      ))}
+    </View>
+  );
+});
+
+/**
+ * The foreground crowd below the near rail on a busy day: heads and shoulders in silhouette,
+ * nearer the camera than the track, so they scroll a shade faster than the horses.
+ */
+export const NearTile = memo(function NearTile({
+  spec,
+  width,
+  index,
+}: {
+  spec: SceneSpec;
+  width: number;
+  index: number;
+}) {
+  const heads = Array.from({ length: spec.nearCrowd }, (_, i) => {
+    const left = (hash(`near/${index}/${i}`) % (width - 8)) + 2;
+    const size = 7 + (i % 3);
+    return { key: `n${i}-${left}`, left, size, shade: 0.82 + ((i * 7) % 5) * 0.03 };
+  }).sort((a, b) => a.left - b.left);
+  return (
+    <View style={[styles.nearTile, { width }]}>
+      {heads.map((h) => (
+        <View
+          key={h.key}
+          style={[styles.shoulders, { left: h.left - 2, width: h.size + 4, opacity: h.shade }]}
+        >
+          <View
+            style={[styles.nearHead, { width: h.size, height: h.size, borderRadius: h.size / 2 }]}
+          />
+        </View>
       ))}
     </View>
   );
@@ -383,7 +430,20 @@ const styles = StyleSheet.create({
     height: 2,
     backgroundColor: "rgba(255,255,255,0.75)",
   },
-  person: { position: "absolute", bottom: 0, width: 2 },
+  person: { position: "absolute", bottom: 0, width: 2, alignItems: "center" },
+  personBack: { bottom: 3, opacity: 0.75 },
+  head: { width: 3, height: 3, borderRadius: 1.5, marginTop: -3 },
+  nearTile: { position: "absolute", bottom: 0, height: 16 },
+  shoulders: {
+    position: "absolute",
+    bottom: 0,
+    height: 9,
+    borderTopLeftRadius: 4,
+    borderTopRightRadius: 4,
+    backgroundColor: "#0e100f",
+    alignItems: "center",
+  },
+  nearHead: { backgroundColor: "#0e100f", marginTop: -7 },
   block: { flexDirection: "row", alignItems: "flex-end" },
   apron: { flexDirection: "row", alignItems: "flex-end", gap: 6, paddingRight: 6 },
   item: { alignItems: "center", justifyContent: "flex-end" },
