@@ -205,8 +205,12 @@ export default function LiveRaceScreen() {
   const [followTarget, setFollowTarget] = useState<{ horse: Horse; reason: string | null } | null>(
     null,
   );
-  const followedIds = useWorldStore(
-    (s) => new Set((s.world?.player?.following ?? []).map((f) => f.horse_id)),
+  // Select the stored list (a stable reference) and build the set in a memo: a selector that
+  // returns a new Set re-renders forever (4 Dec 2026).
+  const followingList = useWorldStore((s) => s.world?.player?.following);
+  const followedIds = useMemo(
+    () => new Set((followingList ?? []).map((f) => f.horse_id)),
+    [followingList],
   );
 
   // Opened straight at the result with the log still loading from the save: jump to the finish once it is in.

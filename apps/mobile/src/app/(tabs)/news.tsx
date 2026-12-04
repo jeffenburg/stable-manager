@@ -47,8 +47,12 @@ export default function NewsScreen() {
   const [section, setSection] = useState<PaperSection>("today");
   const [resultsDay, setResultsDay] = useState<string | null>(null);
   const [followTarget, setFollowTarget] = useState<Horse | null>(null);
-  const followedIds = useWorldStore(
-    (s) => new Set((s.world?.player?.following ?? []).map((f) => f.horse_id)),
+  // Select the stored list (a stable reference) and build the set in a memo: a selector that
+  // returns a new Set re-renders forever (4 Dec 2026).
+  const followingList = useWorldStore((s) => s.world?.player?.following);
+  const followedIds = useMemo(
+    () => new Set((followingList ?? []).map((f) => f.horse_id)),
+    [followingList],
   );
   const following = useMemo(() => (world ? followingRows(world) : []), [world]);
   const today = world?.current_date ?? "";
