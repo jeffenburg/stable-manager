@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import type { ReactElement } from "react";
 import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { formatDayMonth, formatMoneyCompact, formatShortDate } from "../../lib/format";
-import { goingShort } from "../../lib/racecard";
+import { goingColour, goingShort } from "../../lib/racecard";
 import {
   type DateGroup,
   distanceLabel,
@@ -85,7 +85,11 @@ function Meeting({
     <View style={styles.meeting}>
       <SubHeader
         title={meeting.track.name}
-        right={going ? <Caption color={colors.good}>Going {going}</Caption> : undefined}
+        right={
+          going && meeting.going !== null ? (
+            <Caption color={goingColour(meeting.going, surface)}>{going}</Caption>
+          ) : undefined
+        }
       />
       <Pane>
         {meeting.races.map((r, i) => (

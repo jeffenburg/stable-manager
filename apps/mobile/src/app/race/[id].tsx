@@ -32,6 +32,7 @@ import {
   assistantsView,
   DEFAULT_RACECARD_SORT,
   feeToday,
+  goingColour,
   goingShort,
   goingTerm,
   nextRacecardSort,
@@ -277,7 +278,11 @@ export default function RaceScreen() {
             label: SURFACE_LABEL[course.surface],
             dot: SURFACE_COLOUR[course.surface],
           },
-          { value: goingShort(goingTerm(ctx)), label: ctx.goingAnnounced ? "Going" : "Forecast" },
+          {
+            value: goingShort(goingTerm(ctx)),
+            label: ctx.goingAnnounced ? "Going" : "Forecast",
+            color: goingColour(ctx.going, course.surface === "turf" ? "turf" : "aw"),
+          },
           { value: formatMoneyCompact(prizes[0]?.amount ?? 0), label: "Winner" },
           declared
             ? { value: String(rows.length), label: "Runners" }

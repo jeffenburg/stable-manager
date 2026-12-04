@@ -474,3 +474,10 @@ New `FIT.overqualifiedLb` 8 (AI skips an ordinary race whose standard its horse 
 draw. Eligibility bars pattern winners from maidens, novices, claimers, sellers and auction races. Why: a Group 1
 winner off 97 ran second in a class 5 novice at Yarmouth and 16th in a 5f handicap at Doncaster a fortnight after
 winning the Downs Mile. Not re-tuned against the harness; field sizes to be checked at the next `stats` run.
+
+## 2026-12-04 — weather in spells, so soft ground exists
+Fixture rainfall was an independent N(1.5, 3.5) mm draw, so going above good-to-soft never happened (soft needed
+a 4σ week). Now `WEATHER` in `generate/calendar.ts`: weekly spells (dry / ordinary / wet / very wet) by month with
+persistence 0.45, rainfall per fixture N(mean, sd) by spell (0.2/0.4, 1.5/2.5, 9/5, 19/7 mm) plus 1.5 mm in October
+and 3 mm in November; `forecastGoing` unchanged (0.25 index per mm × (1 − drainage)). Expected: soft or worse at a
+few per cent of fixtures overall, concentrated in wet weeks and the autumn; checked by `generate/weather.test.ts`.

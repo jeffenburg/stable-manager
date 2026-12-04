@@ -24,7 +24,6 @@ const LOOK: Record<
     text: string;
     strong: string;
     money: string;
-    character: string;
     trophy: boolean;
   }
 > = {
@@ -36,8 +35,6 @@ const LOOK: Record<
     text: "#fff1c2",
     strong: "#ffffff",
     money: "#ffe79a",
-    character:
-      "The championship grade. The best of the season meet here, and the record keeps their names.",
     trophy: true,
   },
   group2: {
@@ -48,7 +45,6 @@ const LOOK: Record<
     text: "#f2f3f6",
     strong: "#ffffff",
     money: "#ffffff",
-    character: "A step below the championship races, and more often than not the step up to them.",
     trophy: false,
   },
   group3: {
@@ -59,7 +55,6 @@ const LOOK: Record<
     text: "#f9e8d8",
     strong: "#ffffff",
     money: "#ffd9b5",
-    character: "Black type at the top table. A win here follows a horse, and its family, for life.",
     trophy: false,
   },
   listed: {
@@ -70,7 +65,6 @@ const LOOK: Record<
     text: "#e9e2d2",
     strong: "#ffffff",
     money: "#f1e6c8",
-    character: "Black type: the first rung of the pattern, and the first a horse has to earn.",
     trophy: false,
   },
 };
@@ -133,9 +127,6 @@ export function PatternMasthead({
       <DisplayText size={13} weight={700} uppercase tracking={0.1} align="center" color={look.text}>
         {when} · {where}
       </DisplayText>
-      <BodyText size={13} italic align="center" color={look.text} style={styles.character}>
-        {look.character}
-      </BodyText>
       <View style={styles.moneyRow}>
         <DisplayText size={30} weight={800} tracking={0} color={look.money} style={shadow.text}>
           {formatMoney(race.prize_fund)}
@@ -173,7 +164,6 @@ const styles = StyleSheet.create({
   rules: { flexDirection: "row", alignItems: "center", gap: 10, alignSelf: "stretch" },
   rule: { flex: 1, height: 1, opacity: 0.7 },
   name: { marginTop: 2 },
-  character: { marginTop: 2, maxWidth: 320 },
   moneyRow: { alignItems: "center", gap: 0, marginTop: 4 },
   line: { marginTop: 2, opacity: 0.9 },
 });

@@ -173,6 +173,18 @@ export function feeToday(ctx: RaceContext, today: string): number {
   return entryFee(ctx.race, ctx.jurisdiction.rules, supplementary);
 }
 
+/**
+ * The going's colour (DESIGN.md §14, 4 Dec 2026): dry ground in the golds, good in green,
+ * the wet side in blues, the all-weather in greys from light (fast) to dark (slow). One
+ * palette wherever the going is shown, so the eye reads the ground before the word.
+ */
+export function goingColour(index: number, surface: "turf" | "aw" = "turf"): string {
+  if (surface === "aw") return AW_GOING[Math.min(7, Math.max(1, index)) - 1] as string;
+  return TURF_GOING[Math.min(7, Math.max(1, index)) - 1] as string;
+}
+const TURF_GOING = ["#e0a63a", "#d9b24a", "#b7b55a", "#5c9a5c", "#4a9a94", "#3f7fc2", "#5b5fb8"];
+const AW_GOING = ["#d6d2c8", "#d6d2c8", "#bfbbb2", "#a39f97", "#86837c", "#6a6762", "#6a6762"];
+
 /** "Good to firm" → "Gd-Fm", "Standard to slow" → "Std-Slw". */
 export function goingShort(term: string): string {
   const WORD: Record<string, string> = {

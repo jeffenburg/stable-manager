@@ -31,7 +31,7 @@ import { formatDayMonth, formatMoney } from "../../lib/format";
 import { markArrow, markChangeAfter } from "../../lib/marks";
 import { signOff } from "../../lib/people";
 import { attributeRows, describeSurfaces, rangeText, STYLE_LABEL } from "../../lib/perceived";
-import { goingShort } from "../../lib/racecard";
+import { goingColour, goingShort } from "../../lib/racecard";
 import { shortTrackName } from "../../lib/races";
 import { placingWords } from "../../lib/tick-log";
 import { usePrefsStore } from "../../state/prefs-store";
@@ -172,8 +172,15 @@ export function FormTab({ horse, world, ours }: { horse: Horse; world: World; ou
             <View style={styles.flex}>
               <BodyText size={type.row} weight={600} numberOfLines={1}>
                 {formatDayMonth(run.date)} · {shortTrackName(tracks.get(run.track_id)?.name ?? "")}{" "}
-                {formatDistance(run.distance_f)} · {goingWord(run)} ·{" "}
-                {patternWord(run.pattern_level) ?? `Cl ${run.class}`}
+                {formatDistance(run.distance_f)} ·{" "}
+                <BodyText
+                  size={type.row}
+                  weight={600}
+                  color={goingColour(run.going, run.surface === "turf" ? "turf" : "aw")}
+                >
+                  {goingWord(run)}
+                </BodyText>{" "}
+                · {patternWord(run.pattern_level) ?? `Cl ${run.class}`}
               </BodyText>
               <Caption numberOfLines={2}>
                 {placingWords(run.position, run.runners)}

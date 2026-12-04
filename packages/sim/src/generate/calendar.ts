@@ -11,7 +11,7 @@ import type {
   SeasonTemplate,
   Track,
 } from "../schema";
-import { addDays } from "../time/date";
+import { addDays, daysBetween } from "../time/date";
 import { round } from "./util";
 
 /**
@@ -63,6 +63,86 @@ const FIRST_OFF: Record<MeetingType, number> = {
 };
 const RACE_INTERVAL_MIN = 35;
 
+/**
+ * The season's weather as wet and dry spells (DESIGN.md §4 "going", 4 Dec 2026): each week
+ * is dry, ordinary, wet or very wet, drawn from the month's odds and the week before (a
+ * wet week tends to follow a wet week), so soft ground arrives in spells, as it does in
+ * Britain, rather than never. Spring and autumn are wetter than high summer.
+ */
+export const WEATHER = {
+  /** Mean rainfall per fixture (mm) by spell; the per-fixture draw adds its own noise. */
+  rainMean: { dry: 0.2, ordinary: 1.5, wet: 9, very_wet: 19 } as Record<Spell, number>,
+  rainSd: { dry: 0.4, ordinary: 2.5, wet: 5, very_wet: 7 } as Record<Spell, number>,
+  /** Odds of a wet week (and, within it, a very wet one) by month, April to November. */
+  wetByMonth: { 4: 0.3, 5: 0.24, 6: 0.16, 7: 0.14, 8: 0.16, 9: 0.26, 10: 0.34, 11: 0.4 } as Record<
+    number,
+    number
+  >,
+  veryWetShare: 0.3,
+  dryByMonth: { 4: 0.15, 5: 0.2, 6: 0.3, 7: 0.34, 8: 0.3, 9: 0.2, 10: 0.12, 11: 0.08 } as Record<
+    number,
+    number
+  >,
+  /** A wet week follows a wet week this often, whatever the month says. */
+  persistence: 0.45,
+  /** Autumn ground holds the wet: extra mm on top of the spell from October. */
+  autumnMm: { 10: 1.5, 11: 3 } as Record<number, number>,
+} as const;
+type Spell = "dry" | "ordinary" | "wet" | "very_wet";
+
+function weatherSpells(rng: Rng, seasonStart: IsoDate, weeks: number): Spell[] {
+  const w = rng.fork("weather-spells");
+  const out: Spell[] = [];
+  let prev: Spell = "ordinary";
+  for (let i = 0; i < weeks + 1; i++) {
+    const month = Number(addDays(seasonStart, i * 7).slice(5, 7));
+    const wet = WEATHER.wetByMonth[month] ?? 0.2;
+    const dry = WEATHER.dryByMonth[month] ?? 0.2;
+    const r = w.next();
+    let spell: Spell;
+    if (prev === "wet" || prev === "very_wet") {
+      spell =
+        r < WEATHER.persistence
+          ? w.next() < WEATHER.veryWetShare
+            ? "very_wet"
+            : "wet"
+          : r < WEATHER.persistence + dry * 0.5
+            ? "dry"
+            : "ordinary";
+    } else if (r < wet) spell = w.next() < WEATHER.veryWetShare ? "very_wet" : "wet";
+    else if (r < wet + dry) spell = "dry";
+    else spell = "ordinary";
+    out.push(spell);
+    prev = spell;
+  }
+  return out;
+}
+
+function weatherFor(
+  wx: Rng,
+  spells: readonly Spell[],
+  date: IsoDate,
+  seasonStart: IsoDate,
+): { rainfall_mm: number; temperature_c: number } {
+  const week = Math.max(0, Math.floor(daysBetween(seasonStart, date) / 7));
+  const spell = spells[Math.min(week, spells.length - 1)] ?? "ordinary";
+  const month = Number(date.slice(5, 7));
+  const rain =
+    wx.normal(WEATHER.rainMean[spell], WEATHER.rainSd[spell]) + (WEATHER.autumnMm[month] ?? 0);
+  const temp =
+    month >= 6 && month <= 8
+      ? 19
+      : month === 5 || month === 9
+        ? 15
+        : month === 4 || month === 10
+          ? 11
+          : 8;
+  return {
+    rainfall_mm: round(Math.max(0, rain)),
+    temperature_c: round(wx.normal(temp - (spell === "wet" || spell === "very_wet" ? 2 : 0), 3)),
+  };
+}
+
 export function generateCalendar(
   rng: Rng,
   template: SeasonTemplate,
@@ -82,6 +162,7 @@ export function generateCalendar(
   instances.sort((a, b) =>
     a.date < b.date ? -1 : a.date > b.date ? 1 : a.ft.id < b.ft.id ? -1 : 1,
   );
+  const spells = weatherSpells(rng, opts.season_start, template.weeks);
 
   const fixtures: Fixture[] = [];
   const races: Race[] = [];
@@ -99,10 +180,7 @@ export function generateCalendar(
       track_id: track.id,
       meeting_type: ft.meeting_type,
       going: null,
-      weather: {
-        rainfall_mm: round(Math.max(0, wx.normal(1.5, 3.5))),
-        temperature_c: round(wx.normal(17, 4)),
-      },
+      weather: weatherFor(wx, spells, date, opts.season_start),
       abandoned: false,
     });
 
