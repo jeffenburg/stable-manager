@@ -519,3 +519,16 @@ Harness: 300 synthetic 12-runner races, even going:
 | first-to-last spread at the first furlong | 3.04 lengths | 3.84 lengths |
 
 The favourite's strike rate and the book (odds.test.ts) stayed inside their bands.
+
+## 2026-12-04 — field sizes toward GB flat racing
+Constant: `racing/field.ts` `typicalFieldSize`: a flat draw of 8–14 (6–12 for Class 1, 9–16 for Class 4–5, 16–26 for
+handicaps of £20,000 or more) → `FIELDS`, a triangle per kind of race [smallest, typical, largest]: valuable handicap
+12/17/24, Class 1–3 handicap 6/10/16, other handicap 4/9/15 (sprints +1), Group 1 5/9/14, other pattern 4/7/11,
+conditions 3/5/8, Class 1–4 maiden or novice 5/9/14, lower 4/8/13, sellers and claimers 4/7/12; Monday to Thursday
+the typical −1 and the largest −2, Saturday +1 and +1; pattern races not by weekday.
+Why: GB races often go off with four or five runners and a small yard lives on finding them; every field here was
+eight or more.
+Harness: seed 42, six weeks of the tick (661 races): mean field 11.7 → 8.5; six or fewer runners 5% → 21%; five or
+fewer 3% → 10%; Class 4–7 handicaps 11.3 → 8.5; maidens 12.1 → 7.9; novices 11.9 → 7.7; pattern 11.2 → 9.0;
+valuable handicaps 19.7 → 18.5. A first try (handicap 4/8/14, maidens 3/7/12) gave a mean of 7.9 with 31% at six or
+fewer, too small.

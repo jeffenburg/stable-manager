@@ -334,8 +334,10 @@ function aiEntries(
 
   const isPattern = race.pattern_level !== null;
   const target = isPattern
-    ? Math.round(typicalFieldSize(race, rng.fork("size")) * ENTRIES.patternOverEntry)
-    : typicalFieldSize(race, rng.fork("size"));
+    ? Math.round(
+        typicalFieldSize(race, rng.fork("size"), ctx.fixture.date) * ENTRIES.patternOverEntry,
+      )
+    : typicalFieldSize(race, rng.fork("size"), ctx.fixture.date);
   const wanted = Math.max(0, target - existing.length);
 
   // Weighted sampling without replacement: better-suited horses are likelier, with

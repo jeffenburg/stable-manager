@@ -1022,7 +1022,14 @@ function extraPieces(day: Day, rng: Rng, byRace: Map<string, Run[]>): PaperPiece
       horse_id: h.id,
       race_id: null,
       stable_id: sale.to_stable_id,
-      weight: 2 + Math.min(3, sale.price / 50_000),
+      // A sale our yard made or took is our news, and ranks with it (4 Dec 2026).
+      weight:
+        2 +
+        Math.min(3, sale.price / 50_000) +
+        (sale.to_stable_id === day.world.player_stable_id ||
+        sale.from_stable_id === day.world.player_stable_id
+          ? 2
+          : 0),
       ours:
         sale.to_stable_id === world.player_stable_id ||
         sale.from_stable_id === world.player_stable_id,

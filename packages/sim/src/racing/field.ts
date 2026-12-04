@@ -1,6 +1,7 @@
 import { loadWfa } from "../content";
 import type { Rng } from "../rng";
-import type { Horse, Jockey, Race, RaceSetup, RunnerSetup, World } from "../schema";
+import type { Horse, IsoDate, Jockey, Race, RaceSetup, RunnerSetup, World } from "../schema";
+import { isoWeekday } from "../time/date";
 import { eligibilityContext, isEligible } from "./eligibility";
 import { forecastGoing } from "./going";
 import { allotWeights } from "./weights";
@@ -24,26 +25,74 @@ export interface FieldOptions {
 }
 
 /**
- * Realistic field size by class and distance: small for the best races, big
- * for low-grade handicaps and sprints. Valuable handicaps attract more entries
- * than the safety limit allows, which is what makes the ballot bite.
+ * Field sizes (DESIGN.md §7 "Field sizes"; retuned 4 Dec 2026 toward GB flat racing, where
+ * the average is about nine and a quarter of races go off with six or fewer): a range per kind
+ * of race with a typical size, drawn as a triangle peaked at the typical. Conditions races and
+ * the lesser pattern races are small, valuable handicaps big, and weekday cards a little
+ * thinner than Saturday's. Small fields are where a small yard finds its chances.
  */
-export function typicalFieldSize(race: Race, rng: Rng): number {
-  if (race.race_type === "handicap" && race.prize_fund >= 20_000) return rng.int(16, 26);
-  let lo = 8;
-  let hi = 14;
-  if (race.class <= 1) {
-    lo = 6;
-    hi = 12;
-  } else if (race.class <= 3) {
-    lo = 8;
-    hi = 13;
-  } else if (race.class <= 5) {
-    lo = 9;
-    hi = 16;
+export const FIELDS = {
+  bigHandicapPrize: 20_000,
+  /** [smallest, typical, largest] by kind. */
+  bigHandicap: [12, 17, 24],
+  handicapGood: [6, 10, 16],
+  handicap: [4, 9, 15],
+  group1: [5, 9, 14],
+  pattern: [4, 7, 11],
+  conditions: [3, 5, 8],
+  maidenGood: [5, 9, 14],
+  maiden: [4, 8, 13],
+  selling: [4, 7, 12],
+  /** Sprint handicaps fill a little better. */
+  sprintHandicapExtra: 1,
+  /** Monday to Thursday: the typical and the largest come down; Saturday: up. */
+  weekdayTypical: -1,
+  weekdayLargest: -2,
+  saturdayTypical: 1,
+  saturdayLargest: 1,
+} as const;
+
+function rangeFor(race: Race): [number, number, number] {
+  if (race.race_type === "handicap") {
+    if (race.prize_fund >= FIELDS.bigHandicapPrize) return [...FIELDS.bigHandicap];
+    const r: [number, number, number] =
+      race.class <= 3 ? [...FIELDS.handicapGood] : [...FIELDS.handicap];
+    if (race.distance_f <= 6) {
+      r[1] += FIELDS.sprintHandicapExtra;
+      r[2] += FIELDS.sprintHandicapExtra;
+    }
+    return r;
   }
-  if (race.distance_f <= 6) hi = Math.min(16, hi + 2);
-  return rng.int(lo, hi);
+  if (race.pattern_level === "group1") return [...FIELDS.group1];
+  if (race.pattern_level !== null) return [...FIELDS.pattern];
+  if (race.race_type === "conditions") return [...FIELDS.conditions];
+  if (race.race_type === "maiden" || race.race_type === "novice")
+    return race.class <= 4 ? [...FIELDS.maidenGood] : [...FIELDS.maiden];
+  return [...FIELDS.selling];
+}
+
+export function typicalFieldSize(race: Race, rng: Rng, date?: IsoDate): number {
+  const [lo, mode0, hi0] = rangeFor(race);
+  let mode = mode0;
+  let hi = hi0;
+  if (date && race.pattern_level === null) {
+    const wd = isoWeekday(date);
+    if (wd <= 4) {
+      mode += FIELDS.weekdayTypical;
+      hi += FIELDS.weekdayLargest;
+    } else if (wd === 6) {
+      mode += FIELDS.saturdayTypical;
+      hi += FIELDS.saturdayLargest;
+    }
+  }
+  mode = Math.max(lo, Math.min(hi, mode));
+  // A triangle on [lo, hi] peaked at the typical size.
+  const u = rng.next();
+  const span = hi - lo;
+  const c = span === 0 ? 0.5 : (mode - lo) / span;
+  const x =
+    u < c ? lo + Math.sqrt(u * span * (mode - lo)) : hi - Math.sqrt((1 - u) * span * (hi - mode));
+  return Math.max(lo, Math.min(hi, Math.round(x)));
 }
 
 export function syntheticField(
