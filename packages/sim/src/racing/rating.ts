@@ -1,3 +1,4 @@
+import { ratingFromAbility } from "../generate/ability";
 import type { Course, GoingIndex, RunnerSetup, SurfaceFamily } from "../schema";
 
 /**
@@ -18,9 +19,6 @@ export const RATING = {
   /** Freshness below this costs pounds: one per `freshnessPerLb` points (DESIGN.md §5, 3 Dec 2026). */
   freshnessFrom: 50,
   freshnessPerLb: 5,
-  /** mark ≈ 0.9 × ability + 25 (§20). */
-  abilitySlope: 0.9,
-  abilityIntercept: 25,
   /** Asymmetry: stepping up in trip costs more than dropping back (§20). */
   tripUpFactor: 1.3,
   /**
@@ -130,7 +128,8 @@ export function effectiveRating(
     RATING.tightnessBalanceScale * (course.tightness - 1) * ((60 - a.balance) / 40);
 
   const ability = abilityAtTrip(a, distance_f) * f_trip * f_going * f_surface * f_track;
-  const base_lb = RATING.abilitySlope * ability + RATING.abilityIntercept;
+  // The ratings scale (DESIGN.md §7), shared with the handicapper so handicaps are fair.
+  const base_lb = ratingFromAbility(ability);
   const s = runner.state;
   const fitness_lb = (s.fitness - 100) / 6;
   const fatigue_lb = -Math.max(0, (s.fatigue - 40) / 5);

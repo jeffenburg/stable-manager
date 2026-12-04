@@ -68,8 +68,13 @@ describe("following", () => {
       (h) => h.stable_id === playerStable.id && h.status === "in_training",
     );
     if (!ours) throw new Error("ours");
-    const runners = base.runners.map((r, i) =>
-      i === base.runners.length - 1
+    // The field without any other horse of ours, so the weak one is our only runner.
+    const stableOfHorse = new Map(start.horses.map((h) => [h.id, h.stable_id]));
+    const rivals = base.runners
+      .filter((r) => stableOfHorse.get(r.horse_id) !== playerStable.id)
+      .map((r, i) => ({ ...r, number: i + 1, draw: i + 1 }));
+    const runners = rivals.map((r, i) =>
+      i === rivals.length - 1
         ? {
             ...r,
             horse_id: ours.id,

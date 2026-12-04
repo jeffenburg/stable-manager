@@ -39,6 +39,8 @@ export const HANDICAPPER = {
   floorPerAssessment: -3,
   /** σ of the handicapper's own estimate when allotting a first mark, in lb. */
   firstMarkNoiseSd: 1.5,
+  /** A first mark is the mean of this many best readings of the horse's runs. */
+  firstMarkBestOf: 2,
   /** The mark a race's winner is taken to be worth when nothing better is known, by class. */
   classPar: { 1: 105, 2: 96, 3: 88, 4: 78, 5: 68, 6: 58, 7: 50 } as Record<number, number>,
   /** Marks live on this scale. */
@@ -240,7 +242,10 @@ export function reassessMarks(world: World, date: IsoDate, rng: Rng): ReassessRe
           })
           .filter((x): x is number => x !== null);
         if (sample.length === 0) return { ...m, last_assessed: date, history };
-        const mean = sample.reduce((a, b) => a + b, 0) / sample.length;
+        // The best two readings (DESIGN.md §7, 4 Dec 2026): a horse is rated on what it has
+        // shown it can do, not dragged down by the runs where it found trouble or the trip.
+        const best = [...sample].sort((a, b) => b - a).slice(0, HANDICAPPER.firstMarkBestOf);
+        const mean = best.reduce((a, b) => a + b, 0) / best.length;
         const first = clampMark(mean + hrng.normal(0, HANDICAPPER.firstMarkNoiseSd));
         const change: MarkChange = {
           date,

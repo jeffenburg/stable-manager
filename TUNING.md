@@ -532,3 +532,28 @@ Harness: seed 42, six weeks of the tick (661 races): mean field 11.7 → 8.5; si
 fewer 3% → 10%; Class 4–7 handicaps 11.3 → 8.5; maidens 12.1 → 7.9; novices 11.9 → 7.7; pattern 11.2 → 9.0;
 valuable handicaps 19.7 → 18.5. A first try (handicap 4/8/14, maidens 3/7/12) gave a mean of 7.9 with 31% at six or
 fewer, too small.
+
+## 2026-12-04 — the ratings scale: the top of the world near 125, the median held at 70
+Constant: `generate/ability.ts` `markFromAbility` 0.9 × ability + 25 → `ratingFromAbility` (`SCALE`: 0.9 a point to
+ability 50 at 70, then + 0.038 × (ability − 50)² above); `racing/rating.ts` `RATING.abilitySlope` / `abilityIntercept`
+removed, the engine's base pounds are the same function; `perception/press.ts` reads a mark back through
+`abilityFromRating`; `racing/handicapper.ts` a first mark is the mean of the best `firstMarkBestOf` 2 readings, not
+of every run.
+Why: the deferred ratings pass (DESIGN.md §7): ratings topped out at 97 while the paper, the fixtures' bands and
+real racing put the best at 125 to 130; and values were three to five times too cheap (next entry).
+Harness, seed 42:
+| measure | before | after |
+| --- | --- | --- |
+| world marks at the start: p10 / median / p90 / p99 / max | 59 / 70 / 80 / 89 / 97 | 59 / 70 / 84 / 102 / 121 |
+| after six weeks of the tick: median / p99 / max | 70 / 93 / 104 | 71 / 106 / 129 |
+| marks against true ability, correlation | 0.838 | 0.866 |
+| margin 1st to 2nd, Class 4 / Class 5 / pattern | 2.12 / 2.66 / 3.83 L | 2.34 / 3.05 / 3.62 L |
+| `pnpm harness stats`: favourite (true ratings) / 20-1 winners / 1m handicap margin | 46.7% / 7.4% / 2.21 L | 47.2% / 7.6% / 2.27 L |
+| Chester draw effect (33 races) | 4.1 lb | 5.3 lb |
+Ordinary racing is unchanged within noise, as the scale is the old line below the median.
+
+Open (found in this pass, not caused by it): the market's favourites win about a quarter of races (25.7% before,
+24.9% after, over 1,500 synthetic races; handicaps 19%, pattern races 41–47%) against a third in GB. Its noise is
+not the cause (no noise: 25.9%); the public record it reads levels handicaps and knows nothing of fitness. The odds
+test's band now reflects what the market does. And the AI yards' balances run negative (median −£45,000 after six
+weeks), so they rarely buy or claim; an AI economy job of its own.

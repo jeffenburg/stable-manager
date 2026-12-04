@@ -1,3 +1,4 @@
+import { abilityFromRating } from "../generate/ability";
 import type { Estimate, Horse, PerceivedAttributes, Run } from "../schema";
 
 /**
@@ -44,7 +45,7 @@ export function pressEstimate(horse: Horse, runs: readonly Run[]): PerceivedAttr
 function markEstimate(horse: Horse, mark: number, runsCount: number): PerceivedAttributes {
   const n = Math.max(1, runsCount);
   const sd = Math.max(PRESS.floorSd, PRESS.firstRunSd - PRESS.perRunSd * (n - 1));
-  const level = clamp((mark - 25) / 0.9, 10, 95);
+  const level = clamp(abilityFromRating(mark), 10, 95);
   const trip = horse.perceived_attributes.optimal_trip.mean;
   const shortTilt = clamp((8 - trip) * 2, -8, 8);
   const at = (v: number): Estimate => ({ mean: round2(clamp(v, 1, 100)), sd: round2(sd) });
@@ -123,7 +124,7 @@ function formEstimate(horse: Horse, runs: readonly Run[]): PerceivedAttributes {
   const mark = horse.state.handicap_marks.find((m) => m.code === "flat")?.mark ?? null;
   const formMark = best.reduce((s, b) => s + b.lb, 0) / best.length;
   // Ability from the mark (mark ≈ 0.9 × ability + 25) or from the best form.
-  const level = clamp(((mark ?? formMark) - 25) / 0.9, 10, 95);
+  const level = clamp(abilityFromRating(mark ?? formMark), 10, 95);
 
   // Trip: where it ran best, weighted by performance; going likewise.
   let wSum = 0;

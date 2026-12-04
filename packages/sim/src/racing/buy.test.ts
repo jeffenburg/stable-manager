@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { abilityFromRating } from "../generate/ability";
 import { generateWorld } from "../generate/world";
 import { conservationGap, emptyFlow } from "../money/money";
 import { pressEstimate } from "../perception/press";
@@ -78,7 +79,7 @@ describe("buying from the private sales", () => {
     ) as Horse;
     const est = pressEstimate(rated, []);
     const mark = flat(rated)?.mark ?? 0;
-    expect(est.cruising.mean).toBeCloseTo(Math.min(95, Math.max(10, (mark - 25) / 0.9)), 1);
+    expect(est.cruising.mean).toBeCloseTo(Math.min(95, Math.max(10, abilityFromRating(mark))), 1);
     expect(est.cruising.sd).toBeLessThan(14);
     const unraced = start.horses.find((h) => (flat(h)?.runs_count ?? 0) === 0) as Horse;
     expect(pressEstimate(unraced, []).speed.sd).toBe(18);

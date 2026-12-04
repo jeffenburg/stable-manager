@@ -1,4 +1,10 @@
-export { markFromAbility, overallAbility } from "./ability";
+export {
+  abilityFromRating,
+  markFromAbility,
+  overallAbility,
+  ratingFromAbility,
+  SCALE,
+} from "./ability";
 export {
   ARCHETYPE_LIST,
   ARCHETYPE_WEIGHTS,
