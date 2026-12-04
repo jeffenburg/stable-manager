@@ -214,6 +214,7 @@ export function generateWorld(seed: string, options: WorldGenOptions = {}): Worl
     id: options.id ?? `world_${seed}`,
     seed,
     current_date: opts.season_start,
+    rating_scale: 2,
     difficulty: opts.difficulty,
     player_stable_id: null,
     player: null,

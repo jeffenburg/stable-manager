@@ -1,5 +1,5 @@
 import type { Difficulty, Jurisdiction, Player } from "@stable/sim";
-import { date, index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { date, index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 /**
  * One row per save (DESIGN.md §16 `world`). `user_id` is the Supabase Auth
@@ -18,6 +18,8 @@ export const world = pgTable(
     seed: text("seed").notNull(),
     current_date: date("current_date", { mode: "string" }).notNull(),
     difficulty: jsonb("difficulty").$type<Difficulty>().notNull(),
+    /** The ratings scale the world was built on (DESIGN.md §7, §15); null before the scale existed. */
+    rating_scale: integer("rating_scale"),
     player_stable_id: text("player_stable_id"),
     /** The player's registration (DESIGN.md §14 "New career flow"). */
     player: jsonb("player").$type<Player>(),

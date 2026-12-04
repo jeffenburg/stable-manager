@@ -1,0 +1,1 @@
+ALTER TABLE "world" ADD COLUMN "rating_scale" integer;

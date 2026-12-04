@@ -14,3 +14,4 @@ export * from "./start";
 export * from "./tick";
 export * from "./time/date";
 export * from "./training";
+export { RATING_SCALE, rescaleMark, upgradeWorld } from "./upgrade";

@@ -1,4 +1,11 @@
-import { type RaceLog, RaceLogSchema, SCHEMA_VERSION, type World, WorldSchema } from "@stable/sim";
+import {
+  type RaceLog,
+  RaceLogSchema,
+  SCHEMA_VERSION,
+  upgradeWorld,
+  type World,
+  WorldSchema,
+} from "@stable/sim";
 import { formatDayMonth } from "./format";
 
 /**
@@ -57,7 +64,10 @@ export type LoadOutcome =
   | { ok: true; world: World }
   | { ok: false; reason: "version" | "parse"; detail: string };
 
-/** Loading is `WorldSchema.parse` and nothing else. Never throws. */
+/**
+ * Loading is `WorldSchema.parse`, then `upgradeWorld` for a save built before the current
+ * ratings scale (DESIGN.md §15; 4 Dec 2026). Never throws.
+ */
 export function deserialiseWorld(blob: string, schemaVersion: number): LoadOutcome {
   if (schemaVersion !== SCHEMA_VERSION) {
     return {
@@ -78,7 +88,7 @@ export function deserialiseWorld(blob: string, schemaVersion: number): LoadOutco
     const where = first ? `${first.path.join(".")}: ${first.message}` : "unknown issue";
     return { ok: false, reason: "parse", detail: where };
   }
-  return { ok: true, world: parsed.data };
+  return { ok: true, world: upgradeWorld(parsed.data) };
 }
 
 /** A stored race log back into the sim's shape; null when it does not parse. */

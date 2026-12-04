@@ -109,6 +109,7 @@ export function worldToRows(w: World, meta: WorldMeta): WorldRows {
       seed: w.seed,
       current_date: w.current_date,
       difficulty: w.difficulty,
+      rating_scale: w.rating_scale ?? null,
       player_stable_id: w.player_stable_id,
       player: w.player,
       jurisdictions: w.jurisdictions,
@@ -177,7 +178,14 @@ function personToRow(world_id: string, p: Person): PersonInsert {
 export interface WorldRowsInput {
   world: Pick<
     WorldInsert,
-    "id" | "seed" | "current_date" | "difficulty" | "player_stable_id" | "player" | "jurisdictions"
+    | "id"
+    | "seed"
+    | "current_date"
+    | "difficulty"
+    | "rating_scale"
+    | "player_stable_id"
+    | "player"
+    | "jurisdictions"
   >;
   tracks: readonly TrackInsert[];
   courses: readonly CourseInsert[];
@@ -207,6 +215,7 @@ export function rowsToWorld(rows: WorldRowsInput): World {
     seed: rows.world.seed,
     current_date: rows.world.current_date,
     difficulty: rows.world.difficulty,
+    ...(rows.world.rating_scale != null ? { rating_scale: rows.world.rating_scale } : {}),
     player_stable_id: rows.world.player_stable_id ?? null,
     player: rows.world.player ?? null,
     jurisdictions: [...rows.world.jurisdictions].sort((a, b) => compareIds(a.code, b.code)),

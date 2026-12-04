@@ -42,6 +42,11 @@ export const WorldSchema = z.strictObject({
   seed: z.string().min(1),
   current_date: IsoDateSchema,
   difficulty: DifficultySchema,
+  /**
+   * The ratings scale the world was built on (DESIGN.md §7, §15; 4 Dec 2026): absent on the
+   * old straight line, 2 on the current one. `upgradeWorld` brings an older save up on load.
+   */
+  rating_scale: z.number().int().min(1).optional(),
   /** Null in harness worlds where every stable is AI. */
   player_stable_id: IdSchema.nullable(),
   /** The player's registration; null until the new career flow has run (DESIGN.md §14). */
