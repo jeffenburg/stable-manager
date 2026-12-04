@@ -8,6 +8,7 @@ import {
   formFor,
   type Horse,
   horseEarnings,
+  MONEY,
   type PerceivedAttributes,
   planOf,
   REASON_WORDS,
@@ -497,8 +498,22 @@ export function FinanceTab({
   return (
     <>
       <Pane paddingVertical={6} paddingHorizontal={14}>
-        <KeyValue label="Training fee" value={`${formatMoney(stable.fee_per_day)} / day`} divider />
-        <KeyValue label="Owner balance" value="Paid to date" tone={colors.good} divider />
+        {own ? (
+          <KeyValue
+            label="Keep"
+            value={`${formatMoney(MONEY.feedPerHorsePerDay * 30 + MONEY.routinePerHorsePerMonth)} / month`}
+            divider
+          />
+        ) : (
+          <>
+            <KeyValue
+              label="Training fee"
+              value={`${formatMoney(stable.fee_per_day)} / day`}
+              divider
+            />
+            <KeyValue label="Owner balance" value="Paid to date" tone={colors.good} divider />
+          </>
+        )}
         <KeyValue
           label="Prize money won"
           value={formatMoney(won)}
@@ -506,7 +521,7 @@ export function FinanceTab({
           divider
         />
         <KeyValue
-          label={own ? "To us, after the jockey" : "To the yard"}
+          label={own ? "Prize money net" : "Yard's share"}
           value={formatMoney(toYard)}
           divider
         />
