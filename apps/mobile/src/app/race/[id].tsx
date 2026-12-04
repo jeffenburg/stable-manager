@@ -15,6 +15,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { EntrySheet } from "../../components/racing/EntrySheet";
+import { PatternBadge } from "../../components/racing/PatternBadge";
 import { TargetSheet } from "../../components/racing/TargetSheet";
 import { WithdrawLink } from "../../components/racing/WithdrawLink";
 import { Silks } from "../../components/Silks";
@@ -235,6 +236,7 @@ export default function RaceScreen() {
           >
             {formatShortDate(fixture.date)} · {race.off_time} · {shortTrackName(track.name)}
           </DisplayText>
+          <PatternBadge level={race.pattern_level} large />
           <DisplayText
             size={type.screenTitleLong}
             weight={800}

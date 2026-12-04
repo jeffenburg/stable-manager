@@ -7,6 +7,7 @@ import { runnerStateWords, type UpcomingRunner } from "../../lib/runners";
 import { useWorldStore } from "../../state/world-store";
 import { Caption, colors, DisplayText, lines, type } from "../../ui";
 import { Silks } from "../Silks";
+import { PATTERN_CODE } from "./PatternBadge";
 
 /** Where a runner row leads: the result once run, the pre-race screen today, else the card. */
 export function openRunner(router: ReturnType<typeof useRouter>, r: UpcomingRunner) {
@@ -65,7 +66,9 @@ export function RunnerRow({
             </DisplayText>
             <Caption numberOfLines={1}>
               {withDate ? `${formatShortDate(date)} · ` : ""}
-              {shortTrackName(track.name)} {race.off_time} · {raceTitle(race)}
+              {shortTrackName(track.name)} {race.off_time} ·{" "}
+              {race.pattern_level ? `${PATTERN_CODE[race.pattern_level]} ` : ""}
+              {raceTitle(race)}
             </Caption>
           </>
         ) : (

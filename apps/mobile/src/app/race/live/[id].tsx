@@ -16,6 +16,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../../components/PlayerHeader";
+import { patternWord } from "../../../components/racing/PatternBadge";
 import {
   RaceView,
   type RaceViewHandle,
@@ -410,7 +411,7 @@ export default function LiveRaceScreen() {
         visible={flash}
         onClose={() => setFlash(false)}
         onShown={showResult}
-        title={`${shortTrackName(track.name)} · ${distanceLabel(race)} · ${raceTitle(race)}`}
+        title={`${patternWord(race.pattern_level) ? `${patternWord(race.pattern_level)} · ` : ""}${shortTrackName(track.name)} · ${distanceLabel(race)} · ${raceTitle(race)}`}
         order={log.result.order}
         lengths={log.result.lengths_behind}
         names={names}

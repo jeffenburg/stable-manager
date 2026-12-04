@@ -23,6 +23,7 @@ import {
   space,
   type,
 } from "../../ui";
+import { PatternBadge, patternWord } from "./PatternBadge";
 
 interface RaceListProps {
   groups: readonly DateGroup[];
@@ -138,16 +139,21 @@ function RaceRow({
         {race.off_time}
       </DisplayText>
       <View style={styles.text}>
-        <DisplayText
-          size={type.numberMd}
-          weight={700}
-          numberOfLines={1}
-          color={race.pattern_level ? colors.accentBright : colors.text}
-        >
-          {raceTitle(race)}
-        </DisplayText>
+        <View style={styles.titleLine}>
+          <PatternBadge level={race.pattern_level} />
+          <DisplayText
+            size={type.numberMd}
+            weight={700}
+            numberOfLines={1}
+            color={race.pattern_level ? colors.accentBright : colors.text}
+            style={styles.titleText}
+          >
+            {raceTitle(race)}
+          </DisplayText>
+        </View>
         <Caption numberOfLines={1}>
-          {distanceLabel(race)} · Cl {race.class} · {formatMoneyCompact(race.prize_fund)}
+          {distanceLabel(race)} · {patternWord(race.pattern_level) ?? `Cl ${race.class}`} ·{" "}
+          {formatMoneyCompact(race.prize_fund)}
           {!declared && entered > 0 && (open || eligible === 0) ? ` · ${entered} entered` : ""}
         </Caption>
       </View>
@@ -159,6 +165,8 @@ function RaceRow({
 }
 
 const styles = StyleSheet.create({
+  titleLine: { flexDirection: "row", alignItems: "center", gap: 6 },
+  titleText: { flex: 1, minWidth: 0 },
   content: { paddingBottom: space[6] },
   day: { gap: space[3] },
   meeting: { gap: space[2] },

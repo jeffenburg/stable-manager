@@ -13,6 +13,7 @@ import { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../../components/PlayerHeader";
+import { PatternBadge } from "../../../components/racing/PatternBadge";
 import { WithdrawLink } from "../../../components/racing/WithdrawLink";
 import { Silks } from "../../../components/Silks";
 import { formatMoneyCompact, formatShortDate } from "../../../lib/format";
@@ -166,6 +167,7 @@ export default function PreRaceScreen() {
           >
             {formatShortDate(fixture.date)} · {race.off_time} · {shortTrackName(track.name)}
           </DisplayText>
+          <PatternBadge level={race.pattern_level} large />
           <DisplayText size={type.screenTitleLong} weight={800} uppercase style={shadow.text}>
             {raceTitle(race)}
           </DisplayText>
