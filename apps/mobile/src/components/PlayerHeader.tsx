@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { isGameOver } from "@stable/sim";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatMoney, formatPersonShort, formatShortDate, seasonWeek } from "../lib/format";
 import { usePlayerStable, useUnreadCount } from "../state/selectors";
@@ -42,23 +42,30 @@ export function PlayerHeader() {
       />
       <View style={styles.highlight} />
       <View style={[styles.row, { paddingTop: insets.top + 8 }]}>
-        <View style={styles.crest}>
-          <LinearGradient
-            colors={[colors.accent, colors.accent, colors.crestGreen, colors.crestGreen]}
-            locations={[0, 0.5, 0.5, 1]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={StyleSheet.absoluteFill}
-          />
-        </View>
-        <View style={styles.identity}>
-          <DisplayText size={16} weight={700} uppercase numberOfLines={1}>
-            {stable?.name ?? "—"}
-          </DisplayText>
-          <Caption numberOfLines={1}>
-            {trainer ? formatPersonShort(trainer.first_name, trainer.last_name) : "—"}
-          </Caption>
-        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Home"
+          onPress={() => router.navigate("/(tabs)")}
+          style={styles.home}
+        >
+          <View style={styles.crest}>
+            <LinearGradient
+              colors={[colors.accent, colors.accent, colors.crestGreen, colors.crestGreen]}
+              locations={[0, 0.5, 0.5, 1]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={StyleSheet.absoluteFill}
+            />
+          </View>
+          <View style={styles.identity}>
+            <DisplayText size={16} weight={700} uppercase numberOfLines={1}>
+              {stable?.name ?? "—"}
+            </DisplayText>
+            <Caption numberOfLines={1}>
+              {trainer ? formatPersonShort(trainer.first_name, trainer.last_name) : "—"}
+            </Caption>
+          </View>
+        </Pressable>
         <View style={styles.money}>
           <DisplayText size={type.numberMd} weight={700} align="right">
             {formatMoney(stable?.balance ?? 0)}
@@ -133,6 +140,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.2)",
   },
+  home: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 },
   identity: { flex: 1, minWidth: 0 },
   money: { alignItems: "flex-end" },
   inbox: { width: 38, height: 38 },

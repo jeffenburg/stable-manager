@@ -9,9 +9,10 @@ import {
   trainersTable,
 } from "@stable/sim";
 import { useRouter } from "expo-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { MessageRow } from "../../components/MessageRow";
+import { ChampionshipTable, ordinal } from "../../components/office/ChampionshipTable";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { formatMoney, formatShortDate } from "../../lib/format";
 import { usePlayerStable } from "../../state/selectors";
@@ -30,8 +31,16 @@ import {
   Screen,
   SectionHeader,
   shadow,
+  TabStrip,
   type,
 } from "../../ui";
+
+type OfficeTab = "finances" | "staff" | "standings";
+const TABS = [
+  { key: "finances", label: "Finances" },
+  { key: "staff", label: "Staff" },
+  { key: "standings", label: "Standings" },
+] as const;
 
 const MONTHS = [
   "January",
@@ -49,9 +58,10 @@ const MONTHS = [
 ] as const;
 
 /**
- * Office (DESIGN.md §10 "The Office tab"): the bank line, this month's profit
- * and loss, the fee within its band, the statements, then the rooms that are
- * not built yet and the developer's door.
+ * Office (DESIGN.md §10 "The Office tab", §14): three tabs. Finances is the bank line,
+ * this month's profit and loss, the fee within its band and the statements; Staff is the
+ * assistant and the rooms not built yet; Standings is our place and the trainers'
+ * championship. The careers list and the developer's door sit under all three.
  */
 export default function OfficeScreen() {
   const router = useRouter();
@@ -59,6 +69,7 @@ export default function OfficeScreen() {
   const setFee = useWorldStore((s) => s.setFee);
   const closeCareer = useWorldStore((s) => s.closeCareer);
   const stable = usePlayerStable();
+  const [tab, setTab] = useState<OfficeTab>("finances");
   const pnl = useMemo(() => (world ? monthToDate(world) : null), [world]);
   const statements = useMemo(() => (world ? statementsOf(world) : []), [world]);
   const bank = useMemo(() => (world ? overdraftLine(world) : null), [world]);
@@ -99,220 +110,239 @@ export default function OfficeScreen() {
       >
         Office
       </DisplayText>
+      <TabStrip items={TABS} value={tab} onChange={setTab} align="left" />
 
-      <SectionHeader
-        title="Trainers' championship"
-        right={<Caption>{world.current_date.slice(0, 4)}</Caption>}
-      />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Open the trainers' championship"
-        onPress={() => router.push("/championship")}
-      >
-        <Pane paddingVertical={10} paddingHorizontal={14} contentStyle={styles.tableRow}>
-          <View style={styles.flex}>
-            <DisplayText size={type.numberMd} weight={800} color={colors.accent}>
-              {ourRank >= 0
-                ? `${ourRank + 1}${ordinalSuffix(ourRank + 1)} of ${table.length}`
-                : "—"}
-            </DisplayText>
-            <Caption>
-              {ours
-                ? `${formatMoney(ours.prize)} won · ${ours.wins} ${ours.wins === 1 ? "win" : "wins"} from ${ours.runs}`
-                : ""}
-              {" · integrity "}
-              {Math.round(stable.integrity)}
-            </Caption>
-          </View>
-          <Caption color={colors.accent}>Table ›</Caption>
-        </Pane>
-      </Pressable>
-
-      <SectionHeader title="The assistant" right={<Caption>standing rules</Caption>} />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Open the assistant's rules"
-        onPress={() => router.push("/assistant")}
-      >
-        <Pane paddingVertical={10} paddingHorizontal={14} contentStyle={styles.tableRow}>
-          <View style={styles.flex}>
-            <DisplayText size={type.numberMd} weight={800}>
-              {assisted} of {inTraining.length} in his hands
-            </DisplayText>
-            <Caption>
-              {inTraining.length - assisted === 0
-                ? "The assistant sets every regime; you set the rules"
-                : `${inTraining.length - assisted} trained by you`}
-            </Caption>
-          </View>
-          <Caption color={colors.accent}>Rules ›</Caption>
-        </Pane>
-      </Pressable>
-
-      <SectionHeader
-        title="The bank"
-        right={
-          <Caption color={past ? colors.bad : undefined}>
-            {past
-              ? `past the limit · month ${bank.months_past_limit} of 3`
-              : bank.balance < 0
-                ? `${formatMoney(bank.headroom)} before the limit`
-                : `${formatMoney(bank.limit)} overdraft available`}
-          </Caption>
-        }
-      />
-      <Pane paddingVertical={10} paddingHorizontal={14} contentStyle={styles.bank}>
-        <View style={styles.bankRow}>
-          <View>
-            <Label>Balance</Label>
-            <DisplayText
-              size={type.numberLg}
-              weight={800}
-              color={bank.balance < 0 ? colors.warn : colors.text}
-            >
-              {formatMoney(bank.balance)}
-            </DisplayText>
-          </View>
-          {bank.balance < 0 ? (
+      {tab === "standings" ? (
+        <>
+          <SectionHeader
+            title="Trainers' championship"
+            right={<Caption>{world.current_date.slice(0, 4)}</Caption>}
+          />
+          <Pane paddingVertical={10} paddingHorizontal={14} contentStyle={styles.tableRow}>
+            <View style={styles.flex}>
+              <DisplayText size={type.numberMd} weight={800} color={colors.accent}>
+                {ourRank >= 0 ? `${ordinal(ourRank + 1)} of ${table.length}` : "—"}
+              </DisplayText>
+              <Caption>
+                {ours
+                  ? `${formatMoney(ours.prize)} won · ${ours.wins} ${ours.wins === 1 ? "win" : "wins"} from ${ours.runs}`
+                  : ""}
+              </Caption>
+            </View>
             <View style={styles.right}>
-              <Label>Overdraft limit</Label>
-              <DisplayText size={type.numberLg} weight={800} align="right">
-                {formatMoney(bank.limit)}
+              <Label>Reputation · integrity</Label>
+              <DisplayText size={type.numberMd} weight={800} align="right">
+                {Math.round(stable.reputation)} · {Math.round(stable.integrity)}
               </DisplayText>
             </View>
-          ) : null}
-        </View>
-        {bank.balance < 0 ? (
-          <>
-            <View style={styles.bar}>
+          </Pane>
+          <ChampionshipTable world={world} />
+        </>
+      ) : null}
+
+      {tab === "staff" ? (
+        <>
+          <SectionHeader title="The assistant" right={<Caption>standing rules</Caption>} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open the assistant's rules"
+            onPress={() => router.push("/assistant")}
+          >
+            <Pane paddingVertical={10} paddingHorizontal={14} contentStyle={styles.tableRow}>
+              <View style={styles.flex}>
+                <DisplayText size={type.numberMd} weight={800}>
+                  {assisted} of {inTraining.length} in his hands
+                </DisplayText>
+                <Caption>
+                  {inTraining.length - assisted === 0
+                    ? "The assistant sets every regime; you set the rules"
+                    : `${inTraining.length - assisted} trained by you`}
+                </Caption>
+              </View>
+              <Caption color={colors.accent}>Rules ›</Caption>
+            </Pane>
+          </Pressable>
+
+          <SectionHeader title="The yard" />
+          <Pane>
+            <ListRow title="Staff" subtitle="Hiring and contracts come with the next phase" />
+            <ListRow title="Owners" subtitle="Who sends you horses, and how they feel" last />
+          </Pane>
+        </>
+      ) : null}
+
+      {tab === "finances" ? (
+        <>
+          <SectionHeader
+            title="The bank"
+            right={
+              <Caption color={past ? colors.bad : undefined}>
+                {past
+                  ? `past the limit · month ${bank.months_past_limit} of 3`
+                  : bank.balance < 0
+                    ? `${formatMoney(bank.headroom)} before the limit`
+                    : `${formatMoney(bank.limit)} overdraft available`}
+              </Caption>
+            }
+          />
+          <Pane paddingVertical={10} paddingHorizontal={14} contentStyle={styles.bank}>
+            <View style={styles.bankRow}>
+              <View>
+                <Label>Balance</Label>
+                <DisplayText
+                  size={type.numberLg}
+                  weight={800}
+                  color={bank.balance < 0 ? colors.warn : colors.text}
+                >
+                  {formatMoney(bank.balance)}
+                </DisplayText>
+              </View>
+              {bank.balance < 0 ? (
+                <View style={styles.right}>
+                  <Label>Overdraft limit</Label>
+                  <DisplayText size={type.numberLg} weight={800} align="right">
+                    {formatMoney(bank.limit)}
+                  </DisplayText>
+                </View>
+              ) : null}
+            </View>
+            {bank.balance < 0 ? (
+              <>
+                <View style={styles.bar}>
+                  <View
+                    style={[
+                      styles.barFill,
+                      { width: `${fill * 100}%` },
+                      {
+                        backgroundColor: past
+                          ? colors.bad
+                          : bank.balance < 0
+                            ? colors.warn
+                            : colors.good,
+                      },
+                    ]}
+                  />
+                  <View style={[styles.barZero, { left: "50%" }]} />
+                </View>
+                <View style={styles.bankRow}>
+                  <Caption>−{formatMoney(bank.limit)}</Caption>
+                  <Caption>0</Caption>
+                  <Caption>+{formatMoney(bank.limit)}</Caption>
+                </View>
+              </>
+            ) : null}
+          </Pane>
+
+          <SectionHeader
+            title={`${monthName} so far`}
+            right={
+              <Caption color={pnl.net >= 0 ? colors.good : colors.bad}>
+                net {pnl.net >= 0 ? "+" : "−"}
+                {formatMoney(Math.abs(pnl.net))}
+              </Caption>
+            }
+          />
+          <Pane paddingVertical={6} paddingHorizontal={14}>
+            {pnl.income.length === 0 && pnl.costs.length === 0 ? (
+              <BodyText color={colors.muted} style={styles.empty}>
+                Nothing has moved yet this month.
+              </BodyText>
+            ) : null}
+            {pnl.income.map((l) => (
+              <Line key={l.label} label={l.label} amount={l.amount} tone={colors.good} />
+            ))}
+            {pnl.income.length > 0 ? (
+              <Line label="Income" amount={pnl.income_total} tone={colors.good} total />
+            ) : null}
+            {pnl.costs.map((l) => (
+              <Line key={l.label} label={l.label} amount={-l.amount} />
+            ))}
+            {pnl.costs.length > 0 ? <Line label="Costs" amount={-pnl.costs_total} total /> : null}
+          </Pane>
+
+          <SectionHeader title="Training fee" right={<Caption>per horse per day</Caption>} />
+          <Pane paddingVertical={12} paddingHorizontal={14} contentStyle={styles.fee}>
+            <View style={styles.feeRow}>
+              <Button
+                label="−"
+                variant="secondary"
+                height={44}
+                accessibilityLabel="Lower the fee by five pounds"
+                disabled={fee - FEE.step < band.min}
+                onPress={() => changeFee(fee - FEE.step)}
+              />
+              <View style={styles.feeValue}>
+                <DisplayText size={30} weight={800} tracking={0}>
+                  {formatMoney(fee)}
+                </DisplayText>
+                <Caption>
+                  band {formatMoney(band.min)}–{formatMoney(band.max)} · going rate{" "}
+                  {formatMoney(band.typical)}
+                </Caption>
+              </View>
+              <Button
+                label="+"
+                variant="secondary"
+                height={44}
+                accessibilityLabel="Raise the fee by five pounds"
+                disabled={fee + FEE.step > band.max}
+                onPress={() => changeFee(fee + FEE.step)}
+              />
+            </View>
+            <View style={styles.bandTrack}>
               <View
                 style={[
-                  styles.barFill,
-                  { width: `${fill * 100}%` },
+                  styles.bandMark,
                   {
-                    backgroundColor: past
-                      ? colors.bad
-                      : bank.balance < 0
-                        ? colors.warn
-                        : colors.good,
+                    left: `${((band.typical - band.min) / Math.max(1, band.max - band.min)) * 100}%`,
                   },
                 ]}
               />
-              <View style={[styles.barZero, { left: "50%" }]} />
+              <View
+                style={[
+                  styles.bandThumb,
+                  { left: `${((fee - band.min) / Math.max(1, band.max - band.min)) * 100}%` },
+                ]}
+              />
             </View>
-            <View style={styles.bankRow}>
-              <Caption>−{formatMoney(bank.limit)}</Caption>
-              <Caption>0</Caption>
-              <Caption>+{formatMoney(bank.limit)}</Caption>
-            </View>
-          </>
-        ) : null}
-      </Pane>
-
-      <SectionHeader
-        title={`${monthName} so far`}
-        right={
-          <Caption color={pnl.net >= 0 ? colors.good : colors.bad}>
-            net {pnl.net >= 0 ? "+" : "−"}
-            {formatMoney(Math.abs(pnl.net))}
-          </Caption>
-        }
-      />
-      <Pane paddingVertical={6} paddingHorizontal={14}>
-        {pnl.income.length === 0 && pnl.costs.length === 0 ? (
-          <BodyText color={colors.muted} style={styles.empty}>
-            Nothing has moved yet this month.
-          </BodyText>
-        ) : null}
-        {pnl.income.map((l) => (
-          <Line key={l.label} label={l.label} amount={l.amount} tone={colors.good} />
-        ))}
-        {pnl.income.length > 0 ? (
-          <Line label="Income" amount={pnl.income_total} tone={colors.good} total />
-        ) : null}
-        {pnl.costs.map((l) => (
-          <Line key={l.label} label={l.label} amount={-l.amount} />
-        ))}
-        {pnl.costs.length > 0 ? <Line label="Costs" amount={-pnl.costs_total} total /> : null}
-      </Pane>
-
-      <SectionHeader title="Training fee" right={<Caption>per horse per day</Caption>} />
-      <Pane paddingVertical={12} paddingHorizontal={14} contentStyle={styles.fee}>
-        <View style={styles.feeRow}>
-          <Button
-            label="−"
-            variant="secondary"
-            height={44}
-            accessibilityLabel="Lower the fee by five pounds"
-            disabled={fee - FEE.step < band.min}
-            onPress={() => changeFee(fee - FEE.step)}
-          />
-          <View style={styles.feeValue}>
-            <DisplayText size={30} weight={800} tracking={0}>
-              {formatMoney(fee)}
-            </DisplayText>
-            <Caption>
-              band {formatMoney(band.min)}–{formatMoney(band.max)} · going rate{" "}
-              {formatMoney(band.typical)}
+            <Caption>{feeWords(fee, band)}</Caption>
+            <Caption color={colors.faint}>
+              The band follows the yard's reputation ({Math.round(stable.reputation)}). A new fee
+              applies from the next invoice.
             </Caption>
-          </View>
-          <Button
-            label="+"
-            variant="secondary"
-            height={44}
-            accessibilityLabel="Raise the fee by five pounds"
-            disabled={fee + FEE.step > band.max}
-            onPress={() => changeFee(fee + FEE.step)}
-          />
-        </View>
-        <View style={styles.bandTrack}>
-          <View
-            style={[
-              styles.bandMark,
-              { left: `${((band.typical - band.min) / Math.max(1, band.max - band.min)) * 100}%` },
-            ]}
-          />
-          <View
-            style={[
-              styles.bandThumb,
-              { left: `${((fee - band.min) / Math.max(1, band.max - band.min)) * 100}%` },
-            ]}
-          />
-        </View>
-        <Caption>{feeWords(fee, band)}</Caption>
-        <Caption color={colors.faint}>
-          The band follows the yard's reputation ({Math.round(stable.reputation)}). A new fee
-          applies from the next invoice.
-        </Caption>
-      </Pane>
+          </Pane>
 
-      <SectionHeader
-        title="Statements"
-        right={
-          <Caption>{statements.length === 0 ? "first on the 1st" : `${statements.length}`}</Caption>
-        }
-      />
-      <Pane>
-        {statements.length === 0 ? (
-          <BodyText color={colors.muted} style={styles.empty}>
-            The secretary writes on the first of each month.
-          </BodyText>
-        ) : null}
-        {statements.slice(0, 6).map((m, i) => (
-          <MessageRow
-            key={m.id}
-            message={m}
-            from={m.from_person ? (world.people.find((p) => p.id === m.from_person) ?? null) : null}
-            last={i === Math.min(statements.length, 6) - 1}
-            onPress={() => router.push({ pathname: "/message/[id]", params: { id: m.id } })}
+          <SectionHeader
+            title="Statements"
+            right={
+              <Caption>
+                {statements.length === 0 ? "first on the 1st" : `${statements.length}`}
+              </Caption>
+            }
           />
-        ))}
-      </Pane>
+          <Pane>
+            {statements.length === 0 ? (
+              <BodyText color={colors.muted} style={styles.empty}>
+                The secretary writes on the first of each month.
+              </BodyText>
+            ) : null}
+            {statements.slice(0, 6).map((m, i) => (
+              <MessageRow
+                key={m.id}
+                message={m}
+                from={
+                  m.from_person ? (world.people.find((p) => p.id === m.from_person) ?? null) : null
+                }
+                last={i === Math.min(statements.length, 6) - 1}
+                onPress={() => router.push({ pathname: "/message/[id]", params: { id: m.id } })}
+              />
+            ))}
+          </Pane>
+        </>
+      ) : null}
 
-      <SectionHeader title="The yard" />
+      <SectionHeader title="The office" />
       <Pane>
-        <ListRow title="Staff" subtitle="Hiring and contracts come with the next phase" />
-        <ListRow title="Owners" subtitle="Who sends you horses, and how they feel" />
         <ListRow
           title="Careers"
           subtitle="Save and switch career, or start another"
@@ -365,12 +395,6 @@ function Line({
       </DisplayText>
     </View>
   );
-}
-
-function ordinalSuffix(n: number): string {
-  const v = n % 100;
-  if (v >= 11 && v <= 13) return "th";
-  return ["th", "st", "nd", "rd"][n % 10 > 3 ? 0 : n % 10] ?? "th";
 }
 
 const styles = StyleSheet.create({
