@@ -23,6 +23,53 @@ function daysWithRacing(w: World, days: number): { world: World; dates: string[]
 
 describe("the paper's writers", () => {
   const days = daysWithRacing(start, 12);
+
+  it("writes up a shock winner and a beaten favourite from the starting prices", () => {
+    const day = days.find(({ world, dates }) => {
+      const runs = world.runs.filter((r) => r.date === dates[0] && r.pattern_level === null);
+      return runs.length >= 6;
+    });
+    if (!day) throw new Error("no day with an ordinary race");
+    const date = day.dates[0] as string;
+    const race = day.world.runs.find((r) => r.date === date && r.pattern_level === null)
+      ?.race_id as string;
+    const inRace = day.world.runs.filter((r) => r.race_id === race);
+    expect(inRace.length).toBeGreaterThanOrEqual(2);
+    // Every run carries a price (the market at the off).
+    for (const r of inRace) expect(r.sp).toBeGreaterThan(1);
+    // The winner at 33/1, the runner-up the 6/4 favourite.
+    const priced: World = {
+      ...day.world,
+      runs: day.world.runs.map((r) => {
+        // Every other race priced flat, so this race's shock and favourite are the day's only ones.
+        if (r.race_id !== race) return { ...r, sp: 9 };
+        if (r.position === 1) return { ...r, sp: 34 };
+        if (r.position === inRace.length) return { ...r, sp: 2.5 };
+        return { ...r, sp: 9 };
+      }),
+    };
+    const pieces = paperPieces(priced, date);
+    const shock = pieces.find((p) => p.kind === "shock_result" && p.race_id === race);
+    expect(shock, pieces.map((p) => `${p.kind}:${p.headline}`).join(" | ")).toBeDefined();
+    expect(`${shock?.headline} ${shock?.body}`).toContain("33/1");
+    const fav = pieces.find((p) => p.kind === "beaten_favourite" && p.race_id === race);
+    expect(fav).toBeDefined();
+    expect(`${fav?.headline} ${fav?.body}`).toContain("6/4");
+    expect(fav?.horse_id).toBe(inRace.find((r) => r.position === inRace.length)?.horse_id);
+    // Deterministic.
+    expect(paperPieces(priced, date)).toEqual(pieces);
+    // The 6/4 favourite finishing second is not a story.
+    const second: World = {
+      ...day.world,
+      runs: day.world.runs.map((r) => ({
+        ...r,
+        sp: r.race_id === race && r.position === 2 ? 2.5 : 9,
+      })),
+    };
+    expect(
+      paperPieces(second, date).some((p) => p.kind === "beaten_favourite" && p.race_id === race),
+    ).toBe(false);
+  });
   it("prints two to four pieces on a day with racing, lead first, from the results alone", () => {
     expect(days.length).toBeGreaterThan(0);
     for (const { world, dates } of days) {

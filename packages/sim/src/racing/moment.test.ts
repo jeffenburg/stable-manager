@@ -141,6 +141,27 @@ describe("the moment's weight", () => {
     expect(bigFlop.blow).toBe(3);
   });
 
+  it("reads the market when the runs carry prices: a long shot placed is a surprise, a beaten favourite a blow", () => {
+    // Ours the 33/1 outsider of ten, home second: the market said tenth.
+    const outsider = field(classFive, mine, 2).map((r) => ({
+      ...r,
+      sp: r.horse_id === mine.id ? 34 : 4 + r.position,
+    }));
+    const surprise = weigh(start, classFive, outsider);
+    expect(surprise.surprise).toBe(2);
+    expect(surprise.reasons).toContain("far_outran_expectation");
+    // Ours the even-money favourite, beaten eighth of ten: a blow, with no help from the marks.
+    const flop = field(classFive, mine, 8).map((r) => ({
+      ...r,
+      sp: r.horse_id === mine.id ? 2 : 6 + r.position,
+    }));
+    const blow = weigh(start, classFive, flop);
+    expect(blow.blow).toBeGreaterThanOrEqual(2);
+    expect(blow.reasons).toContain("expected_to_win");
+    // Without prices the moment falls back to the marks and still weighs.
+    expect(weigh(start, classFive, field(classFive, mine, 8)).weight).toBeGreaterThanOrEqual(0);
+  });
+
   it("is pure", () => {
     const a = weigh(start, g1, field(g1, mine, 1));
     const b = weigh(start, g1, field(g1, mine, 1));

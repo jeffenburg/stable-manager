@@ -171,10 +171,11 @@ export function momentFor(input: MomentInput): Moment {
     }
   }
 
-  // Surprise: where the yard's own estimate ranked the horse among the field's marks.
+  // Surprise: where the market ranked the horse (its starting price against the field's), or,
+  // for runs from before the market, where the yard's own estimate ranked it among the marks.
   let surprise = 0;
   const n = runsInRace.length;
-  const expected = expectedRank(run, runsInRace, horsesBefore, race);
+  const expected = marketRank(run, runsInRace) ?? expectedRank(run, runsInRace, horsesBefore, race);
   if (n >= 4 && expected !== null) {
     const gain = (expected - run.position) / n;
     if (placed && gain >= MOMENT.farOutranShare) {
@@ -271,6 +272,15 @@ function bestPrize(world: World, runs: readonly Run[], distribution: readonly nu
  * Where the yard's own estimate of our horse ranked among the field's official ratings,
  * 1 for the best; null when the field is unrated.
  */
+/** 1 for the favourite: the horse's rank by starting price, when every run in the race has one. */
+function marketRank(run: Run, runsInRace: readonly Run[]): number | null {
+  if (run.sp === undefined || runsInRace.some((r) => r.sp === undefined)) return null;
+  let shorter = 0;
+  for (const r of runsInRace)
+    if (r.horse_id !== run.horse_id && (r.sp as number) < run.sp) shorter++;
+  return shorter + 1;
+}
+
 function expectedRank(
   run: Run,
   runsInRace: readonly Run[],

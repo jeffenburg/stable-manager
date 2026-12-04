@@ -1,6 +1,7 @@
 import { formatDistance } from "../generate/calendar";
 import { formatLengths } from "../racing/commentary";
 import { parSpeed } from "../racing/engine";
+import { formatOdds } from "../racing/odds";
 import { createRng, type Rng } from "../rng";
 import type { IsoDate, PatternLevel, Race, Run, World } from "../schema";
 import { addDays, isoWeekday } from "../time/date";
@@ -27,7 +28,9 @@ export type PieceKind =
   | "yards_in_form"
   | "handicapper_rises"
   | "big_sale"
-  | "our_losing_run";
+  | "our_losing_run"
+  | "shock_result"
+  | "beaten_favourite";
 
 export interface PaperPiece {
   id: string;
@@ -53,6 +56,10 @@ export const PAPER_RULES = {
   wideMarginLengths: 5,
   patternWeight: { group1: 10, group2: 8, group3: 6, listed: 5 } as Record<PatternLevel, number>,
   classWeight: { 1: 3, 2: 2.5, 3: 1.5, 4: 1, 5: 0.6, 6: 0.3, 7: 0.2 } as Record<number, number>,
+  /** A winner at this price or longer is a shock (20/1) in an ordinary race. */
+  shockDecimal: 21,
+  /** A favourite at this price or shorter (6/4) beaten out of the places is a story, odds-on out of the first two; one a day, the worst. */
+  beatenFavouriteDecimal: 2.5,
 } as const;
 
 interface Day {
@@ -116,6 +123,20 @@ interface ResultFacts {
   level: string;
   ours: boolean;
   runs: Run[];
+  weekdayWord: string;
+  /** The winner's starting price as the ladder writes it, and " at 7/2" for a sentence; empty before the market. */
+  sp: string;
+  priceClause: string;
+  /** The beaten favourite, when there was one: its name, price, placing and the yard. */
+  fav: {
+    name: string;
+    id: string;
+    sp: string;
+    decimal: number;
+    position: number;
+    yard: string;
+    trainer: string;
+  } | null;
 }
 
 const LEVEL_WORD: Record<PatternLevel, string> = {
@@ -136,9 +157,30 @@ function facts(day: Day, raceId: string, runs: Run[]): ResultFacts | null {
   const first = sorted[0];
   if (!first) return null;
   const track = day.trackName.get(race.track_id) ?? "the races";
+  const priced = sorted.filter((r) => r.sp !== undefined);
+  const shortest =
+    priced.length === sorted.length && priced.length > 0
+      ? Math.min(...priced.map((r) => r.sp as number))
+      : null;
+  const favRun = shortest === null ? undefined : sorted.find((r) => r.sp === shortest);
   return {
     race,
     track,
+    weekdayWord: day.weekday,
+    sp: first.sp ? formatOdds(first.sp) : "",
+    priceClause: first.sp ? ` at ${formatOdds(first.sp)}` : "",
+    fav:
+      favRun && favRun.position > 1
+        ? {
+            name: day.horseName.get(favRun.horse_id) ?? "the favourite",
+            id: favRun.horse_id,
+            sp: formatOdds(favRun.sp as number),
+            decimal: favRun.sp as number,
+            position: favRun.position,
+            yard: day.yardName.get(favRun.stable_id) ?? "the yard",
+            trainer: day.trainerName.get(favRun.stable_id) ?? "the trainer",
+          }
+        : null,
     short: track.replace(/ \(.*\)$/, "").replace(/ Park$/, ""),
     winner: day.horseName.get(first.horse_id) ?? "the winner",
     winnerId: first.horse_id,
@@ -174,6 +216,85 @@ const pick = <T>(rng: Rng, xs: readonly T[]): T => xs[rng.int(0, xs.length - 1)]
 
 type Tmpl = (f: ResultFacts) => string;
 
+/** A shock: the winner returned at a long price (4 Dec 2026, with the market). */
+const SHOCK_HEAD: readonly Tmpl[] = [
+  (f) => `${f.winner} springs a ${f.sp} surprise at ${f.short}`,
+  (f) => `${f.sp} shot ${f.winner} upsets the book`,
+  (f) => `Nobody saw ${f.winner} coming at ${f.sp}`,
+  (f) => `${f.winner} shocks ${f.short} at ${f.sp}`,
+  (f) => `The bookmakers' day: ${f.winner} wins at ${f.sp}`,
+  (f) => `${f.trainer}'s ${f.winner} in at ${f.sp}`,
+  (f) => `${f.winner} (${f.sp}) has the ring in uproar`,
+  (f) => `A ${f.sp} winner for ${f.yard} at ${f.short}`,
+];
+const SHOCK_BODY: readonly Tmpl[] = [
+  (f) =>
+    `Nobody had ${f.winner} on their list at ${f.short}, which is why the horse was ${f.sp}. ${f.jockey} had ${f.trainer}'s runner handy throughout the ${f.distance} ${f.level} and beat ${f.second} by ${f.margin}. The ring went quiet and then rather loud.`,
+  (f) =>
+    `At ${f.sp} the market had ${f.winner} down as one of the ${f.runners} making up the numbers in the ${f.race.name}. The market was wrong by ${f.margin}, which is the gap back to ${f.second}. ${f.yard} collects ${f.prize} and will say they always fancied it.`,
+  (f) =>
+    `${f.winner} was returned at ${f.sp} and won the ${f.race.name} by ${f.margin}. ${f.trainer} wore the look of a man who had backed it and the look of a man who hadn't, both at once. ${f.second} ran a fine race in defeat and nobody will remember.`,
+  (f) =>
+    `The result at ${f.short}: ${f.winner}, ${f.sp}, by ${f.margin} from ${f.second}. The form book will need a moment with that one. ${f.jockey} said the horse travelled like a good one from the gates, which is what jockeys say.`,
+  (f) =>
+    `They went off at ${f.short} with ${f.winner} friendless in the betting at ${f.sp}, and came back with ${f.winner} ${f.margin} clear of ${f.second} over ${f.distance}. ${f.prize} to ${f.yard}, and a few torn-up tickets in the grandstand.`,
+  (f) =>
+    `${f.sp}. That was the price about ${f.winner} as the stalls opened for the ${f.race.name}, and it was the price about a horse that beat ${f.second} by ${f.margin} without being asked a serious question. ${f.trainer} has a new favourite horse.`,
+  (f) =>
+    `There is a reason the market is not always right, and on ${f.weekdayWord} at ${f.short} the reason was ${f.winner}, sent off ${f.sp} and home by ${f.margin}. ${f.second} was second, and the favourite was nowhere worth describing.`,
+  (f) =>
+    `${f.winner} won the ${f.level} over ${f.distance} at ${f.short} by ${f.margin}, which would be unremarkable except that the horse was ${f.sp}. ${f.yard} had one runner at the meeting and this was it. ${f.prize} well spent on the petrol.`,
+];
+/** The favourite beaten: the market's horse let its backers down (4 Dec 2026). */
+const BEATEN_FAV_HEAD: readonly Tmpl[] = [
+  (f) => `${f.fav?.sp} favourite ${f.fav?.name} beaten at ${f.short}`,
+  (f) => `${f.fav?.name} lets the money down`,
+  (f) => `Favourite ${f.fav?.name} only ${ordinalWord(f.fav?.position ?? 4)} behind ${f.winner}`,
+  (f) => `${f.winner} turns over ${f.fav?.name}`,
+  (f) => `No joy for ${f.fav?.name}'s backers at ${f.short}`,
+  (f) => `${f.fav?.name} fails to fire in the ${f.race.name}`,
+  (f) => `${f.fav?.sp} ${f.fav?.name} well held as ${f.winner} scores`,
+  (f) => `The jolly beaten: ${f.fav?.name} ${ordinalWord(f.fav?.position ?? 4)} at ${f.short}`,
+];
+const BEATEN_FAV_BODY: readonly Tmpl[] = [
+  (f) =>
+    `${f.fav?.name} went off the ${f.fav?.sp} favourite for the ${f.race.name} and finished ${ordinalWord(f.fav?.position ?? 4)} of ${f.runners}. ${f.winner}${f.priceClause} won it by ${f.margin} from ${f.second}. ${f.fav?.trainer} said the ground had gone against the horse, which is what trainers say.`,
+  (f) =>
+    `The market made ${f.fav?.name} a ${f.fav?.sp} chance at ${f.short} and the market was wrong: ${ordinalWord(f.fav?.position ?? 4)}, never travelling, while ${f.winner} and ${f.jockey} went about their business and won by ${f.margin}. ${f.fav?.yard} will look at the horse in the morning.`,
+  (f) =>
+    `A bad day for the favourite backers at ${f.short}. ${f.fav?.name}, sent off ${f.fav?.sp}, could finish only ${ordinalWord(f.fav?.position ?? 4)} in the ${f.level} over ${f.distance}; ${f.winner} beat ${f.second} by ${f.margin}, and the bookmakers went home smiling.`,
+  (f) =>
+    `${f.fav?.name} was ${f.fav?.sp} and looked it for most of the ${f.race.name}, then wasn't. ${ordinalWord(f.fav?.position ?? 4)} of ${f.runners} is the bare line; ${f.fav?.trainer} had no ready explanation. ${f.winner} took the race by ${f.margin}.`,
+  (f) =>
+    `The ${f.race.name} went to ${f.winner}${f.priceClause}, by ${f.margin} from ${f.second}, and the story in the ring was the one that didn't: ${f.fav?.name}, ${f.fav?.sp}, home ${ordinalWord(f.fav?.position ?? 4)}. Something was amiss, or the horse is not what they thought.`,
+  (f) =>
+    `${f.fav?.sp} is a price that says a horse should win, and ${f.fav?.name} did not. ${ordinalWord(f.fav?.position ?? 4)} at ${f.short}, behind ${f.winner} and ${f.second}, with ${f.fav?.trainer} shaking his head in the unsaddling enclosure.`,
+  (f) =>
+    `${f.winner} won the ${f.level} at ${f.short} by ${f.margin}, which few predicted; fewer still predicted ${f.fav?.name}, the ${f.fav?.sp} favourite, finishing ${ordinalWord(f.fav?.position ?? 4)}. The handicapper will not be asked to do anything about it.`,
+  (f) =>
+    `The favourite ${f.fav?.name} (${f.fav?.sp}) was beaten ${ordinalWord(f.fav?.position ?? 4)} of ${f.runners} in the ${f.race.name}, and ${f.fav?.yard} left ${f.short} a quieter yard than it arrived. ${f.winner} beat ${f.second} by ${f.margin} and took ${f.prize}.`,
+];
+
+/** "second", "third", "ninth"; past twelve, "13th". */
+export function ordinalWord(n: number): string {
+  const words = [
+    "",
+    "first",
+    "second",
+    "third",
+    "fourth",
+    "fifth",
+    "sixth",
+    "seventh",
+    "eighth",
+    "ninth",
+    "tenth",
+    "eleventh",
+    "twelfth",
+  ];
+  return words[n] ?? `${n}th`;
+}
+
 /** A pattern race: the day's lead when there is one. */
 const PATTERN_HEAD: readonly Tmpl[] = [
   (f) => `${f.winner} lands the ${f.race.name}`,
@@ -191,7 +312,7 @@ const PATTERN_HEAD: readonly Tmpl[] = [
 ];
 const PATTERN_BODY: readonly Tmpl[] = [
   (f) =>
-    `${f.winner} won the ${f.race.name} at ${f.track} by ${f.margin} from ${f.second}, ${f.jockey} in the saddle for ${f.trainer}. The ${f.level} over ${f.distance} drew ${f.runners} runners and was worth ${f.prize} to the winner. Nobody in the stands argued with the result.`,
+    `${f.winner} won the ${f.race.name} at ${f.track}${f.priceClause} by ${f.margin} from ${f.second}, ${f.jockey} in the saddle for ${f.trainer}. The ${f.level} over ${f.distance} drew ${f.runners} runners and was worth ${f.prize} to the winner. Nobody in the stands argued with the result.`,
   (f) =>
     `There was a moment, two furlongs out, when the ${f.race.name} looked open. Then ${f.winner} picked up for ${f.jockey} and that was that: ${f.margin} back to ${f.second} at the line, and ${f.prize} to ${f.yard}.`,
   (f) =>
@@ -431,6 +552,57 @@ export function paperPieces(world: World, date: IsoDate): PaperPiece[] {
       continue;
     }
 
+    if (
+      f.fav &&
+      ((f.fav.decimal <= PAPER_RULES.beatenFavouriteDecimal && f.fav.position > 3) ||
+        (f.fav.decimal < 2 && f.fav.position > 2))
+    ) {
+      candidates.push({
+        id: `${raceId}/fav`,
+        kind: "beaten_favourite",
+        kicker: `Beaten favourite · ${f.short}`,
+        headline: pick(prng.fork("fh"), BEATEN_FAV_HEAD)(f),
+        dateline,
+        body: pick(prng.fork("fb"), BEATEN_FAV_BODY)(f),
+        horse_id: f.fav.id,
+        race_id: raceId,
+        stable_id: f.runs.find((r) => r.horse_id === f.fav?.id)?.stable_id ?? null,
+        // Just under the race's own piece in a pattern race, so the result still leads.
+        weight: Math.min(
+          f.race.pattern_level ? PAPER_RULES.patternWeight[f.race.pattern_level] - 0.1 : 4.8,
+          2.5 +
+            (PAPER_RULES.classWeight[f.race.class] ?? 0.5) +
+            (f.race.pattern_level ? 3 : 0) +
+            (f.fav.decimal < 2 ? 1 : 0) +
+            Math.min(1.5, (f.fav.position - 3) / 4),
+        ),
+        ours: f.runs.find((r) => r.horse_id === f.fav?.id)?.stable_id === world.player_stable_id,
+      });
+    }
+    // A shock in an ordinary race is its own piece; in a pattern race the race is the story and
+    // the pattern writer quotes the price.
+    const winnerSp = f.runs[0]?.sp;
+    if (!f.race.pattern_level && winnerSp !== undefined && winnerSp >= PAPER_RULES.shockDecimal) {
+      candidates.push({
+        id: `${raceId}/shock`,
+        kind: "shock_result",
+        kicker: `${f.sp} winner · ${f.short}`,
+        headline: pick(prng.fork("sh"), SHOCK_HEAD)(f),
+        dateline,
+        body: pick(prng.fork("sb"), SHOCK_BODY)(f),
+        horse_id: f.winnerId,
+        race_id: raceId,
+        stable_id: f.runs[0]?.stable_id ?? null,
+        // A long-priced winner is the day's story short of a pattern race: above a wide margin or
+        // a debut, below a Listed result (5).
+        weight: Math.min(
+          4.8,
+          2 + (PAPER_RULES.classWeight[f.race.class] ?? 0.5) + Math.min(2, winnerSp / 20),
+        ),
+        ours: f.ours,
+      });
+      continue;
+    }
     if (f.race.pattern_level) {
       if (f.race.pattern_level === "group1") bigDay = true;
       candidates.push({
@@ -482,6 +654,12 @@ export function paperPieces(world: World, date: IsoDate): PaperPiece[] {
     }
   }
 
+  // One beaten favourite a day, the one that hurt most; the market lets backers down daily.
+  const favPieces = candidates.filter((c) => c.kind === "beaten_favourite");
+  if (favPieces.length > 1) {
+    const keep = [...favPieces].sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id))[0];
+    for (const c of favPieces) if (c !== keep) candidates.splice(candidates.indexOf(c), 1);
+  }
   candidates.push(...extraPieces(day, rng.fork("extra"), byRace));
   const previews = previewPieces(world, date);
   candidates.push(...previews);
