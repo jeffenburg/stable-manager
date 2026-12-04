@@ -30,13 +30,47 @@ const ICONS: Record<
   office: { on: "seal-variant", off: "seal" },
 };
 
+/** Each tab's own colour (4 Dec 2026, "something a bit more jazzy"): amber, turf green, racing red, newsprint cream, rosette gold. */
+export const TAB_COLOURS: Record<
+  string,
+  { on: string; dim: string; glow: readonly [string, string] }
+> = {
+  index: {
+    on: "#ffb24f",
+    dim: "#8a6a3c",
+    glow: ["rgba(255,178,79,0.32)", "rgba(240,138,36,0.08)"],
+  },
+  yard: { on: "#6fd08c", dim: "#3f7a50", glow: ["rgba(111,208,140,0.30)", "rgba(40,120,70,0.08)"] },
+  racing: {
+    on: "#ff6b6b",
+    dim: "#8a4646",
+    glow: ["rgba(255,107,107,0.30)", "rgba(180,50,50,0.08)"],
+  },
+  news: {
+    on: "#f3e4c2",
+    dim: "#8c846f",
+    glow: ["rgba(243,228,194,0.28)", "rgba(200,180,140,0.06)"],
+  },
+  office: {
+    on: "#f0d36a",
+    dim: "#8a7a3a",
+    glow: ["rgba(240,211,106,0.32)", "rgba(200,160,40,0.08)"],
+  },
+};
+
 function TabIcon({ route, color, focused }: { route: string; color: string; focused: boolean }) {
   const icon = ICONS[route] ?? { on: "circle", off: "circle-outline" };
   return (
-    <View style={[styles.iconWrap, focused && styles.iconWrapOn]}>
+    <View
+      style={[
+        styles.iconWrap,
+        focused && styles.iconWrapOn,
+        focused && { borderColor: `${color}66` },
+      ]}
+    >
       {focused ? (
         <LinearGradient
-          colors={["rgba(255,169,76,0.28)", "rgba(240,138,36,0.10)"]}
+          colors={[...(TAB_COLOURS[route]?.glow ?? TAB_COLOURS.index?.glow ?? ["#000", "#000"])]}
           start={{ x: 0.5, y: 0 }}
           end={{ x: 0.5, y: 1 }}
           style={StyleSheet.absoluteFill}
@@ -46,7 +80,7 @@ function TabIcon({ route, color, focused }: { route: string; color: string; focu
         name={focused ? icon.on : icon.off}
         size={focused ? ICON_SIZE + 2 : ICON_SIZE}
         color={color}
-        style={focused ? styles.iconOn : undefined}
+        style={focused ? [styles.iconOn, { textShadowColor: `${color}99` }] : undefined}
       />
     </View>
   );
@@ -66,7 +100,8 @@ export function BottomTabBar({ state, descriptors, emitter, navigateToTab }: Tab
         const focused = state.index === index;
         const options = descriptors[route.key]?.options;
         const label = typeof options?.title === "string" ? options.title : route.name;
-        const color = focused ? colors.accent : colors.faint;
+        const palette = TAB_COLOURS[route.name] ?? TAB_COLOURS.index;
+        const color = focused ? (palette?.on ?? colors.accent) : (palette?.dim ?? colors.faint);
         return (
           <Pressable
             key={route.key}
@@ -120,7 +155,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
   },
-  iconWrapOn: { borderWidth: 1, borderColor: "rgba(255,169,76,0.35)" },
+  iconWrapOn: { borderWidth: 1 },
   iconOn: {
     textShadowColor: "rgba(255,169,76,0.55)",
     textShadowRadius: 8,

@@ -390,7 +390,7 @@ The world must look alive from the player's seat and cost almost nothing to run.
 
 ## 14. UI and screens (mobile)
 
-The UI is dense, text-first and thumb-driven: tables, lists and a few small charts, in the Championship Manager spirit but with modern mobile patterns (bottom tabs, sheets, pull-to-refresh is not needed because nothing changes without the player). Dark theme by default. Five bottom tabs, Home · Yard · Racing · News · Office (News took Market's place on 4 Dec 2026; Market is a view inside Racing until the sales arrive), plus the ever-present **Continue** button. The tab icons are drawn to be recognised, not read (4 Dec 2026, when the line icons looked like a spreadsheet): a house, a horse's head, a chequered flag, a folded paper and a rosette, the active one filled and glowing softly on a warm pill, the rest outlines.
+The UI is dense, text-first and thumb-driven: tables, lists and a few small charts, in the Championship Manager spirit but with modern mobile patterns (bottom tabs, sheets, pull-to-refresh is not needed because nothing changes without the player). Dark theme by default. Five bottom tabs, Home · Yard · Racing · News · Office (News took Market's place on 4 Dec 2026; Market is a view inside Racing until the sales arrive), plus the ever-present **Continue** button. The tab icons are drawn to be recognised, not read (4 Dec 2026, when the line icons looked like a spreadsheet): a house, a horse's head, a chequered flag, a folded paper and a rosette, each in its own colour (amber, turf green, racing red, newsprint cream, rosette gold), the active one filled and glowing on a pill of its colour, the rest outlines dimmed in the same hue.
 
 | Tab | Screens | Key content |
 | --- | --- | --- |
