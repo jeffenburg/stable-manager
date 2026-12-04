@@ -66,6 +66,8 @@ type Phase = "running" | "frozen" | "result";
 
 /** Commentary lines kept on screen; older ones have faded out. */
 const COMMENTARY_LINES = 4;
+/** Energy points above or below the field's average that fill half the bar. */
+const ENERGY_SPAN = 12;
 /** Running order rows before "tap to expand". */
 const ORDER_COLLAPSED = 5;
 
@@ -260,6 +262,11 @@ export default function LiveRaceScreen() {
   const ourRow = ourIndex === undefined ? undefined : order.find((o) => o.runner === ourIndex);
   if (ourRow && !collapsed.includes(ourRow)) collapsed.push(ourRow);
   const orderRows = expanded ? order : collapsed;
+  const meanEnergy =
+    order.reduce(
+      (sum, o) => sum + sampleAt(model.energy[o.runner] ?? [], model.times, time, false),
+      0,
+    ) / Math.max(1, order.length);
 
   return (
     <Screen
@@ -502,6 +509,10 @@ export default function LiveRaceScreen() {
               const rank = order.indexOf(o) + 1;
               const status = runnerStatus(log, o.runner, segment);
               const energy = sampleAt(model.energy[o.runner] ?? [], model.times, time, false);
+              // Against the field: the bar runs right of centre when this horse has more left
+              // than the field's average, left when less; a dozen points fills a half.
+              const diff = energy - meanEnergy;
+              const half = Math.min(50, (Math.abs(diff) / ENERGY_SPAN) * 50);
               return (
                 <Pressable
                   key={o.runner}
@@ -540,13 +551,15 @@ export default function LiveRaceScreen() {
                     </DisplayText>
                     {showEnergy ? (
                       <View style={styles.energyTrack}>
+                        <View style={styles.energyCentre} />
                         <View
                           style={[
                             styles.energyFill,
                             {
-                              width: `${Math.max(0, Math.min(100, energy))}%`,
+                              left: `${diff >= 0 ? 50 : 50 - half}%`,
+                              width: `${half}%`,
                               backgroundColor:
-                                energy < 35 ? colors.bad : energy < 65 ? colors.warn : colors.good,
+                                diff > 2 ? colors.good : diff < -2 ? colors.bad : colors.muted,
                             },
                           ]}
                         />
@@ -751,7 +764,15 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     maxWidth: 120,
   },
-  energyFill: { height: 3, borderRadius: 1.5 },
+  energyFill: { position: "absolute", top: 0, height: 3, borderRadius: 1.5 },
+  energyCentre: {
+    position: "absolute",
+    left: "50%",
+    top: -1,
+    width: 1,
+    height: 5,
+    backgroundColor: "rgba(255,255,255,0.35)",
+  },
   orderRow: {
     flexDirection: "row",
     alignItems: "center",

@@ -1,4 +1,4 @@
-import { RACE_EVENT, type SilksSpec } from "@stable/sim";
+import { LATERAL_SLOTS, RACE_EVENT, type SilksSpec } from "@stable/sim";
 import { LinearGradient } from "expo-linear-gradient";
 import {
   forwardRef,
@@ -773,11 +773,13 @@ function RunnerMarker({
   });
 
   // The gait, the jockey's drive and standing still blend over a few tenths so nothing pops.
-  // Which of four draw layers across the track the horse is in; set from the JS side when
-  // it changes (a few times a race), since zIndex must never be animated per frame.
+  // The draw layer across the track, one per lateral slot, so a horse nearer the camera is
+  // always drawn over one further across (4 Dec 2026: four bands left horses in the same band
+  // drawn in cloth order, an inside horse over an outside one). Set from the JS side when it
+  // changes (a few times a race), since zIndex must never be animated per frame.
   const [layer, setLayer] = useState(0);
   useAnimatedReaction(
-    () => Math.round((1 - frame.value.depth) * 4),
+    () => Math.round((1 - frame.value.depth) * (LATERAL_SLOTS - 1)),
     (l, prev) => {
       if (l !== prev) runOnJS(setLayer)(l);
     },
@@ -894,7 +896,7 @@ function RunnerMarker({
 
   return (
     <Animated.View
-      style={[styles.runner, { width: size, height: size }, discWrapStyle]}
+      style={[styles.runner, { width: size, height: size, zIndex: layer }, discWrapStyle]}
       pointerEvents="none"
     >
       <Animated.View
