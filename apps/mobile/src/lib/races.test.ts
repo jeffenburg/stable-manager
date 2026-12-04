@@ -105,7 +105,7 @@ describe("labels", () => {
     const hcp = all.find((r) => r.race.race_type === "handicap" && !r.race.pattern_level);
     const pattern = all.find((r) => r.race.pattern_level !== null);
     if (!hcp || !pattern) throw new Error("fixture");
-    expect(raceTitle(hcp.race)).toMatch(/^Class \d Handicap$/);
+    expect(raceTitle(hcp.race)).toMatch(/^Class \d (Fillies' )?(Nursery )?Handicap$/);
     expect(raceTitle(pattern.race)).toBe(pattern.race.name);
     expect(conditionsLine(hcp.race)).toMatch(/^\d+–\d+ · /);
   });

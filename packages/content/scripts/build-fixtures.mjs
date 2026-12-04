@@ -151,10 +151,27 @@ function nearest(distances, target) {
   return best;
 }
 
-/** Two-year-olds stretch out through the summer: 5f in May, 7f by August. */
-function juvenileTrip(week) {
-  return week <= 6 ? 5 : week <= 10 ? 6 : 7;
+/**
+ * Two-year-olds stretch out through the season (DESIGN.md §4, 3 Dec 2026): five furlongs in
+ * the spring, six from June, seven from July, a mile from mid-August, 1m2f in the autumn.
+ * The generated weekly meetings are cut into these bands, each with its own card, so the
+ * juvenile race on a Monday at Windsor is not the same trip in May as in October.
+ */
+const JUVENILE_BANDS = [
+  { from: 1, to: 6, trips: [5] },
+  { from: 7, to: 10, trips: [5, 6, 6] },
+  { from: 11, to: 16, trips: [6, 7, 7] },
+  { from: 17, to: 22, trips: [7, 7, 8] },
+  { from: 23, to: 30, trips: [7, 8, 8, 10] },
+];
+function juvenileBand(week) {
+  return (
+    JUVENILE_BANDS.find((b) => week >= b.from && week <= b.to) ??
+    JUVENILE_BANDS[JUVENILE_BANDS.length - 1]
+  );
 }
+/** Nurseries, the two-year-olds' handicaps, run from this week (early July). */
+const NURSERY_FROM_WEEK = 12;
 
 function slot(id, { type, cls, pattern, distance, age, sex, band, nmw, claiming, prize }) {
   return {
@@ -226,11 +243,30 @@ function card(fixtureId, track, spec) {
       slot(`${fixtureId}_r${races.length + 1}`, {
         type,
         cls: type === "auction" || type === "median_auction" ? rng.pick([5, 6]) : cls,
-        distance: trip(juvenileTrip(weekMid)),
+        distance: trip(rng.pick(juvenileBand(weekMid).trips)),
         age: "2yo",
         sex: rng.chance(0.15) ? "fillies" : "any",
         nmw: type === "novice" ? 2 : null,
         prize: prizeOf(type, cls),
+      }),
+    );
+    targets.pop();
+  }
+  // A nursery, the two-year-olds' handicap, on the better cards from July (DESIGN.md §4,
+  // 3 Dec 2026): a rated juvenile that has outgrown the novices has somewhere to run.
+  if (weekMid >= NURSERY_FROM_WEEK && spec.tier <= 2 && targets.length > 4 && rng.chance(0.4)) {
+    const cls = spec.tier === 1 ? 4 : 5;
+    const [min, max] = rng.pick(BANDS[cls]);
+    const trips = juvenileBand(weekMid).trips.filter((t) => t >= 6);
+    races.push(
+      slot(`${fixtureId}_r${races.length + 1}`, {
+        type: "handicap",
+        cls,
+        distance: trip(rng.pick(trips.length > 0 ? trips : [6])),
+        age: "2yo",
+        sex: "any",
+        band: { min, max },
+        prize: prizeOf("handicap", cls),
       }),
     );
     targets.pop();
@@ -346,15 +382,23 @@ for (const spec of SPEC) {
     .filter((w) => spec.last === undefined || w <= spec.last)
     .filter((w) => !taken.has(`${trackId}:${w}:${spec.weekday}`));
   if (weeks.length === 0) continue;
-  const id = `ft_${spec.track}_${DAY[spec.weekday]}_reg`;
-  generated.push({
-    id,
-    weeks,
-    weekday: spec.weekday,
-    track_id: trackId,
-    meeting_type: spec.meeting,
-    races: card(id, track, { ...spec, weeksList: weeks }),
-  });
+  // One fixture per juvenile band, each with its own card (see JUVENILE_BANDS).
+  const byBand = new Map();
+  for (const w of weeks) {
+    const i = JUVENILE_BANDS.indexOf(juvenileBand(w));
+    byBand.set(i, [...(byBand.get(i) ?? []), w]);
+  }
+  for (const [i, bandWeeks] of [...byBand.entries()].sort((a, b) => a[0] - b[0])) {
+    const id = `ft_${spec.track}_${DAY[spec.weekday]}_${i + 1}_reg`;
+    generated.push({
+      id,
+      weeks: bandWeeks,
+      weekday: spec.weekday,
+      track_id: trackId,
+      meeting_type: spec.meeting,
+      races: card(id, track, { ...spec, weeksList: bandWeeks }),
+    });
+  }
 }
 
 season.fixtures = [...kept, ...generated];

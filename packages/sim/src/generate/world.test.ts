@@ -211,7 +211,13 @@ describe("generateWorld calendar", () => {
       expect(r.class).toBe(1);
       expect(r.name.startsWith("Class ")).toBe(false);
     }
-    const ordinary = world.races.find((r) => r.race_type === "handicap" && r.distance_f === 7);
+    const ordinary = world.races.find(
+      (r) => r.race_type === "handicap" && r.distance_f === 7 && r.conditions.age !== "2yo",
+    );
+    const nursery = world.races.find(
+      (r) => r.race_type === "handicap" && r.conditions.age === "2yo",
+    );
+    expect(nursery?.name).toMatch(/^Class \d Nursery Handicap, /);
     expect(ordinary?.name).toMatch(/^Class \d Handicap, 7f$/);
     const mile = world.races.find((r) => r.race_type === "maiden" && r.distance_f === 8);
     expect(mile?.name).toMatch(/Maiden Stakes, 1m$/);

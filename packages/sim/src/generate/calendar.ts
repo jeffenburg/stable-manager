@@ -182,9 +182,26 @@ export function genericRaceName(slot: RaceTemplate): string {
         : slot.sex === "colts_and_geldings"
           ? "Colts' and Geldings' "
           : "";
+  const dist = formatDistance(slot.distance_f);
+  // A nursery is the two-year-olds' handicap, and the word says so (3 Dec 2026).
+  if (slot.race_type === "handicap" && slot.age === "2yo")
+    return `Class ${slot.class} ${sex}Nursery Handicap, ${dist}`;
+  // A generated pattern race carries its level, not its class (3 Dec 2026).
+  if (slot.pattern_level !== null) {
+    const level = PATTERN_LABEL[slot.pattern_level];
+    const age2 = slot.age === "2yo" ? "Juvenile " : "";
+    return `${level} ${sex}${age2}Stakes, ${dist}`;
+  }
   const age = slot.age === "2yo" ? "Two-Year-Old " : "";
-  return `Class ${slot.class} ${sex}${age}${TYPE_LABEL[slot.race_type]}, ${formatDistance(slot.distance_f)}`;
+  return `Class ${slot.class} ${sex}${age}${TYPE_LABEL[slot.race_type]}, ${dist}`;
 }
+
+const PATTERN_LABEL: Record<NonNullable<RaceTemplate["pattern_level"]>, string> = {
+  group1: "Group 1",
+  group2: "Group 2",
+  group3: "Group 3",
+  listed: "Listed",
+};
 
 /** 5 → "5f", 8 → "1m", 10.5 → "1m2½f", 16 → "2m". */
 export function formatDistance(furlongs: number): string {

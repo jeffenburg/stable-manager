@@ -270,7 +270,12 @@ describe("the weekly reassessment in the world", () => {
 
   it("lets a horse go up out of a band and come down into one", () => {
     const race = start.races.find(
-      (r) => r.race_type === "handicap" && r.conditions.rating_band && r.status !== "run",
+      (r) =>
+        r.race_type === "handicap" &&
+        r.conditions.rating_band &&
+        r.conditions.age === "3yo+" &&
+        r.conditions.sex === "any" &&
+        r.status !== "run",
     );
     if (!race?.conditions.rating_band) throw new Error("handicap");
     const top = race.conditions.rating_band.max;

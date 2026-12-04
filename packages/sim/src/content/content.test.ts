@@ -134,7 +134,10 @@ describe("fixtures/summer-16.json", () => {
         expect(offered, `${f.id} ${slot.id}: ${track?.name} has no ${slot.distance_f}f`).toBe(true);
         if (slot.pattern_level !== null) {
           expect(slot.class).toBe(1);
-          expect(slot.fixed_name).not.toBeNull();
+          // Hand-written pattern races are named; the generated Listed and Group 3
+          // features on the weekly cards are named by the sim from their level.
+          if (!f.id.endsWith("_reg")) expect(slot.fixed_name).not.toBeNull();
+          else expect(["listed", "group3"]).toContain(slot.pattern_level);
         }
       }
     }
