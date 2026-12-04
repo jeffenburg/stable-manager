@@ -96,7 +96,7 @@ export function EntrySheet({ ctx, fee, entered, visible, onClose }: EntrySheetPr
                   {pending.name}
                 </DisplayText>
                 <Caption>
-                  {ageSex(pending, currentDate)} · {typeCode(pending)} · mark{" "}
+                  {ageSex(pending, currentDate)} · {typeCode(pending)} · OR{" "}
                   {flatMark(pending) ?? "—"}
                 </Caption>
               </View>

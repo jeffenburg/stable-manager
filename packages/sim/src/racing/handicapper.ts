@@ -134,17 +134,17 @@ const UP_PLACED = [
   "{name} nudged up {n} for the place. {mark} now.",
 ];
 const DOWN = [
-  "Down {n} to {mark}. {name} has dropped to a mark we can win off.",
+  "Down {n} to {mark}. {name} has dropped to a rating we can win off.",
   "The handicapper has relented: {name} down {n} to {mark}.",
   "{name} eases down {n}. {mark} looks workable.",
 ];
 const FIRST = [
-  "{name} has a mark at last: {mark}. Now we know where we stand.",
+  "{name} has an official rating at last: {mark}. Now we know where we stand.",
   "The handicapper has given {name} a {mark}. We can go handicapping.",
 ];
 const PROVISIONAL = [
   "{name} gets a provisional {mark} for winning on debut. They don't waste time.",
-  "A mark of {mark} straight away for {name}. The maiden win did that.",
+  "An OR of {mark} straight away for {name}. The maiden win did that.",
 ];
 
 function pick<T>(rng: Rng, list: readonly T[]): T {
@@ -305,7 +305,7 @@ export function reassessMarks(world: World, date: IsoDate, rng: Rng): ReassessRe
       .replace(/\{margin\}/g, marginWords(margin));
     const subject =
       change.from === null
-        ? `${horse.name}: a mark of ${change.to}`
+        ? `${horse.name}: an OR of ${change.to}`
         : `${horse.name}: ${change.to > change.from ? "up" : "down"} ${n} to ${change.to}`;
     messages.push({
       id: `msg_${String(++msgNo).padStart(6, "0")}`,

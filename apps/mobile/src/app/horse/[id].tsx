@@ -177,7 +177,7 @@ export default function HorseScreen() {
         items={[
           {
             value: mark === null ? "—" : String(mark),
-            label: "Mark",
+            label: "OR",
             color: colors.accent,
             ...(markArrow(recentMarkChange(horse, world.current_date))
               ? {

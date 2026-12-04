@@ -114,7 +114,7 @@ describe("isEligible", () => {
     ]);
     expect(isEligible(horse({ mark: 60 }), hcp, { raceDate }).eligible).toBe(true);
     expect(isEligible(horse({ mark: null, runs: 1 }), hcp, { raceDate }).reasons).toEqual([
-      "no mark yet (1 of 3 runs)",
+      "no OR yet (1 of 3 runs)",
     ]);
   });
 

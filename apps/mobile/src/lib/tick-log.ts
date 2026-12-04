@@ -70,12 +70,12 @@ export function tickLogLines(world: World, events: readonly DayEvent[]): TickLog
   const marks = events.find((e) => e.type === "marks");
   if (marks && marks.type === "marks") {
     lines.push(
-      `Handicapper: ${marks.changed} ${marks.changed === 1 ? "mark" : "marks"} reassessed`,
+      `Handicapper: ${marks.changed} ${marks.changed === 1 ? "rating" : "ratings"} reassessed`,
     );
     for (const o of marks.ours) {
       lines.push(
         o.from === null
-          ? `${o.name}: a first mark of ${o.to}`
+          ? `${o.name}: a first OR of ${o.to}`
           : `${o.name}: ${o.to > o.from ? "up" : "down"} ${Math.abs(o.to - o.from)} to ${o.to}`,
       );
     }

@@ -240,7 +240,7 @@ export const COLUMNS: Record<YardView, Column[]> = {
     },
     {
       key: "mark",
-      label: "Mark",
+      label: "OR",
       width: 32,
       align: "right",
       cell: (h) => ({ text: flatMark(h) === null ? "—" : String(flatMark(h)) }),
@@ -305,7 +305,7 @@ export const COLUMNS: Record<YardView, Column[]> = {
     },
     {
       key: "markTrend",
-      label: "Mark",
+      label: "OR",
       width: 44,
       align: "right",
       // The mark with the handicapper's latest move as the arrow; down is green for a handicapper.

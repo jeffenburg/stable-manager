@@ -63,7 +63,7 @@ export function isEligible(horse: Horse, race: Race, ctx: EligibilityContext): E
   if (race.race_type === "handicap") {
     const band = race.conditions.rating_band;
     if (mark === null) {
-      reasons.push(runs >= 3 ? "no handicap mark yet" : `no mark yet (${runs} of 3 runs)`);
+      reasons.push(runs >= 3 ? "no official rating yet" : `no OR yet (${runs} of 3 runs)`);
     } else if (band && (mark < band.min || mark > band.max)) {
       reasons.push(`rated ${mark}, band ${band.min}–${band.max}`);
     }

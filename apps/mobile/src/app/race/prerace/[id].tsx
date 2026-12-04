@@ -249,7 +249,7 @@ export default function PreRaceScreen() {
               items={[
                 {
                   value: flatMark(row.horse) === null ? "—" : String(flatMark(row.horse)),
-                  label: "Mark",
+                  label: "OR",
                   color: colors.accent,
                 },
                 { value: String(Math.round(row.horse.state.fitness)), label: "Fitness" },

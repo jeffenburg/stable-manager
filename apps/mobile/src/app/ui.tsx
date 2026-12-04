@@ -67,7 +67,7 @@ export default function UiGallery() {
 
       <HeadlineStrip
         items={[
-          { value: "68", label: "Mark", color: colors.accent },
+          { value: "68", label: "OR", color: colors.accent },
           { value: "74", label: "Fitness" },
           { value: "3 · 1", label: "Runs · Wins" },
           { value: "£6.8k", label: "Won" },

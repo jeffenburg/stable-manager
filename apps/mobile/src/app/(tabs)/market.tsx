@@ -1,6 +1,7 @@
-import { formatDistance, racingAge } from "@stable/sim";
+import { formatDistance, horseTypeCode, pressEstimate, racingAge } from "@stable/sim";
+import { useRouter } from "expo-router";
 import { useMemo } from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { formatMoney } from "../../lib/format";
 import { flatMark } from "../../lib/horse";
@@ -13,18 +14,22 @@ import {
   Label,
   lines,
   Pane,
+  Pill,
   Screen,
   SectionHeader,
   shadow,
   type,
+  typeColors,
 } from "../../ui";
 
 /**
- * Market (DESIGN.md §12, 3 Dec 2026): what the AI yards have up for private sale this
- * week, so the player can see the traffic. Buying, the player's own listings, the sales
- * ring and claiming from here come with the Market phase.
+ * Market (DESIGN.md §12, §14; 3 Dec 2026): what the AI yards have up for private sale this
+ * week, so the player can see the traffic. A row opens the horse as the public sees it.
+ * Buying, the player's own listings, the sales ring and claiming from here come with the
+ * Market phase.
  */
 export default function MarketScreen() {
+  const router = useRouter();
   const world = useWorldStore((s) => s.world);
   const rows = useMemo(() => {
     if (!world) return [];
@@ -35,7 +40,8 @@ export default function MarketScreen() {
         horse: h,
         yard: stables.get(h.stable_id ?? "") ?? "",
         age: racingAge(h.dob, world.current_date),
-        mark: flatMark(h),
+        or: flatMark(h),
+        code: horseTypeCode(pressEstimate(h, world.runs)),
       }))
       .sort((a, b) => a.horse.value - b.horse.value || a.horse.name.localeCompare(b.horse.name));
   }, [world]);
@@ -58,15 +64,37 @@ export default function MarketScreen() {
             Nothing is up for sale this week.
           </BodyText>
         ) : null}
-        {rows.map(({ horse, yard, age, mark }, i) => (
-          <View key={horse.id} style={[styles.row, i < rows.length - 1 && styles.divider]}>
+        {rows.map(({ horse, yard, age, or, code }, i) => (
+          <Pressable
+            key={horse.id}
+            accessibilityRole="button"
+            accessibilityLabel={`${horse.name}, ${yard}, asking ${formatMoney(horse.value)}`}
+            onPress={() => router.push({ pathname: "/horse/[id]", params: { id: horse.id } })}
+            android_ripple={{ color: "rgba(255,255,255,0.08)" }}
+            style={({ pressed }) => [
+              styles.row,
+              pressed && styles.pressed,
+              i < rows.length - 1 && styles.divider,
+            ]}
+          >
             <View style={styles.flex}>
-              <DisplayText size={type.numberMd} weight={700} numberOfLines={1}>
-                {horse.name}
-              </DisplayText>
+              <View style={styles.nameRow}>
+                <DisplayText
+                  size={type.numberMd}
+                  weight={700}
+                  numberOfLines={1}
+                  style={styles.flex}
+                >
+                  {horse.name}
+                </DisplayText>
+                <Pill label={code} color={typeColors[code]} />
+              </View>
               <Caption numberOfLines={1}>
-                {age}yo {horse.sex} · {mark === null ? "no mark" : `mark ${mark}`} ·{" "}
-                {formatDistance(horse.perceived_attributes.optimal_trip.mean)} · {yard}
+                {age}yo {horse.sex} · {or === null ? "no OR" : `OR ${or}`} ·{" "}
+                {formatDistance(horse.perceived_attributes.optimal_trip.mean)}
+              </Caption>
+              <Caption numberOfLines={1} color={colors.faint}>
+                {yard}
               </Caption>
             </View>
             <View style={styles.price}>
@@ -75,7 +103,7 @@ export default function MarketScreen() {
                 {formatMoney(horse.value)}
               </DisplayText>
             </View>
-          </View>
+          </Pressable>
         ))}
       </Pane>
       <Caption style={styles.note}>
@@ -88,8 +116,17 @@ export default function MarketScreen() {
 
 const styles = StyleSheet.create({
   empty: { paddingVertical: 10 },
-  row: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8 },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 8,
+    marginHorizontal: -12,
+    paddingHorizontal: 12,
+  },
+  pressed: { backgroundColor: "rgba(255,255,255,0.04)" },
   divider: { borderBottomWidth: 1, borderBottomColor: lines.row },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   flex: { flex: 1, minWidth: 0 },
   price: { alignItems: "flex-end" },
   note: { paddingHorizontal: 4 },
