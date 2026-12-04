@@ -111,7 +111,7 @@ export function WhoYouAreScreen({ onBack }: { onBack: () => void }) {
             color={colors.accent}
             style={shadow.text}
           >
-            New career · 1 of 2
+            New career · 1 of 2 · then the sales
           </DisplayText>
           <DisplayText
             size={type.screenTitleLong}

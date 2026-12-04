@@ -5,7 +5,6 @@ import { useWorldStore } from "../../state/world-store";
 import { BodyText, Caption, colors, DisplayText, Label, Pane, Screen, space, type } from "../../ui";
 import { CareersScreen } from "./CareersScreen";
 import { CatalogueScreen } from "./CatalogueScreen";
-import { HowYouStartScreen } from "./HowYouStartScreen";
 import { LotScreen } from "./LotScreen";
 import { WelcomeScreen } from "./WelcomeScreen";
 import { WhoYouAreScreen } from "./WhoYouAreScreen";
@@ -46,24 +45,18 @@ export function FrontDoor() {
     if (view === "lot" && openLot) {
       return <LotScreen lot={openLot} onBack={() => setView("catalogue")} />;
     }
-    if (view === "catalogue" || view === "lot") {
-      return (
-        <CatalogueScreen
-          onBack={() => setView("new")}
-          onOpenLot={(lot) => {
-            setOpenLot(lot);
-            setView("lot");
-          }}
-        />
-      );
-    }
+    // Every career starts at the sales (4 Dec 2026): the choice of start is retired, and
+    // owners will come to the yard as its reputation grows, later. Back drops the world.
     return (
-      <HowYouStartScreen
+      <CatalogueScreen
         onBack={() => {
           abandonStart();
           setView("new");
         }}
-        onCatalogue={() => setView("catalogue")}
+        onOpenLot={(lot) => {
+          setOpenLot(lot);
+          setView("lot");
+        }}
       />
     );
   }
