@@ -13,6 +13,7 @@ import { closeEntries, type DayEvent, declareRunners } from "../racing/entries";
 import { handicapperDay } from "../racing/handicapper";
 import { hasPlayerRunner } from "../racing/instructions";
 import { isMarketDay, marketWeek } from "../racing/market";
+import { moraleWeek } from "../racing/morale";
 import { reputationWeek } from "../racing/reputation";
 import { runRace } from "../racing/results";
 import { createRng } from "../rng";
@@ -129,7 +130,7 @@ export function tickDay(world: World): DayTick {
     const developed = developWorld(w, date, rng.fork("development"), (h) =>
       regimeFor(h, w, date, index),
     );
-    w = reputationWeek(developed.world);
+    w = moraleWeek(reputationWeek(developed.world));
     events.push(developed.event);
   }
   // Monday too: the AI market, horses that no longer suit a yard sold to one they do.

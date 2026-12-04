@@ -1,4 +1,5 @@
 import { updateEstimate } from "../perception/learn";
+import { MORALE, moodLine, shiftMorale } from "../racing/morale";
 import type { Rng } from "../rng";
 import type {
   Facilities,
@@ -799,6 +800,9 @@ export function workReport(
           : GALLOP_SUSTAINED,
   );
   const lines: string[] = [`${horse.name} ${gallop} this morning.`];
+  // The yard's mood shows for a few days after a big day or a bad one (DESIGN.md §9).
+  const mood = rider ? moodLine(rider.morale, rng.fork("mood")) : null;
+  if (mood) lines.unshift(mood);
 
   // How it went: fitness and fatigue, with the regime's trend.
   const rising = s.yesterday ? s.fitness > s.yesterday.fitness : true;
@@ -1025,8 +1029,21 @@ export function applyTraining(
     return next;
   });
 
+  // A serious injury to the yard's best horse flattens the staff (DESIGN.md §9).
+  let next: World = { ...world, horses, messages: [...world.messages, ...messages] };
+  if (injured.length > 0 && playerId !== null) {
+    const ours = horses.filter((h) => h.stable_id === playerId);
+    const markOf = (h: Horse) => h.state.handicap_marks.find((m) => m.code === "flat")?.mark ?? -1;
+    const bestMark = Math.max(...ours.map(markOf));
+    const bestHurt = injured.some((id) => {
+      const h = horses.find((x) => x.id === id);
+      const latest = h?.state.injuries[h.state.injuries.length - 1];
+      return !!h && markOf(h) === bestMark && (latest?.severity ?? 0) >= 3;
+    });
+    if (bestHurt) next = shiftMorale(next, MORALE.bestHorseInjured);
+  }
   return {
-    world: { ...world, horses, messages: [...world.messages, ...messages] },
+    world: next,
     event: { type: "training", date, worked, injured_horse_ids: injured },
   };
 }

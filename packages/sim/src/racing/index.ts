@@ -87,6 +87,17 @@ export {
   momentFor,
   TIER_WORDS,
 } from "./moment";
+export {
+  applyResultMorale,
+  MOOD_WORDS,
+  MORALE,
+  type Mood,
+  moodLine,
+  moodOf,
+  moraleWeek,
+  shiftMorale,
+  yardMood,
+} from "./morale";
 export { phraseFor } from "./phrases";
 export {
   FIT,

@@ -291,7 +291,7 @@ Attributes: `pace_judgement`, `strength`, `tactics`, `big_race_temperament`, `ju
 | Farrier, physio (contracted) | craft | Small soundness and condition effects |
 | Secretary | efficiency | Catches missed entries and declaration errors |
 
-Staff have wages, contracts, morale and ambition; good ones get poached by bigger yards. Hiring is from a generated pool with partially hidden attributes, mirroring the horse model.
+Staff have wages, contracts, morale and ambition; good ones get poached by bigger yards. **Morale moves with the week's weight (built 4 Dec 2026, brief 6.3b §6):** a result of ours shifts every member of the player's staff by its tier (a pleased day +2, a big day +6, a career day +12) and its blow (−1, −3, −6), a serious injury to the yard's best horse takes 5, and every Monday morale drifts a tenth of the way back to 70. It shows in their tone: at 82 or above the work rider's report opens buoyant ("Still smiling from the weekend."), at 52 or below flat ("Quiet yard this morning."), steady says nothing; Office's Staff row shows the yard's mood and its number. Hiring is from a generated pool with partially hidden attributes, mirroring the horse model.
 
 ### Rival trainers
 

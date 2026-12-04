@@ -2,6 +2,7 @@ import {
   FEE,
   feeBand,
   feeWords,
+  MOOD_WORDS,
   monthToDate,
   overdraftLine,
   type Pnl,
@@ -9,6 +10,7 @@ import {
   seasonToDate,
   statementsOf,
   trainersTable,
+  yardMood,
 } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
@@ -87,6 +89,7 @@ export default function OfficeScreen() {
     (h) => h.stable_id === stable.id && h.status !== "retired",
   );
   const assisted = inTraining.filter((h) => planOf(h).mode === "assistant").length;
+  const mood = yardMood(world);
   const ours = ourRank >= 0 ? table[ourRank] : undefined;
 
   const band = feeBand(stable.reputation);
@@ -170,7 +173,10 @@ export default function OfficeScreen() {
 
           <SectionHeader title="The yard" />
           <Pane>
-            <ListRow title="Staff" subtitle="Hiring and contracts come with the next phase" />
+            <ListRow
+              title="Staff"
+              subtitle={`Mood ${MOOD_WORDS[mood.mood]} (${mood.morale}) · hiring and contracts come with the next phase`}
+            />
             <ListRow title="Owners" subtitle="Who sends you horses, and how they feel" last />
           </Pane>
         </>

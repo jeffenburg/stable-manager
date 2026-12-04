@@ -10,6 +10,7 @@ import { setupFromEntries } from "./entries";
 import { claimAfterRace } from "./market";
 import { yardVoice } from "./messages";
 import { type MomentTier, momentFor } from "./moment";
+import { applyResultMorale } from "./morale";
 import { surfaceFamily } from "./rating";
 import { applyResultReputation } from "./reputation";
 import { applyStewards, nonTrierFlag } from "./stewards";
@@ -326,8 +327,10 @@ export function runRace(
   );
   // What the result does to names: the yards' reputation and the horses' value.
   const reputed = applyResultReputation(claims.world, race, runs);
+  // The yard's morale moves with the day's weight (DESIGN.md §9, brief 6.3b §6).
+  const cheered = applyResultMorale(reputed, ourMoments);
   return {
-    world: { ...reputed, messages: [...reputed.messages, ...claims.messages] },
+    world: { ...cheered, messages: [...cheered.messages, ...claims.messages] },
     log,
     event: {
       type: "race_run",
