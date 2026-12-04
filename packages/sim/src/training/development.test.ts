@@ -110,13 +110,16 @@ describe("development", () => {
     );
     expect(event.horses).toBe(start.horses.filter((h) => h.status !== "retired").length);
     expect(developWorld(start, start.current_date, createRng("d"), () => routine).world).toEqual(w);
-    // Through the tick: a Monday changes true attributes; the day before does not.
+    // Through the tick: a Monday changes true attributes; the day before does not. A horse
+    // newly injured is left out, since a bad injury can take a point off on any day.
     let x = start;
     for (let i = 0; i < 8; i++) {
       const t = tickDay(x);
       const dev = t.events.find((e) => e.type === "development");
       const changed = t.world.horses.some(
-        (h, j) => h.true_attributes.speed !== x.horses[j]?.true_attributes.speed,
+        (h, j) =>
+          h.state.injuries.length === (x.horses[j]?.state.injuries.length ?? 0) &&
+          h.true_attributes.speed !== x.horses[j]?.true_attributes.speed,
       );
       expect(changed).toBe(dev !== undefined);
       x = t.world;

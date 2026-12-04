@@ -467,3 +467,10 @@ lad writes once when a horse crosses it. Why: a two-year-old ran nine times from
 intervals and showed nothing for it. Not re-tuned against the harness yet; the weekly easy days after a run
 (+1.5 a day for five days) still give back most of an ordinary run's cost, so only a horse kept busy in work
 between runs will drift down.
+
+## 2026-12-03 — AI entries: no wasted good horses, no wrong trips
+New `FIT.overqualifiedLb` 8 (AI skips an ordinary race whose standard its horse beats by more than this) and
+`FIT.maxTripGapF` 2 (3 when thin); the closeness weight is capped at the window and the trip factor is cubed in the
+draw. Eligibility bars pattern winners from maidens, novices, claimers, sellers and auction races. Why: a Group 1
+winner off 97 ran second in a class 5 novice at Yarmouth and 16th in a 5f handicap at Doncaster a fortnight after
+winning the Downs Mile. Not re-tuned against the harness; field sizes to be checked at the next `stats` run.

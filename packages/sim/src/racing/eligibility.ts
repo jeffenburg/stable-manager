@@ -1,4 +1,4 @@
-import type { Horse, IsoDate, Race } from "../schema";
+import type { Horse, IsoDate, Race, World } from "../schema";
 import { racingAge } from "../time/date";
 
 /**
@@ -19,7 +19,30 @@ export interface EligibilityContext {
   raceDate: IsoDate;
   /** Default 2: a novice has won at most this many times. */
   noviceMaxWins?: number;
+  /** Horses that have won a pattern or Listed race: barred from maidens, novices, claimers and sellers (3 Dec 2026). */
+  patternWinners?: ReadonlySet<string>;
 }
+
+/** The horses that have won a pattern or Listed race, from the record. */
+export function patternWinnerIds(world: World): Set<string> {
+  const ids = new Set<string>();
+  for (const r of world.runs) if (r.position === 1 && r.pattern_level !== null) ids.add(r.horse_id);
+  return ids;
+}
+
+/** The context every caller should pass: the race date and the record's pattern winners. */
+export function eligibilityContext(world: World, raceDate: IsoDate): EligibilityContext {
+  return { raceDate, patternWinners: patternWinnerIds(world) };
+}
+
+const LOWLY: ReadonlySet<Race["race_type"]> = new Set([
+  "maiden",
+  "novice",
+  "claimer",
+  "seller",
+  "auction",
+  "median_auction",
+]);
 
 export function isEligible(horse: Horse, race: Race, ctx: EligibilityContext): Eligibility {
   const reasons: string[] = [];
@@ -70,6 +93,9 @@ export function isEligible(horse: Horse, race: Race, ctx: EligibilityContext): E
   }
 
   if (race.race_type === "maiden" && wins > 0) reasons.push("has won");
+
+  if (LOWLY.has(race.race_type) && ctx.patternWinners?.has(horse.id))
+    reasons.push("a pattern winner");
 
   if (race.race_type === "novice") {
     const max = race.conditions.novice_max_wins ?? ctx.noviceMaxWins ?? 2;

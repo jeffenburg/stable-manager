@@ -5,6 +5,7 @@ import {
   type Horse,
   type IsoDate,
   isEligible,
+  patternWinnerIds,
   type Race,
   type RaceType,
   type Track,
@@ -150,13 +151,14 @@ export function upcomingRaces(
     if (e.stable_id === world.player_stable_id) acc.ours += 1;
     entered.set(e.race_id, acc);
   }
+  const patternWinners = patternWinnerIds(world);
   const out: UpcomingRace[] = [];
   for (const race of world.races) {
     const fixture = fixtures.get(race.fixture_id);
     const track = tracks.get(race.track_id);
     if (!fixture || !track || fixture.date < from) continue;
     const eligibleIds = horses
-      .filter((h) => isEligible(h, race, { raceDate: fixture.date }).eligible)
+      .filter((h) => isEligible(h, race, { raceDate: fixture.date, patternWinners }).eligible)
       .map((h) => h.id);
     const count = entered.get(race.id) ?? { all: 0, ours: 0 };
     out.push({

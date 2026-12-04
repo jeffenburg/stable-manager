@@ -1,7 +1,7 @@
 import { loadWfa } from "../content";
 import type { Rng } from "../rng";
 import type { Horse, Jockey, Race, RaceSetup, RunnerSetup, World } from "../schema";
-import { isEligible } from "./eligibility";
+import { eligibilityContext, isEligible } from "./eligibility";
 import { forecastGoing } from "./going";
 import { allotWeights } from "./weights";
 
@@ -63,7 +63,7 @@ export function syntheticField(
     (h) =>
       h.status === "in_training" &&
       Math.abs(h.perceived_attributes.optimal_trip.mean - race.distance_f) <= window &&
-      isEligible(h, race, { raceDate: fixture.date }).eligible,
+      isEligible(h, race, eligibilityContext(world, fixture.date)).eligible,
   );
   if (candidates.length < 2) return null;
 

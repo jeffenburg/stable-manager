@@ -1,4 +1,4 @@
-import { type Horse, isEligible } from "@stable/sim";
+import { eligibilityContext, type Horse, isEligible } from "@stable/sim";
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -42,6 +42,7 @@ export function EntrySheet({ ctx, fee, entered, visible, onClose }: EntrySheetPr
   const horses = usePlayerHorses();
   const stable = usePlayerStable();
   const currentDate = useWorldStore((s) => s.world?.current_date ?? "");
+  const world = useWorldStore((s) => s.world);
   const enterHorse = useWorldStore((s) => s.enterHorse);
   const [message, setMessage] = useState<string | null>(null);
   /** The horse awaiting confirmation. */
@@ -53,7 +54,11 @@ export function EntrySheet({ ctx, fee, entered, visible, onClose }: EntrySheetPr
     .map((horse) => ({
       horse,
       entered: entered.has(horse.id),
-      result: isEligible(horse, ctx.race, { raceDate: ctx.fixture.date }),
+      result: isEligible(
+        horse,
+        ctx.race,
+        world ? eligibilityContext(world, ctx.fixture.date) : { raceDate: ctx.fixture.date },
+      ),
     }))
     .filter((r) => r.result.eligible || r.entered);
 

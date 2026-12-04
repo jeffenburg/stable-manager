@@ -20,7 +20,7 @@ import { addDays, dayNumber } from "../time/date";
 import type { DevelopmentEvent } from "../training/development";
 import type { TrainingEvent } from "../training/regimes";
 import type { TargetsEvent } from "../training/target";
-import { isEligible } from "./eligibility";
+import { eligibilityContext, isEligible } from "./eligibility";
 import { shuffle, typicalFieldSize } from "./field";
 import { forecastGoing } from "./going";
 import type { MarksEvent } from "./handicapper";
@@ -201,7 +201,7 @@ export function enterHorse(
   if (activeEntries(world, race.id).some((e) => e.horse_id === horse.id)) {
     return { ok: false, reason: "already entered" };
   }
-  const eligibility = isEligible(horse, race, { raceDate: ctx.fixture.date });
+  const eligibility = isEligible(horse, race, eligibilityContext(world, ctx.fixture.date));
   if (!eligibility.eligible) return { ok: false, reason: eligibility.reasons.join(", ") };
 
   const fee = entryFee(race, ctx.jurisdiction.rules, supplementary);
@@ -288,11 +288,9 @@ function aiEntries(
 
   // The standard is relative to the horses that could run: a three-year-old Group 1
   // is for the top one per cent of three-year-olds, not of the whole world.
+  const ectx = eligibilityContext(world, ctx.fixture.date);
   const eligible = world.horses.filter(
-    (h) =>
-      h.stable_id !== null &&
-      h.status === "in_training" &&
-      isEligible(h, race, { raceDate: ctx.fixture.date }).eligible,
+    (h) => h.stable_id !== null && h.status === "in_training" && isEligible(h, race, ectx).eligible,
   );
   const standard = raceStandard(
     race,
@@ -304,15 +302,30 @@ function aiEntries(
     .map((h) => ({ horse: h, fit: raceFit(h, race, ctx.course, going, 126) }));
   const within = (fit: RaceFit, window: number) =>
     standard === null || fit.perceived_mark >= standard - window;
-  let candidates = available.filter(({ fit }) => fit.suits && within(fit, FIT.standardWindowLb));
+  // A good horse is not wasted on an ordinary race (3 Dec 2026: a Group 1 winner turned up
+  // in a class 5 novice): handicaps are bounded by their band, pattern races by merit.
+  const overqualified = (fit: RaceFit) =>
+    race.pattern_level === null &&
+    race.race_type !== "handicap" &&
+    standard !== null &&
+    fit.perceived_mark > standard + FIT.overqualifiedLb;
+  let candidates = available.filter(
+    ({ fit }) =>
+      fit.suits &&
+      fit.trip_gap_f <= FIT.maxTripGapF &&
+      within(fit, FIT.standardWindowLb) &&
+      !overqualified(fit),
+  );
   if (candidates.length + existing.length < ENTRIES.thinFieldBelow) {
     const loose = ENTRIES.stretchedFit;
     candidates = available.filter(
       ({ fit }) =>
         fit.trip >= loose &&
+        fit.trip_gap_f <= FIT.maxTripGapF + 1 &&
         fit.going >= loose &&
         fit.surface >= ENTRIES.stretchedSurface &&
-        within(fit, 2 * FIT.standardWindowLb),
+        within(fit, 2 * FIT.standardWindowLb) &&
+        !overqualified(fit),
     );
   }
   if (candidates.length === 0) return [];
@@ -327,12 +340,23 @@ function aiEntries(
   // noise that shrinks as world competence rises. Never more than two per stable.
   const noise = 1 - world.difficulty.world_competence;
   const pool = candidates.map((c) => {
+    // Closeness to the standard counts up to the window and no further, so the best horse
+    // in a weak race is not the likeliest runner in it; the trip counts cubed.
     const closeness =
       standard === null
         ? 1
-        : 1 + Math.max(0, c.fit.perceived_mark - (standard - FIT.standardWindowLb)) / 10;
+        : 1 +
+          Math.min(
+            FIT.standardWindowLb,
+            Math.max(0, c.fit.perceived_mark - (standard - FIT.standardWindowLb)),
+          ) /
+            10;
     const weight =
-      c.fit.trip * c.fit.going * c.fit.surface * closeness * Math.exp(noise * rng.normal(0, 1));
+      c.fit.trip ** 3 *
+      c.fit.going *
+      c.fit.surface *
+      closeness *
+      Math.exp(noise * rng.normal(0, 1));
     return { ...c, weight };
   });
   const perStable = new Map<string, number>();

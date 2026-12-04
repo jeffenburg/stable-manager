@@ -12,6 +12,8 @@ import { effectiveRating, goingFactor, surfaceFamily, tripFactor } from "./ratin
  */
 
 export interface RaceFit {
+  /** Furlongs between the race and the horse's believed best trip. */
+  trip_gap_f: number;
   /** Effective rating in lb if the horse is what the stable thinks it is. */
   rating: number;
   /** The mark the stable believes the horse is worth. */
@@ -30,6 +32,10 @@ export const FIT = {
   minSurface: 0.35,
   /** AI stables enter pattern and conditions races only within this of the standard. */
   standardWindowLb: 10,
+  /** An AI yard does not run a horse this far above an ordinary race's standard (3 Dec 2026). */
+  overqualifiedLb: 8,
+  /** An AI yard keeps a horse within this many furlongs of its best trip (one more when fields are thin). */
+  maxTripGapF: 2,
 } as const;
 
 /** The handicap mark the stable believes the horse is worth, from perceived means. */
@@ -59,6 +65,7 @@ export function raceFit(
   return {
     rating,
     perceived_mark: markFromAbility(overallAbility(believed)),
+    trip_gap_f: Math.abs(race.distance_f - believed.optimal_trip),
     trip,
     going: goingF,
     surface,

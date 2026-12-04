@@ -15,7 +15,13 @@ export {
 export { courseCharacterWords, drawBiasFor, effectiveStiffness } from "./course";
 export { debriefFor, ownerLine } from "./debrief";
 export { earningsByHorse, horseEarnings, runPrize, yardEarnings } from "./earnings";
-export { type Eligibility, type EligibilityContext, isEligible } from "./eligibility";
+export {
+  type Eligibility,
+  type EligibilityContext,
+  eligibilityContext,
+  isEligible,
+  patternWinnerIds,
+} from "./eligibility";
 export { ENGINE, LENGTH_F, parSpeed, simulateRace } from "./engine";
 export {
   activeEntries,

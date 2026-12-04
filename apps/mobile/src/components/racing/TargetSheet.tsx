@@ -1,4 +1,4 @@
-import { type Horse, isEligible, targetOf } from "@stable/sim";
+import { eligibilityContext, type Horse, isEligible, targetOf } from "@stable/sim";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatShortDate } from "../../lib/format";
@@ -37,6 +37,7 @@ export function TargetSheet({ ctx, visible, onClose }: TargetSheetProps) {
   const insets = useSafeAreaInsets();
   const horses = usePlayerHorses();
   const currentDate = useWorldStore((s) => s.world?.current_date ?? "");
+  const world = useWorldStore((s) => s.world);
   const setTarget = useWorldStore((s) => s.setTarget);
   const rows = horses
     .filter((h) => h.status !== "retired")
@@ -44,7 +45,11 @@ export function TargetSheet({ ctx, visible, onClose }: TargetSheetProps) {
       horse,
       here: targetOf(horse) === ctx.race.id,
       elsewhere: targetOf(horse) !== null && targetOf(horse) !== ctx.race.id,
-      result: isEligible(horse, ctx.race, { raceDate: ctx.fixture.date }),
+      result: isEligible(
+        horse,
+        ctx.race,
+        world ? eligibilityContext(world, ctx.fixture.date) : { raceDate: ctx.fixture.date },
+      ),
     }))
     .filter((r) => r.result.eligible || r.here);
 

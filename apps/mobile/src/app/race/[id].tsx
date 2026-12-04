@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import {
   courseCharacterWords,
+  eligibilityContext,
   entriesOpenAt,
   formatWeight,
   isEligible,
@@ -123,7 +124,8 @@ export default function RaceScreen() {
     open &&
     !isGameOver(world) &&
     myHorses.some(
-      (h) => !inRace.has(h.id) && isEligible(h, race, { raceDate: fixture.date }).eligible,
+      (h) =>
+        !inRace.has(h.id) && isEligible(h, race, eligibilityContext(world, fixture.date)).eligible,
     );
   const aimed = myHorses.filter((h) => targetOf(h) === race.id).length;
   const canAim = (open || beforeOpen) && !raceDay && !isGameOver(world);
