@@ -784,7 +784,11 @@
           "base_prize": 20000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The Spring Classics meeting",
+      "meeting_character": "The season's first championship weekend: the mile Classics on the Rowley Mile.",
+      "meeting_day": 1,
+      "meeting_days": 2
     },
     {
       "id": "ft_newmarket_rowley_spring_sun",
@@ -894,7 +898,11 @@
           "base_prize": 9000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The Spring Classics meeting",
+      "meeting_character": "The season's first championship weekend: the mile Classics on the Rowley Mile.",
+      "meeting_day": 2,
+      "meeting_days": 2
     },
     {
       "id": "ft_chester_may_wed",
@@ -1006,7 +1014,11 @@
           "base_prize": 10000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The Chester May meeting",
+      "meeting_character": "Three days on the tightest track in the country, and the first of the Classic trials.",
+      "meeting_day": 1,
+      "meeting_days": 3
     },
     {
       "id": "ft_chester_may_thu",
@@ -1116,7 +1128,11 @@
           "base_prize": 7000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The Chester May meeting",
+      "meeting_character": "Three days on the tightest track in the country, and the first of the Classic trials.",
+      "meeting_day": 2,
+      "meeting_days": 3
     },
     {
       "id": "ft_chester_may_fri",
@@ -1226,7 +1242,11 @@
           "base_prize": 10000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The Chester May meeting",
+      "meeting_character": "Three days on the tightest track in the country, and the first of the Classic trials.",
+      "meeting_day": 3,
+      "meeting_days": 3
     },
     {
       "id": "ft_york_spring_sat",
@@ -1336,7 +1356,11 @@
           "base_prize": 20000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "York's spring meeting",
+      "meeting_character": "The Knavesmire in May: the trial that says most about June.",
+      "meeting_day": 1,
+      "meeting_days": 1
     },
     {
       "id": "ft_goodwood_may_sat",
@@ -1448,7 +1472,11 @@
           "base_prize": 10000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "Goodwood's May Saturday",
+      "meeting_character": "A quiet Saturday on the Downs before the summer begins.",
+      "meeting_day": 1,
+      "meeting_days": 1
     },
     {
       "id": "ft_ascot_royal_tue",
@@ -1557,7 +1585,11 @@
           "fixed_name": "Royal Stayers' Trial",
           "entries_close_weeks": 2
         }
-      ]
+      ],
+      "meeting_name": "The Royal meeting",
+      "meeting_character": "Five days of the best horses in training, and the hats to match.",
+      "meeting_day": 1,
+      "meeting_days": 5
     },
     {
       "id": "ft_ascot_royal_wed",
@@ -1668,7 +1700,11 @@
           "base_prize": 40000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The Royal meeting",
+      "meeting_character": "Five days of the best horses in training, and the hats to match.",
+      "meeting_day": 2,
+      "meeting_days": 5
     },
     {
       "id": "ft_ascot_royal_thu",
@@ -1779,7 +1815,11 @@
           "base_prize": 40000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The Royal meeting",
+      "meeting_character": "Five days of the best horses in training, and the hats to match.",
+      "meeting_day": 3,
+      "meeting_days": 5
     },
     {
       "id": "ft_ascot_royal_fri",
@@ -1888,7 +1928,11 @@
           "fixed_name": "Royal Summer Stakes II",
           "entries_close_weeks": 2
         }
-      ]
+      ],
+      "meeting_name": "The Royal meeting",
+      "meeting_character": "Five days of the best horses in training, and the hats to match.",
+      "meeting_day": 4,
+      "meeting_days": 5
     },
     {
       "id": "ft_ascot_royal_sat",
@@ -1999,7 +2043,11 @@
           "base_prize": 100000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The Royal meeting",
+      "meeting_character": "Five days of the best horses in training, and the hats to match.",
+      "meeting_day": 5,
+      "meeting_days": 5
     },
     {
       "id": "ft_sandown_summer_sat",
@@ -2107,7 +2155,11 @@
           "base_prize": 20000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "Esher Classic day",
+      "meeting_character": "The first meeting of the generations, over a mile and a quarter.",
+      "meeting_day": 1,
+      "meeting_days": 1
     },
     {
       "id": "ft_newmarket_july_thu",
@@ -2215,7 +2267,11 @@
           "base_prize": 20000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The July meeting",
+      "meeting_character": "The summer's sprinters and the best of the two-year-olds, on the July Course.",
+      "meeting_day": 1,
+      "meeting_days": 8
     },
     {
       "id": "ft_newmarket_july_fri",
@@ -2323,7 +2379,11 @@
           "base_prize": 20000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The July meeting",
+      "meeting_character": "The summer's sprinters and the best of the two-year-olds, on the July Course.",
+      "meeting_day": 2,
+      "meeting_days": 8
     },
     {
       "id": "ft_newmarket_july_sat",
@@ -2431,7 +2491,11 @@
           "base_prize": 20000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The July meeting",
+      "meeting_character": "The summer's sprinters and the best of the two-year-olds, on the July Course.",
+      "meeting_day": 3,
+      "meeting_days": 8
     },
     {
       "id": "ft_ascot_summer_sat",
@@ -2539,7 +2603,11 @@
           "base_prize": 20000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "Summer Crown day",
+      "meeting_character": "The midsummer championship over a mile and a half.",
+      "meeting_day": 1,
+      "meeting_days": 1
     },
     {
       "id": "ft_haydock_sprint_sat",
@@ -2647,7 +2715,11 @@
           "base_prize": 20000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "Lancashire Sprint day",
+      "meeting_character": "The north's day for the fastest horses in training.",
+      "meeting_day": 1,
+      "meeting_days": 1
     },
     {
       "id": "ft_goodwood_festival_tue",
@@ -2757,7 +2829,11 @@
           "base_prize": 20000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The Downs festival",
+      "meeting_character": "Five days on the Downs: the summer's best two-year-olds, and the Mile.",
+      "meeting_day": 1,
+      "meeting_days": 5
     },
     {
       "id": "ft_goodwood_festival_wed",
@@ -2865,7 +2941,11 @@
           "base_prize": 20000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The Downs festival",
+      "meeting_character": "Five days on the Downs: the summer's best two-year-olds, and the Mile.",
+      "meeting_day": 2,
+      "meeting_days": 5
     },
     {
       "id": "ft_goodwood_festival_thu",
@@ -2973,7 +3053,11 @@
           "base_prize": 20000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The Downs festival",
+      "meeting_character": "Five days on the Downs: the summer's best two-year-olds, and the Mile.",
+      "meeting_day": 3,
+      "meeting_days": 5
     },
     {
       "id": "ft_goodwood_festival_fri",
@@ -3081,7 +3165,11 @@
           "base_prize": 20000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The Downs festival",
+      "meeting_character": "Five days on the Downs: the summer's best two-year-olds, and the Mile.",
+      "meeting_day": 4,
+      "meeting_days": 5
     },
     {
       "id": "ft_goodwood_festival_sat",
@@ -3189,7 +3277,11 @@
           "base_prize": 20000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The Downs festival",
+      "meeting_character": "Five days on the Downs: the summer's best two-year-olds, and the Mile.",
+      "meeting_day": 5,
+      "meeting_days": 5
     },
     {
       "id": "ft_york_festival_wed",
@@ -3297,7 +3389,11 @@
           "base_prize": 20000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The Knavesmire festival",
+      "meeting_character": "Four days of the best racing the north puts on, built around the International.",
+      "meeting_day": 1,
+      "meeting_days": 4
     },
     {
       "id": "ft_york_festival_thu",
@@ -3405,7 +3501,11 @@
           "base_prize": 20000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The Knavesmire festival",
+      "meeting_character": "Four days of the best racing the north puts on, built around the International.",
+      "meeting_day": 2,
+      "meeting_days": 4
     },
     {
       "id": "ft_york_festival_fri",
@@ -3513,7 +3613,11 @@
           "base_prize": 20000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The Knavesmire festival",
+      "meeting_character": "Four days of the best racing the north puts on, built around the International.",
+      "meeting_day": 3,
+      "meeting_days": 4
     },
     {
       "id": "ft_york_festival_sat",
@@ -3621,7 +3725,11 @@
           "base_prize": 20000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The Knavesmire festival",
+      "meeting_character": "Four days of the best racing the north puts on, built around the International.",
+      "meeting_day": 4,
+      "meeting_days": 4
     },
     {
       "id": "ft_doncaster_leger_thu",
@@ -3726,7 +3834,11 @@
           "base_prize": 9000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The Leger meeting",
+      "meeting_character": "The oldest Classic, the last of the season, and the first of the autumn.",
+      "meeting_day": 1,
+      "meeting_days": 3
     },
     {
       "id": "ft_doncaster_leger_fri",
@@ -3831,7 +3943,11 @@
           "base_prize": 9000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The Leger meeting",
+      "meeting_character": "The oldest Classic, the last of the season, and the first of the autumn.",
+      "meeting_day": 2,
+      "meeting_days": 3
     },
     {
       "id": "ft_doncaster_leger_sat",
@@ -3954,7 +4070,11 @@
           "base_prize": 9000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The Leger meeting",
+      "meeting_character": "The oldest Classic, the last of the season, and the first of the autumn.",
+      "meeting_day": 3,
+      "meeting_days": 3
     },
     {
       "id": "ft_newmarket_rowley_autumn_fri",
@@ -4059,7 +4179,11 @@
           "base_prize": 9000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The autumn meeting",
+      "meeting_character": "Two days of juvenile Group 1s on the Rowley Mile.",
+      "meeting_day": 1,
+      "meeting_days": 2
     },
     {
       "id": "ft_newmarket_rowley_autumn_sat",
@@ -4182,7 +4306,11 @@
           "base_prize": 9000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The autumn meeting",
+      "meeting_character": "Two days of juvenile Group 1s on the Rowley Mile.",
+      "meeting_day": 2,
+      "meeting_days": 2
     },
     {
       "id": "ft_newmarket_rowley_champions_fri",
@@ -4287,7 +4415,11 @@
           "base_prize": 9000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "Future Champions weekend",
+      "meeting_character": "Where next year's Classic horses are found.",
+      "meeting_day": 1,
+      "meeting_days": 2
     },
     {
       "id": "ft_newmarket_rowley_champions_sat",
@@ -4407,7 +4539,11 @@
           "base_prize": 9000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "Future Champions weekend",
+      "meeting_character": "Where next year's Classic horses are found.",
+      "meeting_day": 2,
+      "meeting_days": 2
     },
     {
       "id": "ft_ascot_champions_sat",
@@ -4509,7 +4645,11 @@
           "base_prize": 200000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "Champions Day",
+      "meeting_character": "The richest day of the year: five championships in one afternoon.",
+      "meeting_day": 1,
+      "meeting_days": 1
     },
     {
       "id": "ft_doncaster_november_sat",
@@ -4617,7 +4757,11 @@
           "base_prize": 9000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The November meeting",
+      "meeting_character": "The turf's last word before the winter.",
+      "meeting_day": 1,
+      "meeting_days": 1
     },
     {
       "id": "ft_epsom_derby_fri",
@@ -4722,7 +4866,11 @@
           "base_prize": 18000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The Derby meeting",
+      "meeting_character": "The Classic on the Downs, and the fillies' Classic the day before it.",
+      "meeting_day": 1,
+      "meeting_days": 2
     },
     {
       "id": "ft_epsom_derby_sat",
@@ -4845,7 +4993,11 @@
           "base_prize": 9000,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The Derby meeting",
+      "meeting_character": "The Classic on the Downs, and the fillies' Classic the day before it.",
+      "meeting_day": 2,
+      "meeting_days": 2
     },
     {
       "id": "ft_windsor_mon_1_reg",
@@ -13035,7 +13187,11 @@
           "base_prize": 8500,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The July meeting",
+      "meeting_character": "The summer's sprinters and the best of the two-year-olds, on the July Course.",
+      "meeting_day": 4,
+      "meeting_days": 8
     },
     {
       "id": "ft_newmarket_july_sat_2_reg",
@@ -13167,7 +13323,11 @@
           "base_prize": 5200,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The July meeting",
+      "meeting_character": "The summer's sprinters and the best of the two-year-olds, on the July Course.",
+      "meeting_day": 5,
+      "meeting_days": 8
     },
     {
       "id": "ft_newmarket_july_sat_3_reg",
@@ -13281,7 +13441,11 @@
           "base_prize": 6500,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The July meeting",
+      "meeting_character": "The summer's sprinters and the best of the two-year-olds, on the July Course.",
+      "meeting_day": 6,
+      "meeting_days": 8
     },
     {
       "id": "ft_newmarket_july_sat_4_reg",
@@ -13389,7 +13553,11 @@
           "base_prize": 5200,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The July meeting",
+      "meeting_character": "The summer's sprinters and the best of the two-year-olds, on the July Course.",
+      "meeting_day": 7,
+      "meeting_days": 8
     },
     {
       "id": "ft_newmarket_july_sat_5_reg",
@@ -13500,7 +13668,11 @@
           "base_prize": 7500,
           "fixed_name": null
         }
-      ]
+      ],
+      "meeting_name": "The July meeting",
+      "meeting_character": "The summer's sprinters and the best of the two-year-olds, on the July Course.",
+      "meeting_day": 8,
+      "meeting_days": 8
     },
     {
       "id": "ft_southwell_aw_sat_1_reg",

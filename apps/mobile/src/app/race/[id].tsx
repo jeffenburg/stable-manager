@@ -27,6 +27,7 @@ import {
   formatShortDate,
 } from "../../lib/format";
 import { ageSex } from "../../lib/horse";
+import { meetingWords } from "../../lib/meetings";
 import {
   acceptsEntries,
   assistantsView,
@@ -238,6 +239,7 @@ export default function RaceScreen() {
                 style={shadow.text}
               >
                 {formatShortDate(fixture.date)} · {race.off_time} · {shortTrackName(track.name)}
+                {meetingWords(fixture) ? ` · ${meetingWords(fixture)}` : ""}
               </DisplayText>
               <DisplayText
                 size={type.screenTitleLong}
@@ -265,7 +267,7 @@ export default function RaceScreen() {
           race={race}
           level={race.pattern_level}
           when={`${formatShortDate(fixture.date)} · ${race.off_time}`}
-          where={track.name}
+          where={meetingWords(fixture) ? `${track.name} · ${meetingWords(fixture)}` : track.name}
           line={`${conditionsLine(race)} · ${raceStatusLine(race, rows)}`}
           winnerPrize={prizes[0]?.amount ?? 0}
         />

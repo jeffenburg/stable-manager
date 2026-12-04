@@ -43,6 +43,10 @@ export const fixture = pgTable(
     going: doublePrecision("going"),
     weather: jsonb("weather").$type<Fixture["weather"]>().notNull(),
     abandoned: boolean("abandoned").notNull(),
+    meeting_name: text("meeting_name"),
+    meeting_character: text("meeting_character"),
+    meeting_day: integer("meeting_day"),
+    meeting_days: integer("meeting_days"),
   },
   (t) => [
     primaryKey({ columns: [t.world_id, t.id] }),

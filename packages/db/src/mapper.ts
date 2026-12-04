@@ -227,7 +227,21 @@ export function rowsToWorld(rows: WorldRowsInput): World {
       rows.horses.map(({ world_id: _w, ...h }) => ({ ...h, stable_id: h.stable_id ?? null })),
     ),
     fixtures: sortById(
-      rows.fixtures.map(({ world_id: _w, ...f }) => ({ ...f, going: f.going ?? null })),
+      rows.fixtures.map(
+        ({ world_id: _w, meeting_name, meeting_character, meeting_day, meeting_days, ...f }) => ({
+          ...f,
+          going: f.going ?? null,
+          // The named meeting's fields are optional in the sim: absent, not null, on an ordinary card.
+          ...(meeting_name
+            ? {
+                meeting_name,
+                meeting_character: meeting_character ?? undefined,
+                meeting_day: meeting_day ?? undefined,
+                meeting_days: meeting_days ?? undefined,
+              }
+            : {}),
+        }),
+      ),
     ),
     races: sortById(
       rows.races.map(({ world_id: _w, date: _d, ...r }) => ({

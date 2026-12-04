@@ -8,6 +8,7 @@ import { PlayerHeader } from "../../components/PlayerHeader";
 import { AimRow } from "../../components/racing/AimRow";
 import { RunnerRow } from "../../components/racing/RunnerRow";
 import { formatMoneyCompact, formatShortDate, seasonWeek } from "../../lib/format";
+import { meetingLine, nextMeeting } from "../../lib/meetings";
 import { upcomingRunners } from "../../lib/runners";
 import { aimedRaces } from "../../lib/targets";
 import { usePlayerHorses, usePlayerStable } from "../../state/selectors";
@@ -39,6 +40,7 @@ export default function HomeScreen() {
   const runners = useMemo(() => (world ? upcomingRunners(world) : []), [world]);
   const messages = useMemo(() => (world ? inbox(world) : []), [world]);
   const aims = useMemo(() => (world ? aimedRaces(world) : []), [world]);
+  const meeting = useMemo(() => (world ? nextMeeting(world) : null), [world]);
   // The paper's shortcut (DESIGN.md §14): how many pieces the latest edition carries.
   const stories = useMemo(() => {
     if (!world) return 0;
@@ -82,6 +84,7 @@ export default function HomeScreen() {
           </DisplayText>
           <BodyText size={type.row} color={colors.textSoft} style={shadow.text}>
             Week {seasonWeek(world)} of the season
+            {meeting ? ` · ${meetingLine(meeting)}` : ""}
           </BodyText>
         </View>
       </View>

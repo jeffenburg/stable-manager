@@ -26,6 +26,7 @@ import {
   POSITIONS,
   TACTICS,
 } from "../../../lib/instructions";
+import { meetingWords } from "../../../lib/meetings";
 import {
   goingShort,
   goingTerm,
@@ -172,6 +173,7 @@ export default function PreRaceScreen() {
                 style={shadow.text}
               >
                 {formatShortDate(fixture.date)} · {race.off_time} · {shortTrackName(track.name)}
+                {meetingWords(fixture) ? ` · ${meetingWords(fixture)}` : ""}
               </DisplayText>
               <DisplayText size={type.screenTitleLong} weight={800} uppercase style={shadow.text}>
                 {raceTitle(race)}
@@ -197,7 +199,7 @@ export default function PreRaceScreen() {
           race={race}
           level={race.pattern_level}
           when={`${formatShortDate(fixture.date)} · ${race.off_time}`}
-          where={track.name}
+          where={meetingWords(fixture) ? `${track.name} · ${meetingWords(fixture)}` : track.name}
           line={`${factsLine}${placesTo > 1 ? ` · places to ${ordinalWord(placesTo)}` : ""}`}
           winnerPrize={winnerPrize}
         />

@@ -182,6 +182,14 @@ export function generateCalendar(
       going: null,
       weather: weatherFor(wx, spells, date, opts.season_start),
       abandoned: false,
+      ...(ft.meeting_name
+        ? {
+            meeting_name: ft.meeting_name,
+            meeting_character: ft.meeting_character,
+            meeting_day: ft.meeting_day,
+            meeting_days: ft.meeting_days,
+          }
+        : {}),
     });
 
     let offMinutes = FIRST_OFF[ft.meeting_type];

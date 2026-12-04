@@ -30,6 +30,11 @@ export const FixtureSchema = z.strictObject({
     temperature_c: z.number(),
   }),
   abandoned: z.boolean(),
+  /** The named meeting this fixture is a day of (DESIGN.md §4; 4 Dec 2026); unset on an ordinary card. */
+  meeting_name: z.string().min(1).optional(),
+  meeting_character: z.string().min(1).optional(),
+  meeting_day: z.number().int().min(1).optional(),
+  meeting_days: z.number().int().min(1).optional(),
 });
 export type Fixture = z.infer<typeof FixtureSchema>;
 

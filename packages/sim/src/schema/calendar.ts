@@ -56,6 +56,11 @@ export const FixtureTemplateSchema = z.strictObject({
   track_id: IdSchema,
   meeting_type: MeetingTypeSchema,
   races: z.array(RaceTemplateSchema).min(1),
+  /** A named meeting (DESIGN.md §4; 4 Dec 2026): its recurring fictional name, its one-line character, and this fixture's day of it. */
+  meeting_name: z.string().min(1).optional(),
+  meeting_character: z.string().min(1).optional(),
+  meeting_day: z.number().int().min(1).optional(),
+  meeting_days: z.number().int().min(1).optional(),
 });
 export type FixtureTemplate = z.infer<typeof FixtureTemplateSchema>;
 

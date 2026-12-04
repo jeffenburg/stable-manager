@@ -1,4 +1,5 @@
-import type { DayEvent, World } from "@stable/sim";
+import { addDays, type DayEvent, type World } from "@stable/sim";
+import { meetingWords } from "./meetings";
 import { shortTrackName } from "./races";
 
 /**
@@ -31,6 +32,17 @@ export function tickLogLines(world: World, events: readonly DayEvent[]): TickLog
   const horses = new Map(world.horses.map((h) => [h.id, h.name]));
   const playerId = world.player_stable_id;
   const lines: string[] = [];
+
+  // The named meetings (DESIGN.md §4): today's by name first, tomorrow's as a warning.
+  const todayMeeting = world.fixtures.find((f) => f.date === world.current_date && f.meeting_name);
+  if (todayMeeting) lines.push(meetingWords(todayMeeting) ?? "");
+  const tomorrow = addDays(world.current_date, 1);
+  const tomorrowMeeting = world.fixtures.find((f) => f.date === tomorrow && f.meeting_name);
+  if (
+    tomorrowMeeting &&
+    !(todayMeeting && todayMeeting.meeting_name === tomorrowMeeting.meeting_name)
+  )
+    lines.push(`Tomorrow: ${meetingWords(tomorrowMeeting)}`);
 
   const closed = events.filter((e) => e.type === "entries_closed");
   if (closed.length > 0) {
