@@ -16,7 +16,7 @@ export interface PreviewRace {
 export function previewRace(
   world: World,
   seed: string,
-  /** "group1" for the big-day scene and the parade (the dev screen's test run); any race otherwise. */
+  /** "group1" for the big-day scene (the dev screen's test run); any race otherwise. */
   want: "any" | "group1" | "pattern" = "any",
 ): PreviewRace | null {
   const rng = createRng(`preview:${seed}`);

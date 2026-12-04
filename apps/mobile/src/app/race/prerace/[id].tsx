@@ -9,11 +9,10 @@ import {
   type World,
 } from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../../components/PlayerHeader";
-import { ParadeRing } from "../../../components/racing/ParadeRing";
 import { PatternMasthead } from "../../../components/racing/PatternMasthead";
 import { WithdrawLink } from "../../../components/racing/WithdrawLink";
 import { Silks } from "../../../components/Silks";
@@ -80,21 +79,6 @@ export default function PreRaceScreen() {
     return { ctx, rows, ours: rows.filter((r) => r.ours) };
   }, [world, id, playerStableId]);
 
-  // Parade state lives above the early return, as every hook must.
-  const [paradeSkipped, setParadeSkipped] = useState<boolean | null>(null);
-  const paradeRunners = useMemo(
-    () =>
-      world && data
-        ? data.rows.map((row) => ({
-            silks: silksFor(world, row.horse),
-            number: row.number,
-            ours: row.ours,
-          }))
-        : [],
-    [data, world],
-  );
-  const endParade = useCallback(() => setParadeSkipped(true), []);
-
   if (!world || !data) {
     return (
       <Screen header={<PlayerHeader />} topInset={false}>
@@ -118,9 +102,6 @@ export default function PreRaceScreen() {
     router.replace({ pathname: "/race/live/[id]", params: { id: race.id, mode } });
   };
 
-  // The parade ring (DESIGN.md §14): once, on a big day, before the pre-race screen.
-  const bigDay = race.pattern_level !== null || race.prize_fund >= 100_000;
-  const parade = paradeSkipped === null ? bigDay && raceDay : !paradeSkipped;
   const winnerPrize =
     prizeBreakdown(race.prize_fund, ctx.jurisdiction.rules.prize_distribution)[0]?.amount ?? 0;
   const placesTo = ctx.jurisdiction.rules.prize_distribution.filter((x) => x > 0).length;
@@ -224,12 +205,6 @@ export default function PreRaceScreen() {
         />
       ) : null}
 
-      <ParadeRing
-        visible={parade}
-        runners={paradeRunners}
-        title={`${raceTitle(race)} · ${shortTrackName(track.name)}`}
-        onDone={endParade}
-      />
       <SectionHeader title="The field" right={<Caption>{rows.length} runners</Caption>} />
       <Pane paddingVertical={10} paddingHorizontal={10}>
         <ScrollView

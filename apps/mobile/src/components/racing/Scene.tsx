@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
+import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 
 /**
  * The scenery beyond the far rail (DESIGN.md §8 "Presentation", 3 Dec 2026): every track
@@ -47,11 +48,10 @@ export interface SceneSpec {
     flags: boolean;
   };
   apron: readonly ApronItemSpec[];
-  /** People along the far rail per tile, and in the foreground strip below the near rail. */
+  /** People along the far rail per tile, in this many ranks down to the rail; on a big day some of them jump. */
   railPeople: number;
-  nearCrowd: number;
-  /** A finish gantry over the post on a big day. */
-  banner: boolean;
+  railRanks: number;
+  jumping: boolean;
   /** Where the tile's shapes sit, 0–1 of the tile width, from the seed. */
   layout: readonly number[];
 }
@@ -152,9 +152,9 @@ export function sceneFor(input: SceneInput): SceneSpec {
       flags: input.crowd === 2 || prestige >= 4,
     },
     apron,
-    railPeople: [2, 9, 30][input.crowd] as number,
-    nearCrowd: [0, 6, 24][input.crowd] as number,
-    banner: input.crowd === 2,
+    railPeople: [3, 16, 54][input.crowd] as number,
+    railRanks: [1, 2, 3][input.crowd] as number,
+    jumping: input.crowd === 2,
     layout,
   };
 }
@@ -189,11 +189,17 @@ export const FarTile = memo(function FarTile({
   spec,
   width,
   index,
+  bob,
 }: {
   spec: SceneSpec;
   width: number;
   index: number;
+  /** 0..1 and back, for the jumping few on a big day. */
+  bob?: SharedValue<number>;
 }) {
+  const jumpStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: -(bob?.value ?? 0) * 2 }],
+  }));
   const L = spec.layout;
   const at = (k: number) => Math.floor((L[k % L.length] ?? 0.5) * (width - 50));
   const trees: Tree[] = [];
@@ -205,17 +211,23 @@ export const FarTile = memo(function FarTile({
     const left = (at(i) + i * 23) % (width - w);
     trees.push({ key: `t${i}-${left}`, left, w, h, alt: i % 3 === 1 });
   }
+  // The crowd stands in ranks from the rail back: the front rank on the rail itself, the
+  // ranks behind a little higher and dimmer. On a big day one in five of them is jumping.
   const people = Array.from({ length: spec.railPeople }, (_, i) => {
     const left = (hash(`${index}/${i}`) % (width - 4)) + 2;
+    const rank = i % spec.railRanks;
     return {
       key: `p${i}-${left}`,
       left,
       colour: CROWD[(i + index) % CROWD.length] as string,
-      h: 4 + (i % 3),
-      // The second rank stands behind the first: a touch higher, a touch dimmer.
-      back: spec.railPeople > 12 && i % 2 === 1,
+      h: 5 + (i % 3),
+      bottom: -8 + rank * 3,
+      dim: rank > 0 ? 1 - rank * 0.15 : 1,
+      jumps: spec.jumping && i % 5 === 2,
     };
   });
+  const standing = people.filter((p) => !p.jumps);
+  const jumping = people.filter((p) => p.jumps);
   return (
     <View style={[styles.tile, { width }]}>
       {spec.hedge ? <View style={[styles.hedge, { left: at(6), width: 60 + at(7) / 4 }]} /> : null}
@@ -236,59 +248,60 @@ export const FarTile = memo(function FarTile({
         </View>
       ))}
       {spec.fence ? <View style={styles.fence} /> : null}
-      {people.map((p) => (
+      {standing.map((p) => (
         <View
           key={p.key}
           style={[
             styles.person,
-            { left: p.left, height: p.h, backgroundColor: p.colour },
-            p.back && styles.personBack,
+            {
+              left: p.left,
+              height: p.h,
+              bottom: p.bottom,
+              backgroundColor: p.colour,
+              opacity: p.dim,
+            },
           ]}
         >
           <View style={[styles.head, { backgroundColor: p.colour }]} />
         </View>
       ))}
-    </View>
-  );
-});
-
-/**
- * The foreground crowd below the near rail on a busy day: heads and shoulders in silhouette,
- * nearer the camera than the track, so they scroll a shade faster than the horses.
- */
-export const NearTile = memo(function NearTile({
-  spec,
-  width,
-  index,
-}: {
-  spec: SceneSpec;
-  width: number;
-  index: number;
-}) {
-  const heads = Array.from({ length: spec.nearCrowd }, (_, i) => {
-    const left = (hash(`near/${index}/${i}`) % (width - 8)) + 2;
-    const size = 7 + (i % 3);
-    return { key: `n${i}-${left}`, left, size, shade: 0.82 + ((i * 7) % 5) * 0.03 };
-  }).sort((a, b) => a.left - b.left);
-  return (
-    <View style={[styles.nearTile, { width }]}>
-      {heads.map((h) => (
-        <View
-          key={h.key}
-          style={[styles.shoulders, { left: h.left - 2, width: h.size + 4, opacity: h.shade }]}
-        >
-          <View
-            style={[styles.nearHead, { width: h.size, height: h.size, borderRadius: h.size / 2 }]}
-          />
-        </View>
-      ))}
+      {jumping.length > 0 ? (
+        <Animated.View style={[StyleSheet.absoluteFill, jumpStyle]} pointerEvents="none">
+          {jumping.map((p) => (
+            <View
+              key={p.key}
+              style={[
+                styles.person,
+                {
+                  left: p.left,
+                  height: p.h,
+                  bottom: p.bottom,
+                  backgroundColor: p.colour,
+                  opacity: p.dim,
+                },
+              ]}
+            >
+              <View style={[styles.head, { backgroundColor: p.colour }]} />
+            </View>
+          ))}
+        </Animated.View>
+      ) : null}
     </View>
   );
 });
 
 /** The stand with its apron: marquees, trucks and boards to its left, flags on a big day. */
-export const StandBlock = memo(function StandBlock({ spec }: { spec: SceneSpec }) {
+export const StandBlock = memo(function StandBlock({
+  spec,
+  bob,
+}: {
+  spec: SceneSpec;
+  bob?: SharedValue<number>;
+}) {
   const s = spec.stand;
+  const jumpStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: -(bob?.value ?? 0) * 2 }],
+  }));
   const tierH = 11;
   const bodyH = s.tiers * tierH + 6;
   const windows = Array.from({ length: Math.floor((s.width - 8) / 10) }, (_, i) => 4 + i * 10);
@@ -298,8 +311,65 @@ export const StandBlock = memo(function StandBlock({ spec }: { spec: SceneSpec }
     ? Array.from({ length: Math.floor(s.width / 16) }, (_, i) => 6 + i * 16)
     : [];
   const apronWidth = standBlockWidth(spec) - s.width;
+  const blockWidth = apronWidth + s.width;
+  // The lawn: the crowd in front of the stand and its apron, in ranks down to the rail.
+  const lawn = Array.from({ length: spec.railRanks * Math.round(blockWidth / 5) }, (_, i) => {
+    const rank = i % spec.railRanks;
+    const left = (hash(`lawn/${s.width}/${i}`) % (blockWidth - 4)) + 2;
+    return {
+      key: `l${i}-${left}`,
+      left,
+      bottom: -8 + rank * 3,
+      h: 5 + (i % 3),
+      colour: CROWD[(i * 3 + rank) % CROWD.length] as string,
+      dim: rank > 0 ? 1 - rank * 0.15 : 1,
+      jumps: spec.jumping && i % 5 === 1,
+    };
+  });
   return (
-    <View style={[styles.block, { width: apronWidth + s.width }]}>
+    <View style={[styles.block, { width: blockWidth }]}>
+      {lawn
+        .filter((p) => !p.jumps)
+        .map((p) => (
+          <View
+            key={p.key}
+            style={[
+              styles.person,
+              {
+                left: p.left,
+                height: p.h,
+                bottom: p.bottom,
+                backgroundColor: p.colour,
+                opacity: p.dim,
+              },
+            ]}
+          >
+            <View style={[styles.head, { backgroundColor: p.colour }]} />
+          </View>
+        ))}
+      {spec.jumping ? (
+        <Animated.View style={[StyleSheet.absoluteFill, jumpStyle]} pointerEvents="none">
+          {lawn
+            .filter((p) => p.jumps)
+            .map((p) => (
+              <View
+                key={p.key}
+                style={[
+                  styles.person,
+                  {
+                    left: p.left,
+                    height: p.h,
+                    bottom: p.bottom,
+                    backgroundColor: p.colour,
+                    opacity: p.dim,
+                  },
+                ]}
+              >
+                <View style={[styles.head, { backgroundColor: p.colour }]} />
+              </View>
+            ))}
+        </Animated.View>
+      ) : null}
       <View style={[styles.apron, { width: apronWidth }]}>
         {spec.apron.map((a) => (
           <ApronItem key={a.id} kind={a.kind} width={a.width} colour={a.colour} alt={a.alt} />
@@ -431,19 +501,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.75)",
   },
   person: { position: "absolute", bottom: 0, width: 2, alignItems: "center" },
-  personBack: { bottom: 3, opacity: 0.75 },
   head: { width: 3, height: 3, borderRadius: 1.5, marginTop: -3 },
-  nearTile: { position: "absolute", bottom: 0, height: 16 },
-  shoulders: {
-    position: "absolute",
-    bottom: 0,
-    height: 9,
-    borderTopLeftRadius: 4,
-    borderTopRightRadius: 4,
-    backgroundColor: "#0e100f",
-    alignItems: "center",
-  },
-  nearHead: { backgroundColor: "#0e100f", marginTop: -7 },
   block: { flexDirection: "row", alignItems: "flex-end" },
   apron: { flexDirection: "row", alignItems: "flex-end", gap: 6, paddingRight: 6 },
   item: { alignItems: "center", justifyContent: "flex-end" },

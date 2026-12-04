@@ -11,6 +11,8 @@ import {
 } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
+  cancelAnimation,
+  Easing,
   runOnJS,
   type SharedValue,
   useAnimatedReaction,
@@ -18,6 +20,7 @@ import Animated, {
   useDerivedValue,
   useFrameCallback,
   useSharedValue,
+  withRepeat,
   withTiming,
 } from "react-native-reanimated";
 import {
@@ -51,7 +54,7 @@ import {
 } from "../../lib/replay";
 import { colors, DisplayText, fontFamily, Label } from "../../ui";
 import { RunnerSprite, SPRITE_FRONT, SPRITE_H, SPRITE_W } from "./RunnerSprite";
-import { FarTile, NearTile, type SceneInput, type SceneSpec, StandBlock, sceneFor } from "./Scene";
+import { FarTile, type SceneInput, type SceneSpec, StandBlock, sceneFor } from "./Scene";
 
 export interface RaceViewRunner {
   /** Racecard number shown on the disc. */
@@ -347,13 +350,10 @@ export const RaceView = memo(
                   scale={scale}
                   width={width}
                   t={t}
-                  banner={sceneSpec.banner}
                 />
               ))
             : null}
-          {width > 0 && sceneSpec.nearCrowd > 0 ? (
-            <NearLayerMemo camLeft={cam} scale={scale} width={width} spec={sceneSpec} />
-          ) : null}
+
           {width > 0
             ? runners.map((r, i) => (
                 <RunnerMarkerMemo
@@ -381,7 +381,6 @@ export const RaceView = memo(
 );
 
 const FarLayerMemo = memo(FarLayer);
-const NearLayerMemo = memo(NearLayer);
 const TrackTextureMemo = memo(TrackTexture);
 const FurlongMarkerMemo = memo(FurlongMarker);
 const RunnerMarkerMemo = memo(RunnerMarker);
@@ -418,56 +417,35 @@ function FarLayer({
     transform: [{ translateX: standRight - blockWidth - camLeft.value * PX_PER_FURLONG * par }],
   }));
   const indexes = Array.from({ length: tiles }, (_, i) => i);
+  // A big day's crowd has a few people jumping: one shared beat for all of them.
+  const bob = useSharedValue(0);
+  useEffect(() => {
+    if (!spec.jumping) {
+      bob.value = 0;
+      return;
+    }
+    bob.value = withRepeat(
+      withTiming(1, { duration: 380, easing: Easing.inOut(Easing.quad) }),
+      -1,
+      true,
+    );
+    return () => {
+      cancelAnimation(bob);
+    };
+  }, [spec.jumping, bob]);
   return (
     <View style={styles.far} pointerEvents="none">
       <Animated.View style={[styles.farTiles, { width: FAR_TILE * tiles }, tileStyle]}>
         {indexes.map((i) => (
           <View key={i} style={{ position: "absolute", left: i * FAR_TILE, bottom: 0 }}>
-            <FarTile spec={spec} width={FAR_TILE} index={i} />
+            <FarTile spec={spec} width={FAR_TILE} index={i} bob={bob} />
           </View>
         ))}
       </Animated.View>
       <Animated.View style={[styles.stand, standStyle]}>
-        <StandBlock spec={spec} />
+        <StandBlock spec={spec} bob={bob} />
       </Animated.View>
     </View>
-  );
-}
-
-/**
- * The foreground crowd on a busy day: a strip of heads and shoulders below the near rail,
- * tiled and scrolled a shade faster than the track since it is nearer the camera.
- */
-function NearLayer({
-  camLeft,
-  scale,
-  width,
-  spec,
-}: {
-  camLeft: SharedValue<number>;
-  scale: SharedValue<number>;
-  width: number;
-  spec: SceneSpec;
-}) {
-  const par = VIEW.nearParallax;
-  const tiles = Math.ceil((width * VIEW.zoomMax) / FAR_TILE) + 2;
-  const style = useAnimatedStyle(() => {
-    const px = camLeft.value * PX_PER_FURLONG * scale.value * par;
-    const shift = ((px % FAR_TILE) + FAR_TILE) % FAR_TILE;
-    return { transform: [{ translateX: -shift }] };
-  });
-  const indexes = Array.from({ length: tiles }, (_, i) => i);
-  return (
-    <Animated.View
-      style={[styles.nearLayer, { width: FAR_TILE * tiles }, style]}
-      pointerEvents="none"
-    >
-      {indexes.map((i) => (
-        <View key={i} style={{ position: "absolute", left: i * FAR_TILE, bottom: 0 }}>
-          <NearTile spec={spec} width={FAR_TILE} index={i} />
-        </View>
-      ))}
-    </Animated.View>
   );
 }
 
@@ -571,7 +549,6 @@ function FurlongMarker({
   scale,
   width,
   t,
-  banner = false,
 }: {
   furlong: number;
   distance: number;
@@ -579,7 +556,6 @@ function FurlongMarker({
   scale: SharedValue<number>;
   width: number;
   t: SharedValue<number>;
-  banner?: boolean;
 }) {
   const isPost = Math.abs(furlong - distance) < 1e-9;
   const isStart = furlong === 0;
@@ -597,14 +573,9 @@ function FurlongMarker({
       {isStart ? <Stalls t={t} /> : null}
       {isPost ? (
         <View style={styles.winningPost}>
-          <View style={styles.winningPostDisc} />
-        </View>
-      ) : null}
-      {isPost && banner ? (
-        <View style={styles.gantry}>
-          <Label color="#f0d36a" style={styles.gantryText}>
-            FINISH
-          </Label>
+          <View style={styles.winningPostDisc}>
+            <View style={styles.winningPostEye} />
+          </View>
         </View>
       ) : null}
       <Label color={isPost ? colors.accent : "rgba(255,255,255,0.75)"} style={styles.markerLabel}>
@@ -842,6 +813,7 @@ function RunnerMarker({
             trailStyle,
           ]}
         />
+        {runner.ours ? <View style={styles.ourGround} /> : null}
         <RunnerSprite
           pose={pose}
           coat={runner.coat}
@@ -849,6 +821,12 @@ function RunnerMarker({
           number={runner.number}
           ours={runner.ours}
         />
+        {runner.ours ? (
+          <View style={styles.ourChevronWrap}>
+            <View style={styles.ourChevronOutline} />
+            <View style={styles.ourChevron} />
+          </View>
+        ) : null}
       </Animated.View>
     );
   }
@@ -874,8 +852,8 @@ function RunnerMarker({
             height: size,
             borderRadius: half,
             backgroundColor: runner.colour,
-            borderWidth: runner.ours ? 2.5 : 1,
-            borderColor: runner.ours ? colors.accent : "rgba(0,0,0,0.45)",
+            borderWidth: 1,
+            borderColor: "rgba(0,0,0,0.45)",
           },
         ]}
       >
@@ -890,6 +868,12 @@ function RunnerMarker({
           {String(runner.number)}
         </DisplayText>
       </Animated.View>
+      {runner.ours ? (
+        <View style={[styles.ourChevronWrap, { left: half - 7 }]}>
+          <View style={styles.ourChevronOutline} />
+          <View style={styles.ourChevron} />
+        </View>
+      ) : null}
     </Animated.View>
   );
 }
@@ -972,41 +956,70 @@ const styles = StyleSheet.create({
     width: 1,
     backgroundColor: "rgba(255,255,255,0.45)",
   },
-  postLine: { width: 3, backgroundColor: colors.accent },
+  postLine: { width: 2, backgroundColor: "rgba(255,255,255,0.9)" },
   startLine: { width: 2, backgroundColor: "rgba(255,255,255,0.8)" },
+  // The winning post: a lollipop, a white stick with a red disc and a white circle in it.
   winningPost: {
     position: "absolute",
-    left: 0,
-    top: FAR_RAIL_Y - 24,
+    left: -1,
+    top: FAR_RAIL_Y - 40,
     width: 3,
-    height: 24,
-    backgroundColor: "#f4f1ea",
+    height: 40,
+    backgroundColor: "#f6f3ec",
     alignItems: "center",
   },
   winningPostDisc: {
     position: "absolute",
-    top: -4,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.bad,
-  },
-  markerLabel: { position: "absolute", bottom: VIEW_H - NEAR_RAIL_Y + 3, left: 5 },
-  nearLayer: { position: "absolute", left: 0, bottom: 0, height: 16 },
-  gantry: {
-    position: "absolute",
-    top: SKY_H - 2,
-    left: -22,
-    width: 46,
-    height: 14,
-    borderRadius: 3,
-    backgroundColor: "#1a1d1b",
-    borderWidth: 1,
-    borderColor: "#f0d36a",
+    top: -8,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: "#d7262c",
+    borderWidth: 3,
+    borderColor: "#d7262c",
     alignItems: "center",
     justifyContent: "center",
   },
-  gantryText: { fontSize: 8, letterSpacing: 1.5 },
+  winningPostEye: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#ffffff" },
+  markerLabel: { position: "absolute", bottom: VIEW_H - NEAR_RAIL_Y + 3, left: 5 },
+  // Our runner (4 Dec 2026, replacing an orange ring that did nothing): a patch of the accent
+  // on the ground under the horse and a chevron riding above it.
+  ourGround: {
+    position: "absolute",
+    left: SPRITE_W * 0.18,
+    bottom: 0,
+    width: SPRITE_W * 0.64,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: "rgba(255,169,76,0.55)",
+  },
+  ourChevronWrap: { position: "absolute", top: -11, left: SPRITE_W / 2 - 7, width: 14, height: 10 },
+  ourChevronOutline: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: 0,
+    height: 0,
+    borderLeftWidth: 7,
+    borderRightWidth: 7,
+    borderTopWidth: 10,
+    borderLeftColor: "transparent",
+    borderRightColor: "transparent",
+    borderTopColor: "#1a1410",
+  },
+  ourChevron: {
+    position: "absolute",
+    top: 0,
+    left: 2,
+    width: 0,
+    height: 0,
+    borderLeftWidth: 5,
+    borderRightWidth: 5,
+    borderTopWidth: 7,
+    borderLeftColor: "transparent",
+    borderRightColor: "transparent",
+    borderTopColor: colors.accentBright,
+  },
   stalls: {
     position: "absolute",
     left: -STALL_W + 8,

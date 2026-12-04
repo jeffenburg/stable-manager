@@ -276,7 +276,7 @@ export const RunnerSprite = memo(function RunnerSprite({
             </Svg>
           </Joint>
           <NeckHead pose={pose} palette={palette} />
-          {/* Saddlecloth with the number; ours ringed in the accent. */}
+          {/* Saddlecloth with the number; ours in the accent (the ring was dropped 4 Dec 2026). */}
           <View
             style={[
               styles.abs,
@@ -286,7 +286,8 @@ export const RunnerSprite = memo(function RunnerSprite({
                 top: CLOTH.y,
                 width: CLOTH.w,
                 height: CLOTH.h,
-                borderColor: ours ? colors.accent : "transparent",
+                borderColor: "transparent",
+                backgroundColor: ours ? colors.accent : undefined,
               },
             ]}
           >
