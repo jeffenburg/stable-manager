@@ -184,7 +184,7 @@ export const TRACK_ABBREV: Record<string, string> = {
 /** "3-1-5": the last six placings, oldest first, 0 for tenth or worse. */
 export function formFigures(world: World, horse: Horse): string {
   const runs = formFor(world, horse.id).slice(0, 6).reverse();
-  return runs.map((r) => (r.position >= 10 ? "0" : String(r.position))).join("-");
+  return runs.map((r) => (r.position >= 10 ? "0" : String(r.position))).join("");
 }
 
 /** "2nd Nmkt 7f" for the latest run. */
@@ -322,7 +322,7 @@ export const COLUMNS: Record<YardView, Column[]> = {
     {
       key: "last",
       label: "Last run",
-      width: 82,
+      width: 104,
       align: "left",
       cell: (h, ctx) => ({ text: lastRunWords(ctx.world, h), tone: "muted" }),
       sortValue: (h, ctx) => formFor(ctx.world, h.id)[0]?.date ?? null,
@@ -331,7 +331,7 @@ export const COLUMNS: Record<YardView, Column[]> = {
     {
       key: "figures",
       label: "Form",
-      width: 60,
+      width: 52,
       align: "right",
       cell: (h, ctx) => ({ text: formFigures(ctx.world, h) || "—", tone: "muted" }),
       sortValue: (h, ctx) => formFor(ctx.world, h.id)[0]?.position ?? null,

@@ -77,7 +77,7 @@ describe("yard views", () => {
     const horse = w.horses.find((h) => h.id === run?.horse_id);
     if (!run || !horse) throw new Error("no run");
     expect(lastRunWords(w, horse)).toMatch(/^(Won|\d+(st|nd|rd|th)) \w+ \d/);
-    expect(formFigures(w, horse)).toMatch(/^\d(-\d)*$/);
+    expect(formFigures(w, horse)).toMatch(/^\d*$/);
     expect(lastRunWords(world, horse)).toBe("—");
   });
 });

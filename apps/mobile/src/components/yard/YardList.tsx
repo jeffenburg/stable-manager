@@ -1,6 +1,6 @@
 import type { Horse } from "@stable/sim";
 import { useRouter } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import {
   type Cell,
   COLUMNS,
@@ -31,49 +31,62 @@ interface YardListProps {
   ctx: YardContext;
 }
 
-/** The Yard table: the view's column headers (tap to sort), then one 40px row per horse. */
+/**
+ * The Yard table: the view's column headers (tap to sort), then one 40px row per horse. The
+ * table scrolls sideways when a view's columns outgrow the screen (3 Dec 2026: the Form view
+ * crushed the names to a dot), with the name column never narrower than it needs.
+ */
 export function YardList({ horses, view, sort, onSort, ctx }: YardListProps) {
   const router = useRouter();
   const columns = COLUMNS[view];
   return (
     <Pane>
-      <View style={styles.header}>
-        <Header
-          label="Horse"
-          align="left"
-          grow
-          active={sort.key === "name" ? sort.dir : null}
-          onPress={() => onSort(nextSort(sort, "name"))}
-        />
-        {columns.map((c) => (
-          <Header
-            key={c.key}
-            label={c.label}
-            align={c.align}
-            width={c.width}
-            active={sort.key === c.key ? sort.dir : null}
-            onPress={() => onSort(nextSort(sort, c))}
-          />
-        ))}
-      </View>
-      {horses.map((horse, i) => (
-        <YardRow
-          key={horse.id}
-          horse={horse}
-          columns={columns}
-          ctx={ctx}
-          last={i === horses.length - 1}
-          onPress={() => router.push({ pathname: "/horse/[id]", params: { id: horse.id } })}
-          onOpenTab={(tab) =>
-            router.push({ pathname: "/horse/[id]", params: { id: horse.id, tab } })
-          }
-        />
-      ))}
-      {horses.length === 0 ? (
-        <View style={styles.empty}>
-          <BodyText color={colors.muted}>No horses in the yard.</BodyText>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        bounces={false}
+        contentContainerStyle={styles.scroll}
+      >
+        <View style={styles.table}>
+          <View style={styles.header}>
+            <Header
+              label="Horse"
+              align="left"
+              grow
+              active={sort.key === "name" ? sort.dir : null}
+              onPress={() => onSort(nextSort(sort, "name"))}
+            />
+            {columns.map((c) => (
+              <Header
+                key={c.key}
+                label={c.label}
+                align={c.align}
+                width={c.width}
+                active={sort.key === c.key ? sort.dir : null}
+                onPress={() => onSort(nextSort(sort, c))}
+              />
+            ))}
+          </View>
+          {horses.map((horse, i) => (
+            <YardRow
+              key={horse.id}
+              horse={horse}
+              columns={columns}
+              ctx={ctx}
+              last={i === horses.length - 1}
+              onPress={() => router.push({ pathname: "/horse/[id]", params: { id: horse.id } })}
+              onOpenTab={(tab) =>
+                router.push({ pathname: "/horse/[id]", params: { id: horse.id, tab } })
+              }
+            />
+          ))}
+          {horses.length === 0 ? (
+            <View style={styles.empty}>
+              <BodyText color={colors.muted}>No horses in the yard.</BodyText>
+            </View>
+          ) : null}
         </View>
-      ) : null}
+      </ScrollView>
     </Pane>
   );
 }
@@ -240,7 +253,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: lines.row,
   },
-  grow: { flex: 1, minWidth: 0 },
+  grow: { flex: 1, minWidth: 128 },
+  scroll: { minWidth: "100%" },
+  table: { flex: 1 },
   numberCell: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center" },
   delta: { fontSize: 9, marginLeft: 1 },
   pillCell: { alignItems: "flex-end" },
