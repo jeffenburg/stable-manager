@@ -1,9 +1,10 @@
-import { formatLengths, type SilksSpec } from "@stable/sim";
+import { formatLengths, type MomentRecord, type SilksSpec } from "@stable/sim";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, ZoomIn } from "react-native-reanimated";
 import { formatMoney } from "../../lib/format";
 import { Button, Caption, colors, DisplayText, Label, lines, Pane, space, type } from "../../ui";
 import { Silks } from "../Silks";
+import { GOLD, MomentBanner, momentShows } from "./MomentBanner";
 
 /**
  * The result, flashed in over the live race once the field has eased down (DESIGN.md
@@ -24,6 +25,8 @@ export function ResultFlash({
   jockeys,
   ours,
   prizes,
+  moment,
+  momentHorse,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -37,6 +40,9 @@ export function ResultFlash({
   jockeys: readonly string[];
   ours: ReadonlySet<number>;
   prizes: readonly number[];
+  /** The weightiest moment among our runners (DESIGN.md §12), and whose it was. */
+  moment?: MomentRecord | null;
+  momentHorse?: string;
 }) {
   const winner = order[0];
   if (winner === undefined) return null;
@@ -57,7 +63,7 @@ export function ResultFlash({
           accessibilityLabel="Dismiss the result"
         />
         <Animated.View entering={ZoomIn.duration(320)} style={styles.centre}>
-          <View>
+          <View style={moment?.tier === "career_day" ? styles.goldFrame : undefined}>
             <Pane padding={16} contentStyle={styles.content}>
               <View>
                 <Label color={ourWin ? colors.accent : undefined}>
@@ -65,6 +71,9 @@ export function ResultFlash({
                 </Label>
                 <Caption numberOfLines={2}>{title}</Caption>
               </View>
+              {moment && momentShows(moment) ? (
+                <MomentBanner moment={moment} horseName={momentHorse} />
+              ) : null}
 
               <Animated.View
                 entering={FadeIn.delay(120).duration(300)}
@@ -226,6 +235,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[4],
   },
   centre: { width: "100%" },
+  goldFrame: { borderRadius: 14, borderWidth: 2, borderColor: GOLD.border },
   content: { gap: space[3] },
   winner: { flexDirection: "row", gap: 14, alignItems: "center" },
   oursBlock: {

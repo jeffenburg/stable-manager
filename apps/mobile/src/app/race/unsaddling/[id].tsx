@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../../components/PlayerHeader";
+import { MomentBanner, momentShows } from "../../../components/racing/MomentBanner";
 import { Silks } from "../../../components/Silks";
 import { formatMoney, formatShortDate } from "../../../lib/format";
 import { raceContext } from "../../../lib/racecard";
@@ -141,6 +142,7 @@ export default function UnsaddlingScreen() {
             entering={FadeInDown.delay(120 + i * 160).duration(420)}
             style={styles.block}
           >
+            {row.moment && momentShows(row.moment) ? <MomentBanner moment={row.moment} /> : null}
             <Pane padding={16} contentStyle={styles.hero}>
               <View style={styles.heroRow}>
                 {silks ? <Silks spec={silks} size={72} /> : null}

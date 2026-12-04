@@ -199,6 +199,15 @@ export function FormTab({ horse, world, ours }: { horse: Horse; world: World; ou
               {runPrize(world, run) > 0 ? (
                 <Caption color={colors.good} style={styles.prize}>
                   {formatMoney(runPrize(world, run))}
+                  {run.moment?.tier === "career_day"
+                    ? " · a career day"
+                    : run.moment?.tier === "big_day"
+                      ? " · a big day"
+                      : ""}
+                </Caption>
+              ) : run.moment && run.moment.blow >= 3 ? (
+                <Caption color={colors.bad} style={styles.prize}>
+                  Fancied and beaten
                 </Caption>
               ) : null}
             </View>

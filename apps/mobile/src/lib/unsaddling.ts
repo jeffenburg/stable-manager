@@ -1,4 +1,4 @@
-import type { Horse, Run, World } from "@stable/sim";
+import type { Horse, MomentRecord, Run, World } from "@stable/sim";
 import { formatPersonShort } from "./format";
 import { raceContext } from "./racecard";
 
@@ -29,6 +29,8 @@ export interface UnsaddlingRow {
   /** How the race left the horse, in words. */
   condition: string;
   sharpened: boolean;
+  /** The moment's weight (DESIGN.md §12), when the run carries it. */
+  moment: MomentRecord | null;
 }
 
 export function unsaddlingFor(world: World, raceId: string): UnsaddlingRow[] {
@@ -86,6 +88,7 @@ export function unsaddlingFor(world: World, raceId: string): UnsaddlingRow[] {
         ownerLine,
         condition: conditionWords(run.fatigue_added, `${raceId}/${horse.id}`),
         sharpened: run.fitness_change > 0,
+        moment: run.moment ?? null,
       },
     ];
   });

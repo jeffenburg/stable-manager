@@ -217,6 +217,18 @@ export default function LiveRaceScreen() {
 
   const { ctx, log, names, ours, runs, horses, commentary, model, viewRunners } = data;
   const { race, track, course } = ctx;
+  // The weightiest moment among our runs (DESIGN.md §12): a career day outranks a big day, a blow last.
+  const ourMoment = (() => {
+    const rank = { career_day: 3, big_day: 2, pleased: 1, routine: 0 } as const;
+    let best: { run: (typeof runs)[number]; score: number } | null = null;
+    for (const run of runs) {
+      const m = run.moment;
+      if (!m || run.stable_id !== playerStableId) continue;
+      const score = rank[m.tier] * 10 + m.blow;
+      if (!best || score > best.score) best = { run, score };
+    }
+    return best;
+  })();
   const finished = phase === "result";
   const time = Math.min(model.total, tenths / 10);
   const furlongsLeft = finished || phase === "frozen" ? 0 : furlongsLeftAt(model, time);
@@ -421,6 +433,8 @@ export default function LiveRaceScreen() {
         prizes={prizeBreakdown(race.prize_fund, ctx.jurisdiction.rules.prize_distribution).map(
           (x) => x.amount,
         )}
+        moment={ourMoment?.run.moment ?? null}
+        momentHorse={ourMoment ? names[log.runners.indexOf(ourMoment.run.horse_id)] : undefined}
       />
 
       {!finished ? (
