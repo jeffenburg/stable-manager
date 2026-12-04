@@ -73,6 +73,8 @@ export interface RaceViewRunner {
 export interface RaceViewHandle {
   /** Jump to the line; the field then eases down as it would. */
   skip: () => void;
+  /** Ping a runner: three rings spread from it, so a tap on the running order finds the horse. */
+  flashRunner: (index: number) => void;
 }
 
 /** Where the view is: cantering to post, in the stalls, racing, or easing down past the line. */
@@ -198,6 +200,9 @@ export const RaceView = memo(
     const shake = useSharedValue(0);
     /** The photo flash: 1 as the leader crosses the line in a tight finish, fading at once. */
     const flash = useSharedValue(0);
+    /** The runner being pinged from the running order, and the ping's phase (1 → 0, three times). */
+    const ping = useSharedValue(-1);
+    const pingPhase = useSharedValue(0);
 
     useEffect(() => {
       playingSv.value = playing;
@@ -213,6 +218,15 @@ export const RaceView = memo(
       skip: () => {
         t.value = total;
         cam.value = Number.NaN;
+      },
+      flashRunner: (index: number) => {
+        ping.value = index;
+        pingPhase.value = 1;
+        pingPhase.value = withRepeat(
+          withTiming(0, { duration: 420, easing: Easing.out(Easing.quad) }),
+          3,
+          false,
+        );
       },
     }));
 
@@ -369,6 +383,8 @@ export const RaceView = memo(
                   leader={leader}
                   fieldSpeed={fieldSpeed}
                   sprites={showSprites}
+                  ping={ping}
+                  pingPhase={pingPhase}
                 />
               ))
             : null}
@@ -624,6 +640,8 @@ function RunnerMarker({
   leader,
   fieldSpeed,
   sprites,
+  ping,
+  pingPhase,
 }: {
   index: number;
   runner: RaceViewRunner;
@@ -634,6 +652,8 @@ function RunnerMarker({
   leader: SharedValue<number>;
   fieldSpeed: SharedValue<number>;
   sprites: boolean;
+  ping: SharedValue<number>;
+  pingPhase: SharedValue<number>;
 }) {
   const size = runner.ours ? VIEW.ourDisc : VIEW.disc;
   const half = size / 2;
@@ -828,6 +848,15 @@ function RunnerMarker({
     opacity: frame.value.trail > 0 ? (frame.value.effort ? 0.8 : 0.45) : 0,
     transform: [{ scaleX: Math.max(0.001, frame.value.trail / TRAIL_MAX) }],
   }));
+  // The ping from the running order: a ring spreading from the horse and fading, three times.
+  const pingStyle = useAnimatedStyle(() => {
+    const on = ping.value === index;
+    const p = pingPhase.value;
+    return {
+      opacity: on ? p : 0,
+      transform: [{ scale: on ? 1 + (1 - p) * 1.1 : 1 }],
+    };
+  });
 
   if (sprites) {
     return (
@@ -843,6 +872,7 @@ function RunnerMarker({
           ]}
         />
         {runner.ours ? <View style={styles.ourGround} /> : null}
+        <Animated.View style={[styles.pingSprite, pingStyle]} />
         <RunnerSprite
           pose={pose}
           coat={runner.coat}
@@ -897,8 +927,15 @@ function RunnerMarker({
           {String(runner.number)}
         </DisplayText>
       </Animated.View>
+      <Animated.View
+        style={[
+          styles.pingDisc,
+          { left: -8, top: -8, width: size + 16, height: size + 16, borderRadius: half + 8 },
+          pingStyle,
+        ]}
+      />
       {runner.ours ? (
-        <View style={[styles.ourChevronWrap, { left: half - 7 }]}>
+        <View style={[styles.ourChevronWrap, { left: half - 11 }]}>
           <View style={styles.ourChevronOutline} />
           <View style={styles.ourChevron} />
         </View>
@@ -1023,33 +1060,50 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: "rgba(255,169,76,0.55)",
   },
-  ourChevronWrap: { position: "absolute", top: -11, left: SPRITE_W / 2 - 7, width: 14, height: 10 },
+  ourChevronWrap: {
+    position: "absolute",
+    top: -22,
+    left: SPRITE_W / 2 - 11,
+    width: 22,
+    height: 16,
+  },
   ourChevronOutline: {
     position: "absolute",
     top: 0,
     left: 0,
     width: 0,
     height: 0,
-    borderLeftWidth: 7,
-    borderRightWidth: 7,
-    borderTopWidth: 10,
+    borderLeftWidth: 11,
+    borderRightWidth: 11,
+    borderTopWidth: 16,
     borderLeftColor: "transparent",
     borderRightColor: "transparent",
     borderTopColor: "#1a1410",
   },
   ourChevron: {
     position: "absolute",
-    top: 0,
-    left: 2,
+    top: 1,
+    left: 3,
     width: 0,
     height: 0,
-    borderLeftWidth: 5,
-    borderRightWidth: 5,
-    borderTopWidth: 7,
+    borderLeftWidth: 8,
+    borderRightWidth: 8,
+    borderTopWidth: 11,
     borderLeftColor: "transparent",
     borderRightColor: "transparent",
     borderTopColor: colors.accentBright,
   },
+  pingSprite: {
+    position: "absolute",
+    bottom: -5,
+    left: SPRITE_W / 2 - 22,
+    width: 44,
+    height: 16,
+    borderRadius: 22,
+    borderWidth: 2.5,
+    borderColor: colors.accentBright,
+  },
+  pingDisc: { position: "absolute", borderWidth: 2.5, borderColor: colors.accentBright },
   stalls: {
     position: "absolute",
     left: -STALL_W + 8,

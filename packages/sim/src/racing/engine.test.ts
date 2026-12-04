@@ -231,10 +231,13 @@ describe("simulateRace", () => {
             const nowAhead = at(log.position, i, k) > at(log.position, j, k);
             if (wasBehind && nowAhead) {
               passes++;
-              // The passer ends the furlong outside the slot the passed horse kept.
-              expect(at(log.slot, i, k), `${seed} segment ${k}: ${i} passed ${j}`).not.toBe(
-                at(log.slot, j, k),
-              );
+              // A pass that began in one lane ends with the passer outside it; one begun from
+              // another lane may end in the passed horse's lane once clear (within a length
+              // the abreast rule keeps them apart).
+              const sameLaneThroughout =
+                at(log.slot, i, k - 1) === at(log.slot, j, k - 1) &&
+                at(log.slot, i, k) === at(log.slot, j, k);
+              expect(sameLaneThroughout, `${seed} segment ${k}: ${i} passed ${j}`).toBe(false);
             }
           }
         }
@@ -243,32 +246,33 @@ describe("simulateRace", () => {
     expect(passes).toBeGreaterThan(20);
   });
 
-  it("a horse goes round the one in front, never through it", () => {
-    let passes = 0;
-    for (const seed of ["pass-1", "pass-2", "pass-3"]) {
-      const setup = fieldFor(10, 12, seed);
+  it("a horse never moves across one alongside it: inside stays inside", () => {
+    let pairs = 0;
+    let crossings = 0;
+    for (const seed of ["wall-1", "wall-2", "wall-3", "wall-4"]) {
+      const setup = fieldFor(10, 14, seed);
       const log = simulateRace(setup, seed);
       const S = log.segments.length;
       const n = log.runners.length;
       const at = (arr: readonly number[], i: number, k: number) => arr[i * S + k] ?? 0;
       for (let k = 1; k < S; k++) {
         for (let i = 0; i < n; i++) {
-          for (let j = 0; j < n; j++) {
-            if (i === j) continue;
-            const wasBehind = at(log.position, i, k - 1) < at(log.position, j, k - 1);
-            const nowAhead = at(log.position, i, k) > at(log.position, j, k);
-            if (wasBehind && nowAhead) {
-              passes++;
-              // The passer ends the furlong outside the slot the passed horse kept.
-              expect(at(log.slot, i, k), `${seed} segment ${k}: ${i} passed ${j}`).not.toBe(
-                at(log.slot, j, k),
-              );
-            }
+          for (let j = i + 1; j < n; j++) {
+            // Alongside at this boundary (within the engine's length and a half).
+            if (Math.abs(at(log.position, i, k) - at(log.position, j, k)) / LENGTH_F > 1.5)
+              continue;
+            const before = at(log.slot, i, k - 1) - at(log.slot, j, k - 1);
+            const after = at(log.slot, i, k) - at(log.slot, j, k);
+            if (before === 0) continue;
+            pairs++;
+            if (Math.sign(before) !== Math.sign(after) && after !== 0) crossings++;
           }
         }
       }
     }
-    expect(passes).toBeGreaterThan(20);
+    expect(pairs).toBeGreaterThan(100);
+    // A horse boxed in with its slot taken may squeeze out past the one outside it; nothing else crosses.
+    expect(crossings).toBeLessThanOrEqual(Math.ceil(pairs * 0.01));
   });
 
   it("runs a 16-runner race in a sane time (the 5 ms gate is `pnpm harness speed`)", () => {

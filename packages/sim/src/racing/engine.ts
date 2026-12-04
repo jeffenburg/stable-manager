@@ -158,6 +158,10 @@ export const ENGINE = {
   railDriftFromSegment: 1,
   /** Two runners within this many lengths cannot hold the same slot. */
   alongsideLengths: 1.5,
+  /** Within this many lengths they are abreast: a boxed-in horse must leave a lane shared with one. */
+  abreastLengths: 1,
+  /** A horse this close ahead in the same lane is pulled out around before it is reached. */
+  pullOutLengths: 3,
   /** The most a runner moves across the track in one furlong (about twelve seconds), in slots. */
   maxLateralPerFurlong: 4,
 } as const;
@@ -412,6 +416,10 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
     if (k >= ENGINE.railDriftFromSegment) {
       const posNow = (i: number) => position[i * S + k] ?? 0;
       const posBefore = (i: number) => (k > 0 ? (position[i * S + k - 1] ?? 0) : 0);
+      const slotBefore = (i: number) =>
+        k > 0
+          ? (slot[i * S + k - 1] ?? (runners[i] as RunnerState).slot)
+          : (runners[i] as RunnerState).slot;
       // Placed in the order the field held at the START of the furlong, so the horse in
       // front keeps its slot and one coming past must take the slot outside it: nobody
       // passes through a horse, and the passed horse is not the one that moves.
@@ -423,32 +431,83 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
         return tag === RACE_EVENT.blocked || tag === RACE_EVENT.switched;
       };
       const placed: number[] = order.filter(holds);
+      const isPlaced = new Set<number>(placed);
       for (const i of order) {
         const r = runners[i] as RunnerState;
         if (!holds(i)) {
           const held = new Set<number>();
-          for (const j of placed) {
+          /** Held slots whose holder is abreast (within a length) or went past this horse. */
+          const heldClose = new Set<number>();
+          // Nobody moves across a horse alongside it (4 Dec 2026): the slot of every runner
+          // alongside, placed this furlong or not, is a wall on its side of this one. A horse
+          // wanting the rail with another on its inside stops outside that horse.
+          let wallIn = -1;
+          let wallOut = LATERAL_SLOTS;
+          for (let j = 0; j < n; j++) {
+            if (j === i) continue;
             const o = runners[j] as RunnerState;
             const alongside = Math.abs(posNow(i) - posNow(j)) / LENGTH_F <= ENGINE.alongsideLengths;
+            if (alongside) {
+              if (o.slot < r.slot) wallIn = Math.max(wallIn, o.slot);
+              else if (o.slot > r.slot) wallOut = Math.min(wallOut, o.slot);
+            }
+            // A horse up to a few lengths ahead in this lane: pull out of it now, before the
+            // pass, as a jockey would, rather than run up its heels (4 Dec 2026).
+            if (
+              o.slot === r.slot &&
+              posNow(j) > posNow(i) &&
+              (posNow(j) - posNow(i)) / LENGTH_F <= ENGINE.pullOutLengths
+            )
+              held.add(o.slot);
+            if (!isPlaced.has(j)) continue;
             // One went past the other this furlong (either way round: a blocked or switching
-            // horse placed first may have come past this one), so they cannot share the slot.
+            // horse placed first may have come past this one). They cannot end in the same
+            // slot if the pass began in one lane, since the replay would run one through the
+            // other; a horse passed from another lane and now clear may share it (4 Dec 2026:
+            // counting every passed horse as holding its lane boxed passers in and squeezed
+            // them out across the horses beside them).
             const passed =
-              (posBefore(j) > posBefore(i) && posNow(j) < posNow(i)) ||
-              (posBefore(j) < posBefore(i) && posNow(j) > posNow(i));
+              ((posBefore(j) > posBefore(i) && posNow(j) < posNow(i)) ||
+                (posBefore(j) < posBefore(i) && posNow(j) > posNow(i))) &&
+              slotBefore(j) === slotBefore(i);
             if (alongside || passed) held.add(o.slot);
+            if (passed || Math.abs(posNow(i) - posNow(j)) / LENGTH_F <= ENGINE.abreastLengths)
+              heldClose.add(o.slot);
           }
-          let target = 0;
-          while (held.has(target)) target++;
+          // The lowest free slot inside the walls; boxed in, the horse holds its line.
+          let target = wallIn + 1;
+          while (held.has(target) && target < wallOut) target++;
+          if (target >= wallOut) target = r.slot;
           const step = Math.max(
             -ENGINE.maxLateralPerFurlong,
             Math.min(ENGINE.maxLateralPerFurlong, target - r.slot),
           );
           const wobble = r.jitter.int(-1, 1);
-          let next = Math.max(0, Math.min(LATERAL_SLOTS - 1, r.slot + step + wobble));
-          while (held.has(next) && next < LATERAL_SLOTS - 1) next++;
-          r.slot = next;
+          let next = Math.max(wallIn + 1, Math.min(wallOut - 1, r.slot + step + wobble));
+          if (held.has(next)) {
+            // The nearest free slot between the walls, inside first; with none, the horse
+            // squeezes out past the one outside it, as it did before the walls.
+            let found = -1;
+            for (let d = 1; d < LATERAL_SLOTS && found < 0; d++) {
+              if (next - d > wallIn && !held.has(next - d)) found = next - d;
+              else if (next + d < wallOut && !held.has(next + d)) found = next + d;
+            }
+            if (found < 0) {
+              // Boxed in with every slot between the walls held. If this horse's own slot is
+              // held by one abreast of it, or by one it passed, it squeezes out past the horse
+              // outside it (as it did before the walls); a holder more than a length ahead or
+              // behind is nose to tail with it, and it holds its line in the same lane.
+              if (heldClose.has(r.slot)) {
+                found = wallOut;
+                while (held.has(found) && found < LATERAL_SLOTS - 1) found++;
+              } else found = r.slot;
+            }
+            next = found;
+          }
+          r.slot = Math.max(0, Math.min(LATERAL_SLOTS - 1, next));
         }
         placed.push(i);
+        isPlaced.add(i);
       }
     }
     for (let i = 0; i < n; i++) slot[i * S + k] = (runners[i] as RunnerState).slot;

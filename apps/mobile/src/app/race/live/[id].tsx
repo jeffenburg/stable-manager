@@ -503,8 +503,11 @@ export default function LiveRaceScreen() {
               const status = runnerStatus(log, o.runner, segment);
               const energy = sampleAt(model.energy[o.runner] ?? [], model.times, time, false);
               return (
-                <View
+                <Pressable
                   key={o.runner}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Find ${names[o.runner]} on the track`}
+                  onPress={() => view.current?.flashRunner(o.runner)}
                   style={[
                     styles.orderRow,
                     mine && styles.ourRow,
@@ -560,7 +563,7 @@ export default function LiveRaceScreen() {
                   >
                     {rank === 1 ? "—" : formatLengths(o.behind)}
                   </DisplayText>
-                </View>
+                </Pressable>
               );
             })}
             {order.length > ORDER_COLLAPSED ? (
