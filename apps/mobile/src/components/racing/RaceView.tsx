@@ -665,6 +665,7 @@ function RunnerMarker({
   const total = model.total;
   const { phase: phaseOffset, stride: strideScale, pitch, carriage } = runner.variant;
   const lineTime = model.lineTimes[index] ?? model.total;
+  const afterV = model.afterV[index] ?? 0;
   const strideF = VIEW.strideLengthF * strideScale;
   const top = sprites ? SPRITE_TOP : DISC_TOP;
   const bottom = sprites ? SPRITE_BOTTOM : DISC_BOTTOM;
@@ -711,11 +712,12 @@ function RunnerMarker({
         p = sampleAt(pos, times, total, false) + vLine * (now - total);
         phase = p / strideF + phaseOffset;
       } else {
-        // Past its own line: easing down from racing speed to a canter, the stride lengthening.
+        // Past its own line: easing down to a canter, the stride lengthening, from its own
+        // speed or that of a slower horse ahead in its lane (model.afterV), never through it.
         const tau = now - tLine;
-        p = model.distance_f + easedAfterLine(vLine, tau).dist;
+        p = model.distance_f + easedAfterLine(afterV, tau).dist;
         phase =
-          model.distance_f / strideF + phaseOffset + easedPhaseAfterLine(vLine, tau, strideScale);
+          model.distance_f / strideF + phaseOffset + easedPhaseAfterLine(afterV, tau, strideScale);
       }
     }
     // The discs' bob: tempo from speed, longer and heavier as energy goes.

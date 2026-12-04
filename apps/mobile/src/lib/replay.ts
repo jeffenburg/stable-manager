@@ -37,6 +37,8 @@ export const VIEW = {
   zoomFurlongs: 2,
   /** The photographer's flash as the leader crosses the line in a tight finish (4 Dec 2026). */
   photoFlashMs: 420,
+  /** Past the line, a horse pulls up no faster than those that crossed before it within this many slots. */
+  laneHoldSlots: 1,
   /** How fast the camera and the zoom ease toward their targets, per second. */
   cameraEase: 6,
   zoomEase: 3,
@@ -69,6 +71,12 @@ export interface ReplayModel {
   slot: number[][];
   /** Per runner, race time at which it crosses the line itself (the winner's is `total`). */
   lineTimes: number[];
+  /**
+   * Per runner, the speed it eases down from past the line: its own at the line, capped by
+   * that of every horse that crossed before it within a lane of it, so a fast finisher never
+   * runs through a slower horse ahead as the field pulls up (4 Dec 2026).
+   */
+  afterV: number[];
   /** When the last horse crosses the line. */
   last: number;
   /** Winner's time: the leader reaches the line at the last sample. */
@@ -106,18 +114,38 @@ export function replayModel(log: RaceLog): ReplayModel {
     (log.result.lengths_behind[1] ?? 0) <= VIEW.tightLengths;
   // Each runner reaches the line at its last-segment speed from where the winner's time left it.
   const total = times[S] ?? 0;
-  const lineTimes = pos.map((p) => {
+  const span = (times[S] ?? 0) - (times[S - 1] ?? 0);
+  const vLine = pos.map((p) => (span > 0 ? ((p[S] ?? 0) - (p[S - 1] ?? 0)) / span : 0));
+  const lineTimes = pos.map((p, i) => {
     const at = p[S] ?? 0;
-    const span = (times[S] ?? 0) - (times[S - 1] ?? 0);
-    const v = span > 0 ? (at - (p[S - 1] ?? 0)) / span : 0;
+    const v = vLine[i] ?? 0;
     return v > 0 ? total + Math.max(0, log.distance_f - at) / v : total;
   });
+  // Past the line each horse eases down on its own clock, so one crossing later and faster
+  // would run through a slower one ahead in its lane. Taken in the order they cross, each
+  // eases from no more than the speed of any horse before it within a lane: the eased
+  // distance grows with both speed and time past the line, so the order in a lane holds.
+  const afterV = [...vLine];
+  const crossing = pos
+    .map((_, i) => i)
+    .sort((a, b) => (lineTimes[a] ?? 0) - (lineTimes[b] ?? 0) || a - b);
+  for (let x = 0; x < crossing.length; x++) {
+    const i = crossing[x] as number;
+    const si = slot[i]?.[S] ?? 0;
+    for (let y = 0; y < x; y++) {
+      const j = crossing[y] as number;
+      if ((lineTimes[j] ?? 0) >= (lineTimes[i] ?? 0)) continue;
+      if (Math.abs((slot[j]?.[S] ?? 0) - si) <= VIEW.laneHoldSlots)
+        afterV[i] = Math.min(afterV[i] ?? 0, afterV[j] ?? 0);
+    }
+  }
   return {
     distance_f: log.distance_f,
     times,
     pos,
     slot,
     lineTimes,
+    afterV,
     last: Math.max(total, ...lineTimes),
     total,
     energy,

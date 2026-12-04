@@ -440,14 +440,25 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
           const heldClose = new Set<number>();
           // Nobody moves across a horse alongside it (4 Dec 2026): the slot of every runner
           // alongside, placed this furlong or not, is a wall on its side of this one. A horse
-          // wanting the rail with another on its inside stops outside that horse.
+          // wanting the rail with another on its inside stops outside that horse. Alongside
+          // means at any point in the furlong, since the replay draws the straight line
+          // between the boundaries: a pair that was close at the start, or whose order swapped
+          // (a pass), was alongside somewhere in between, and a horse behind and outside at one
+          // boundary and ahead and inside at the next would have cut straight through.
           let wallIn = -1;
           let wallOut = LATERAL_SLOTS;
           for (let j = 0; j < n; j++) {
             if (j === i) continue;
             const o = runners[j] as RunnerState;
             const alongside = Math.abs(posNow(i) - posNow(j)) / LENGTH_F <= ENGINE.alongsideLengths;
-            if (alongside) {
+            const swapped =
+              (posBefore(j) > posBefore(i) && posNow(j) < posNow(i)) ||
+              (posBefore(j) < posBefore(i) && posNow(j) > posNow(i));
+            const alongsideInFurlong =
+              alongside ||
+              swapped ||
+              Math.abs(posBefore(i) - posBefore(j)) / LENGTH_F <= ENGINE.alongsideLengths;
+            if (alongsideInFurlong) {
               if (o.slot < r.slot) wallIn = Math.max(wallIn, o.slot);
               else if (o.slot > r.slot) wallOut = Math.min(wallOut, o.slot);
             }
@@ -466,10 +477,7 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
             // other; a horse passed from another lane and now clear may share it (4 Dec 2026:
             // counting every passed horse as holding its lane boxed passers in and squeezed
             // them out across the horses beside them).
-            const passed =
-              ((posBefore(j) > posBefore(i) && posNow(j) < posNow(i)) ||
-                (posBefore(j) < posBefore(i) && posNow(j) > posNow(i))) &&
-              slotBefore(j) === slotBefore(i);
+            const passed = swapped && slotBefore(j) === slotBefore(i);
             if (alongside || passed) held.add(o.slot);
             if (passed || Math.abs(posNow(i) - posNow(j)) / LENGTH_F <= ENGINE.abreastLengths)
               heldClose.add(o.slot);

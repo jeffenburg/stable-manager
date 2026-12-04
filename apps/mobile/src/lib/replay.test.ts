@@ -136,6 +136,40 @@ describe("replayModel", () => {
     }
   });
 
+  it("past the line nobody runs through a horse ahead of it in or beside its lane", () => {
+    for (const log of [sprint, longer]) {
+      const m = replayModel(log);
+      const S = log.segments.length;
+      const n = m.pos.length;
+      const past = (i: number, now: number) => {
+        const tLine = m.lineTimes[i] ?? m.total;
+        if (now <= tLine) return Number.NEGATIVE_INFINITY;
+        return easedAfterLine(m.afterV[i] ?? 0, now - tLine).dist;
+      };
+      let pairs = 0;
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          if (i === j || (m.lineTimes[j] ?? 0) >= (m.lineTimes[i] ?? 0)) continue;
+          if (Math.abs((m.slot[i]?.[S] ?? 0) - (m.slot[j]?.[S] ?? 0)) > VIEW.laneHoldSlots)
+            continue;
+          pairs++;
+          // j crossed first: at every moment after i crosses, j is still further past the line.
+          for (let tau = 0.05; tau <= VIEW.easeS + 2; tau += 0.25) {
+            const now = (m.lineTimes[i] ?? 0) + tau;
+            expect(past(j, now), `${j} ahead of ${i} at +${tau}s`).toBeGreaterThan(past(i, now));
+          }
+        }
+      }
+      expect(pairs).toBeGreaterThan(0);
+      // Nobody is sped up: the ease starts at or under the horse's own speed at the line.
+      for (let i = 0; i < n; i++) {
+        expect(m.afterV[i] ?? 0).toBeLessThanOrEqual(
+          speedAt(m.pos[i] ?? [], m.times, m.total) + 1e-9,
+        );
+      }
+    }
+  });
+
   it("counts boundaries passed and furlongs left as the race unfolds", () => {
     const m = replayModel(longer);
     expect(boundariesPassed(m.times, 0)).toBe(0);

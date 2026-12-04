@@ -258,9 +258,13 @@ describe("simulateRace", () => {
       for (let k = 1; k < S; k++) {
         for (let i = 0; i < n; i++) {
           for (let j = i + 1; j < n; j++) {
-            // Alongside at this boundary (within the engine's length and a half).
-            if (Math.abs(at(log.position, i, k) - at(log.position, j, k)) / LENGTH_F > 1.5)
-              continue;
+            // Alongside at some point in the furlong (within the engine's length and a half at
+            // either boundary, or one passed the other), since the replay draws the straight
+            // line between the boundaries.
+            const dNow = (at(log.position, i, k) - at(log.position, j, k)) / LENGTH_F;
+            const dBefore = (at(log.position, i, k - 1) - at(log.position, j, k - 1)) / LENGTH_F;
+            const swapped = Math.sign(dNow) !== Math.sign(dBefore);
+            if (!swapped && Math.abs(dNow) > 1.5 && Math.abs(dBefore) > 1.5) continue;
             const before = at(log.slot, i, k - 1) - at(log.slot, j, k - 1);
             const after = at(log.slot, i, k) - at(log.slot, j, k);
             if (before === 0) continue;
