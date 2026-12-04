@@ -10,6 +10,8 @@ interface RacecardRowProps {
   name: string;
   /** Jockey, age and sex, last run. Pass nodes to colour a claim. */
   subtitle: ReactNode;
+  /** The price as the market writes it, with F/JF/CF for the favourite; omitted when there is no market. */
+  odds?: string | null;
   /** Official rating; "—" when the horse has none. */
   or: number | null;
   /** Weight as "9-7"; empty before weights are published. */
@@ -27,6 +29,7 @@ export function RacecardRow({
   leading,
   name,
   subtitle,
+  odds,
   or,
   weight,
   draw,
@@ -69,6 +72,18 @@ export function RacecardRow({
         </DisplayText>
         <View style={styles.subtitle}>{subtitle}</View>
       </View>
+      {odds !== undefined ? (
+        <DisplayText
+          size={type.numberSm}
+          weight={700}
+          align="center"
+          color={odds?.endsWith("F") ? colors.accent : colors.textSoft}
+          style={styles.odds}
+          numberOfLines={1}
+        >
+          {odds ?? ""}
+        </DisplayText>
+      ) : null}
       <DisplayText size={type.numberMd} weight={700} align="center" style={styles.or}>
         {or === null ? "—" : String(or)}
       </DisplayText>
@@ -90,10 +105,17 @@ interface RacecardHeaderProps {
   onSort?: (key: RacecardHeaderKey) => void;
   /** Leave room for the silks column. */
   hasLeading?: boolean;
+  /** The odds column sits before OR. */
+  hasOdds?: boolean;
 }
 
 /** The column labels above the rows; the numeric ones sort on tap when `onSort` is given. */
-export function RacecardHeader({ sort = null, onSort, hasLeading = false }: RacecardHeaderProps) {
+export function RacecardHeader({
+  sort = null,
+  onSort,
+  hasLeading = false,
+  hasOdds = false,
+}: RacecardHeaderProps) {
   const head = (key: RacecardHeaderKey, label: string, style: object) => {
     const active = sort?.key === key ? sort.dir : null;
     return (
@@ -117,6 +139,11 @@ export function RacecardHeader({ sort = null, onSort, hasLeading = false }: Race
       {head("number", "No", styles.number)}
       {hasLeading ? <View style={styles.leading} /> : null}
       <Label style={styles.text}>Runner · jockey</Label>
+      {hasOdds ? (
+        <Label align="center" color={colors.muted} style={styles.odds}>
+          Odds
+        </Label>
+      ) : null}
       {head("mark", "OR", styles.or)}
       {head("weight", "Wt", styles.weight)}
       {head("draw", "Dr", styles.draw)}
@@ -148,6 +175,7 @@ const styles = StyleSheet.create({
   leading: { width: 28, alignItems: "center" },
   text: { flex: 1, minWidth: 0 },
   subtitle: { flexDirection: "row", flexWrap: "wrap", marginTop: 1 },
+  odds: { width: 46 },
   or: { width: 34 },
   weight: { width: 40 },
   draw: { width: 28 },

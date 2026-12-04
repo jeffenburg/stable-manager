@@ -5,6 +5,7 @@ import {
   describeGoing,
   describeTrip,
   formatDistance,
+  formatOdds,
   formFor,
   type Horse,
   horseEarnings,
@@ -184,7 +185,8 @@ export function FormTab({ horse, world, ours }: { horse: Horse; world: World; ou
               </BodyText>
               <Caption numberOfLines={2}>
                 {placingWords(run.position, run.runners)}
-                {run.position > 1 ? `, ${run.lengths_behind.toFixed(1)}L` : ""} · {run.phrase}
+                {run.position > 1 ? `, ${run.lengths_behind.toFixed(1)}L` : ""}
+                {run.sp ? ` · ${formatOdds(run.sp)}` : ""} · {run.phrase}
               </Caption>
               {ours && run.staff_note ? (
                 <Caption color={colors.textSoft} style={styles.note}>

@@ -24,6 +24,7 @@ import {
   jsonb,
   pgTable,
   primaryKey,
+  real,
   text,
 } from "drizzle-orm/pg-core";
 import { worldId } from "./common";
@@ -177,6 +178,8 @@ export const run = pgTable(
     staff_note: text("staff_note"),
     /** The stewards noted the running (DESIGN.md §9). */
     stewards_flag: boolean("stewards_flag").notNull().default(false),
+    /** Starting price as a decimal; null for runs before the market existed. */
+    sp: real("sp"),
   },
   (t) => [
     primaryKey({ columns: [t.world_id, t.id] }),

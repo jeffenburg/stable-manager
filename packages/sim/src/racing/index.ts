@@ -98,6 +98,17 @@ export {
   shiftMorale,
   yardMood,
 } from "./morale";
+export {
+  favouriteOf,
+  formatOdds,
+  LADDER,
+  ladderPrice,
+  type MarketRunner,
+  marketFor,
+  ODDS,
+  oddsWords,
+  type Price,
+} from "./odds";
 export { phraseFor } from "./phrases";
 export {
   FIT,

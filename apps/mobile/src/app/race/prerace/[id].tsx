@@ -405,6 +405,12 @@ function Disc({ row, world }: { row: RacecardRow; world: World }) {
       >
         {row.horse.name}
       </Caption>
+      {row.price ? (
+        <Caption align="center" color={row.price.favourite ? colors.accent : colors.textSoft}>
+          {row.price.fraction}
+          {row.price.favourite ? ` ${row.price.favourite}` : ""}
+        </Caption>
+      ) : null}
     </View>
   );
 }

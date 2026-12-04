@@ -224,5 +224,7 @@ export const RunSchema = z.strictObject({
   stewards_flag: z.boolean().default(false),
   /** The moment's weight, for runs of ours; absent for the AI yards' runs and older saves. */
   moment: MomentSchema.optional(),
+  /** Starting price as a decimal (7/2 is 4.5): the market at the off (DESIGN.md §7; 4 Dec 2026). Absent for older saves. */
+  sp: z.number().positive().optional(),
 });
 export type Run = z.infer<typeof RunSchema>;

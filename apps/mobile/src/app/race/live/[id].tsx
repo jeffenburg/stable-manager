@@ -1,7 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import {
   formatLengths,
+  formatOdds,
   isoWeekday,
+  marketFor,
   marksPassed,
   raceCommentary,
   runnerStatus,
@@ -112,6 +114,27 @@ export default function LiveRaceScreen() {
       if (h && (h.stable_id === playerStableId || h.id === preview?.ours)) ours.add(i);
     });
     const runs = world.runs.filter((r) => r.race_id === id);
+    // The starting prices: from the runs once the race is run; for a preview, the market now.
+    const market =
+      runs.length === 0
+        ? marketFor(
+            world,
+            ctx.race,
+            ctx.course,
+            ctx.going,
+            log.runners.map((hid) => ({
+              horse_id: hid,
+              weight_lb: null,
+              jockey_id: preview?.jockeys[hid] ?? null,
+            })),
+          )
+        : [];
+    const sps = log.runners.map(
+      (hid) =>
+        runs.find((r) => r.horse_id === hid)?.sp ??
+        market.find((p) => p.horse_id === hid)?.decimal ??
+        null,
+    );
     const jockeys = log.runners.map((hid) => {
       const run = runs.find((r) => r.horse_id === hid);
       const jockeyId = run?.jockey_person ?? preview?.jockeys[hid];
@@ -136,7 +159,7 @@ export default function LiveRaceScreen() {
       ),
       ours: ours.has(i),
     }));
-    return { ctx, log, horses, names, ours, runs, jockeys, commentary, model, viewRunners };
+    return { ctx, log, horses, names, ours, runs, jockeys, commentary, model, viewRunners, sps };
   }, [world, id, playerStableId, storedLog, preview]);
 
   const S = data?.log.segments.length ?? 1;
@@ -217,7 +240,7 @@ export default function LiveRaceScreen() {
     );
   }
 
-  const { ctx, log, names, ours, runs, horses, commentary, model, viewRunners } = data;
+  const { ctx, log, names, ours, runs, horses, commentary, model, viewRunners, sps } = data;
   const { race, track, course } = ctx;
   // The weightiest moment among our runs (DESIGN.md §12): a career day outranks a big day, a blow last.
   const ourMoment = (() => {
@@ -438,6 +461,7 @@ export default function LiveRaceScreen() {
         silks={viewRunners.map((r) => r.silks)}
         jockeys={data.jockeys}
         ours={ours}
+        sp={sps}
         prizes={prizeBreakdown(race.prize_fund, ctx.jurisdiction.rules.prize_distribution).map(
           (x) => x.amount,
         )}
@@ -491,6 +515,7 @@ export default function LiveRaceScreen() {
           time={log.result.time_s}
           sectionals={log.result.sectionals_s}
           jockeys={data.jockeys}
+          sp={sps}
           runsByHorse={new Map(runs.map((r) => [r.horse_id, r]))}
           horseIds={log.runners}
           prizes={prizeBreakdown(race.prize_fund, ctx.jurisdiction.rules.prize_distribution).map(
@@ -612,11 +637,14 @@ function ResultPanel({
   time,
   sectionals,
   jockeys,
+  sp,
   runsByHorse,
   horseIds,
   prizes,
 }: {
   order: readonly number[];
+  /** Starting price per runner index, as a decimal; null when the market has none. */
+  sp: readonly (number | null)[];
   /** Prize money by finishing place, gross, from the jurisdiction's table. */
   prizes: readonly number[];
   lengths: readonly number[];
@@ -680,7 +708,13 @@ function ResultPanel({
                 >
                   {names[runner]}
                 </DisplayText>
-                {jockeys[runner] ? <Caption numberOfLines={1}>{jockeys[runner]}</Caption> : null}
+                {jockeys[runner] || sp[runner] ? (
+                  <Caption numberOfLines={1}>
+                    {jockeys[runner]}
+                    {jockeys[runner] && sp[runner] ? " · " : ""}
+                    {sp[runner] ? formatOdds(sp[runner] as number) : ""}
+                  </Caption>
+                ) : null}
                 {phrases[runner] ? (
                   <BodyText size={12} italic color={colors.muted} numberOfLines={2}>
                     {phrases[runner]}

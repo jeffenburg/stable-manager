@@ -1,4 +1,4 @@
-import { formatLengths, type MomentRecord, type SilksSpec } from "@stable/sim";
+import { formatLengths, formatOdds, type MomentRecord, type SilksSpec } from "@stable/sim";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, ZoomIn } from "react-native-reanimated";
 import { formatMoney } from "../../lib/format";
@@ -25,6 +25,7 @@ export function ResultFlash({
   jockeys,
   ours,
   prizes,
+  sp,
   moment,
   momentHorse,
 }: {
@@ -40,6 +41,8 @@ export function ResultFlash({
   jockeys: readonly string[];
   ours: ReadonlySet<number>;
   prizes: readonly number[];
+  /** Starting price per runner index as a decimal; the winner's is shown. */
+  sp?: readonly (number | null)[];
   /** The weightiest moment among our runners (DESIGN.md §12), and whose it was. */
   moment?: MomentRecord | null;
   momentHorse?: string;
@@ -96,7 +99,13 @@ export function ResultFlash({
                   >
                     {winner + 1}. {names[winner]}
                   </DisplayText>
-                  {jockeys[winner] ? <Caption>{jockeys[winner]}</Caption> : null}
+                  {jockeys[winner] || sp?.[winner] ? (
+                    <Caption>
+                      {jockeys[winner]}
+                      {jockeys[winner] && sp?.[winner] ? " · " : ""}
+                      {sp?.[winner] ? `SP ${formatOdds(sp[winner] as number)}` : ""}
+                    </Caption>
+                  ) : null}
                   {(prizes[0] ?? 0) > 0 ? (
                     <Caption color={colors.good}>{formatMoney(prizes[0] ?? 0)}</Caption>
                   ) : null}

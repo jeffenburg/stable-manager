@@ -11,6 +11,7 @@ import { claimAfterRace } from "./market";
 import { yardVoice } from "./messages";
 import { type MomentTier, momentFor } from "./moment";
 import { applyResultMorale } from "./morale";
+import { marketFor } from "./odds";
 import { surfaceFamily } from "./rating";
 import { applyResultReputation } from "./reputation";
 import { applyStewards, nonTrierFlag } from "./stewards";
@@ -113,6 +114,20 @@ export function runRace(
   const setup = setupFromEntries(world, race);
   if (!setup) return null;
   const log = simulateRace(setup, `${world.seed}/run`);
+  // The market at the off: the starting price each runner is returned at.
+  const spByHorse = new Map(
+    marketFor(
+      world,
+      race,
+      setup.course,
+      setup.going,
+      setup.runners.map((r) => ({
+        horse_id: r.horse_id,
+        weight_lb: r.weight_lb,
+        jockey_id: r.jockey_id,
+      })),
+    ).map((p) => [p.horse_id, p.decimal]),
+  );
   const rng = createRng(`${world.seed}/learn:${race.id}`);
   const fixture = world.fixtures.find((f) => f.id === race.fixture_id);
   const track = world.tracks.find((t) => t.id === race.track_id);
@@ -203,6 +218,7 @@ export function runRace(
       fitness_change: round1(fitnessAfter - horse.state.fitness),
       staff_note: note,
       stewards_flag: false,
+      sp: spByHorse.get(horse.id),
     });
     if (world.player_stable_id !== null && entry.stable_id === world.player_stable_id) {
       ourIds.push(horse.id);

@@ -79,6 +79,12 @@ import {
  * day; once it is run the card offers the Result first and "Watch again" for the replay
  * (3 Dec 2026: it used to say "Go racing" after a race the player had just watched).
  */
+/** "7/2", "5/4 F": the price as the card shows it. */
+function priceLabel(price: { fraction: string; favourite: string | null } | null): string | null {
+  if (!price) return null;
+  return price.favourite ? `${price.fraction} ${price.favourite}` : price.fraction;
+}
+
 export default function RaceScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -322,6 +328,7 @@ export default function RaceScreen() {
           <Pane>
             <RacecardHeader
               hasLeading
+              hasOdds
               sort={sort}
               onSort={(key) => setSort((s) => nextRacecardSort(s, key))}
             />
@@ -348,6 +355,7 @@ export default function RaceScreen() {
                     {ageSex(row.horse, fixture.date)}
                   </Caption>
                 }
+                odds={priceLabel(row.price)}
                 or={row.mark}
                 weight={row.weight_lb === null ? "" : formatWeight(row.weight_lb)}
                 draw={row.draw}

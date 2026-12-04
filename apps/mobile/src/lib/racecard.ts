@@ -8,11 +8,14 @@ import {
   type Fixture,
   forecastGoing,
   formatDistance,
+  formatOdds,
   type GoingIndex,
   goingFactor,
   type Horse,
   type Jockey,
   type Jurisdiction,
+  marketFor,
+  type Price,
   type Race,
   staffOpinion,
   type Track,
@@ -44,6 +47,8 @@ export interface RacecardRow {
   /** The jockey's claim in lb where it applies; 0 otherwise. */
   claim: number;
   ours: boolean;
+  /** The market's price (DESIGN.md §7): the forecast before the race, the SP once run; null when there is none. */
+  price: Price | null;
 }
 
 export type RacecardSortKey = "number" | "mark" | "weight" | "draw";
@@ -124,7 +129,7 @@ export function racecardRows(
   const horses = new Map(world.horses.map((h) => [h.id, h]));
   const people = new Map(world.people.map((p) => [p.id, p]));
   const declared = race.status === "declared" || race.status === "run";
-  const rows = activeEntries(world, race.id)
+  const rows: Omit<RacecardRow, "price">[] = activeEntries(world, race.id)
     .filter((e) => !declared || e.declared)
     .flatMap((entry) => {
       const horse = horses.get(entry.horse_id);
@@ -150,7 +155,52 @@ export function racecardRows(
       ? (b.weight_lb ?? 0) - (a.weight_lb ?? 0) || a.horse.id.localeCompare(b.horse.id)
       : (b.mark ?? -1) - (a.mark ?? -1) || a.horse.id.localeCompare(b.horse.id),
   );
-  return rows.map((r, i) => ({ ...r, number: i + 1 }));
+  const numbered = rows.map((r, i) => ({ ...r, number: i + 1 }));
+  return numbered.map((r, i) => ({ ...r, price: pricesFor(world, race, numbered)[i] ?? null }));
+}
+
+/** The price against each row: the SP from the run once the race is run, else the market now. */
+function pricesFor(
+  world: World,
+  race: Race,
+  rows: readonly Omit<RacecardRow, "price">[],
+): (Price | null)[] {
+  if (rows.length === 0) return [];
+  if (race.status === "run") {
+    const runs = world.runs.filter((r) => r.race_id === race.id);
+    const sps = rows.map((row) => runs.find((r) => r.horse_id === row.horse.id)?.sp ?? null);
+    const known = sps.filter((x): x is number => x !== null);
+    const shortest = known.length > 0 ? Math.min(...known) : null;
+    const atTop = known.filter((x) => x === shortest).length;
+    const tag = atTop === 1 ? "F" : atTop === 2 ? "JF" : "CF";
+    const ranked = [...known].sort((a, b) => a - b);
+    return rows.map((row, i) => {
+      const sp = sps[i] ?? null;
+      if (sp === null) return null;
+      return {
+        horse_id: row.horse.id,
+        probability: 1 / sp,
+        decimal: sp,
+        fraction: formatOdds(sp),
+        favourite: sp === shortest ? tag : null,
+        rank: ranked.indexOf(sp) + 1,
+      };
+    });
+  }
+  const ctx = raceContext(world, race.id);
+  if (!ctx) return rows.map(() => null);
+  const prices = marketFor(
+    world,
+    race,
+    ctx.course,
+    ctx.going,
+    rows.map((row) => ({
+      horse_id: row.horse.id,
+      weight_lb: row.weight_lb,
+      jockey_id: row.jockey?.id ?? null,
+    })),
+  );
+  return rows.map((row) => prices.find((p) => p.horse_id === row.horse.id) ?? null);
 }
 
 /** "11 declared", "14 entered · declarations 25 Jun", "entries close 23 Jun". */
