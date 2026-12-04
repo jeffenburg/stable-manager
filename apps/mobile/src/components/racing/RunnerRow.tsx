@@ -82,9 +82,12 @@ export function RunnerRow({
           </>
         )}
       </View>
-      <DisplayText size={type.numberSm} weight={700} color={tone} align="right">
-        {runnerStateWords(state)}
-      </DisplayText>
+      {/* "Entered" goes without saying (4 Dec 2026); declared, balloted, today and results show. */}
+      {state.kind === "entered" ? null : (
+        <DisplayText size={type.numberSm} weight={700} color={tone} align="right">
+          {runnerStateWords(state)}
+        </DisplayText>
+      )}
     </Pressable>
   );
 }

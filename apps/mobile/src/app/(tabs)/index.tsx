@@ -197,7 +197,8 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  titleRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
+  // The weather sits level with the date at the very top (4 Dec 2026).
+  titleRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" },
   inbox: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
   inboxIcon: {
     width: 40,
