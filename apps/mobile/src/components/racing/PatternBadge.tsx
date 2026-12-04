@@ -56,7 +56,7 @@ export function PatternBadge({
         { backgroundColor: look.bg, borderColor: look.border },
       ]}
     >
-      {look.trophy ? (
+      {look.trophy && large ? (
         <Ionicons name="trophy" size={large ? 13 : 10} color={look.fg} style={styles.icon} />
       ) : null}
       <DisplayText size={size} weight={800} uppercase tracking={0.06} color={look.fg}>
@@ -77,6 +77,6 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     borderWidth: 1,
   },
-  large: { height: 22, paddingHorizontal: 8, gap: 5, borderRadius: 6, marginBottom: 4 },
+  large: { height: 24, paddingHorizontal: 8, gap: 5, borderRadius: 6 },
   icon: { marginTop: -1 },
 });

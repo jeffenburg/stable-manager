@@ -167,10 +167,17 @@ export default function PreRaceScreen() {
           >
             {formatShortDate(fixture.date)} · {race.off_time} · {shortTrackName(track.name)}
           </DisplayText>
-          <PatternBadge level={race.pattern_level} large />
-          <DisplayText size={type.screenTitleLong} weight={800} uppercase style={shadow.text}>
-            {raceTitle(race)}
-          </DisplayText>
+          <View style={styles.nameLine}>
+            <PatternBadge level={race.pattern_level} large />
+            <DisplayText
+              size={type.screenTitleLong}
+              weight={800}
+              uppercase
+              style={[shadow.text, styles.nameText]}
+            >
+              {raceTitle(race)}
+            </DisplayText>
+          </View>
           <BodyText size={type.row} color={colors.textSoft} style={[shadow.text, styles.subtitle]}>
             {distanceLabel(race)} · {rows.length} runners · going {goingShort(goingTerm(ctx))}
             {ctx.goingAnnounced ? " (declared)" : " (forecast)"}
@@ -450,6 +457,8 @@ function ordinalWord(n: number): string {
 }
 
 const styles = StyleSheet.create({
+  nameLine: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
+  nameText: { flexShrink: 1 },
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   back: { width: 44, height: 44, marginLeft: -12, alignItems: "center", justifyContent: "center" },
   titleText: { flex: 1, minWidth: 0 },
