@@ -16,6 +16,7 @@ interface RacecardRowProps {
   or: number | null;
   /** Weight as "9-7"; empty before weights are published. */
   weight: string;
+  /** The stall, shown in brackets after the name (4 Dec 2026, in place of a column); null before the draw. */
   draw: number | null;
   /** Our horse: accent name and a 10% orange tint. */
   ours?: boolean;
@@ -69,6 +70,11 @@ export function RacecardRow({
           numberOfLines={1}
         >
           {name}
+          {draw !== null ? (
+            <DisplayText size={type.numberMd} weight={700} color={colors.muted}>
+              {` (${draw})`}
+            </DisplayText>
+          ) : null}
         </DisplayText>
         <View style={styles.subtitle}>{subtitle}</View>
       </View>
@@ -89,9 +95,6 @@ export function RacecardRow({
       </DisplayText>
       <DisplayText size={type.numberMd} weight={700} align="center" style={styles.weight}>
         {weight}
-      </DisplayText>
-      <DisplayText size={type.numberMd} weight={700} align="center" style={styles.draw}>
-        {draw === null ? "" : String(draw)}
       </DisplayText>
     </Pressable>
   );
@@ -146,7 +149,6 @@ export function RacecardHeader({
       ) : null}
       {head("mark", "OR", styles.or)}
       {head("weight", "Wt", styles.weight)}
-      {head("draw", "Dr", styles.draw)}
     </View>
   );
 }
@@ -178,7 +180,6 @@ const styles = StyleSheet.create({
   odds: { width: 46 },
   or: { width: 34 },
   weight: { width: 40 },
-  draw: { width: 28 },
   ours: { backgroundColor: lines.ourTint },
   pressed: { backgroundColor: "rgba(255,255,255,0.04)" },
   last: { borderBottomWidth: 0 },

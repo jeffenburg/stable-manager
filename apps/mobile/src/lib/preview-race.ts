@@ -12,6 +12,8 @@ export interface PreviewRace {
   jockeys: Record<string, string>;
   /** A runner the live screen treats as ours, so our marker and lines can be checked (4 Dec 2026). */
   ours: string | null;
+  /** horse id → stall, so the live screen can show the draw after each name. */
+  draws: Record<string, number>;
   seed: string;
 }
 
@@ -54,11 +56,15 @@ export function previewRace(
     if (!setup || setup.runners.length < 6) continue;
     const log = simulateRace(setup, `preview:${seed}/race:${race.id}`);
     const jockeys: Record<string, string> = {};
-    for (const r of setup.runners) jockeys[r.horse_id] = r.jockey_id;
+    const draws: Record<string, number> = {};
+    for (const r of setup.runners) {
+      jockeys[r.horse_id] = r.jockey_id;
+      draws[r.horse_id] = r.draw;
+    }
     const ours = withOurs
       ? (log.runners[rng.fork(`ours:${attempt}`).int(0, log.runners.length - 1)] ?? null)
       : null;
-    return { raceId: race.id, log, jockeys, ours, seed };
+    return { raceId: race.id, log, jockeys, ours, draws, seed };
   }
   return null;
 }

@@ -404,6 +404,7 @@ function Disc({ row, world }: { row: RacecardRow; world: World }) {
         color={row.ours ? colors.accent : colors.muted}
       >
         {row.horse.name}
+        {row.draw !== null ? ` (${row.draw})` : ""}
       </Caption>
       {row.price ? (
         <Caption align="center" color={row.price.favourite ? colors.accent : colors.textSoft}>

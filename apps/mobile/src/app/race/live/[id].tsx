@@ -109,6 +109,14 @@ export default function LiveRaceScreen() {
     if (!ctx || !log) return null;
     const horses = log.runners.map((hid) => world.horses.find((h) => h.id === hid));
     const names = horses.map((h, i) => h?.name ?? `No ${i + 1}`);
+    // The draw in brackets after the name on every list (4 Dec 2026); the commentary keeps the bare name.
+    const draws = log.runners.map(
+      (hid) =>
+        world.entries.find((e) => e.race_id === id && e.horse_id === hid)?.drawn ??
+        preview?.draws?.[hid] ??
+        null,
+    );
+    const labels = names.map((n, i) => (draws[i] ? `${n} (${draws[i]})` : n));
     const ours = new Set<number>();
     horses.forEach((h, i) => {
       if (h && (h.stable_id === playerStableId || h.id === preview?.ours)) ours.add(i);
@@ -159,7 +167,20 @@ export default function LiveRaceScreen() {
       ),
       ours: ours.has(i),
     }));
-    return { ctx, log, horses, names, ours, runs, jockeys, commentary, model, viewRunners, sps };
+    return {
+      ctx,
+      log,
+      horses,
+      names,
+      labels,
+      ours,
+      runs,
+      jockeys,
+      commentary,
+      model,
+      viewRunners,
+      sps,
+    };
   }, [world, id, playerStableId, storedLog, preview]);
 
   const S = data?.log.segments.length ?? 1;
@@ -240,7 +261,7 @@ export default function LiveRaceScreen() {
     );
   }
 
-  const { ctx, log, names, ours, runs, horses, commentary, model, viewRunners, sps } = data;
+  const { ctx, log, names, labels, ours, runs, horses, commentary, model, viewRunners, sps } = data;
   const { race, track, course } = ctx;
   // The weightiest moment among our runs (DESIGN.md §12): a career day outranks a big day, a blow last.
   const ourMoment = (() => {
@@ -457,7 +478,7 @@ export default function LiveRaceScreen() {
         title={`${patternWord(race.pattern_level) ? `${patternWord(race.pattern_level)} · ` : ""}${shortTrackName(track.name)} · ${distanceLabel(race)} · ${raceTitle(race)}`}
         order={log.result.order}
         lengths={log.result.lengths_behind}
-        names={names}
+        names={labels}
         silks={viewRunners.map((r) => r.silks)}
         jockeys={data.jockeys}
         ours={ours}
@@ -509,7 +530,7 @@ export default function LiveRaceScreen() {
         <ResultPanel
           order={log.result.order}
           lengths={log.result.lengths_behind}
-          names={names}
+          names={labels}
           ours={ours}
           phrases={log.phrases}
           time={log.result.time_s}
@@ -572,7 +593,7 @@ export default function LiveRaceScreen() {
                       color={mine ? colors.accent : colors.text}
                       numberOfLines={1}
                     >
-                      {o.runner + 1}. {names[o.runner]}
+                      {o.runner + 1}. {labels[o.runner]}
                     </DisplayText>
                     {showEnergy ? (
                       <View style={styles.energyTrack}>
