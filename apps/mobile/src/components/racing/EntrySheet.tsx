@@ -1,4 +1,4 @@
-import { eligibilityContext, type Horse, isEligible } from "@stable/sim";
+import { eligibilityContext, type Horse, isEligible, type SilksSpec, silksFor } from "@stable/sim";
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -19,9 +19,12 @@ import {
   lines,
   NumberText,
   Pane,
+  Pill,
   space,
   type,
+  typeColors,
 } from "../../ui";
+import { Silks } from "../Silks";
 
 interface EntrySheetProps {
   ctx: RaceContext;
@@ -177,17 +180,27 @@ export function EntrySheet({ ctx, fee, entered, visible, onClose }: EntrySheetPr
                     i === rows.length - 1 && styles.last,
                   ]}
                 >
+                  {/* The silks and the type chip (4 Dec 2026): the horse at a glance, as on the Yard. */}
+                  <View style={[styles.silks, !can && styles.faded]}>
+                    {world && silksFor(world, horse) ? (
+                      <Silks spec={silksFor(world, horse) as SilksSpec} size={26} framed={false} />
+                    ) : null}
+                  </View>
                   <View style={styles.text}>
-                    <DisplayText
-                      size={type.numberMd}
-                      weight={700}
-                      color={can ? colors.text : colors.muted}
-                      numberOfLines={1}
-                    >
-                      {horse.name}
-                    </DisplayText>
+                    <View style={styles.nameRow}>
+                      <DisplayText
+                        size={type.numberMd}
+                        weight={700}
+                        color={can ? colors.text : colors.muted}
+                        numberOfLines={1}
+                        style={styles.name}
+                      >
+                        {horse.name}
+                      </DisplayText>
+                      <Pill label={typeCode(horse)} color={typeColors[typeCode(horse)]} />
+                    </View>
                     <Caption numberOfLines={2}>
-                      {ageSex(horse, currentDate)} · {typeCode(horse)}
+                      {ageSex(horse, currentDate)}
                       {result.eligible ? "" : ` · ${result.reasons.join(", ")}`}
                     </Caption>
                   </View>
@@ -245,6 +258,10 @@ const styles = StyleSheet.create({
     borderBottomColor: lines.row,
   },
   text: { flex: 1, minWidth: 0 },
+  silks: { width: 28, alignItems: "center" },
+  faded: { opacity: 0.45 },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  name: { flexShrink: 1 },
   mark: { width: 30 },
   status: { width: 56 },
   pressed: { backgroundColor: "rgba(255,255,255,0.04)" },
