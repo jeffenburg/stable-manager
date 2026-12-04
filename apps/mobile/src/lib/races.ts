@@ -156,7 +156,7 @@ export function upcomingRaces(
   for (const race of world.races) {
     const fixture = fixtures.get(race.fixture_id);
     const track = tracks.get(race.track_id);
-    if (!fixture || !track || fixture.date < from) continue;
+    if (!fixture || !track || fixture.date < from || race.status === "abandoned") continue;
     const eligibleIds = horses
       .filter((h) => isEligible(h, race, { raceDate: fixture.date, patternWinners }).eligible)
       .map((h) => h.id);

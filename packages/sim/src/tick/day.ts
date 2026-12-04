@@ -9,6 +9,7 @@ import {
   playerDayMoney,
 } from "../money/money";
 import { settleArrears } from "../money/owners";
+import { abandonFixtures } from "../racing/abandon";
 import { closeEntries, type DayEvent, declareRunners } from "../racing/entries";
 import { followedDeclared } from "../racing/following";
 import { handicapperDay } from "../racing/handicapper";
@@ -86,6 +87,11 @@ export function tickDay(world: World): DayTick {
       if (declared.event) w = followedDeclared(w, race.id, date);
     }
   }
+  // The morning inspection (DESIGN.md §4): a waterlogged or frozen turf meeting is lost,
+  // its races abandoned and every entry fee refunded.
+  const inspected = abandonFixtures(w, date, flow);
+  w = inspected.world;
+  events.push(...inspected.events);
   // Tuesday: the handicapper reassesses everything that has run since last week
   // (DESIGN.md §7), before today's racing so a Tuesday run waits for next week.
   // Targets (DESIGN.md §6 "Aim at"): drop those gone by or missed, remind before entries close.

@@ -1,5 +1,14 @@
 // Racing rules that read the public record: eligibility, weights, entries and
 // declarations, and the engine itself.
+
+export {
+  ABANDON,
+  ABANDON_WORDS,
+  type AbandonedEvent,
+  type AbandonReason,
+  abandonFixtures,
+  abandonReason,
+} from "./abandon";
 export {
   type CommentaryLine,
   commentaryMarks,

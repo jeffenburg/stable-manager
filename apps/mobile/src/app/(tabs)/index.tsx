@@ -11,6 +11,7 @@ import { formatMoneyCompact, formatShortDate, seasonWeek } from "../../lib/forma
 import { meetingLine, nextMeeting } from "../../lib/meetings";
 import { upcomingRunners } from "../../lib/runners";
 import { aimedRaces } from "../../lib/targets";
+import { dayWeather, goingLine } from "../../lib/weather";
 import { usePlayerHorses, usePlayerStable } from "../../state/selectors";
 import { useWorldStore } from "../../state/world-store";
 import {
@@ -48,6 +49,10 @@ export default function HomeScreen() {
     for (const r of world.runs) if (last === null || r.date > last) last = r.date;
     return last ? paperPieces(world, last).length : 0;
   }, [world]);
+
+  // The day's weather and going in a line (DESIGN.md §14; brief 6.3b §5).
+  const weather = useMemo(() => (world ? dayWeather(world, world.current_date) : null), [world]);
+  const going = useMemo(() => (world ? goingLine(world, world.current_date) : ""), [world]);
 
   const today = useMemo(() => {
     if (!world) return { meetings: 0, races: 0, open: 0 };
@@ -112,6 +117,16 @@ export default function HomeScreen() {
           { value: String(Math.round(stable.reputation)), label: "Reputation" },
         ]}
       />
+
+      {weather ? (
+        <View style={styles.weatherRow}>
+          <Ionicons name={weather.icon} size={16} color={colors.textSoft} />
+          <Caption color={colors.textSoft} numberOfLines={1} style={styles.weatherText}>
+            {weather.line}
+            {going ? ` · ${going}` : ""}
+          </Caption>
+        </View>
+      ) : null}
 
       <SectionHeader
         title="Entries"
@@ -212,5 +227,7 @@ const styles = StyleSheet.create({
   emptyRow: { padding: 14 },
   more: { paddingHorizontal: 10, paddingVertical: 6 },
   paperLine: { paddingHorizontal: 4, paddingVertical: 2 },
+  weatherRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4 },
+  weatherText: { flex: 1 },
   hint: { paddingHorizontal: 2 },
 });

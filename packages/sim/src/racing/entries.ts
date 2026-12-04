@@ -20,6 +20,7 @@ import { addDays, dayNumber } from "../time/date";
 import type { DevelopmentEvent } from "../training/development";
 import type { TrainingEvent } from "../training/regimes";
 import type { TargetsEvent } from "../training/target";
+import type { AbandonedEvent } from "./abandon";
 import { eligibilityContext, isEligible } from "./eligibility";
 import { shuffle, typicalFieldSize } from "./field";
 import { forecastGoing } from "./going";
@@ -65,7 +66,8 @@ export type DayEvent =
   | MarksEvent
   | DevelopmentEvent
   | MarketEvent
-  | TargetsEvent;
+  | TargetsEvent
+  | AbandonedEvent;
 
 export type EnterResult = { ok: true; world: World; entry: Entry } | { ok: false; reason: string };
 

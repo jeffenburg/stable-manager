@@ -1,4 +1,5 @@
 import { formatDistance } from "../generate/calendar";
+import { abandonReason } from "../racing/abandon";
 import { formatLengths } from "../racing/commentary";
 import { parSpeed } from "../racing/engine";
 import { isFollowed } from "../racing/following";
@@ -31,7 +32,8 @@ export type PieceKind =
   | "big_sale"
   | "our_losing_run"
   | "shock_result"
-  | "beaten_favourite";
+  | "beaten_favourite"
+  | "abandoned";
 
 export interface PaperPiece {
   id: string;
@@ -276,6 +278,47 @@ const BEATEN_FAV_BODY: readonly Tmpl[] = [
     `The favourite ${f.fav?.name} (${f.fav?.sp}) was beaten ${ordinalWord(f.fav?.position ?? 4)} of ${f.runners} in the ${f.race.name}, and ${f.fav?.yard} left ${f.short} a quieter yard than it arrived. ${f.winner} beat ${f.second} by ${f.margin} and took ${f.prize}.`,
 ];
 
+interface LostFacts {
+  short: string;
+  name: string;
+  races: number;
+  weekday: string;
+  meeting: string | null;
+}
+type LostTmpl = (f: LostFacts) => string;
+const WATER_HEAD: readonly LostTmpl[] = [
+  (f) => `${f.short} lost to the rain`,
+  (f) => `Waterlogged: no racing at ${f.short}`,
+  (f) => `${f.short} under water, card abandoned`,
+  (f) => `The rain wins at ${f.short}`,
+];
+const WATER_BODY: readonly LostTmpl[] = [
+  (f) =>
+    `${f.name} was abandoned after a morning inspection, the course waterlogged after a night of heavy rain. The ${f.races}-race card is lost and the entry fees go back to the yards. The clerk said he had seen worse, but not recently.`,
+  (f) =>
+    `No racing at ${f.short} on ${f.weekday}: the stewards walked the course at eight and found standing water on the bends. ${f.races} races off${f.meeting ? `, and with them a day of the ${f.meeting}` : ""}. Fees are refunded; the horses go home unraced.`,
+  (f) =>
+    `The flat does not lose many days to the weather, which made the news from ${f.short} all the stranger: waterlogged, inspected, abandoned. The trainers who had travelled overnight were philosophical in the way trainers are when they cannot do anything about it.`,
+  (f) =>
+    `${f.short} called it off at the first inspection. The ground had taken more rain than it could drain and the ${f.races} races are not being rescheduled. Somewhere a horse that wanted it soft will be very disappointed.`,
+];
+const FROST_HEAD: readonly LostTmpl[] = [
+  (f) => `Frost claims ${f.short}`,
+  (f) => `${f.short} off: the ground is frozen`,
+  (f) => `No racing at ${f.short} after a hard frost`,
+  (f) => `${f.short} abandoned, frost in the ground`,
+];
+const FROST_BODY: readonly LostTmpl[] = [
+  (f) =>
+    `A hard frost overnight left the ground at ${f.short} unraceable and the ${f.races}-race card was abandoned after an inspection at first light. It is rare on the flat. The all-weather, as ever, carried on regardless.`,
+  (f) =>
+    `${f.name} lost its meeting to the frost. The clerk had covers down on the home straight but the bends were rock hard, and nobody was going to argue with a thermometer reading below zero. Fees go back to the yards.`,
+  (f) =>
+    `The season was supposed to be over before the frosts came. ${f.short} found out otherwise on ${f.weekday}: frozen at dawn, abandoned by nine, ${f.races} races lost.`,
+  (f) =>
+    `No racing at ${f.short}, where the ground was frozen solid at the morning inspection. The horses that had made the journey went home again; the ones that had not will be glad they stayed.`,
+];
+
 /** "second", "third", "ninth"; past twelve, "13th". */
 export function ordinalWord(n: number): string {
   const words = [
@@ -501,7 +544,9 @@ export function paperPieces(world: World, date: IsoDate): PaperPiece[] {
     if (r.date !== date) continue;
     byRace.set(r.race_id, [...(byRace.get(r.race_id) ?? []), r]);
   }
-  if (byRace.size === 0) return [];
+  // Meetings lost today (DESIGN.md §4): a line each, and a paper even when nothing ran.
+  const lost = world.fixtures.filter((f) => f.date === date && f.abandoned);
+  if (byRace.size === 0 && lost.length === 0) return [];
   const rng = createRng(`${world.seed}/paper:${date}`);
   const candidates: PaperPiece[] = [];
   const firstRunToday = (horseId: string) =>
@@ -662,6 +707,33 @@ export function paperPieces(world: World, date: IsoDate): PaperPiece[] {
   if (favPieces.length > 1) {
     const keep = [...favPieces].sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id))[0];
     for (const c of favPieces) if (c !== keep) candidates.splice(candidates.indexOf(c), 1);
+  }
+  for (const f of lost) {
+    const track = world.tracks.find((t) => t.id === f.track_id);
+    const name = track?.name ?? "the course";
+    const short = name.replace(/ \(.*\)$/, "").replace(/ Park$/, "");
+    const courses = track
+      ? [...new Set(world.races.filter((r) => r.fixture_id === f.id).map((r) => r.course_id))]
+          .map((id) => track.courses.find((c) => c.id === id))
+          .filter((c): c is NonNullable<typeof c> => c !== undefined)
+      : [];
+    const reason = abandonReason(f, courses) ?? "waterlogged";
+    const races = world.races.filter((r) => r.fixture_id === f.id).length;
+    const arng = rng.fork(`lost:${f.id}`);
+    const facts = { short, name, races, weekday: day.weekday, meeting: f.meeting_name ?? null };
+    candidates.push({
+      id: `${f.id}/abandoned`,
+      kind: "abandoned",
+      kicker: `Abandoned · ${short}`,
+      headline: pick(arng.fork("h"), reason === "frost" ? FROST_HEAD : WATER_HEAD)(facts),
+      dateline: `${short}, ${day.weekday}`,
+      body: pick(arng.fork("b"), reason === "frost" ? FROST_BODY : WATER_BODY)(facts),
+      horse_id: null,
+      race_id: world.races.find((r) => r.fixture_id === f.id)?.id ?? null,
+      stable_id: null,
+      weight: 2.5 + (f.meeting_name ? 3 : 0),
+      ours: false,
+    });
   }
   candidates.push(...extraPieces(day, rng.fork("extra"), byRace));
   const previews = previewPieces(world, date);

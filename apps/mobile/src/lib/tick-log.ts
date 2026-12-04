@@ -93,6 +93,18 @@ export function tickLogLines(world: World, events: readonly DayEvent[]): TickLog
     }
   }
 
+  // Meetings lost to the weather (DESIGN.md §4).
+  for (const e of events) {
+    if (e.type !== "abandoned") continue;
+    lines.push(
+      `Abandoned: ${tracks.get(e.track_id) ?? "a meeting"} (${e.reason === "frost" ? "frost" : "waterlogged"})${
+        e.our_entries > 0
+          ? `, ${e.our_entries} of ours, fee${e.our_entries === 1 ? "" : "s"} refunded`
+          : ""
+      }`,
+    );
+  }
+
   const market = events.find((e) => e.type === "market");
   if (market && market.type === "market" && (market.listed > 0 || market.sold > 0)) {
     lines.push(`Market: ${market.listed} listed, ${market.sold} sold between the yards`);
