@@ -39,7 +39,17 @@
         "noReactNativeRawText": {
           "level": "error",
           "options": {
-            "skip": ["DisplayText", "BodyText", "Caption", "Label", "NumberText"]
+            "skip": [
+              "DisplayText",
+              "BodyText",
+              "Caption",
+              "Label",
+              "NumberText",
+              "Kicker",
+              "Headline",
+              "Body",
+              "Byline"
+            ]
           }
         }
       }

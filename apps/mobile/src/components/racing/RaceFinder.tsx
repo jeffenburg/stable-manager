@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import {
   activeFilterCount,
   DEFAULT_FILTERS,
@@ -24,6 +24,7 @@ import {
   TabStrip,
   type,
 } from "../../ui";
+import { PrivateSales } from "../market/PrivateSales";
 import { PlayerHeader } from "../PlayerHeader";
 import { EntriesCalendar } from "./EntriesCalendar";
 import { FilterSheet } from "./FilterSheet";
@@ -54,7 +55,7 @@ export function RaceFinder({
     horseId: horseId ?? null,
   });
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [view, setView] = useState<"races" | "entries">("races");
+  const [view, setView] = useState<"races" | "entries" | "market">("races");
 
   useEffect(() => {
     if (!fixtureId) return;
@@ -80,6 +81,7 @@ export function RaceFinder({
   const views = [
     { key: "races", label: "Races" },
     { key: "entries", label: "My entries" },
+    { key: "market", label: "Market" },
   ] as const;
 
   const header = (
@@ -144,6 +146,11 @@ export function RaceFinder({
     <Screen header={<PlayerHeader />} topInset={false} scroll={false}>
       {view === "races" || horse ? (
         <RaceList groups={groups} header={header} goingTerms={goingTerms} />
+      ) : view === "market" ? (
+        <ScrollView contentContainerStyle={styles.marketScroll}>
+          {header}
+          <PrivateSales />
+        </ScrollView>
       ) : (
         <View style={styles.calendar}>
           {header}
@@ -165,6 +172,7 @@ export function RaceFinder({
 const styles = StyleSheet.create({
   header: { paddingBottom: space[3], gap: space[3] },
   calendar: { flex: 1, gap: space[3] },
+  marketScroll: { gap: space[3], paddingBottom: space[4] },
   titleRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
   titleBlock: { gap: 2 },
   back: { flexDirection: "row", alignItems: "center", gap: 2, alignSelf: "flex-start" },

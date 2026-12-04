@@ -2,7 +2,6 @@ import { formatDistance, horseTypeCode, pressEstimate, racingAge } from "@stable
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { PlayerHeader } from "../../components/PlayerHeader";
 import { formatMoney } from "../../lib/format";
 import { flatMark } from "../../lib/horse";
 import { useWorldStore } from "../../state/world-store";
@@ -15,20 +14,17 @@ import {
   lines,
   Pane,
   Pill,
-  Screen,
   SectionHeader,
-  shadow,
   type,
   typeColors,
 } from "../../ui";
 
 /**
- * Market (DESIGN.md §12, §14; 3 Dec 2026): what the AI yards have up for private sale this
- * week, so the player can see the traffic. A row opens the horse as the public sees it.
- * Buying, the player's own listings, the sales ring and claiming from here come with the
- * Market phase.
+ * The private sales (DESIGN.md §12, §14): what the AI yards have up for sale this week,
+ * each row opening the horse as the public sees it, where it can be bought. Lives inside
+ * Racing since 4 Dec 2026, when News took the footer slot (brief 6.3b §7).
  */
-export default function MarketScreen() {
+export function PrivateSales() {
   const router = useRouter();
   const world = useWorldStore((s) => s.world);
   const rows = useMemo(() => {
@@ -47,16 +43,7 @@ export default function MarketScreen() {
   }, [world]);
   if (!world) return null;
   return (
-    <Screen header={<PlayerHeader />} topInset={false}>
-      <DisplayText
-        size={type.screenTitle}
-        weight={800}
-        uppercase
-        tracking={0.01}
-        style={shadow.text}
-      >
-        Market
-      </DisplayText>
+    <View style={styles.wrap}>
       <SectionHeader title="Private sales" right={<Caption>{rows.length} for sale</Caption>} />
       <Pane paddingVertical={4} paddingHorizontal={12}>
         {rows.length === 0 ? (
@@ -111,11 +98,12 @@ export default function MarketScreen() {
         among themselves on Mondays and claim out of claiming races; selling your own comes with the
         Market phase.
       </Caption>
-    </Screen>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  wrap: { gap: 10 },
   empty: { paddingVertical: 10 },
   row: {
     flexDirection: "row",

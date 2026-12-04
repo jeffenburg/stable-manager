@@ -19,14 +19,14 @@ function TabIcon({ route, color }: { route: string; color: string }) {
       return <MaterialCommunityIcons name="barn" size={ICON_SIZE} color={color} />;
     case "racing":
       return <Ionicons name="list-outline" size={ICON_SIZE} color={color} />;
-    case "market":
-      return <Ionicons name="basket-outline" size={ICON_SIZE} color={color} />;
+    case "news":
+      return <Ionicons name="newspaper-outline" size={ICON_SIZE} color={color} />;
     default:
       return <Ionicons name="document-text-outline" size={ICON_SIZE} color={color} />;
   }
 }
 
-/** Home · Yard · Racing · Market · Office. Active in the accent, the rest faint. */
+/** Home · Yard · Racing · News · Office. Active in the accent, the rest faint. */
 export function BottomTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
   return (
