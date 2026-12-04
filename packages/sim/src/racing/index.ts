@@ -79,6 +79,14 @@ export {
   unreadCount,
   yardVoice,
 } from "./messages";
+export {
+  MOMENT,
+  type Moment,
+  type MomentReason,
+  type MomentTier,
+  momentFor,
+  TIER_WORDS,
+} from "./moment";
 export { phraseFor } from "./phrases";
 export {
   FIT,

@@ -174,6 +174,20 @@ export type Entry = z.infer<typeof EntrySchema>;
  * tick when the race is run; the form book, the handicapper, the press
  * estimate and the horse profile all read it.
  */
+/** The moment's weight of a run of ours (DESIGN.md §12; built 4 Dec 2026), kept so the screens can show it after the day. */
+export const MomentSchema = z.strictObject({
+  tier: z.enum(["routine", "pleased", "big_day", "career_day"]),
+  weight: z.number(),
+  stakes: z.number(),
+  surprise: z.number(),
+  story: z.number(),
+  blow: z.number(),
+  reasons: z.array(z.string()),
+  previous_best_prize: z.number().min(0),
+  prize: z.number().min(0),
+});
+export type MomentRecord = z.infer<typeof MomentSchema>;
+
 export const RunSchema = z.strictObject({
   id: IdSchema,
   race_id: IdSchema,
@@ -203,5 +217,7 @@ export const RunSchema = z.strictObject({
   staff_note: z.string().nullable(),
   /** The stewards noted the running (DESIGN.md §9): below the yard's own estimate while fit and well placed. */
   stewards_flag: z.boolean().default(false),
+  /** The moment's weight, for runs of ours; absent for the AI yards' runs and older saves. */
+  moment: MomentSchema.optional(),
 });
 export type Run = z.infer<typeof RunSchema>;

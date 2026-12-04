@@ -23,6 +23,9 @@ export interface DebriefContext {
   dist: string;
   track: string;
   fitness: number;
+  /** "£54,000": the prize this run earned. */
+  prize: string;
+  himself: string;
 }
 
 export interface Line {
@@ -198,7 +201,198 @@ export const FORWARD_STALE: readonly Line[] = [
   },
 ];
 
+/** A career day: the assistant out of character. */
+export const CAREER_WIN: readonly Line[] = [
+  {
+    text: (c) =>
+      `I've not seen one travel like that in twenty years. ${c.He} won it like a good horse wins, and the rest were beaten a long way out.`,
+  },
+  { text: (c) => `Write the date down. ${c.He} has just given this yard the best day it has had.` },
+  {
+    text: (c) =>
+      `${c.He} won ${c.prize}. I'm going to sit down for a minute and then I'm going to ring everyone I know.`,
+  },
+  {
+    text: (c) =>
+      `They'll talk about that one for years. ${c.He} was foot-perfect from the stalls to the line.`,
+  },
+  {
+    text: (_c) =>
+      `That's a proper horse. I've said it quietly for a month; I'll say it loudly now.`,
+  },
+  {
+    text: (c) =>
+      `The owner's in tears, the lad's in tears and I'm not far behind. ${c.He} won at ${c.track}, and ${c.he} won it well.`,
+  },
+  {
+    text: (c) =>
+      `I'll be honest, I didn't dare believe it until ${c.he} crossed the line. ${c.He} did. By ${c.margin}.`,
+  },
+];
+export const CAREER_PLACE: readonly Line[] = [
+  {
+    text: (c) =>
+      `${c.ordinal} in a race like that, beaten ${c.margin}. ${c.He} ran the race of ${c.his} life and I'm prouder of that than of most winners.`,
+  },
+  {
+    text: (c) =>
+      `Nobody gave ${c.him} a chance and ${c.he} was ${c.ordinal}, ${c.margin} off the winner, at ${c.track}. That changes what ${c.he} is.`,
+  },
+  {
+    text: (c) =>
+      `${c.ordinal}. We came hoping not to be disgraced and ${c.he} nearly won it. I'm still shaking.`,
+  },
+  {
+    text: (c) =>
+      `That's the best run this yard has had, win or lose. ${c.ordinal}, ${c.margin} behind, and ${c.he} was finishing hardest of all.`,
+  },
+  {
+    text: (c) =>
+      `${c.He} took on the best and was beaten ${c.margin}. I've had winners that meant less than that ${c.ordinal}.`,
+  },
+];
+/** A big day: the yard talking about it. */
+export const BIG_WIN: readonly Line[] = [
+  {
+    text: (c) =>
+      `That's a big one for us. ${c.He} won at ${c.track} by ${c.margin} and the whole yard was on the rail for it.`,
+  },
+  {
+    text: (c) =>
+      `${c.He} won ${c.prize}. The lads are already planning the night; I'm not going to stop them.`,
+  },
+  {
+    text: (c) =>
+      `A proper result. ${c.He} travelled like the best horse in the race and then proved it.`,
+  },
+  {
+    text: (c) =>
+      `That's the kind of day you do this for. ${c.He} won, and ${c.he} won a race that matters.`,
+  },
+  {
+    text: (c) =>
+      `${c.He} beat ${c.runners - 1} of them by ${c.margin} and made it look like the obvious result. It wasn't, this morning.`,
+  },
+  {
+    text: (c) =>
+      `I'll sleep well tonight. ${c.He} won at ${c.track} and ${c.he} did it the right way.`,
+  },
+];
+export const BIG_PLACE: readonly Line[] = [
+  {
+    text: (c) =>
+      `${c.ordinal}, beaten ${c.margin}, in the best race ${c.he}'s ever run in. That's a big step and the money isn't bad either.`,
+  },
+  {
+    text: (c) =>
+      `${c.He} was ${c.ordinal} at ${c.track} and ${c.he} belonged there. I'd take that every day of the week.`,
+  },
+  {
+    text: (c) =>
+      `A big run. ${c.ordinal}, ${c.margin} behind, and ${c.he}'s told us ${c.he}'s better than the book says.`,
+  },
+  {
+    text: (c) =>
+      `${c.ordinal} in that company. Six weeks ago I'd not have entered ${c.him}. The yard's buzzing.`,
+  },
+  {
+    text: (c) =>
+      `Beaten ${c.margin} into ${c.ordinal} by a good one. ${c.He} ran well above ${c.himself}, and we go again with a different horse.`,
+  },
+];
+/** A blow: the horse expected to win, beaten out of the places. */
+export const FLOP: readonly Line[] = [
+  {
+    text: (c) =>
+      `That's the one that hurts. ${c.He} went off as good as favourite and never landed a blow. ${c.ordinal} of ${c.runners}.`,
+  },
+  {
+    text: (c) =>
+      `I've no excuse ready for that. ${c.He} should have won and ${c.he} finished ${c.ordinal}. I'll trot ${c.him} up in the morning.`,
+  },
+  {
+    text: (c) =>
+      `${c.ordinal}. Everyone in the yard fancied ${c.him} and ${c.he} ran like ${c.he}'d left it on the gallops. A long drive home.`,
+  },
+  {
+    text: (c) =>
+      `We came here to win and ${c.he} was beaten ${c.margin}. I'd like to say something wise; I haven't got anything.`,
+  },
+  {
+    text: (c) =>
+      `${c.He} didn't fire. ${c.ordinal} of ${c.runners} when ${c.he} should have been first or second. Something to find out.`,
+  },
+  {
+    text: (c) =>
+      `Not what we came for. ${c.He} was the horse to beat on paper and ${c.he} beat nobody.`,
+  },
+];
+export const FLOP_BIG: readonly Line[] = [
+  {
+    text: (c) =>
+      `A bad day at a big meeting. ${c.He} was fancied, the crowd fancied ${c.him}, and ${c.he} finished ${c.ordinal}. We'll find out why before we say anything more.`,
+  },
+  {
+    text: (c) =>
+      `That's the hard side of this game. ${c.He} went to ${c.track} as one of the ones to beat and came home ${c.ordinal}, ${c.margin} behind.`,
+  },
+  {
+    text: (c) =>
+      `I'll not dress it up: ${c.he} was beaten a long way in a race we thought ${c.he}'d win. The owner knows, the lads know, and I know.`,
+  },
+  {
+    text: (c) =>
+      `${c.ordinal} on the biggest day ${c.he}'s had. ${c.He}'ll have another; today wasn't it.`,
+  },
+];
+
 /** The owner's lines, by result and patience. */
+export const OWNER_CAREER: readonly Line[] = [
+  { text: () => "I don't have the words. Thank you. Thank you all." },
+  {
+    text: (c) =>
+      `I've dreamed about a day like this since I was a boy. ${c.He} just gave it to me.`,
+  },
+  { text: () => "My father would have loved that. I'm going to go and sit somewhere quiet." },
+  { text: (c) => `Whatever it costs to keep ${c.him} with you, it's paid. For life.` },
+  {
+    text: () => "I've just rung my wife and neither of us could speak. What a horse. What a yard.",
+  },
+  {
+    text: (c) =>
+      `That's the best thing that has ever happened to me on a racecourse. ${c.He} is a champion and you made ${c.him} one.`,
+  },
+];
+export const OWNER_BIG: readonly Line[] = [
+  {
+    text: () =>
+      "I'm still shaking. That was wonderful. I'll call you tonight, I want to hear all of it.",
+  },
+  { text: (c) => `${c.He} has paid for ${c.himself} ten times over today. Marvellous.` },
+  {
+    text: () =>
+      "The whole box was on its feet. I've not enjoyed a day's racing like that in years.",
+  },
+  {
+    text: (c) =>
+      `I knew ${c.he} was good. I didn't know ${c.he} was that good. What's next for ${c.him}?`,
+  },
+  { text: () => "My friends are sick with envy and I'm enjoying every second of it. Well done." },
+  { text: (c) => `Big day. Big, big day. Give ${c.him} a carrot from me.` },
+];
+export const OWNER_FLOP_PATIENT: readonly Line[] = [
+  { text: () => "That one stung. But the horse is sound and we'll find out what went wrong." },
+  { text: (c) => `Not the day we hoped for. Look after ${c.him}; there'll be another.` },
+  { text: () => "I'd built that up in my head all week. Ah well. Onwards." },
+  { text: (c) => `${c.He} owes us nothing. Let's see what you think when you've slept on it.` },
+];
+export const OWNER_FLOP_IMPATIENT: readonly Line[] = [
+  { text: () => "I was told this horse would win. What happened?" },
+  { text: (c) => `Everyone I know was on ${c.him}. I'll be asking some hard questions this week.` },
+  { text: () => "That was embarrassing, frankly. I want to know what the plan is." },
+  { text: (c) => `If ${c.he} can't win that, what is ${c.he} for?` },
+];
+
 export const OWNER_WON: readonly Line[] = [
   { text: () => "Marvellous. Drinks are on me. What's next?" },
   { text: (c) => `Delighted. I knew ${c.he} had it in ${c.him}.` },

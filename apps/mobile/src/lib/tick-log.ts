@@ -147,6 +147,13 @@ export function tickLogLines(world: World, events: readonly DayEvent[]): TickLog
     lines.push(
       `Our runner: ${names.join(" and ")}, ${track} ${race?.off_time ?? ""} — ${positions.map((p) => placingWords(p, e.runners)).join(", ")}`,
     );
+    // The moment's weight (DESIGN.md §12): the overlay names a big day, a career day or a blow.
+    for (const m of e.our_moments ?? []) {
+      const name = horses.get(m.horse_id) ?? m.horse_id;
+      if (m.tier === "career_day") lines.push(`A career day for the yard: ${name}`);
+      else if (m.tier === "big_day") lines.push(`A big day for the yard: ${name}`);
+      else if (m.blow >= 3) lines.push(`A bad day: ${name}, fancied and well beaten`);
+    }
   }
 
   const money = events.find((e) => e.type === "money");

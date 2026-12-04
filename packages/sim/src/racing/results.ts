@@ -9,6 +9,7 @@ import { simulateRace } from "./engine";
 import { setupFromEntries } from "./entries";
 import { claimAfterRace } from "./market";
 import { yardVoice } from "./messages";
+import { type MomentTier, momentFor } from "./moment";
 import { surfaceFamily } from "./rating";
 import { applyResultReputation } from "./reputation";
 import { applyStewards, nonTrierFlag } from "./stewards";
@@ -52,6 +53,8 @@ export type RaceRunEvent = {
   winner_horse_id: string;
   /** The player's horses in the race, in finishing order. */
   our_horse_ids: string[];
+  /** The moment's weight of each of ours (DESIGN.md §12), for the overlay. */
+  our_moments?: { horse_id: string; tier: MomentTier; blow: number }[];
 };
 
 /** A race on today's card with a runner of the player's, left for the pre-race screen. */
@@ -240,6 +243,7 @@ export function runRace(
 
   // The debrief: one message per runner of ours, from the assistant, with the owner's line.
   const messages: Message[] = [];
+  const ourMoments: NonNullable<RaceRunEvent["our_moments"]> = [];
   if (world.player_stable_id !== null && ourIds.length > 0) {
     const assistant = yardVoice(world);
     let msgNo = world.messages.length;
@@ -250,6 +254,20 @@ export function runRace(
       if (!horse || !run || runnerIndex < 0) continue;
       const drng = createRng(`${world.seed}/debrief:${race.id}:${horseId}`);
       const owner = world.people.find((p) => p.id === horse.owner_id);
+      // The moment's weight (DESIGN.md §12): weighed once, kept on the run, read by every voice.
+      const moment = momentFor({
+        world,
+        race,
+        run,
+        runsInRace: runs,
+        horsesBefore: horses,
+        trackPrestige: track.prestige,
+        prizeDistribution:
+          world.jurisdictions.find((j) => j.code === track.jurisdiction)?.rules
+            .prize_distribution ?? [],
+      });
+      run.moment = moment;
+      ourMoments.push({ horse_id: horseId, tier: moment.tier, blow: moment.blow });
       const debrief = debriefFor({
         log,
         runner: runnerIndex,
@@ -258,10 +276,11 @@ export function runRace(
         trackName: track.name,
         going: setup.going,
         rng: drng.fork("assistant"),
+        moment,
       });
       const ownerText =
         owner?.role === "owner"
-          ? `\n\n${owner.first_name} ${owner.last_name}: "${ownerLine(owner, horse, run, drng.fork("owner"))}"`
+          ? `\n\n${owner.first_name} ${owner.last_name}: "${ownerLine(owner, horse, run, drng.fork("owner"), moment)}"`
           : "";
       messages.push({
         id: `msg_${String(++msgNo).padStart(6, "0")}`,
@@ -317,6 +336,7 @@ export function runRace(
       runners: log.runners.length,
       winner_horse_id: log.runners[winnerIndex] ?? "",
       our_horse_ids: ourIds,
+      our_moments: ourMoments,
     },
   };
 }

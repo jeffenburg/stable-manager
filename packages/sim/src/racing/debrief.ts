@@ -3,7 +3,13 @@ import type { Rng } from "../rng";
 import { type Horse, logCell, type Owner, RACE_EVENT, type RaceLog, type Run } from "../schema";
 import { orderAt } from "./commentary";
 import {
+  BIG_PLACE,
+  BIG_WIN,
+  CAREER_PLACE,
+  CAREER_WIN,
   type DebriefContext,
+  FLOP,
+  FLOP_BIG,
   FORWARD_FRESH,
   FORWARD_HARD,
   FORWARD_MEDIUM,
@@ -11,6 +17,10 @@ import {
   MID,
   OWNER_BEATEN_IMPATIENT,
   OWNER_BEATEN_PATIENT,
+  OWNER_BIG,
+  OWNER_CAREER,
+  OWNER_FLOP_IMPATIENT,
+  OWNER_FLOP_PATIENT,
   OWNER_PLACED_IMPATIENT,
   OWNER_PLACED_PATIENT,
   OWNER_WON,
@@ -19,6 +29,7 @@ import {
   WELL_BEATEN,
   WON,
 } from "./debrief-words";
+import type { Moment } from "./moment";
 import { goingFactor, tripFactor } from "./rating";
 
 /**
@@ -39,12 +50,14 @@ export interface DebriefInput {
   trackName: string;
   going: number;
   rng: Rng;
+  /** The moment's weight, when the run is ours and it has been weighed. */
+  moment?: Moment;
 }
 
 const EMPTY_BELOW_PAR = 12;
 
 export function debriefFor(input: DebriefInput): string {
-  const { log, runner, horse, run, trackName, going, rng } = input;
+  const { log, runner, horse, run, trackName, going, rng, moment } = input;
   const she = horse.sex === "filly" || horse.sex === "mare";
   const he = she ? "she" : "he";
   const him = she ? "her" : "him";
@@ -89,10 +102,35 @@ export function debriefFor(input: DebriefInput): string {
     dist,
     track: trackName,
     fitness: fit,
+    prize: pounds(moment?.prize ?? 0),
+    himself: she ? "herself" : "himself",
   };
 
-  // The verdict.
-  lines.push(pickLine(rng, won ? WON : placed ? PLACED : margin > 10 ? WELL_BEATEN : MID, ctx));
+  // The verdict, weighed by the moment (DESIGN.md §12): a career day and a big day have
+  // their own voice, a blow its own, and the rest read as the result alone.
+  const tier = moment?.tier ?? "routine";
+  const blow = moment?.blow ?? 0;
+  const pool =
+    tier === "career_day"
+      ? won
+        ? CAREER_WIN
+        : CAREER_PLACE
+      : tier === "big_day"
+        ? won
+          ? BIG_WIN
+          : BIG_PLACE
+        : blow >= 3
+          ? FLOP_BIG
+          : blow >= 2
+            ? FLOP
+            : won
+              ? WON
+              : placed
+                ? PLACED
+                : margin > 10
+                  ? WELL_BEATEN
+                  : MID;
+  lines.push(pickLine(rng, pool, ctx));
 
   // The reason, one or two.
   const reasons: string[] = [];
@@ -143,7 +181,7 @@ export function debriefFor(input: DebriefInput): string {
 }
 
 /** The owner's line, from their patience and the result. Pleased, philosophical or annoyed. */
-export function ownerLine(owner: Owner, horse: Horse, run: Run, rng: Rng): string {
+export function ownerLine(owner: Owner, horse: Horse, run: Run, rng: Rng, moment?: Moment): string {
   const she = horse.sex === "filly" || horse.sex === "mare";
   const he = she ? "she" : "he";
   const patience = owner.attributes.patience;
@@ -161,11 +199,21 @@ export function ownerLine(owner: Owner, horse: Horse, run: Run, rng: Rng): strin
     dist: formatDistance(run.distance_f),
     track: "",
     fitness: 0,
+    prize: pounds(moment?.prize ?? 0),
+    himself: she ? "herself" : "himself",
   };
+  if (moment?.tier === "career_day") return pickLine(rng, OWNER_CAREER, ctx);
+  if (moment?.tier === "big_day") return pickLine(rng, OWNER_BIG, ctx);
+  if ((moment?.blow ?? 0) >= 2)
+    return pickLine(rng, patience < 40 ? OWNER_FLOP_IMPATIENT : OWNER_FLOP_PATIENT, ctx);
   if (run.position === 1) return pickLine(rng, OWNER_WON, ctx);
   if (run.position <= 3)
     return pickLine(rng, patience >= 50 ? OWNER_PLACED_PATIENT : OWNER_PLACED_IMPATIENT, ctx);
   return pickLine(rng, patience < 40 ? OWNER_BEATEN_IMPATIENT : OWNER_BEATEN_PATIENT, ctx);
+}
+
+function pounds(n: number): string {
+  return `£${Math.round(n).toLocaleString("en-GB")}`;
 }
 
 function lengths(l: number): string {
