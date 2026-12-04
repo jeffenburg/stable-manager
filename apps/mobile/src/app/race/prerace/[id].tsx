@@ -15,7 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../../components/PlayerHeader";
 import { WithdrawLink } from "../../../components/racing/WithdrawLink";
 import { Silks } from "../../../components/Silks";
-import { formatShortDate } from "../../../lib/format";
+import { formatMoneyCompact, formatShortDate } from "../../../lib/format";
 import { flatMark } from "../../../lib/horse";
 import {
   defaultPosition,
@@ -34,7 +34,7 @@ import {
   racecardRows,
   tripVerdict,
 } from "../../../lib/racecard";
-import { distanceLabel, raceTitle, shortTrackName } from "../../../lib/races";
+import { distanceLabel, prizeBreakdown, raceTitle, shortTrackName } from "../../../lib/races";
 import { useWorldStore } from "../../../state/world-store";
 import {
   BodyText,
@@ -173,6 +173,16 @@ export default function PreRaceScreen() {
             {distanceLabel(race)} · {rows.length} runners · going {goingShort(goingTerm(ctx))}
             {ctx.goingAnnounced ? " (declared)" : " (forecast)"}
             {!raceDay && declared ? ` · runs ${formatShortDate(fixture.date)}` : ""}
+          </BodyText>
+          <BodyText size={type.row} color={colors.good} style={[shadow.text, styles.subtitle]}>
+            {formatMoneyCompact(
+              prizeBreakdown(race.prize_fund, ctx.jurisdiction.rules.prize_distribution)[0]
+                ?.amount ?? 0,
+            )}{" "}
+            to the winner · {formatMoneyCompact(race.prize_fund)} fund
+            {ctx.jurisdiction.rules.prize_distribution.length > 1
+              ? ` · places to ${ordinalWord(ctx.jurisdiction.rules.prize_distribution.filter((x) => x > 0).length)}`
+              : ""}
           </BodyText>
         </View>
       </View>
@@ -429,6 +439,12 @@ function describeCourse(handedness: "left" | "right" | "straight", straightF: nu
   if (handedness === "straight") return "Straight course.";
   const hand = handedness === "left" ? "Left" : "Right";
   return `${hand}-handed, ${straightF % 1 === 0 ? straightF : straightF.toFixed(1)}f home straight.`;
+}
+
+function ordinalWord(n: number): string {
+  const v = n % 100;
+  const suffix = v >= 11 && v <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10 > 3 ? 0 : n % 10];
+  return `${n}${suffix}`;
 }
 
 const styles = StyleSheet.create({
