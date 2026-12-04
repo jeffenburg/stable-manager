@@ -52,6 +52,8 @@ export {
   startRace,
 } from "./instructions";
 export {
+  type BuyResult,
+  buyHorse,
   claimAfterRace,
   isMarketDay,
   MARKET,

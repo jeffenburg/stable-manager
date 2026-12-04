@@ -21,10 +21,12 @@ import {
   StaffTab,
   TrainingTab,
 } from "../../components/horse/HorseTabs";
+import { BuySheet } from "../../components/market/BuySheet";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { AimRow } from "../../components/racing/AimRow";
 import { RunnerRow } from "../../components/racing/RunnerRow";
 import { Silks } from "../../components/Silks";
+import { formatMoney } from "../../lib/format";
 import { flatMark, ownerName } from "../../lib/horse";
 import { markArrow, recentMarkChange } from "../../lib/marks";
 import { STATUS_LABEL } from "../../lib/perceived";
@@ -96,6 +98,9 @@ export default function HorseScreen() {
     () => (world && id ? upcomingRunners(world).filter((r) => r.horse.id === id) : []),
     [world, id],
   );
+  const [buyOpen, setBuyOpen] = useState(false);
+  const forSale = horse !== null && !ours && horse.status === "for_sale";
+  const sellerName = world?.stables.find((s) => s.id === horse?.stable_id)?.name ?? "the yard";
   const [tab, setTab] = useState<Tab>(() =>
     OUR_TABS.some((t) => t.key === tabParam) ? (tabParam as Tab) : "profile",
   );
@@ -135,9 +140,25 @@ export default function HorseScreen() {
             />
             <Button label="Vet check" variant="secondary" flex disabled />
           </View>
+        ) : forSale ? (
+          <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+            <Button
+              label={`Buy · ${formatMoney(horse.value)} · from ${sellerName}`}
+              flex
+              onPress={() => setBuyOpen(true)}
+            />
+          </View>
         ) : undefined
       }
     >
+      {forSale ? (
+        <BuySheet
+          horse={horse}
+          yardName={sellerName}
+          visible={buyOpen}
+          onClose={() => setBuyOpen(false)}
+        />
+      ) : null}
       <View style={styles.titleRow}>
         <Pressable
           accessibilityRole="button"

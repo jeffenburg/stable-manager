@@ -107,8 +107,9 @@ export default function MarketScreen() {
         ))}
       </Pane>
       <Caption style={styles.note}>
-        The yards trade among themselves on Mondays and claim out of claiming races. Buying from
-        here, and selling your own, come with the Market phase.
+        Tap a horse to see it as the paper does and to buy it at the asking price. The yards trade
+        among themselves on Mondays and claim out of claiming races; selling your own comes with the
+        Market phase.
       </Caption>
     </Screen>
   );

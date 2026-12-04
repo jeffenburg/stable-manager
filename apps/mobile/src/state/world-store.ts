@@ -21,6 +21,7 @@ import {
   SCHEMA_VERSION,
   type SilksSpec,
   settleLot,
+  buyHorse as simBuyHorse,
   decideInjury as simDecideInjury,
   enterHorse as simEnterHorse,
   markAllRead as simMarkAllRead,
@@ -164,6 +165,8 @@ export interface WorldState {
   setInstructions: (entryId: string, patch: InstructionPatch) => void;
   /** Take one of our runners out, any time before the off. */
   withdraw: (entryId: string) => { ok: true } | { ok: false; reason: string };
+  /** Buy a horse from the private sales at its asking price (DESIGN.md §12). */
+  buyHorse: (horseId: string) => { ok: true } | { ok: false; reason: string };
   /** The training fee per horse per day, within the band the yard's reputation allows. */
   setFee: (fee: number) => void;
   /** Start a pending race now: the same result the tick would have produced. */
@@ -608,6 +611,15 @@ export const useWorldStore = create<WorldState>((set, get) => {
       const { world } = get();
       if (!world) return { ok: false, reason: "no world" };
       const result = simWithdrawEntry(world, entryId);
+      if (!result.ok) return result;
+      commit(result.world);
+      return { ok: true };
+    },
+
+    buyHorse: (horseId) => {
+      const { world } = get();
+      if (!world) return { ok: false, reason: "no world" };
+      const result = simBuyHorse(world, horseId);
       if (!result.ok) return result;
       commit(result.world);
       return { ok: true };

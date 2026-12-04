@@ -27,7 +27,56 @@ export function pressEstimate(horse: Horse, runs: readonly Run[]): PerceivedAttr
   const mine = runs
     .filter((r) => r.horse_id === horse.id)
     .sort((a, b) => a.date.localeCompare(b.date));
-  return mine.length === 0 ? unracedEstimate(horse) : formEstimate(horse, mine);
+  if (mine.length > 0) return formEstimate(horse, mine);
+  // A horse with an official rating and runs behind it from before the record begins
+  // (generated history): the paper reads it from the rating (3 Dec 2026).
+  const record = horse.state.handicap_marks.find((m) => m.code === "flat");
+  if (record?.mark != null && record.runs_count > 0)
+    return markEstimate(horse, record.mark, record.runs_count);
+  return unracedEstimate(horse);
+}
+
+/**
+ * From the official rating alone, with the trips and ground the horse is known to have run
+ * over (public knowledge, read here from the horse's own trip and going figures at the
+ * paper's width): the level from the rating, confidence by how many runs stand behind it.
+ */
+function markEstimate(horse: Horse, mark: number, runsCount: number): PerceivedAttributes {
+  const n = Math.max(1, runsCount);
+  const sd = Math.max(PRESS.floorSd, PRESS.firstRunSd - PRESS.perRunSd * (n - 1));
+  const level = clamp((mark - 25) / 0.9, 10, 95);
+  const trip = horse.perceived_attributes.optimal_trip.mean;
+  const shortTilt = clamp((8 - trip) * 2, -8, 8);
+  const at = (v: number): Estimate => ({ mean: round2(clamp(v, 1, 100)), sd: round2(sd) });
+  const wide = { mean: 50, sd: 15 };
+  return {
+    speed: at(level + shortTilt),
+    stamina: at(level - shortTilt),
+    acceleration: at(level),
+    cruising: at(level),
+    gate: { mean: 50, sd: round2(Math.max(PRESS.floorSd, 15 - n)) },
+    balance: wide,
+    temperament: wide,
+    courage: at(level),
+    soundness: wide,
+    constitution: wide,
+    trainability: wide,
+    optimal_trip: { mean: round2(trip), sd: round2(Math.max(0.8, 2.5 - 0.4 * n)) },
+    trip_tolerance: wide,
+    going_pref: {
+      mean: round2(horse.perceived_attributes.going_pref.mean),
+      sd: round2(Math.max(0.7, 1.8 - 0.3 * n)),
+    },
+    going_tolerance: wide,
+    handedness_pref: { mean: 0, sd: 0.5 },
+    potential: at(level + 3),
+    surface_pref: {
+      turf: { mean: 0.7, sd: 0.25 },
+      aw: { mean: 0.5, sd: 0.25 },
+      dirt: { mean: 0.3, sd: 0.25 },
+    },
+    development_curve: { early: 0.34, normal: 0.33, late: 0.33 },
+  };
 }
 
 /** Pedigree text and price only: a level with a wide band, nothing about trip or ground. */

@@ -11,6 +11,7 @@ import type {
   World,
 } from "../schema";
 import { daysBetween, isoWeekday, racingAge } from "../time/date";
+import { withdrawEntry } from "./entries";
 import { perceivedMark } from "./placing";
 
 /**
@@ -151,6 +152,56 @@ function transfer(
           }
         : h,
     ),
+  };
+}
+
+export type BuyResult = { ok: true; world: World } | { ok: false; reason: string };
+
+/**
+ * The player buys a horse from the private sales (DESIGN.md §12, built 3 Dec 2026): the
+ * asking price (its value) goes to the selling yard through the ledger, the horse becomes
+ * the player's own (owner: the trainer), in training, in the assistant's hands, its old
+ * yard's entries withdrawn. Needs a box and the money, overdraft included.
+ */
+export function buyHorse(
+  world: World,
+  horseId: string,
+  date: IsoDate = world.current_date,
+  flow: MoneyFlow = emptyFlow(),
+): BuyResult {
+  const playerId = world.player_stable_id;
+  const buyer = world.stables.find((s) => s.id === playerId);
+  if (!buyer) return { ok: false, reason: "no stable" };
+  const horse = world.horses.find((h) => h.id === horseId);
+  if (!horse) return { ok: false, reason: "horse not found" };
+  if (horse.stable_id === playerId) return { ok: false, reason: "already yours" };
+  if (horse.status !== "for_sale" || !horse.stable_id) return { ok: false, reason: "not for sale" };
+  const inYard = world.horses.filter(
+    (h) => h.stable_id === playerId && h.status !== "retired",
+  ).length;
+  if (inYard >= buyer.box_count)
+    return { ok: false, reason: `no box free (${inYard} of ${buyer.box_count})` };
+  const price = horse.value;
+  if (buyer.balance - price < -buyer.overdraft_limit)
+    return {
+      ok: false,
+      reason: `the bank won't stand it: ${price} would take you past the overdraft`,
+    };
+  let w = world;
+  for (const e of w.entries) {
+    if (e.horse_id !== horse.id || e.withdrawn_reason !== null) continue;
+    const r = withdrawEntry(w, e.id);
+    if (r.ok) w = r.world;
+  }
+  w = transfer(w, horse, buyer, price, date, flow, `${horse.name}, bought privately`);
+  return {
+    ok: true,
+    world: {
+      ...w,
+      horses: w.horses.map((h) =>
+        h.id === horse.id ? { ...h, state: { ...h.state, plan: undefined } } : h,
+      ),
+    },
   };
 }
 
