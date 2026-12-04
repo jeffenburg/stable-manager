@@ -43,11 +43,16 @@ export const VIEW = {
   cameraEase: 6,
   zoomEase: 3,
   /**
-   * Before the Off (DESIGN.md §8 "Gaits"): the field canters right to left to the start for
-   * this long, then stands in the stalls for this long. Race time runs from minus their sum.
+   * Before the Off (DESIGN.md §8 "Before the Off", 4 Dec 2026): the field stands behind the
+   * stalls and goes in one at a time, each walking in over `loadWalkS`, the last one home a
+   * moment before the gates open. Race time runs from minus `goingInS`.
    */
-  canterToPostS: 3,
-  loadS: 1.5,
+  goingInS: 5.2,
+  loadWalkS: 0.9,
+  /** A horse that missed the break stands in its stall this long after the Off before it gets going. */
+  missedBreakS: 0.55,
+  /** The rest leave a shade apart, up to this long after the gates open. */
+  breakSpreadS: 0.18,
   /** The canter's speed as a share of racing speed, and its stride length in furlongs. */
   canterSpeed: 0.45,
   canterStrideF: 0.02,
@@ -55,8 +60,8 @@ export const VIEW = {
   easeS: 2.5,
 } as const;
 
-/** Race time at which the pre-race canter begins. */
-export const PRE_ROLL_S = -(VIEW.canterToPostS + VIEW.loadS);
+/** Race time at which the field is first seen, standing behind the stalls. */
+export const PRE_ROLL_S = -VIEW.goingInS;
 
 /** Pixels per furlong at the view's scale. */
 export const PX_PER_FURLONG = VIEW.pxPerLength / LENGTH_F;

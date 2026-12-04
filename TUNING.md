@@ -504,3 +504,18 @@ runners whose mean slot was ≥ 6 (wide) against ≤ 3 (rail):
 
 A first try at 0.05 lengths and 1% a slot took Chester 6f to 78/20/2% with wide runners winning 1%: the energy
 multiplier compounds over every bend furlong, which the old step never did, so both were cut to a third or less.
+
+## 2026-12-04 — more bad breaks, and never a level field
+Constant: `racing/engine.ts` `ENGINE.gateLengthsPer50` 0.3 → 0.4; `ENGINE.slowStartDivisor` 400 → 300;
+`ENGINE.slowStartLengths` 1.5 flat → 1.5 + `slowStartExtraLengths` 1.5 × a draw; `ENGINE.startJitterLengths` 0.3 (new).
+Why: every field looked to leave the stalls level. Most of that was the replay (the first furlong's differences
+were spread evenly over twelve seconds; the view now holds a horse that missed the break in its stall for
+0.55 s and staggers the rest), but a missed break was also always the same 1.5 lengths and a 50-gate horse
+missed one in eight starts.
+Harness: 300 synthetic 12-runner races, even going:
+| measure | before | after |
+| --- | --- | --- |
+| runners that missed the break | 12.8% (1.5 a race) | 16.8% (2.0 a race) |
+| first-to-last spread at the first furlong | 3.04 lengths | 3.84 lengths |
+
+The favourite's strike rate and the book (odds.test.ts) stayed inside their bands.

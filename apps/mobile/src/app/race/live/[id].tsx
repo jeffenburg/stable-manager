@@ -196,7 +196,7 @@ export default function LiveRaceScreen() {
     mode === "result" && data ? Math.floor(data.model.total * 10) : 0,
   );
   const [expanded, setExpanded] = useState(false);
-  const [stage, setStage] = useState<RaceViewStage>(mode === "result" ? "eased" : "going_behind");
+  const [stage, setStage] = useState<RaceViewStage>(mode === "result" ? "eased" : "going_in");
   const [flash, setFlash] = useState(false);
 
   // Opened straight at the result with the log still loading from the save: jump to the finish once it is in.
@@ -212,7 +212,7 @@ export default function LiveRaceScreen() {
     setPassed(0);
     setTenths(0);
     setExpanded(false);
-    setStage(mode === "result" ? "eased" : "going_behind");
+    setStage(mode === "result" ? "eased" : "going_in");
   }, [mode]);
 
   const onBoundary = useCallback((n: number) => setPassed(n), []);
@@ -402,13 +402,11 @@ export default function LiveRaceScreen() {
                 ? "Result"
                 : phase === "frozen"
                   ? "At the line"
-                  : stage === "going_behind"
-                    ? "Going behind"
-                    : stage === "loading"
-                      ? "Loading"
-                      : furlongsLeft <= 0.5
-                        ? "Final furlong"
-                        : `${trimF(Math.ceil(furlongsLeft * 2) / 2)}f to run`}
+                  : stage === "going_in"
+                    ? "Going in"
+                    : furlongsLeft <= 0.5
+                      ? "Final furlong"
+                      : `${trimF(Math.ceil(furlongsLeft * 2) / 2)}f to run`}
             </DisplayText>
           </View>
         </View>
@@ -593,7 +591,7 @@ export default function LiveRaceScreen() {
                       color={mine ? colors.accent : colors.text}
                       numberOfLines={1}
                     >
-                      {o.runner + 1}. {labels[o.runner]}
+                      {o.runner + 1}. {names[o.runner]}
                     </DisplayText>
                     {showEnergy ? (
                       <View style={styles.energyTrack}>

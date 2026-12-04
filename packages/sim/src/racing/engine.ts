@@ -137,9 +137,14 @@ export const ENGINE = {
   courageScale: 0.004,
 
   /** Gate: head start in lengths per 50 points of `gate`, and the slow-start roll. */
-  gateLengthsPer50: 0.3,
-  slowStartDivisor: 400,
+  gateLengthsPer50: 0.4,
+  /** A horse misses the break with probability (100 − gate) / slowStartDivisor (4 Dec 2026: 400 → 300). */
+  slowStartDivisor: 300,
+  /** A missed break costs this many lengths plus up to this many more (4 Dec 2026: a flat 1.5 before). */
   slowStartLengths: 1.5,
+  slowStartExtraLengths: 1.5,
+  /** Every start is a little ragged: a normal draw of this many lengths on each horse (4 Dec 2026). */
+  startJitterLengths: 0.3,
   /** Draw bias: lb per strength point (§17 wants 1–3 lb at biased tracks). */
   drawLbPerStrength: 0.2,
   /** Traffic in the last three segments for horses in the back half. */
@@ -261,9 +266,10 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
     let headLengths = (ENGINE.gateLengthsPer50 * (a.gate - 50)) / 50;
     const start = r.jitter.fork("start");
     if (start.next() < (100 - a.gate) / ENGINE.slowStartDivisor) {
-      headLengths -= ENGINE.slowStartLengths;
+      headLengths -= ENGINE.slowStartLengths + start.next() * ENGINE.slowStartExtraLengths;
       r.blockedCount = -1; // marks a slow start for the first segment's event
     }
+    headLengths += start.normal(0, ENGINE.startJitterLengths);
     if (bias && bias.strength > 0) {
       const side = normalisedDraw(r.setup.draw, n);
       const factor =

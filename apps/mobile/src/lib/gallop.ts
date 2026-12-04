@@ -315,6 +315,10 @@ export interface RunnerVariant {
   pitch: number;
   /** Degrees added to the head carriage, about ±2. */
   carriage: number;
+  /** 0..1: where in the going-in this horse walks into its stall (4 Dec 2026). */
+  loadOrder?: number;
+  /** 0..1: how long after the gates open this horse leaves, as a share of the break spread. */
+  breakDelay?: number;
 }
 
 export function runnerVariant(horseId: string, constitution = 50): RunnerVariant {
@@ -323,11 +327,15 @@ export function runnerVariant(horseId: string, constitution = 50): RunnerVariant
   const u = (shift: number) => ((h >>> shift) & 0xff) / 256;
   const c = Math.max(-1, Math.min(1, (constitution - 50) / 50));
   const stride = Math.max(0.92, Math.min(1.08, 1 + 0.045 * c + (u(8) - 0.5) * 0.07));
+  // A second hash for the stalls: the order this horse goes in, and how sharply it leaves.
+  const h2 = Math.imul(h ^ 0x9e3779b9, 16777619) >>> 0;
   return {
     phase: u(0),
     stride,
     pitch: (u(16) - 0.5) * 4,
     carriage: (u(24) - 0.5) * 4,
+    loadOrder: (h2 & 0xffff) / 65536,
+    breakDelay: ((h2 >>> 16) & 0xffff) / 65536,
   };
 }
 

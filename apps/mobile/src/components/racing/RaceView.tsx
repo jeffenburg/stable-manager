@@ -77,8 +77,8 @@ export interface RaceViewHandle {
   flashRunner: (index: number) => void;
 }
 
-/** Where the view is: cantering to post, in the stalls, racing, or easing down past the line. */
-export type RaceViewStage = "going_behind" | "loading" | "running" | "eased";
+/** Where the view is: going into the stalls, racing, or easing down past the line. */
+export type RaceViewStage = "going_in" | "running" | "eased";
 
 interface RaceViewProps {
   model: ReplayModel;
@@ -137,19 +137,19 @@ const PULL_UP_BLEND_MS = 1200;
 /** Labouring starts as the logged energy falls through this and is full at the lower. */
 const LABOUR_FROM = 55;
 const LABOUR_FULL = 20;
-/** How far (furlongs) the field canters back to the start before the Off. */
-const CANTER_IN_F = VIEW.canterSpeed * 0.08 * VIEW.canterToPostS;
-/** The field pulls up this far behind the stalls (furlongs) and walks in from there. */
-const LOAD_F = 20 / PX_PER_FURLONG;
-/** The starting stalls: a gantry this wide at the start line, with this many bays drawn. */
+/** The field waits this far behind the stalls (furlongs) and walks in from there, spread a little. */
+const LOAD_F = 22 / PX_PER_FURLONG;
+const WAIT_SPREAD_F = 14 / PX_PER_FURLONG;
+/** The starting stalls: this wide at the start line, with this many bays drawn. */
 const STALL_W = 26;
 const STALL_H = NEAR_RAIL_Y - FAR_RAIL_Y - 4;
 const STALL_BAYS = 7;
+const STALL_GREEN = "#1f4d2b";
+const STALL_GREEN_LIGHT = "#2f6b3c";
 
 function stageAt(t: number, total: number): RaceViewStage {
   "worklet";
-  if (t < -VIEW.loadS) return "going_behind";
-  if (t < 0) return "loading";
+  if (t < 0) return "going_in";
   if (t < total) return "running";
   return "eased";
 }
@@ -573,16 +573,21 @@ function Stalls({ t }: { t: SharedValue<number> }) {
     opacity: t.value < 0 ? 1 : Math.max(0, 1 - t.value / 0.3),
     transform: [{ translateX: t.value < 0 ? 0 : Math.min(10, t.value * 40) }],
   }));
-  const bays = Array.from({ length: STALL_BAYS }, (_, i) => ((i + 1) * STALL_H) / (STALL_BAYS + 1));
+  const bayH = STALL_H / STALL_BAYS;
+  const bays = Array.from({ length: STALL_BAYS }, (_, i) => i * bayH);
   return (
     <View style={styles.stalls} pointerEvents="none">
-      <View style={styles.stallRoof} />
-      <View style={styles.stallFloor} />
-      <View style={styles.stallBack} />
       {bays.map((top) => (
-        <View key={top} style={[styles.stallBar, { top }]} />
+        <View key={top} style={[styles.bay, { top, height: bayH }]}>
+          <View style={styles.bayLower} />
+        </View>
       ))}
-      <Animated.View style={[styles.stallGate, gateStyle]} />
+      <View style={styles.stallRoof} />
+      <Animated.View style={[styles.stallGate, gateStyle]}>
+        {bays.map((top) => (
+          <View key={top} style={[styles.gateLower, { top: top + bayH / 2, height: bayH / 2 }]} />
+        ))}
+      </Animated.View>
     </View>
   );
 }
@@ -664,6 +669,16 @@ function RunnerMarker({
   const times = model.times;
   const total = model.total;
   const { phase: phaseOffset, stride: strideScale, pitch, carriage } = runner.variant;
+  const loadOrder = runner.variant.loadOrder ?? 0.5;
+  const breakDelayShare = runner.variant.breakDelay ?? 0.5;
+  // When this horse walks into its stall: spread through the going-in, the last one home with
+  // a moment to spare before the gates open.
+  const loadAt = -VIEW.goingInS + 0.3 + loadOrder * (VIEW.goingInS - 0.3 - VIEW.loadWalkS - 0.4);
+  const waitBehind = LOAD_F + WAIT_SPREAD_F * loadOrder;
+  const missedBreak = (events[0] ?? 0) === RACE_EVENT.slow_start;
+  // How long after the gates open this horse gets going: a shade for most, longer for one that
+  // missed the break; it stands in the stall until then and makes the logged first furlong up.
+  const breakDelay = missedBreak ? VIEW.missedBreakS : breakDelayShare * VIEW.breakSpreadS;
   const lineTime = model.lineTimes[index] ?? model.total;
   const afterV = model.afterV[index] ?? 0;
   const strideF = VIEW.strideLengthF * strideScale;
@@ -688,23 +703,35 @@ function RunnerMarker({
     const finalFurlong = model.distance_f - leader.value <= 1 && now < tLine;
     const running = now > 0 && now < tLine && v > 0;
     const pastLine = now > tLine;
-    // Before the Off: cantering right to left to the start, then standing in the stalls.
-    const toPost = now < -VIEW.loadS;
-    const loading = now >= -VIEW.loadS && now < 0;
+    // Before the Off: standing behind the stalls, then walking into its own at its own time.
+    const goingIn = now < 0;
+    const walking = goingIn && now >= loadAt && now < loadAt + VIEW.loadWalkS;
+    const inStall = goingIn && now >= loadAt + VIEW.loadWalkS;
+    // After the Off: in the stall until its break, then making up the logged first furlong.
+    const t1 = times[1] ?? 1;
+    const atBreak = now >= 0 && now < t1 && breakDelay > 0;
+    const heldAtBreak = atBreak && now < breakDelay;
     // The sprites' stride: one per stride length of ground covered, so the tempo follows
     // the speed and never jumps.
     let phase = p / strideF + phaseOffset;
-    if (toPost) {
-      // 1 at the start of the roll, 0 at the stalls; the canter counts strides as it comes.
-      const u = (-VIEW.loadS - now) / VIEW.canterToPostS;
-      p = -LOAD_F + CANTER_IN_F * u;
-      phase = ((1 - u) * CANTER_IN_F) / VIEW.canterStrideF + phaseOffset;
-    } else if (loading) {
-      // Walking forward into the stalls over the first part of the load, then standing.
-      const u = Math.min(1, (now + VIEW.loadS) / (VIEW.loadS * 0.65));
-      const eased = u * u * (3 - 2 * u);
-      p = -LOAD_F * (1 - eased);
-      phase = (CANTER_IN_F + LOAD_F * eased) / VIEW.canterStrideF + phaseOffset;
+    if (goingIn) {
+      if (walking) {
+        const u = (now - loadAt) / VIEW.loadWalkS;
+        const eased = u * u * (3 - 2 * u);
+        p = -waitBehind * (1 - eased);
+        phase = (waitBehind * eased) / VIEW.canterStrideF + phaseOffset;
+      } else if (inStall) {
+        p = 0;
+        phase = waitBehind / VIEW.canterStrideF + phaseOffset;
+      } else {
+        p = -waitBehind;
+        phase = phaseOffset;
+      }
+    } else if (atBreak) {
+      const p1 = pos[1] ?? 0;
+      const u = heldAtBreak ? 0 : (now - breakDelay) / Math.max(0.1, t1 - breakDelay);
+      p = p1 * u;
+      phase = waitBehind / VIEW.canterStrideF + p / strideF + phaseOffset;
     } else if (now > total) {
       const vLine = speedAt(pos, times, total);
       if (now <= tLine) {
@@ -766,8 +793,8 @@ function RunnerMarker({
       phase,
       gait,
       labour,
-      facingLeft: toPost,
-      standing: loading && now + VIEW.loadS > VIEW.loadS * 0.6,
+      facingLeft: false,
+      standing: (goingIn && !walking) || heldAtBreak,
       pastLine,
     };
   });
@@ -1115,44 +1142,39 @@ const styles = StyleSheet.create({
     width: STALL_W,
     height: STALL_H,
   },
+  // The stalls (4 Dec 2026): dark green bays with the lower half padded solid and the top half
+  // open, a thin roof rail, and the front gates on the right that swing away at the Off.
   stallRoof: {
     position: "absolute",
     left: 0,
     right: 0,
-    top: 0,
-    height: 3,
-    backgroundColor: "#e9e5dc",
+    top: -2,
+    height: 2,
+    backgroundColor: STALL_GREEN_LIGHT,
   },
-  stallFloor: {
+  bay: {
     position: "absolute",
     left: 0,
     right: 0,
-    bottom: 0,
-    height: 2,
-    backgroundColor: "rgba(0,0,0,0.3)",
+    borderWidth: 1,
+    borderColor: STALL_GREEN,
+    justifyContent: "flex-end",
   },
-  stallBack: {
+  bayLower: { height: "50%", backgroundColor: STALL_GREEN },
+  stallGate: {
     position: "absolute",
-    left: 0,
+    right: -3,
     top: 0,
     bottom: 0,
     width: 3,
-    backgroundColor: "#e9e5dc",
   },
-  stallBar: {
+  gateLower: {
     position: "absolute",
-    left: 3,
-    right: 3,
-    height: 1.5,
-    backgroundColor: "rgba(255,255,255,0.5)",
-  },
-  stallGate: {
-    position: "absolute",
+    left: 0,
     right: 0,
-    top: 0,
-    bottom: 0,
-    width: 2.5,
-    backgroundColor: "#f4f1ea",
+    backgroundColor: STALL_GREEN_LIGHT,
+    borderTopWidth: 1,
+    borderTopColor: "#f4f1ea",
   },
   runner: { position: "absolute", top: 0, left: 0, alignItems: "center" },
   spriteWrap: { width: SPRITE_W, height: SPRITE_H, transformOrigin: "88% 100%" },
