@@ -15,6 +15,7 @@ import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { MessageRow } from "../../components/MessageRow";
 import { ChampionshipTable, ordinal } from "../../components/office/ChampionshipTable";
+import { TopHorses } from "../../components/office/TopHorses";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { formatMoney, formatShortDate } from "../../lib/format";
 import { usePlayerStable } from "../../state/selectors";
@@ -140,6 +141,7 @@ export default function OfficeScreen() {
             </View>
           </Pane>
           <ChampionshipTable world={world} />
+          <TopHorses world={world} />
         </>
       ) : null}
 

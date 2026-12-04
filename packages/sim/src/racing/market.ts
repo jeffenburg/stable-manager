@@ -386,6 +386,50 @@ export interface TrainerRow {
   is_player: boolean;
 }
 
+export interface HorseRow {
+  horse_id: string;
+  name: string;
+  stable_name: string;
+  runs: number;
+  wins: number;
+  prize: number;
+  is_player: boolean;
+}
+
+/** The season's horses by prize money won, gross (DESIGN.md §14 "Standings", 3 Dec 2026). */
+export function horsesTable(world: World, season: string): HorseRow[] {
+  const races = new Map(world.races.map((r) => [r.id, r]));
+  const tracks = new Map(world.tracks.map((t) => [t.id, t]));
+  const stables = new Map(world.stables.map((s) => [s.id, s.name]));
+  const horses = new Map(world.horses.map((h) => [h.id, h]));
+  const rules = new Map(world.jurisdictions.map((j) => [j.code, j.rules.prize_distribution]));
+  const rows = new Map<string, HorseRow>();
+  for (const run of world.runs) {
+    if (run.date.slice(0, 4) !== season) continue;
+    const race = races.get(run.race_id);
+    const track = tracks.get(run.track_id);
+    const horse = horses.get(run.horse_id);
+    if (!race || !track || !horse) continue;
+    const row = rows.get(run.horse_id) ?? {
+      horse_id: run.horse_id,
+      name: horse.name,
+      stable_name: stables.get(horse.stable_id ?? "") ?? "—",
+      runs: 0,
+      wins: 0,
+      prize: 0,
+      is_player: horse.stable_id === world.player_stable_id,
+    };
+    row.runs++;
+    if (run.position === 1) row.wins++;
+    const share = rules.get(track.jurisdiction)?.[run.position - 1] ?? 0;
+    row.prize += Math.round(race.prize_fund * share);
+    rows.set(run.horse_id, row);
+  }
+  return [...rows.values()]
+    .filter((r) => r.prize > 0)
+    .sort((a, b) => b.prize - a.prize || b.wins - a.wins || a.name.localeCompare(b.name));
+}
+
 /** The trainers' championship for a season (calendar year): prize money won, gross, by yard. */
 export function trainersTable(world: World, season: string): TrainerRow[] {
   const races = new Map(world.races.map((r) => [r.id, r]));

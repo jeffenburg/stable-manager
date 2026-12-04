@@ -55,6 +55,8 @@ export {
   type BuyResult,
   buyHorse,
   claimAfterRace,
+  type HorseRow,
+  horsesTable,
   isMarketDay,
   MARKET,
   type MarketEvent,
