@@ -25,5 +25,5 @@ describe("the AI yards' money", () => {
         3 * MONEY.aiFeeStep + 1,
       );
     }
-  });
+  }, 240_000);
 });

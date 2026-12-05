@@ -84,14 +84,17 @@ describe("the market", () => {
     );
   });
 
-  it("never reads the yard's view: a horse's true or perceived change leaves its price alone", () => {
+  it("prices the player's horses blind to their hidden ability, and rivals partly on it", () => {
     const race = world.races.find((r) => r.race_type === "handicap" && r.class === 4) as Race;
     const m = marketAndField(race, "blind");
     if (!m) throw new Error("field");
     const first = m.setup.runners[0];
     if (!first) throw new Error("runner");
+    const owner = world.horses.find((h) => h.id === first.horse_id)?.stable_id ?? null;
     const doped: World = {
       ...world,
+      // The first runner's yard is the player's for this test.
+      player_stable_id: owner,
       horses: world.horses.map((h) =>
         h.id === first.horse_id
           ? {
@@ -111,13 +114,30 @@ describe("the market", () => {
       weight_lb: r.weight_lb,
       jockey_id: r.jockey_id,
     }));
-    expect(marketFor(doped, race, m.setup.course, m.setup.going, runners)).toEqual(m.prices);
+    const asPlayer: World = { ...world, player_stable_id: owner };
+    const blind = marketFor(asPlayer, race, m.setup.course, m.setup.going, runners);
+    const after = marketFor(doped, race, m.setup.course, m.setup.going, runners);
+    expect(after.find((p) => p.horse_id === first.horse_id)).toEqual(
+      blind.find((p) => p.horse_id === first.horse_id),
+    );
+    // The same horse in a rival yard: the ring sees it is better than its record.
+    const rivalDoped: World = { ...doped, player_stable_id: null };
+    const rivalBefore = marketFor(
+      { ...world, player_stable_id: null },
+      race,
+      m.setup.course,
+      m.setup.going,
+      runners,
+    );
+    const rivalAfter = marketFor(rivalDoped, race, m.setup.course, m.setup.going, runners);
+    expect(rivalAfter.find((p) => p.horse_id === first.horse_id)?.probability ?? 0).toBeGreaterThan(
+      rivalBefore.find((p) => p.horse_id === first.horse_id)?.probability ?? 0,
+    );
   });
 
-  // GB flat favourites win about a third; the market here reads only the public record and
-  // its favourites win about a quarter (25–26% over 1,500 races, 4 Dec 2026), handicaps
-  // lowest because weights level the ratings. Raising it is an open item (TUNING.md).
-  it("the favourite wins about a quarter of the time, and pattern favourites more", () => {
+  // GB flat favourites win about a third; with the ring knowing half (4 Dec 2026) the market's
+  // favourites win about that over twelve weeks of a world (34.5%), priced to match.
+  it("the favourite wins about a third of the time, priced to match", () => {
     let races = 0;
     let favWins = 0;
     let bookSum = 0;

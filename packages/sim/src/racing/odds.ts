@@ -8,11 +8,11 @@ import { effectiveRating } from "./rating";
 
 /**
  * The betting market (DESIGN.md §7 "The market"; decided 4 Dec 2026). Every race has
- * prices, and they are a public view: built from what the paper knows (the press
- * estimate from form and the official rating, the going, the weights, the jockey's and
- * the yard's standing) and never from true or perceived attributes. The market cannot
- * see fitness, fatigue or freshness: a horse the yard knows is cherry ripe at a price is
- * the trainer's edge. Pure and seeded on `${world.seed}/market:${race.id}`, with the
+ * prices. They start from a public view (the press estimate from form and the official rating,
+ * the going, the weights, recent form, the jockey's and the yard's standing) and, for a rival's
+ * horse, move half the way to how good it really is, as the ring does; the player's horses are
+ * priced on the public record alone, so a horse the yard knows is cherry ripe can still be a
+ * price, and that stays the trainer's edge. Pure and seeded on `${world.seed}/market:${race.id}`, with the
  * noise forked per horse, so a non-runner never moves another horse's price.
  */
 
@@ -24,8 +24,16 @@ export const ODDS = {
    * cannot see (fitness, the day, the luck in running). At 4 lb and no blend the market priced
    * its favourites at 45% when they won 24%, and a fifth of runners at 100/1 or longer.
    */
-  softmaxLb: 10,
-  evenShare: 0.1,
+  softmaxLb: 5,
+  evenShare: 0.01,
+  /**
+   * The ring knows a bit (decided 4 Dec 2026): a rival's market rating is this share of the
+   * way from the public view to how good the horse really is today (fitness included, the
+   * day's luck not), the money from the gallops, the yards and the bookmakers' own judges. The
+   * player's horses are priced on the public record alone, so a fit horse of theirs can still
+   * be a price. Fitted with the softmax and the even share above on twelve weeks of a world.
+   */
+  ringKnows: 0.5,
   /** Recent form: the last this many runs within this many days, read against their fields. */
   formRuns: 3,
   formDays: 120,
@@ -193,7 +201,40 @@ export function marketFor(
   runners: readonly MarketRunner[],
 ): Price[] {
   if (runners.length === 0) return [];
-  return pricesFromRatings(race, runners, publicRatings(world, race, course, going, runners));
+  return pricesFromRatings(race, runners, marketRatings(world, race, course, going, runners));
+}
+
+/**
+ * The market's rating for each runner: the public view, and for a rival's horse that view
+ * moved `ringKnows` of the way to its true rating today (the engine's, without the day's luck
+ * or the form cycle); the player's horses on the public view alone.
+ */
+export function marketRatings(
+  world: World,
+  race: Race,
+  course: Course,
+  going: GoingIndex,
+  runners: readonly MarketRunner[],
+): number[] {
+  const pub = publicRatings(world, race, course, going, runners);
+  const horses = new Map(world.horses.map((h) => [h.id, h]));
+  return runners.map((r, i) => {
+    const p = pub[i] ?? 0;
+    const horse = horses.get(r.horse_id);
+    if (!horse || horse.stable_id === world.player_stable_id) return p;
+    const truth = effectiveRating(
+      {
+        true_attributes: horse.true_attributes,
+        state: { ...horse.state, form_cycle: 0 },
+        weight_lb: r.weight_lb ?? ODDS.defaultWeightLb,
+      },
+      course,
+      going,
+      race.distance_f,
+      0,
+    ).rating;
+    return (1 - ODDS.ringKnows) * p + ODDS.ringKnows * truth;
+  });
 }
 
 /** The market's public rating for each runner, in lb: what the paper can see, and a little noise. */
@@ -206,6 +247,14 @@ export function publicRatings(
 ): number[] {
   const horses = new Map(world.horses.map((h) => [h.id, h]));
   const runsByRace = runsByRaceOf(world);
+  const wanted = new Set(runners.map((r) => r.horse_id));
+  const runsByHorse = new Map<string, Run[]>();
+  for (const r of world.runs) {
+    if (!wanted.has(r.horse_id)) continue;
+    const list = runsByHorse.get(r.horse_id);
+    if (list) list.push(r);
+    else runsByHorse.set(r.horse_id, [r]);
+  }
   const marks = flatMarks(world);
   const people = new Map(world.people.map((p) => [p.id, p]));
   const stables = new Map(world.stables.map((s) => [s.id, s]));
@@ -237,7 +286,8 @@ export function publicRatings(
     const yard = stables.get(horse.stable_id ?? "");
     const yardLb = yard ? ((yard.reputation - 50) / 100) * ODDS.yardLbRange : 0;
     const noise = rng.fork(`noise:${horse.id}`).normal(0, ODDS.noiseSdLb);
-    const formLb = ODDS.formWeight * publicForm(world, horse.id, race, runsByRace, marks).shown;
+    const formLb =
+      ODDS.formWeight * publicForm(world, horse.id, race, runsByRace, marks, runsByHorse).shown;
     return rating + jockeyLb + yardLb + noise + formLb;
   });
   return ratings;
@@ -275,11 +325,13 @@ export function publicForm(
   race: Race,
   runsByRace: ReadonlyMap<string, readonly Run[]>,
   marks: ReadonlyMap<string, number | null> = flatMarks(world),
+  /** Runs grouped by horse, so a race's runners do not each scan every run in the world. */
+  runsByHorse?: ReadonlyMap<string, readonly Run[]>,
 ): { shown: number; daysOff: number | null } {
   const raceDate: IsoDate =
     world.fixtures.find((f) => f.id === race.fixture_id)?.date ?? world.current_date;
-  const mine = world.runs
-    .filter((r) => r.horse_id === horseId && r.date < raceDate)
+  const mine = (runsByHorse?.get(horseId) ?? world.runs.filter((r) => r.horse_id === horseId))
+    .filter((r) => r.date < raceDate)
     .sort((a, b) => b.date.localeCompare(a.date));
   const last = mine[0];
   if (!last) return { shown: 0, daysOff: null };

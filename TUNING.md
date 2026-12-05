@@ -617,3 +617,20 @@ Harness: seed 42, the tick from the start: before, after two months 62 of 64 neg
 −£50,255; after, at four months 18 negative, median £13,479, Radford £303,001; at eight months 2 negative, median
 £67,753, median fee £73 a day, median own-horse share 13% (the AI yards can buy again). A test holds most yards solvent
 over three months.
+
+## 2026-12-04 — the ring knows a bit: rivals priced half on their real ability
+Constant: `racing/odds.ts` `ODDS.ringKnows` 0.5 (new: a rival's market rating moves half the way from the public view
+to its true rating today, without the day's luck or the form cycle; the player's horses stay public-only);
+`softmaxLb` 10 → 5; `evenShare` 0.1 → 0.01.
+Why: the calibrated public-only market was honest but flat (longest about 66/1, favourites about 4/1); the public record
+ranks horses poorly. Decided with the user: the ring knows a bit.
+Harness: the same 1,313 races, the blend fitted with the softmax and the even share by log loss:
+| ring knows | log loss | favourites won / priced | runners 20/1+ (won) | 50/1+ | 100/1+ before the cap |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 2.003 | 22.8% / 24.0% | 5.3% (2.8%) | 0.1% | 0% |
+| 0.3 | 1.865 | 29.3% / 31.9% | 17.8% (2.3%) | 4.4% | 1.3% |
+| 0.5 (kept) | 1.751 | 34.5% / 35.8% | 23.8% (1.6%) | 7.7% | 3.4% |
+| 0.7 | 1.660 | 36.3% / 42.3% | 34.7% (1.7%) | 15.4% | 7.6% |
+| 1 | 1.604 | 40.4% / 39.8% | 31.5% (1.2%) | 12.2% | 5.4% |
+0.5 gives GB-like favourites and long shots priced honestly; more makes the market an oracle. The 200/1 limit (500/1 in
+a Group 1) holds what the softmax would price longer.

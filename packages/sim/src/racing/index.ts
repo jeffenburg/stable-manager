@@ -130,6 +130,7 @@ export {
   ladderPrice,
   type MarketRunner,
   marketFor,
+  marketRatings,
   ODDS,
   oddsWords,
   type Price,
