@@ -13,6 +13,7 @@ export { Pill } from "./Pill";
 export { RacecardHeader, RacecardRow } from "./RacecardRow";
 export { Screen } from "./Screen";
 export { SectionHeader } from "./SectionHeader";
+export { StarRating } from "./StarRating";
 export { StatBar } from "./StatBar";
 export { type TabItem, TabStrip } from "./TabStrip";
 export { BodyText, Caption, DisplayText, Label, NumberText } from "./Text";

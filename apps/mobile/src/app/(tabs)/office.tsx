@@ -24,7 +24,7 @@ import { ChampionshipTable, ordinal } from "../../components/office/Championship
 import { TopHorses } from "../../components/office/TopHorses";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { formatMoney, formatShortDate } from "../../lib/format";
-import { jockeyRows, starString } from "../../lib/jockeys";
+import { jockeyRows } from "../../lib/jockeys";
 import { nextTierWords, standingWords } from "../../lib/review";
 import { yardHand } from "../../lib/staff";
 import { usePlayerStable } from "../../state/selectors";
@@ -42,6 +42,7 @@ import {
   Pane,
   Screen,
   SectionHeader,
+  StarRating,
   shadow,
   TabStrip,
   type,
@@ -155,16 +156,16 @@ export default function OfficeScreen() {
               <ListRow
                 key={r.jockey.id}
                 title={`${r.name}${r.claim ? ` ${r.claim}` : ""}`}
-                subtitle={`${starString(r.stars)} · ${r.record.wins} from ${r.record.rides}${r.record.rides > 0 ? ` · ${r.record.strike_rate}%` : ""}`}
-                right={<Caption>{r.weight}</Caption>}
+                subtitle={`${r.record.wins} ${r.record.wins === 1 ? "win" : "wins"} from ${r.record.rides}${r.record.rides > 0 ? ` · ${r.record.strike_rate}%` : ""} · ${r.weight}`}
+                right={<StarRating value={r.stars} label={r.name} />}
                 last={i === jockeys.length - 1}
               />
             ))}
           </Pane>
           <Caption style={styles.historyEmpty}>
-            Stars are the yard's read of each rider: close from the start, since jockeys are public
-            figures, and closer once they have ridden for us. (7), (5) and (3) are apprentices'
-            claims.
+            Stars are the yard's read of each rider, out of five: close from the start, since
+            jockeys are public figures, and closer once they have ridden for us. (7), (5) and (3)
+            are apprentices' claims; the weight is the lightest they can ride at.
           </Caption>
         </>
       ) : null}
