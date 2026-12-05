@@ -38,6 +38,15 @@ export const RETIRE = {
   noteRating: 100,
   /** A filly or mare to the paddocks: a Group or Listed win, or rated this or more. */
   paddocksRating: 90,
+  /** A stallion prospect: a Group 1 winner rated this or more (5 Dec 2026: stud is for the cream). */
+  studRating: 115,
+  /** The cream, who may go to stud at three: rated this or more, or this many Group 1 wins. */
+  creamRating: 120,
+  creamG1s: 2,
+  /** The chance a stallion prospect goes at each age (three for the cream only); five or more, all. */
+  studAt: { 3: 0.5, 4: 0.75 } as Record<number, number>,
+  /** The chance a filly or mare bound for the paddocks goes at each age; never at three, six or more all. */
+  paddocksAt: { 4: 0.4, 5: 0.75 } as Record<number, number>,
 } as const;
 
 export const RETIRE_ACTION = "retire";
@@ -51,12 +60,22 @@ function mark(h: Horse): number | null {
   return h.state.handicap_marks.find((m) => m.code === "flat")?.mark ?? null;
 }
 
-function patternWins(h: Horse): { group: number; listed: number } {
+function patternWins(h: Horse): { group: number; group1: number; listed: number } {
   const p = h.state.handicap_marks.find((m) => m.code === "flat")?.pattern_wins;
   return {
     group: (p?.group1 ?? 0) + (p?.group2 ?? 0) + (p?.group3 ?? 0),
+    group1: p?.group1 ?? 0,
     listed: p?.listed ?? 0,
   };
+}
+
+/** The cream of the stallion prospects: too valuable to race on, so they may go at three. */
+export function isCream(h: Horse): boolean {
+  const p = patternWins(h);
+  return (
+    breedingDestination(h) === "stud" &&
+    ((mark(h) ?? 0) >= RETIRE.creamRating || p.group1 >= RETIRE.creamG1s)
+  );
 }
 
 function isFemale(h: Horse): boolean {
@@ -68,10 +87,18 @@ export function ofNote(h: Horse): boolean {
   return patternWins(h).group > 0 || (mark(h) ?? 0) >= RETIRE.noteRating;
 }
 
-/** Stud for a Group-winning colt or horse; the paddocks for a good filly or mare. */
+/**
+ * Stud for a stallion prospect, a colt or horse with a Group 1 win rated 115 or more; the
+ * paddocks for a good filly or mare. Every other Group winner races on (5 Dec 2026).
+ */
 export function breedingDestination(h: Horse): "stud" | "paddocks" | null {
   const p = patternWins(h);
-  if ((h.sex === "colt" || h.sex === "horse") && p.group > 0) return "stud";
+  if (
+    (h.sex === "colt" || h.sex === "horse") &&
+    p.group1 > 0 &&
+    (mark(h) ?? 0) >= RETIRE.studRating
+  )
+    return "stud";
   if (isFemale(h) && (p.group > 0 || p.listed > 0 || (mark(h) ?? 0) >= RETIRE.paddocksRating))
     return "paddocks";
   return null;
@@ -282,18 +309,21 @@ export function retireChance(h: Horse, date: IsoDate): number {
 function breedingDue(h: Horse, age: number, rng: ReturnType<typeof createRng>): boolean {
   const dest = breedingDestination(h);
   if (dest === "stud") {
-    const g1 = h.state.handicap_marks.find((m) => m.code === "flat")?.pattern_wins.group1 ?? 0;
-    if (age >= 6) return true;
-    if (age >= 4) return rng.next() < (g1 > 0 ? 0.8 : 0.5);
-    return false;
+    if (age >= 5) return true;
+    if (age === 3 && !isCream(h)) return false;
+    return rng.next() < (RETIRE.studAt[age] ?? 0);
   }
-  if (dest === "paddocks") return age >= 6 || (age >= 5 && rng.next() < 0.6);
+  if (dest === "paddocks") return age >= 6 || rng.next() < (RETIRE.paddocksAt[age] ?? 0);
   return false;
 }
 
-/** Whether the yard would advise retiring one of ours: past its usual age, or its mark falling. */
-export function adviseRetirement(h: Horse, date: IsoDate): "age" | "form" | null {
+/**
+ * Whether the yard would advise retiring one of ours: the cream with the studs asking, past
+ * its usual age, or its mark falling.
+ */
+export function adviseRetirement(h: Horse, date: IsoDate): "stud" | "age" | "form" | null {
   const age = racingAge(h.dob, date);
+  if (age >= 3 && isCream(h)) return "stud";
   const curves = h.perceived_attributes.development_curve;
   const read = (["early", "normal", "late"] as const).reduce((a, b) =>
     curves[b] > curves[a] ? b : a,
@@ -346,20 +376,24 @@ export function retirementPass(world: World, date: IsoDate): World {
   return w;
 }
 
-function advice(world: World, h: Horse, why: "age" | "form", date: IsoDate): Message {
+function advice(world: World, h: Horse, why: "stud" | "age" | "form", date: IsoDate): Message {
   const voice = yardVoice(world);
   const she = isFemale(h);
   const age = racingAge(h.dob, date);
   const breeding = breedingDestination(h);
   const body = [
-    why === "age"
-      ? `${h.name}'s ${age} now, and we both know what that means: ${she ? "she" : "he"}'s past the age ${she ? "her" : "his"} sort usually go on to.`
-      : `${h.name}'s mark has come down two seasons running. I don't think that's the handicapper being unkind.`,
-    breeding === "stud"
-      ? "With a Group win to his name he'd stand at stud; better to go while the record's bright."
-      : breeding === "paddocks"
-        ? "With her record she'd make a broodmare; that's a better future than running down the ratings."
-        : `${careerLine(world, h)}. Retire ${she ? "her" : "him"} while ${she ? "she's" : "he's"} sound and ${she ? "she'll" : "he'll"} have a good life after.`,
+    why === "stud"
+      ? `The studs will be asking about ${h.name}. ${careerLine(world, h)}, and a horse like that is worth more at stud than anything he can win now; one bad day on the track takes a fortune off his value.`
+      : why === "age"
+        ? `${h.name}'s ${age} now, and we both know what that means: ${she ? "she" : "he"}'s past the age ${she ? "her" : "his"} sort usually go on to.`
+        : `${h.name}'s mark has come down two seasons running. I don't think that's the handicapper being unkind.`,
+    why === "stud"
+      ? "Some would race him on for one more big day. Most would take the stud's offer while he's sound."
+      : breeding === "stud"
+        ? "With a Group 1 to his name he'd stand at stud; better to go while the record's bright."
+        : breeding === "paddocks"
+          ? "With her record she'd make a broodmare; that's a better future than running down the ratings."
+          : `${careerLine(world, h)}. Retire ${she ? "her" : "him"} while ${she ? "she's" : "he's"} sound and ${she ? "she'll" : "he'll"} have a good life after.`,
     "Your call. Keep going and I'll train on as usual.",
   ];
   return {
@@ -368,7 +402,10 @@ function advice(world: World, h: Horse, why: "age" | "form", date: IsoDate): Mes
     date,
     kind: "yard_note",
     from_person: voice?.id ?? null,
-    subject: `${h.name}: time to think about retiring?`,
+    subject:
+      why === "stud"
+        ? `${h.name}: the studs are asking`
+        : `${h.name}: time to think about retiring?`,
     body: `${body.join("\n\n")}${voice ? `\n\n— ${voice.first_name}` : ""}`,
     race_id: null,
     horse_id: h.id,

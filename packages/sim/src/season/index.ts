@@ -39,6 +39,7 @@ export {
   careerLine,
   destinationFor,
   injuryRetirements,
+  isCream,
   KEEP_ACTION,
   ofNote,
   ourRetired,
