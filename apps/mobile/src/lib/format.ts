@@ -109,3 +109,23 @@ function trim(n: number): string {
 export function formatPersonShort(first: string, last: string): string {
   return `${first.charAt(0)}. ${last}`;
 }
+
+/**
+ * The all-weather winter's countdown to the turf (DESIGN.md §14 "Home in winter"; 5 Dec 2026):
+ * the next turf start's Monday and the days to it; null while the turf is on.
+ */
+export function turfCountdown(world: World): { start: string; days: number } | null {
+  if (seasonWeek(world) !== null) return null;
+  const year = Number(world.current_date.slice(0, 4));
+  const thisYear = weekMonday(year, TURF_WEEKS.first);
+  const start = world.current_date < thisYear ? thisYear : weekMonday(year + 1, TURF_WEEKS.first);
+  return { start, days: daysBetween(world.current_date, start) };
+}
+
+/** "Turf season · 18 weeks", "· next week", "· 4 days". */
+export function turfCountdownLine(c: { days: number }): string {
+  if (c.days <= 1) return "Turf season · tomorrow";
+  if (c.days < 7) return `Turf season · ${c.days} days`;
+  const weeks = Math.round(c.days / 7);
+  return `Turf season · ${weeks === 1 ? "next week" : `${weeks} weeks`}`;
+}

@@ -6,7 +6,13 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { MessageRow } from "../../components/MessageRow";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { EntryAheadRow } from "../../components/racing/EntryAheadRow";
-import { formatMoneyCompact, formatShortDate, seasonWeek } from "../../lib/format";
+import {
+  formatMoneyCompact,
+  formatShortDate,
+  seasonWeek,
+  turfCountdown,
+  turfCountdownLine,
+} from "../../lib/format";
 import { meetingLine, nextMeeting } from "../../lib/meetings";
 import { upcomingRunners } from "../../lib/runners";
 import { saleCard } from "../../lib/sale";
@@ -41,7 +47,13 @@ export default function HomeScreen() {
   const horses = usePlayerHorses();
   const runners = useMemo(() => (world ? upcomingRunners(world) : []), [world]);
   const messages = useMemo(() => (world ? inbox(world) : []), [world]);
-  const meeting = useMemo(() => (world ? nextMeeting(world) : null), [world]);
+  // In the winter the meeting line looks four months ahead, for the new year's first big meeting.
+  const countdown = world ? turfCountdown(world) : null;
+  const winter = countdown !== null;
+  const meeting = useMemo(
+    () => (world ? nextMeeting(world, winter ? 120 : 21) : null),
+    [world, winter],
+  );
   // The paper's shortcut (DESIGN.md §14): how many pieces the latest edition carries.
   const stories = useMemo(() => {
     if (!world) return 0;
@@ -97,6 +109,11 @@ export default function HomeScreen() {
                 : `Week ${seasonWeek(world)} of the season`}{" "}
               ›
             </BodyText>
+            {countdown ? (
+              <BodyText size={type.row} color={colors.textSoft} style={shadow.text}>
+                {turfCountdownLine(countdown)}
+              </BodyText>
+            ) : null}
             {meeting ? (
               <BodyText size={type.row} color={colors.textSoft} style={shadow.text}>
                 {meetingLine(meeting)}

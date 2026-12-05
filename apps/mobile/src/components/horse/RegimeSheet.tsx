@@ -23,6 +23,7 @@ const ORDER: RegimeKind[] = [
   "strong_work",
   "swimming",
   "away_day",
+  "turned_out",
 ];
 const GALLOPS: ReadonlyArray<{ key: WorkGallop; label: string; hint: string }> = [
   { key: "sprint", label: "Sprint", hint: "Sharp work over five; speed." },
