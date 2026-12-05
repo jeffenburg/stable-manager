@@ -699,3 +699,10 @@ Why: the user found the career-start sale's unraced lots mostly stayers; every p
 Harness (a one-off script): October catalogue, seed 42, sprint/mile/middle/staying 8%/43%/38%/11% → 28%/42%/20%/10%;
 career-start unraced lots over twenty worlds 8%/40%/41%/11% → 31%/43%/22%/5%, the commonest type then the speedy
 two-year-old (24%; it had been middle distance, 27%).
+
+## 2026-12-05 — the five-year handicapper check (brief 6.4 step 2), no crop yet
+No constant changed: a record. `pnpm harness handicap --seasons 5` (seed 42) on the code of 949d2c5 (ageing, training on,
+class fade; before the new crop and before retirements): mark − true +0.02 lb at the start, −1.88 (Dec 2026), −1.80 (Jul
+2027), −1.04 (Feb 2028), +0.56 (Oct 2028), +3.15 (May 2029), +5.73 (Dec 2029), +8.70 lb (Aug 2030); median rating 70 → 77;
+best 121 → 116; r 0.92 → 0.77. FAIL on the mean gap (±2 lb). With no crop and no retirements the world only ages: the
+marks lag the decline of old horses that run seldom. To re-run once retirements (step 5) and the crop are both in.
