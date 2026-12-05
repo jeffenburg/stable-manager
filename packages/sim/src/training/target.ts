@@ -257,3 +257,13 @@ export function targetsDay(world: World, date: IsoDate): { world: World; event: 
   w = { ...w, horses, messages: [...w.messages, ...messages] };
   return { world: w, event };
 }
+
+/**
+ * The build-up a horse would have if aimed at this race (DESIGN.md §6 "Aim at"; 5 Dec 2026):
+ * the aim sheet offers Aim only to a horse that would make it. Pure: the world is not changed.
+ */
+export function previewBuildUp(world: World, horseId: string, raceId: string): BuildUp | null {
+  const aimed = setTarget(world, horseId, raceId);
+  const horse = aimed.horses.find((h) => h.id === horseId);
+  return horse ? buildUp(horse, aimed) : null;
+}

@@ -15,7 +15,7 @@ import {
   setRegime,
   TARGET,
 } from "./regimes";
-import { buildUp, setTarget, targetOf, targetsDay } from "./target";
+import { buildUp, previewBuildUp, setTarget, targetOf, targetsDay } from "./target";
 
 const generated = generateWorld("42", { horses: 300, stables: 10 });
 const player = generated.stables[0];
@@ -144,5 +144,24 @@ describe("the target race", () => {
     const t1 = tickDay(w);
     const t2 = tickDay(w);
     expect(t1.world).toEqual(t2.world);
+  });
+});
+
+describe("a build-up before aiming (5 Dec 2026)", () => {
+  it("previews the build-up aiming would give, and leaves the world alone", () => {
+    const raceId = raceAhead(14, 40);
+    const preview = previewBuildUp(start, mine.id, raceId);
+    const aimed = setTarget(start, mine.id, raceId);
+    expect(preview).toEqual(buildUp(find(aimed, mine.id), aimed));
+    expect(targetOf(find(start, mine.id))).toBeNull();
+    // A horse with no fitness and a race tomorrow-ish won't make it.
+    const unfit = {
+      ...start,
+      horses: start.horses.map((h) =>
+        h.id === mine.id ? { ...h, state: { ...h.state, fitness: 5 } } : h,
+      ),
+    };
+    const soon = raceAhead(2, 6);
+    expect(previewBuildUp(unfit, mine.id, soon)?.verdict).toBe("short");
   });
 });

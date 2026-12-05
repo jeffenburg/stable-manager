@@ -272,6 +272,9 @@ export function TrainingTab({ horse, world }: { horse: Horse; world: World }) {
   const underneath = regimeOf(horse);
   const build = buildUp(horse, world);
   const targetRace = build ? world.races.find((r) => r.id === build.race_id) : undefined;
+  const targetTrack = targetRace
+    ? world.tracks.find((t) => t.id === targetRace.track_id)?.name
+    : undefined;
   const whose =
     today.reason === "manual"
       ? "Your choice"
@@ -378,46 +381,38 @@ export function TrainingTab({ horse, world }: { horse: Horse; world: World }) {
       </Pane>
       {build && targetRace ? (
         <>
-          <SectionHeader
-            title="Build-up"
-            right={
-              <Caption>
-                {targetRace.name} · {formatDayMonth(build.race_date)}
-              </Caption>
-            }
-          />
+          <SectionHeader title="Build-up" />
+          {/* A summary (5 Dec 2026): the race in the pane, the verdict plainly, one line of why. */}
           <Pane paddingVertical={12} paddingHorizontal={14} contentStyle={styles.build}>
-            <View style={styles.weeks}>
-              {build.weeks.map((wk, i) => (
-                <View key={wk.start} style={styles.week}>
-                  <Caption>{i === 0 ? "now" : `+${i}w`}</Caption>
-                  <Pill
-                    label={wk.code}
-                    variant={wk.code === "WK" || wk.code === "SW" ? "accent" : "dark"}
-                  />
-                </View>
-              ))}
-              <View style={styles.week}>
-                <Caption>race</Caption>
-                <DisplayText size={type.numberMd} weight={800} color={verdictColour(build.verdict)}>
-                  {build.fitness_on_day}
-                </DisplayText>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Open the card for ${targetRace.name}`}
+              onPress={() => router.push({ pathname: "/race/[id]", params: { id: targetRace.id } })}
+              style={styles.buildRace}
+            >
+              <View style={styles.flexText}>
+                <BodyText weight={700} numberOfLines={1}>
+                  {targetRace.name}
+                </BodyText>
+                <Caption>
+                  {targetTrack ? `${shortTrackName(targetTrack)} · ` : ""}
+                  {formatShortDate(build.race_date)} · {build.days_to_go}{" "}
+                  {build.days_to_go === 1 ? "day" : "days"} to go
+                </Caption>
               </View>
-            </View>
-            <BodyText size={type.row} color={verdictColour(build.verdict)} weight={600}>
+              <Caption color={colors.accent}>Card ›</Caption>
+            </Pressable>
+            <DisplayText
+              size={type.numberMd}
+              weight={800}
+              uppercase
+              color={verdictColour(build.verdict)}
+            >
               {VERDICT_WORDS[build.verdict]}
-              <BodyText size={type.row} color={colors.textSoft}>
-                {" "}
-                · {build.days_to_go} {build.days_to_go === 1 ? "day" : "days"} to go · fitness{" "}
-                {build.fitness_now} now, about {build.fitness_on_day} on the day,{" "}
-                {build.target_fitness} wanted
-              </BodyText>
+            </DisplayText>
+            <BodyText size={type.row} color={colors.textSoft}>
+              {buildSummary(build)}
             </BodyText>
-            <Caption>
-              {plan.mode === "assistant"
-                ? "The assistant's plan from the regime table: waits, works, then freshens up. Fatigue and the vet can change it."
-                : "Your regime every day from here, by the regime table. Hand the horse to the assistant for a build-up."}
-            </Caption>
           </Pane>
         </>
       ) : (
@@ -661,6 +656,19 @@ function wearWords(mult: number): string {
   return "hard";
 }
 
+/** The build-up in one sentence: where fitness is, where it will be, what the race wants. */
+function buildSummary(b: {
+  verdict: string;
+  fitness_now: number;
+  fitness_on_day: number;
+  target_fitness: number;
+}): string {
+  const line = `Fitness ${b.fitness_now} now, about ${b.fitness_on_day} by the day; ${b.target_fitness} wanted`;
+  if (b.verdict === "short") return `${line}. Not fit in time on this plan.`;
+  if (b.verdict === "tight") return `${line}. Only just, if nothing goes wrong.`;
+  return `${line}. Ready on the day.`;
+}
+
 function Quote({ text, who, accent = false }: { text: string; who: string; accent?: boolean }) {
   return (
     <Pane padding={14} leftBorder={accent ? colors.accent : undefined}>
@@ -681,7 +689,9 @@ const styles = StyleSheet.create({
   regimeTitle: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 },
   regimeFacts: { flexDirection: "row", gap: 8 },
   regimeButtons: { flexDirection: "row", gap: 8 },
-  build: { gap: 10 },
+  build: { gap: 8 },
+  buildRace: { flexDirection: "row", alignItems: "center", gap: 10 },
+  flexText: { flex: 1, minWidth: 0, gap: 1 },
   weeks: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   week: { alignItems: "center", gap: 4, minWidth: 40 },
   regimeFact: { width: "auto", flex: 1, minWidth: 0 },

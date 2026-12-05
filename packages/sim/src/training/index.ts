@@ -85,6 +85,7 @@ export {
   type BuildUp,
   type BuildVerdict,
   buildUp,
+  previewBuildUp,
   setTarget,
   type TargetsEvent,
   targetOf,

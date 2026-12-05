@@ -1,4 +1,12 @@
-import { eligibilityContext, type Horse, isEligible, targetOf } from "@stable/sim";
+import {
+  eligibilityContext,
+  type Horse,
+  isEligible,
+  previewBuildUp,
+  targetOf,
+  VERDICT_WORDS,
+} from "@stable/sim";
+import { useMemo } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatShortDate } from "../../lib/format";
@@ -39,19 +47,31 @@ export function TargetSheet({ ctx, visible, onClose }: TargetSheetProps) {
   const currentDate = useWorldStore((s) => s.world?.current_date ?? "");
   const world = useWorldStore((s) => s.world);
   const setTarget = useWorldStore((s) => s.setTarget);
-  const rows = horses
-    .filter((h) => h.status !== "retired")
-    .map((horse) => ({
-      horse,
-      here: targetOf(horse) === ctx.race.id,
-      elsewhere: targetOf(horse) !== null && targetOf(horse) !== ctx.race.id,
-      result: isEligible(
-        horse,
-        ctx.race,
-        world ? eligibilityContext(world, ctx.fixture.date) : { raceDate: ctx.fixture.date },
-      ),
-    }))
-    .filter((r) => r.result.eligible || r.here);
+  const rows = useMemo(
+    () =>
+      !visible
+        ? []
+        : horses
+            .filter((h) => h.status !== "retired")
+            .map((horse) => ({
+              horse,
+              here: targetOf(horse) === ctx.race.id,
+              elsewhere: targetOf(horse) !== null && targetOf(horse) !== ctx.race.id,
+              result: isEligible(
+                horse,
+                ctx.race,
+                world
+                  ? eligibilityContext(world, ctx.fixture.date)
+                  : { raceDate: ctx.fixture.date },
+              ),
+              // Would it be fit in time? (5 Dec 2026: no Aim for one that won't make it.)
+              verdict: world
+                ? (previewBuildUp(world, horse.id, ctx.race.id)?.verdict ?? null)
+                : null,
+            }))
+            .filter((r) => r.result.eligible || r.here),
+    [visible, horses, world, ctx],
+  );
 
   const pick = (horse: Horse, here: boolean) => {
     setTarget(horse.id, here ? null : ctx.race.id);
@@ -83,40 +103,45 @@ export function TargetSheet({ ctx, visible, onClose }: TargetSheetProps) {
                 None of your horses can run in this race.
               </BodyText>
             ) : null}
-            {rows.map(({ horse, here, elsewhere }, i) => (
-              <Pressable
-                key={horse.id}
-                accessibilityRole="button"
-                onPress={() => pick(horse, here)}
-                android_ripple={{ color: "rgba(255,255,255,0.08)" }}
-                style={({ pressed }) => [
-                  styles.row,
-                  pressed && styles.pressed,
-                  i === rows.length - 1 && styles.last,
-                ]}
-              >
-                <View style={styles.text}>
-                  <DisplayText size={type.numberMd} weight={700} numberOfLines={1}>
-                    {horse.name}
-                  </DisplayText>
-                  <Caption numberOfLines={1}>
-                    {ageSex(horse, currentDate)} · {typeCode(horse)} · fitness{" "}
-                    {Math.round(horse.state.fitness)}
-                    {elsewhere ? " · aimed elsewhere; this replaces it" : ""}
-                  </Caption>
-                </View>
-                <NumberText value={flatMark(horse)} size={type.numberMd} style={styles.mark} />
-                <DisplayText
-                  size={type.numberSm}
-                  weight={700}
-                  color={here ? colors.accent : colors.good}
-                  align="right"
-                  style={styles.status}
+            {rows.map(({ horse, here, elsewhere, verdict }, i) => {
+              const short = verdict === "short" && !here;
+              return (
+                <Pressable
+                  key={horse.id}
+                  accessibilityRole="button"
+                  disabled={short}
+                  onPress={() => pick(horse, here)}
+                  android_ripple={{ color: "rgba(255,255,255,0.08)" }}
+                  style={({ pressed }) => [
+                    styles.row,
+                    pressed && styles.pressed,
+                    i === rows.length - 1 && styles.last,
+                  ]}
                 >
-                  {here ? "Aimed · drop" : "Aim"}
-                </DisplayText>
-              </Pressable>
-            ))}
+                  <View style={styles.text}>
+                    <DisplayText size={type.numberMd} weight={700} numberOfLines={1}>
+                      {horse.name}
+                    </DisplayText>
+                    <Caption numberOfLines={1}>
+                      {ageSex(horse, currentDate)} · {typeCode(horse)} · fitness{" "}
+                      {Math.round(horse.state.fitness)}
+                      {verdict ? ` · ${VERDICT_WORDS[verdict].toLowerCase()}` : ""}
+                      {elsewhere && !short ? " · aimed elsewhere; this replaces it" : ""}
+                    </Caption>
+                  </View>
+                  <NumberText value={flatMark(horse)} size={type.numberMd} style={styles.mark} />
+                  <DisplayText
+                    size={type.numberSm}
+                    weight={700}
+                    color={here ? colors.accent : short ? colors.bad : colors.good}
+                    align="right"
+                    style={styles.status}
+                  >
+                    {here ? "Aimed · drop" : short ? "Won't make it" : "Aim"}
+                  </DisplayText>
+                </Pressable>
+              );
+            })}
           </ScrollView>
           <Button label="Close" variant="secondary" height={44} onPress={onClose} />
         </Pane>
