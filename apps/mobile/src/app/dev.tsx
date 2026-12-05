@@ -41,6 +41,7 @@ export default function DevScreen() {
   const careerId = useWorldStore((s) => s.careerId);
   const deleteAllCareers = useWorldStore((s) => s.deleteAllCareers);
   const devAddYearling = useWorldStore((s) => s.devAddYearling);
+  const devMakeCrop = useWorldStore((s) => s.devMakeCrop);
   const [yearlingNote, setYearlingNote] = useState<string | null>(null);
   // Opened from the front door (no career, no navigator): Back closes it and the
   // screens that need the navigator are hidden.
@@ -254,6 +255,31 @@ export default function DevScreen() {
           style={({ pressed }) => [styles.button, (pressed || !world) && styles.buttonPressed]}
         >
           <Text style={styles.buttonLabel}>Add an unnamed yearling</Text>
+        </Pressable>
+      </View>
+      <View style={styles.row}>
+        <Pressable
+          accessibilityRole="button"
+          disabled={!world}
+          onPress={() => {
+            const n = devMakeCrop();
+            setYearlingNote(
+              n > 0
+                ? `This year's crop is made: ${n} yearlings. The catalogue is open (Home from 15 Sep, or below).`
+                : "This year's crop is already made.",
+            );
+          }}
+          style={({ pressed }) => [styles.button, (pressed || !world) && styles.buttonPressed]}
+        >
+          <Text style={styles.buttonLabel}>Make this year's crop and catalogue now</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          disabled={!world}
+          onPress={() => router.push("/sale")}
+          style={({ pressed }) => [styles.button, (pressed || !world) && styles.buttonPressed]}
+        >
+          <Text style={styles.buttonLabel}>Open the sale catalogue</Text>
         </Pressable>
       </View>
       {yearlingNote ? <Text style={styles.body}>{yearlingNote}</Text> : null}

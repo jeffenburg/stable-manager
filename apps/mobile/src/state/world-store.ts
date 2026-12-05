@@ -4,6 +4,7 @@ import {
   bidOnLot,
   chooseFirstOwner,
   createRng,
+  cropOf,
   type DayEvent,
   dayOne,
   type FirstOwnerOption,
@@ -12,7 +13,9 @@ import {
   type InjuryDecision,
   type InstructionPatch,
   isGameOver,
+  type LotResult,
   lotInRing,
+  lotsInRing,
   makeCrop,
   markMessageRead,
   type PlanMode,
@@ -25,6 +28,7 @@ import {
   settleLot,
   acceptAim as simAcceptAim,
   acceptCounter as simAcceptCounter,
+  bidInRing as simBidInRing,
   buyHorse as simBuyHorse,
   decideInjury as simDecideInjury,
   enterHorse as simEnterHorse,
@@ -39,6 +43,7 @@ import {
   setTarget as simSetTarget,
   setTrainingPolicy as simSetTrainingPolicy,
   startRace as simStartRace,
+  toggleShortlist as simToggleShortlist,
   unfollow as simUnfollow,
   withdrawEntry as simWithdrawEntry,
   startingOwners,
@@ -151,6 +156,8 @@ export interface WorldState {
   deleteAllCareers: () => Promise<void>;
   /** Dev: one unnamed yearling of the coming crop, ours, in the yard now (to try naming). */
   devAddYearling: () => string | null;
+  /** Dev: this year's crop and sale catalogue now, instead of on 1 September. */
+  devMakeCrop: () => number;
   clearOpenError: () => void;
   /** Write now, outside the debounce (the dev screen's measurement). */
   saveNow: () => Promise<void>;
@@ -198,6 +205,13 @@ export interface WorldState {
   setInstructions: (entryId: string, patch: InstructionPatch) => void;
   /** Take one of our runners out, any time before the off. */
   withdraw: (entryId: string) => { ok: true } | { ok: false; reason: string };
+  /** Star a lot in the October sale's catalogue, or take the star off. */
+  toggleShortlist: (horseId: string) => void;
+  /** Our sealed bid for a lot in the ring, or null to let it go (DESIGN.md §11). */
+  bidInRing: (
+    horseId: string,
+    bid: number | null,
+  ) => { ok: true; result: LotResult } | { ok: false; reason: string };
   /** Give one of our unnamed horses its name (DESIGN.md §11 "Naming"). */
   nameHorse: (horseId: string, name: string) => { ok: true } | { ok: false; reason: string };
   /** Buy a horse from the private sales at its asking price (DESIGN.md §12). */
@@ -293,6 +307,11 @@ function skipStopReason(after: World, events: readonly DayEvent[], before: World
     return `${names.join(" and ") || "one of ours"} runs today`;
   }
   const seen = new Set(before.messages.map((m) => m.id));
+  // The October sale: our starred lots are in the ring today (DESIGN.md §11).
+  const ring = lotsInRing(after);
+  if (ring.length > 0) {
+    return `${ring.length} of your starred ${ring.length === 1 ? "lot is" : "lots are"} in the ring`;
+  }
   const decision = after.messages.find(
     (m) => !seen.has(m.id) && m.kind === "injury" && m.actions.length > 0,
   );
@@ -657,6 +676,16 @@ export const useWorldStore = create<WorldState>((set, get) => {
       return one.name;
     },
 
+    devMakeCrop: () => {
+      const { world } = get();
+      if (!world) return 0;
+      const year = Number(world.current_date.slice(0, 4));
+      if (cropOf(world, year).length > 0) return 0;
+      const made = makeCrop(world, year, world.current_date);
+      commit(made);
+      return cropOf(made, year).length;
+    },
+
     deleteAllCareers: async () => {
       // Close without saving: the save is about to go anyway.
       if (saveTimer) {
@@ -789,6 +818,21 @@ export const useWorldStore = create<WorldState>((set, get) => {
       if (!result.ok) return result;
       commit(result.world);
       return { ok: true };
+    },
+
+    toggleShortlist: (horseId) => {
+      const { world } = get();
+      if (!world) return;
+      commit(simToggleShortlist(world, horseId));
+    },
+
+    bidInRing: (horseId, bid) => {
+      const { world } = get();
+      if (!world) return { ok: false, reason: "no world" };
+      const r = simBidInRing(world, horseId, bid);
+      if ("problem" in r) return { ok: false, reason: r.problem };
+      commit(r.world);
+      return { ok: true, result: r.result };
     },
 
     nameHorse: (horseId, name) => {

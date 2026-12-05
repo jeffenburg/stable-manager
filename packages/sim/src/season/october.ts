@@ -541,9 +541,12 @@ function catalogueNote(world: World, date: IsoDate): World {
         body: `${saleName()}'s catalogue is in: ${lots.length} yearlings over three days at Newmarket, ${fmt(days[0] as IsoDate)} to ${fmt(days[2] as IsoDate)}, the best pedigrees on day one. The top lot is ${top ? `${pedigreeName(top.horse.sire_text)}'s ${top.horse.sex === "filly" ? "filly" : "colt"} out of ${pedigreeName(top.horse.dam_text)}` : "a nice one"}. Star any you like the look of and they'll come into the ring for you on their day; the rest go to the room.`,
         race_id: null,
         horse_id: null,
-        actions: [],
+        actions: [CATALOGUE_ACTION],
         read_at: null,
       },
     ],
   };
 }
+
+/** The catalogue note's button: the app opens the catalogue. */
+export const CATALOGUE_ACTION = "catalogue";

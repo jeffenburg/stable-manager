@@ -9,6 +9,7 @@ import { EntryAheadRow } from "../../components/racing/EntryAheadRow";
 import { formatMoneyCompact, formatShortDate, seasonWeek } from "../../lib/format";
 import { meetingLine, nextMeeting } from "../../lib/meetings";
 import { upcomingRunners } from "../../lib/runners";
+import { saleCard } from "../../lib/sale";
 import { entriesAhead } from "../../lib/season";
 import { dayWeather } from "../../lib/weather";
 import { usePlayerHorses, usePlayerStable } from "../../state/selectors";
@@ -19,6 +20,7 @@ import {
   colors,
   DisplayText,
   HeadlineStrip,
+  ListRow,
   Pane,
   Screen,
   SectionHeader,
@@ -51,6 +53,7 @@ export default function HomeScreen() {
   // The day's weather, top right (DESIGN.md §14; brief 6.3b §5).
   const weather = useMemo(() => (world ? dayWeather(world, world.current_date) : null), [world]);
   const ahead = useMemo(() => (world ? entriesAhead(world, { withResults: true }) : []), [world]);
+  const sale = useMemo(() => (world ? saleCard(world) : null), [world]);
 
   const today = useMemo(() => {
     if (!world) return { meetings: 0, races: 0 };
@@ -135,6 +138,19 @@ export default function HomeScreen() {
           { value: String(Math.round(stable.reputation)), label: "Reputation" },
         ]}
       />
+
+      {/* The October sale, from the catalogue to its last day (DESIGN.md §11). */}
+      {sale ? (
+        <Pane paddingVertical={2}>
+          <ListRow
+            title={sale.title}
+            subtitle={sale.subtitle}
+            highlighted={sale.urgent}
+            onPress={() => router.push("/sale")}
+            last
+          />
+        </Pane>
+      ) : null}
 
       {/* Entries, with the days to go (4 Dec 2026); no section at all when there are none. */}
       {ahead.length > 0 ? (

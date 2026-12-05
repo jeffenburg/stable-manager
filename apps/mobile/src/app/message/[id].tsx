@@ -1,5 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
-import { counterOf, currentInjury, type Injury, treatmentCost } from "@stable/sim";
+import {
+  CATALOGUE_ACTION,
+  counterOf,
+  currentInjury,
+  type Injury,
+  treatmentCost,
+} from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -111,6 +117,9 @@ export default function MessageScreen() {
                 if (!r.ok) showToast("Couldn't buy", r.reason);
               }}
             />
+          ) : null}
+          {message.actions.includes(CATALOGUE_ACTION) ? (
+            <Button label="Open the catalogue" flex onPress={() => router.push("/sale")} />
           ) : null}
           {message.race_id && message.actions.includes("aim") ? (
             <Button

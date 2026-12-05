@@ -11,6 +11,7 @@ export {
 } from "./crop";
 export {
   bidInRing,
+  CATALOGUE_ACTION,
   catalogue,
   type LotResult,
   lotsInRing,
