@@ -13,7 +13,14 @@ import {
   shortTrackName,
   tracksIn,
 } from "../../lib/races";
-import { bigMeetings, bigRaces, type MeetingRow, monthLabel } from "../../lib/season";
+import {
+  bigMeetings,
+  bigRaces,
+  type MeetingRow,
+  monthLabel,
+  type SeasonMarker,
+  seasonMarkers,
+} from "../../lib/season";
 import { usePlayerHorses } from "../../state/selectors";
 import { useWorldStore } from "../../state/world-store";
 import {
@@ -35,6 +42,13 @@ import { FilterSheet } from "./FilterSheet";
 import { PatternBadge } from "./PatternBadge";
 
 const BIG_RACES_SHOWN = 120;
+
+const MARKER_ICON: Record<SeasonMarker["kind"], keyof typeof Ionicons.glyphMap> = {
+  turf_start: "flag-outline",
+  sale: "pricetag-outline",
+  review: "trophy-outline",
+  year_end: "calendar-outline",
+};
 
 /**
  * The season (DESIGN.md §14 "Season"; reworked 4 Dec 2026): Big meetings, the named meetings
@@ -58,15 +72,24 @@ export function SeasonView({
   const [filters, setFilters] = useState<RaceFilters>(DEFAULT_FILTERS);
   const [sheetOpen, setSheetOpen] = useState(false);
   const meetings = useMemo(() => (world ? bigMeetings(world) : []), [world]);
+  const markers = useMemo(() => (world ? seasonMarkers(world) : []), [world]);
+  // The year's other dates (the turf's start, the sale, the review, the year end) among the
+  // meetings of their month, in date order (DESIGN.md §14; 5 Dec 2026).
   const byMonth = useMemo(() => {
-    const out: { month: string; rows: MeetingRow[] }[] = [];
-    for (const m of meetings) {
+    type Item = { date: string; meeting?: MeetingRow; marker?: SeasonMarker };
+    const items: Item[] = [
+      ...meetings.map((m) => ({ date: m.first, meeting: m })),
+      ...markers.map((k) => ({ date: k.date, marker: k })),
+    ].sort((a, b) => a.date.localeCompare(b.date));
+    const out: { month: string; rows: Item[] }[] = [];
+    for (const item of items) {
+      const month = item.date.slice(0, 7);
       const last = out[out.length - 1];
-      if (last && last.month === m.month) last.rows.push(m);
-      else out.push({ month: m.month, rows: [m] });
+      if (last && last.month === month) last.rows.push(item);
+      else out.push({ month, rows: [item] });
     }
     return out;
-  }, [meetings]);
+  }, [meetings, markers]);
   const all = useMemo(() => (world ? bigRaces(world, horses) : []), [world, horses]);
   const tracks = useMemo(() => tracksIn(all), [all]);
   const distances = useMemo(() => distancesIn(all), [all]);
@@ -109,14 +132,48 @@ export function SeasonView({
       {mode === "meetings" ? (
         byMonth.length === 0 ? (
           <Pane paddingVertical={10} paddingHorizontal={14}>
-            <Caption>No named meetings left this season.</Caption>
+            <Caption>Nothing more in the calendar yet.</Caption>
           </Pane>
         ) : (
           byMonth.map(({ month, rows }) => (
             <View key={month} style={styles.monthBlock}>
               <SectionHeader title={monthLabel(month)} />
               <Pane paddingVertical={2} paddingHorizontal={12}>
-                {rows.map((m, i) => {
+                {rows.map((item, i) => {
+                  if (item.marker) {
+                    const k = item.marker;
+                    return (
+                      <Pressable
+                        key={k.key}
+                        accessibilityRole={k.href ? "button" : "text"}
+                        disabled={!k.href}
+                        onPress={() => (k.href ? router.push(k.href) : undefined)}
+                        style={({ pressed }) => [
+                          styles.meeting,
+                          styles.meetingHead,
+                          i === rows.length - 1 && styles.last,
+                          pressed && styles.pressed,
+                        ]}
+                      >
+                        <View style={styles.dates}>
+                          <DisplayText size={type.numberSm} weight={800} color={colors.label}>
+                            {dateSpan(k.date, k.last)}
+                          </DisplayText>
+                        </View>
+                        <Ionicons name={MARKER_ICON[k.kind]} size={18} color={colors.accent} />
+                        <View style={styles.flex}>
+                          <DisplayText size={type.numberMd} weight={800} numberOfLines={1}>
+                            {k.title}
+                          </DisplayText>
+                          <Caption numberOfLines={1}>{k.subtitle}</Caption>
+                        </View>
+                        {k.href ? (
+                          <Ionicons name="chevron-forward" size={16} color={colors.faint} />
+                        ) : null}
+                      </Pressable>
+                    );
+                  }
+                  const m = item.meeting as MeetingRow;
                   const isOpen = open === m.key;
                   const now = m.first <= today && m.last >= today;
                   return (
@@ -151,8 +208,15 @@ export function SeasonView({
                             {formatMoneyCompact(m.topPrize)}
                           </Caption>
                         </View>
-                        {m.ours > 0 ? (
-                          <Caption color={colors.accent}>{m.ours} of ours</Caption>
+                        {m.ours > 0 || m.aimed > 0 ? (
+                          <Caption color={colors.accent}>
+                            {[
+                              m.ours > 0 ? `${m.ours} entered` : null,
+                              m.aimed > 0 ? `${m.aimed} aimed` : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </Caption>
                         ) : null}
                         <Ionicons
                           name={isOpen ? "chevron-up" : "chevron-down"}

@@ -1,10 +1,17 @@
 import {
+  addDays,
   daysBetween,
   type Fixture,
   type Horse,
   type IsoDate,
+  OCTOBER,
   type Race,
+  reviewOf,
+  saleDays,
+  saleName,
   type Track,
+  turfEndDate,
+  turfStartDate,
   type World,
 } from "@stable/sim";
 import { type UpcomingRace, upcomingRaces } from "./races";
@@ -59,6 +66,8 @@ export interface MeetingRow {
   big: { race: Race; date: IsoDate }[];
   /** Our entries at the meeting. */
   ours: number;
+  /** Our horses aimed at one of its races and not yet entered (DESIGN.md §14, 5 Dec 2026). */
+  aimed: number;
   /** "2026-06": the month it starts in, for the headers. */
   month: string;
 }
@@ -70,6 +79,15 @@ export function bigMeetings(world: World): MeetingRow[] {
   const racesByFixture = new Map<string, Race[]>();
   for (const r of world.races)
     racesByFixture.set(r.fixture_id, [...(racesByFixture.get(r.fixture_id) ?? []), r]);
+  const aimedByRace = new Map<string, number>();
+  for (const h of world.horses) {
+    const target = h.stable_id === world.player_stable_id ? h.state.plan?.target_race_id : null;
+    if (!target) continue;
+    const entered = world.entries.some(
+      (e) => e.horse_id === h.id && e.race_id === target && e.withdrawn_reason === null,
+    );
+    if (!entered) aimedByRace.set(target, (aimedByRace.get(target) ?? 0) + 1);
+  }
   const ourByRace = new Map<string, number>();
   for (const e of world.entries) {
     if (e.stable_id !== world.player_stable_id || e.withdrawn_reason !== null) continue;
@@ -78,7 +96,8 @@ export function bigMeetings(world: World): MeetingRow[] {
   const groups = new Map<string, Fixture[]>();
   for (const f of world.fixtures) {
     if (!f.meeting_name) continue;
-    const key = `${f.track_id}/${f.meeting_name}`;
+    // By year too: from 1 October next year's meeting of the same name is in the calendar.
+    const key = `${f.date.slice(0, 4)}/${f.track_id}/${f.meeting_name}`;
     groups.set(key, [...(groups.get(key) ?? []), f]);
   }
   const rows: MeetingRow[] = [];
@@ -110,10 +129,96 @@ export function bigMeetings(world: World): MeetingRow[] {
           (a, b) => b.race.prize_fund - a.race.prize_fund || a.race.id.localeCompare(b.race.id),
         ),
       ours: races.reduce((n, x) => n + (ourByRace.get(x.race.id) ?? 0), 0),
+      aimed: races.reduce((n, x) => n + (aimedByRace.get(x.race.id) ?? 0), 0),
       month: first.date.slice(0, 7),
     });
   }
   return rows.sort((a, b) => a.first.localeCompare(b.first) || a.key.localeCompare(b.key));
+}
+
+/**
+ * The year's other dates on the Season view (DESIGN.md §14 "Brief 6.4 screens"; 5 Dec 2026):
+ * the turf's first and last days, the October sale, the turf review and the year end, this
+ * year's still to come and next year's once its calendar is out.
+ */
+export interface SeasonMarker {
+  key: string;
+  kind: "turf_start" | "sale" | "review" | "year_end";
+  date: IsoDate;
+  /** The last day, for a marker over several days (the sale). */
+  last: IsoDate;
+  title: string;
+  subtitle: string;
+  /** Where a tap goes, if anywhere. */
+  href: string | null;
+  month: string;
+}
+
+export function seasonMarkers(world: World): SeasonMarker[] {
+  const today = world.current_date;
+  const year = Number(today.slice(0, 4));
+  const lastFixture = world.fixtures.reduce((m, f) => (f.date > m ? f.date : m), today);
+  const out: SeasonMarker[] = [];
+  for (const y of [year, year + 1]) {
+    if (`${y}-01-01` > lastFixture) continue;
+    const start = turfStartDate(world, y);
+    if (start && start >= today)
+      out.push({
+        key: `${y}/turf_start`,
+        kind: "turf_start",
+        date: start,
+        last: start,
+        title: "The turf season starts",
+        subtitle: "The first turf meeting of the year",
+        href: null,
+        month: start.slice(0, 7),
+      });
+    const sale = saleDays(y);
+    const saleFirst = sale[0] as IsoDate;
+    const saleLast = sale[sale.length - 1] as IsoDate;
+    if (saleLast >= today)
+      out.push({
+        key: `${y}/sale`,
+        kind: "sale",
+        date: saleFirst,
+        last: saleLast,
+        title: saleName(),
+        subtitle: `Newmarket · catalogue out 15 September`,
+        href: today >= `${y}-${OCTOBER.catalogueOn}` && y === year ? "/sale" : null,
+        month: saleFirst.slice(0, 7),
+      });
+    const end = turfEndDate(world, y);
+    const review = reviewOf(world, y);
+    if (end && (review || addDays(end, 1) >= today)) {
+      const date = review?.date ?? addDays(end, 1);
+      out.push({
+        key: `${y}/review`,
+        kind: "review",
+        date,
+        last: date,
+        title: `The ${y} season review`,
+        subtitle: review ? "Done · open the review" : "The day after the last turf meeting",
+        href: review ? `/review/${y}` : null,
+        month: date.slice(0, 7),
+      });
+    }
+    const yearEnd = `${y}-12-31`;
+    if (yearEnd >= today && yearEnd <= lastFixture)
+      out.push({
+        key: `${y}/year_end`,
+        kind: "year_end",
+        date: yearEnd,
+        last: yearEnd,
+        title: "Year end",
+        subtitle: "The office's note on the year; every horse a year older tomorrow",
+        href: null,
+        month: yearEnd.slice(0, 7),
+      });
+  }
+  // A review already had this year stays only while its month is on.
+  return out
+    .filter((m) => m.kind !== "review" || m.date.slice(0, 7) >= today.slice(0, 7))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key));
 }
 
 /** "June 2026" for a "2026-06" key. */

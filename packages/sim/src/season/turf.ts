@@ -35,3 +35,18 @@ export function isWinter(world: World, date: IsoDate): boolean {
   const end = turfEndDate(world, Number(date.slice(0, 4)));
   return end !== null && date > end;
 }
+
+/** The first turf meeting of a year: the earliest fixture with a race on turf. */
+export function turfStartDate(world: World, year: number): IsoDate | null {
+  const prefix = `${year}-`;
+  const fixtures = new Map(world.fixtures.map((f) => [f.id, f.date]));
+  const tracks = new Map(world.tracks.map((t) => [t.id, t]));
+  let first: IsoDate | null = null;
+  for (const race of world.races) {
+    const date = fixtures.get(race.fixture_id);
+    if (!date?.startsWith(prefix) || (first !== null && date >= first)) continue;
+    const course = tracks.get(race.track_id)?.courses.find((c) => c.id === race.course_id);
+    if (course?.surface === "turf") first = date;
+  }
+  return first;
+}

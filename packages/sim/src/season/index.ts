@@ -95,5 +95,5 @@ export {
   tierStanding,
   tierTable,
 } from "./tier";
-export { isWinter, WINTER } from "./turf";
+export { isWinter, turfStartDate, WINTER } from "./turf";
 export { winterPlans } from "./winter";
