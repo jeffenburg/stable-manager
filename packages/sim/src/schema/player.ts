@@ -37,6 +37,52 @@ export const OfferSchema = z.strictObject({
 export type Offer = z.infer<typeof OfferSchema>;
 
 /** What the player is after at a sale (DESIGN.md §11 "Shopping with a brief", part 2). */
+/** A yard's year in numbers: runs, winners, places, strike rate (%), prize money won. */
+export const YearNumbersSchema = z.strictObject({
+  runs: z.number().int().min(0),
+  wins: z.number().int().min(0),
+  places: z.number().int().min(0),
+  strike_rate: z.number().min(0).max(100),
+  prize: z.number().min(0),
+});
+export type YearNumbers = z.infer<typeof YearNumbersSchema>;
+
+/** The turf season's review (DESIGN.md §14 "Brief 6.4 screens"; built 5 Dec 2026). */
+export const SeasonReviewSchema = z.strictObject({
+  year: z.number().int(),
+  date: IsoDateSchema,
+  numbers: YearNumbersSchema,
+  /** Last year to the same day; null in the first season. */
+  last: YearNumbersSchema.nullable(),
+  best_horse: z.strictObject({ horse_id: IdSchema, name: z.string(), line: z.string() }).nullable(),
+  best_day: z
+    .strictObject({
+      horse_id: IdSchema,
+      race_id: IdSchema,
+      words: z.string(),
+      tier: z.enum(["routine", "pleased", "big_day", "career_day"]),
+    })
+    .nullable(),
+  table: z.strictObject({
+    position: z.number().int().min(1),
+    of: z.number().int().min(1),
+    leader: z.string(),
+    leader_prize: z.number().min(0),
+  }),
+  reputation: z.number(),
+  reputation_before: z.number().nullable(),
+  owners: z.array(z.strictObject({ owner_id: IdSchema, name: z.string(), line: z.string() })),
+  stories: z.array(z.string()),
+  next: z.strictObject({
+    turning_three: z.array(IdSchema),
+    classic_hopes: z.array(IdSchema),
+    yearlings: z.number().int().min(0),
+    targets: z.array(IdSchema),
+    sale_date: IsoDateSchema,
+  }),
+});
+export type SeasonReview = z.infer<typeof SeasonReviewSchema>;
+
 export const SaleBriefSchema = z.strictObject({
   trip: z.enum(["any", "sprint", "mile", "middle", "staying"]),
   sex: z.enum(["any", "colt", "filly"]),
@@ -68,6 +114,8 @@ export const PlayerSchema = z.strictObject({
   sale_brief: SaleBriefSchema.nullable().default(null),
   /** Sale lots the yard has inspected (DESIGN.md §11, part 3): horse ids. */
   sale_inspected: z.array(IdSchema).default([]),
+  /** The turf season's reviews, one a year, as worked out on the day (DESIGN.md §14; 5 Dec 2026). */
+  reviews: z.array(SeasonReviewSchema).default([]),
 });
 export type Player = z.infer<typeof PlayerSchema>;
 

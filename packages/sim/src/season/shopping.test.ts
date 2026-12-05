@@ -32,6 +32,7 @@ const world: World = {
     sale_shortlist: [],
     sale_brief: null,
     sale_inspected: [],
+    reviews: [],
   },
 };
 const lots = catalogue(world, 2026);

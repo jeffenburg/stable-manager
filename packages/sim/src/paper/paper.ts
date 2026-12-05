@@ -3,6 +3,7 @@ import { abandonReason } from "../racing/abandon";
 import { formatLengths } from "../racing/commentary";
 import { parSpeed } from "../racing/engine";
 import { isFollowed } from "../racing/following";
+import { trainersTable } from "../racing/market";
 import { formatOdds } from "../racing/odds";
 import { createRng, type Rng } from "../rng";
 import type { IsoDate, PatternLevel, Race, Run, World } from "../schema";
@@ -35,7 +36,8 @@ export type PieceKind =
   | "shock_result"
   | "beaten_favourite"
   | "abandoned"
-  | "retirement";
+  | "retirement"
+  | "season_end";
 
 export interface PaperPiece {
   id: string;
@@ -550,6 +552,8 @@ export function paperPieces(world: World, date: IsoDate): PaperPiece[] {
   const lost = world.fixtures.filter((f) => f.date === date && f.abandoned);
   // Horses of note retired today (DESIGN.md §11 "Retirement"): the paper writes them up.
   const retiring = retirementPieces(world, date);
+  // The turf season's end (DESIGN.md §14): the trainers' table, the day of our review.
+  retiring.push(...seasonEndPieces(world, date));
   if (byRace.size === 0 && lost.length === 0 && retiring.length === 0) return [];
   const rng = createRng(`${world.seed}/paper:${date}`);
   const candidates: PaperPiece[] = [];
@@ -1138,4 +1142,42 @@ function retirementPieces(world: World, date: IsoDate): PaperPiece[] {
     });
   }
   return out;
+}
+
+/** The turf season ends (DESIGN.md §14; 5 Dec 2026): the table's top three and where we finished. */
+function seasonEndPieces(world: World, date: IsoDate): PaperPiece[] {
+  const review = (world.player?.reviews ?? []).find((r) => r.date === date);
+  if (!review) return [];
+  const table = trainersTable(world, String(review.year)).filter((r) => r.runs > 0);
+  const [first, second, third] = table;
+  if (!first) return [];
+  const money = (n: number) => `£${Math.round(n).toLocaleString("en-GB")}`;
+  const chasers = [second, third].filter((r): r is NonNullable<typeof r> => !!r);
+  const ours = world.stables.find((st) => st.id === world.player_stable_id);
+  const n = review.table.position;
+  const suffix = n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
+  const body = [
+    `The last turf meeting is run and ${first.name} heads the trainers' table with ${money(first.prize)} won${chasers.length > 0 ? `, ahead of ${chasers.map((r) => `${r.name} (${money(r.prize)})`).join(" and ")}` : ""}.`,
+    ours
+      ? `${ours.name} finished ${n}${suffix} of ${review.table.of}, with ${review.numbers.wins} ${review.numbers.wins === 1 ? "winner" : "winners"}.`
+      : "",
+    "The all-weather carries on through the winter.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return [
+    {
+      id: `season/${review.year}`,
+      kind: "season_end",
+      kicker: `The ${review.year} turf season`,
+      headline: `${first.name} ends the turf season on top`,
+      dateline: date,
+      body,
+      horse_id: null,
+      race_id: null,
+      stable_id: first.stable_id,
+      weight: 9,
+      ours: false,
+    },
+  ];
 }

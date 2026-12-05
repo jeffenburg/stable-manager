@@ -35,6 +35,7 @@ const start: World = {
     sale_shortlist: [],
     sale_brief: null,
     sale_inspected: [],
+    reviews: [],
   },
 };
 const rival = start.horses.find((h) => h.stable_id && h.stable_id !== playerStable.id);

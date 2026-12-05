@@ -50,6 +50,7 @@ export function registerPlayer(world: World, input: PlayerRegistration): World {
     sale_shortlist: [],
     sale_brief: null,
     sale_inspected: [],
+    reviews: [],
   };
   return {
     ...world,

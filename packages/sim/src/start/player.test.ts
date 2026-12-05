@@ -42,6 +42,7 @@ describe("registerPlayer", () => {
       sale_shortlist: [],
       sale_brief: null,
       sale_inspected: [],
+      reviews: [],
     });
     const stable = after.stables.find((s) => s.id === after.player_stable_id);
     expect(stable?.name).toBe("Knight Lodge");
