@@ -1,4 +1,5 @@
 import type { SaleLot } from "@stable/sim";
+import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useWorldStore } from "../../state/world-store";
@@ -18,6 +19,7 @@ type View_ = "welcome" | "careers" | "new" | "catalogue" | "lot";
  * world is generated or a save is read.
  */
 export function FrontDoor() {
+  const router = useRouter();
   const status = useWorldStore((s) => s.status);
   const careers = useWorldStore((s) => s.careers);
   const openError = useWorldStore((s) => s.openError);
@@ -107,6 +109,7 @@ export function FrontDoor() {
         if (careers && careers.length === 1 && last) void openCareer(last.id);
         else setView("careers");
       }}
+      onDev={() => router.push("/dev")}
     />
   );
 }

@@ -195,6 +195,17 @@ export default function HomeScreen() {
           </Caption>
         ) : null}
       </Pane>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Developer screen"
+        onPress={() => router.push("/dev")}
+        style={styles.devLine}
+      >
+        <Caption color={colors.faint} style={shadow.text}>
+          Developer ›
+        </Caption>
+      </Pressable>
     </Screen>
   );
 }
@@ -215,6 +226,7 @@ const styles = StyleSheet.create({
   emptyRow: { padding: 14 },
   more: { paddingHorizontal: 10, paddingVertical: 6 },
   paperLine: { paddingHorizontal: 4, paddingVertical: 2 },
+  devLine: { alignSelf: "flex-start", paddingHorizontal: 4, paddingVertical: 6 },
   weather: { alignItems: "flex-end", gap: 2 },
   weatherTop: { flexDirection: "row", alignItems: "center", gap: 6 },
 });

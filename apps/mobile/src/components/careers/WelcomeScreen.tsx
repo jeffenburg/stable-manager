@@ -2,7 +2,7 @@ import Constants from "expo-constants";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useMemo, useState } from "react";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
   cancelAnimation,
   Easing,
@@ -64,6 +64,7 @@ export function WelcomeScreen({
   now,
   onNew,
   onContinue,
+  onDev,
 }: {
   /** The most recently played career, if any. */
   last: CareerRow | null;
@@ -72,6 +73,8 @@ export function WelcomeScreen({
   now: string;
   onNew: () => void;
   onContinue: () => void;
+  /** The developer screen, reachable with no career open. */
+  onDev?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const { width: screenW, height: screenH } = useWindowDimensions();
@@ -191,7 +194,18 @@ export function WelcomeScreen({
               ? `Last played ${lastPlayedWords(last.updated_at, now)} · ${formatShortDate(last.current_date)}${count > 1 ? ` · ${count} careers` : ""}`
               : "No careers on this phone yet"}
           </Caption>
-          <Caption style={shadow.text}>v{version}</Caption>
+          {onDev ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Developer screen"
+              hitSlop={12}
+              onPress={onDev}
+            >
+              <Caption style={shadow.text}>Dev · v{version} ›</Caption>
+            </Pressable>
+          ) : (
+            <Caption style={shadow.text}>v{version}</Caption>
+          )}
         </Animated.View>
       </View>
     </View>
