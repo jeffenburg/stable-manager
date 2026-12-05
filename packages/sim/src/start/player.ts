@@ -51,6 +51,7 @@ export function registerPlayer(world: World, input: PlayerRegistration): World {
     sale_brief: null,
     sale_inspected: [],
     reviews: [],
+    tier: "licensed",
   };
   return {
     ...world,

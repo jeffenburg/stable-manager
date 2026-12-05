@@ -99,8 +99,12 @@ describe("the turf season's review (DESIGN.md §14, 5 Dec 2026)", () => {
     expect(review.stories.length).toBeGreaterThan(0);
     expect(review.stories.length).toBeLessThanOrEqual(3);
     expect(review.next.sale_date.startsWith(`${year + 1}-10`)).toBe(true);
-    const m = w.messages.at(-1);
+    const m = w.messages.find((x) => x.actions.includes(REVIEW_ACTION));
     expect(m?.kind).toBe("season_review");
+    // The only yard with runs this made-up year: the tier rises, with the office's message.
+    expect(review.tier).toMatchObject({ tier: "champion", before: "licensed", rank: 1 });
+    expect(w.player?.tier).toBe("champion");
+    expect(w.messages.at(-1)?.subject).toBe("The yard is now Champion");
     expect(m?.actions).toEqual([REVIEW_ACTION]);
     expect(m?.subject).toBe(`The ${year} turf season`);
     expect(WorldSchema.safeParse(w).success).toBe(true);

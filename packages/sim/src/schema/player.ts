@@ -37,6 +37,20 @@ export const OfferSchema = z.strictObject({
 export type Offer = z.infer<typeof OfferSchema>;
 
 /** What the player is after at a sale (DESIGN.md §11 "Shopping with a brief", part 2). */
+/** The yard's licence tier, from its record against the other yards (DESIGN.md §9; 5 Dec 2026). */
+export const TierSchema = z.enum(["licensed", "established", "leading", "champion"]);
+export type Tier = z.infer<typeof TierSchema>;
+
+/** A yard's tier as the turf review set it: the record points over three seasons and the rank. */
+export const TierStandingSchema = z.strictObject({
+  tier: TierSchema,
+  before: TierSchema,
+  points: z.number().min(0),
+  rank: z.number().int().min(1),
+  of: z.number().int().min(1),
+});
+export type TierStanding = z.infer<typeof TierStandingSchema>;
+
 /** A yard's year in numbers: runs, winners, places, strike rate (%), prize money won. */
 export const YearNumbersSchema = z.strictObject({
   runs: z.number().int().min(0),
@@ -71,6 +85,8 @@ export const SeasonReviewSchema = z.strictObject({
   }),
   reputation: z.number(),
   reputation_before: z.number().nullable(),
+  /** The tier the review set (absent on reviews from before tiers). */
+  tier: TierStandingSchema.optional(),
   owners: z.array(z.strictObject({ owner_id: IdSchema, name: z.string(), line: z.string() })),
   stories: z.array(z.string()),
   next: z.strictObject({
@@ -116,6 +132,8 @@ export const PlayerSchema = z.strictObject({
   sale_inspected: z.array(IdSchema).default([]),
   /** The turf season's reviews, one a year, as worked out on the day (DESIGN.md §14; 5 Dec 2026). */
   reviews: z.array(SeasonReviewSchema).default([]),
+  /** The licence tier, set at each turf review; every yard starts Licensed. */
+  tier: TierSchema.default("licensed"),
 });
 export type Player = z.infer<typeof PlayerSchema>;
 

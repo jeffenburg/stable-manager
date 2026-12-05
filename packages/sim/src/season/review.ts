@@ -4,6 +4,7 @@ import { perceivedMark } from "../racing/placing";
 import type { Horse, IsoDate, Message, Run, SeasonReview, World, YearNumbers } from "../schema";
 import { addDays, racingAge } from "../time/date";
 import { saleDays } from "./october";
+import { applyTier, tierStanding } from "./tier";
 
 /**
  * The turf season's review and the year end note (DESIGN.md §14 "Brief 6.4 screens", brief 6.4
@@ -272,6 +273,7 @@ export function seasonReview(world: World, year: number, date: IsoDate): SeasonR
     )
     .map((r) => r.id);
   const previous = [...(world.player.reviews ?? [])].sort((a, b) => b.year - a.year)[0];
+  const tier = tierStanding(world, date);
   return {
     year,
     date,
@@ -287,6 +289,7 @@ export function seasonReview(world: World, year: number, date: IsoDate): SeasonR
     },
     reputation: Math.round(stable.reputation),
     reputation_before: previous ? previous.reputation : null,
+    ...(tier ? { tier } : {}),
     owners,
     stories: storylines(world, ours, horses, year),
     next: {
@@ -336,11 +339,13 @@ export function seasonReviewDay(world: World, date: IsoDate): World {
     actions: [REVIEW_ACTION],
     read_at: null,
   };
-  return {
+  const w: World = {
     ...world,
     player: { ...world.player, reviews: [...(world.player.reviews ?? []), review] },
     messages: [...world.messages, message],
   };
+  // The tier and the overdraft limit it brings (DESIGN.md §9).
+  return review.tier ? applyTier(w, review.tier, date) : w;
 }
 
 /** The review of a year, if the yard has had it. */

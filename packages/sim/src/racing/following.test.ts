@@ -36,6 +36,7 @@ const start: World = {
     sale_brief: null,
     sale_inspected: [],
     reviews: [],
+    tier: "licensed",
   },
 };
 const rival = start.horses.find((h) => h.stable_id && h.stable_id !== playerStable.id);

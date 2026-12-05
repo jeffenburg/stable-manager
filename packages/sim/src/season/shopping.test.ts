@@ -33,6 +33,7 @@ const world: World = {
     sale_brief: null,
     sale_inspected: [],
     reviews: [],
+    tier: "licensed",
   },
 };
 const lots = catalogue(world, 2026);

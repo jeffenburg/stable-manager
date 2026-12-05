@@ -8,6 +8,7 @@ import { formatOdds } from "../racing/odds";
 import { createRng, type Rng } from "../rng";
 import type { IsoDate, PatternLevel, Race, Run, World } from "../schema";
 import { careerLine, ofNote } from "../season/retire";
+import { TIER_NAME, TIER_ORDER } from "../season/tier";
 import { addDays, isoWeekday } from "../time/date";
 import { previewPieces } from "./preview";
 
@@ -1165,7 +1166,30 @@ function seasonEndPieces(world: World, date: IsoDate): PaperPiece[] {
   ]
     .filter(Boolean)
     .join(" ");
+  const change = review.tier && review.tier.tier !== review.tier.before ? review.tier : null;
+  const tierPieces: PaperPiece[] =
+    change && ours
+      ? [
+          {
+            id: `tier/${review.year}`,
+            kind: "season_end",
+            kicker: "Trainers",
+            headline:
+              TIER_ORDER.indexOf(change.tier) > TIER_ORDER.indexOf(change.before)
+                ? `${ours.name} rise to ${TIER_NAME[change.tier]}`
+                : `${ours.name} drop to ${TIER_NAME[change.tier]}`,
+            dateline: date,
+            body: `On three seasons' results ${ours.name} are ${TIER_NAME[change.tier]} now, ${n}${suffix} of ${review.table.of} in this year's table, ranked ${change.rank} of ${change.of} on the record.`,
+            horse_id: null,
+            race_id: null,
+            stable_id: ours.id,
+            weight: 8,
+            ours: true,
+          },
+        ]
+      : [];
   return [
+    ...tierPieces,
     {
       id: `season/${review.year}`,
       kind: "season_end",
