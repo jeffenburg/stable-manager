@@ -425,10 +425,7 @@ export function TrainingTab({ horse, world }: { horse: Horse; world: World }) {
           <SectionHeader title="Build-up" right={<Caption>no target</Caption>} />
           <Pane paddingVertical={12} paddingHorizontal={14} contentStyle={styles.build}>
             <BodyText size={type.row} color={colors.textSoft}>
-              Aim {horse.sex === "filly" || horse.sex === "mare" ? "her" : "him"} at a race from its
-              card, weeks out, and the assistant plans the work back from the day. The strip here
-              shows the plan and whether{" "}
-              {horse.sex === "filly" || horse.sex === "mare" ? "she" : "he"} will be fit in time.
+              Aim at a race and the plan to it shows here.
             </BodyText>
             <Button
               label="Find a race to aim at"
@@ -439,16 +436,20 @@ export function TrainingTab({ horse, world }: { horse: Horse; world: World }) {
           </Pane>
         </>
       )}
+      <SectionHeader
+        title="Work reports"
+        right={lastReport ? <Caption>{formatDayMonth(lastReport.date)}</Caption> : undefined}
+      />
       {lastReport ? (
         <Quote
           text={lastReport.body.split(" — ")[0] ?? lastReport.body}
           who={`${lastReport.body.split(" — ")[1] ?? "The work rider"}, after the gallop on ${formatDayMonth(lastReport.date)}`}
         />
       ) : (
-        <Pane padding={14}>
-          <Caption>
-            No work reports yet. The work rider writes after a gallop morning, about once a week.
-          </Caption>
+        <Pane paddingVertical={12} paddingHorizontal={14}>
+          <BodyText size={type.row} color={colors.textSoft}>
+            None yet: the work rider writes after each gallop morning.
+          </BodyText>
         </Pane>
       )}
       <RegimeSheet
@@ -493,12 +494,19 @@ export function StaffTab({ horse, world, stable }: { horse: Horse; world: World;
           accent
         />
       ) : null}
-      <Quote
-        text={opinion.assistant}
-        who={assistant ? signOff(assistant) : "Your own read; no assistant trainer yet"}
-        accent
-      />
-      <Quote text={opinion.headLad} who={`${name(headLad, "Head lad")}, head lad`} />
+      {assistant ? (
+        <>
+          <Quote text={opinion.assistant} who={signOff(assistant)} accent />
+          <Quote text={opinion.headLad} who={`${name(headLad, "Head lad")}, head lad`} />
+        </>
+      ) : (
+        // No assistant trainer: the head lad stands in, both reads in one voice (5 Dec 2026).
+        <Quote
+          text={`${opinion.assistant} ${opinion.headLad}`}
+          who={headLad ? `${name(headLad, "Head lad")}, head lad` : "The yard"}
+          accent
+        />
+      )}
     </>
   );
 }

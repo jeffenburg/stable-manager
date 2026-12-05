@@ -13,6 +13,7 @@ import { useRouter } from "expo-router";
 import { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { PlayerHeader } from "../components/PlayerHeader";
+import { yardHand, yardHandLine } from "../lib/staff";
 import { usePlayerHorses, usePlayerStable } from "../state/selectors";
 import { showToast } from "../state/toast-store";
 import { useWorldStore } from "../state/world-store";
@@ -42,6 +43,8 @@ const TARGETS = [80, 85, 90, 95] as const;
  * hands it is in.
  */
 export default function AssistantScreen() {
+  const handWorld = useWorldStore((s) => s.world);
+  const hand = useMemo(() => (handWorld ? yardHand(handWorld) : null), [handWorld]);
   const router = useRouter();
   const world = useWorldStore((s) => s.world);
   const setTrainingPolicy = useWorldStore((s) => s.setTrainingPolicy);
@@ -76,9 +79,14 @@ export default function AssistantScreen() {
           >
             The assistant
           </DisplayText>
+          {hand ? (
+            <Caption color={colors.textSoft} style={shadow.text}>
+              {yardHandLine(hand)}
+            </Caption>
+          ) : null}
           <Caption style={shadow.text}>
-            He sets the regimes by your rules. Change a horse's regime by hand and it is yours until
-            you hand it back.
+            {hand ? hand.first : "The assistant"} sets the regimes by your rules. Change a horse's
+            regime by hand and it is yours until you hand it back.
           </Caption>
         </View>
       </View>
@@ -155,7 +163,7 @@ export default function AssistantScreen() {
       <SectionHeader
         title="Horses"
         right={
-          <Caption>{`${inTraining.filter((h) => planOf(h).mode === "assistant").length} of ${inTraining.length} with him`}</Caption>
+          <Caption>{`${inTraining.filter((h) => planOf(h).mode === "assistant").length} of ${inTraining.length} with ${hand?.first ?? "the assistant"}`}</Caption>
         }
       />
       <Pane paddingVertical={2} paddingHorizontal={12}>

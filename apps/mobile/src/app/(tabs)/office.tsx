@@ -20,6 +20,7 @@ import { ChampionshipTable, ordinal } from "../../components/office/Championship
 import { TopHorses } from "../../components/office/TopHorses";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { formatMoney, formatShortDate } from "../../lib/format";
+import { yardHand } from "../../lib/staff";
 import { usePlayerStable } from "../../state/selectors";
 import { showToast } from "../../state/toast-store";
 import { useWorldStore } from "../../state/world-store";
@@ -89,6 +90,7 @@ export default function OfficeScreen() {
     (h) => h.stable_id === stable.id && h.status !== "retired",
   );
   const assisted = inTraining.filter((h) => planOf(h).mode === "assistant").length;
+  const hand = yardHand(world);
   const mood = yardMood(world);
   const ours = ourRank >= 0 ? table[ourRank] : undefined;
 
@@ -150,7 +152,14 @@ export default function OfficeScreen() {
 
       {tab === "staff" ? (
         <>
-          <SectionHeader title="The assistant" right={<Caption>standing rules</Caption>} />
+          <SectionHeader
+            title="The assistant"
+            right={
+              <Caption>
+                {hand?.standingIn ? `${hand.first}, standing in` : "standing rules"}
+              </Caption>
+            }
+          />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Open the assistant's rules"
@@ -159,11 +168,12 @@ export default function OfficeScreen() {
             <Pane paddingVertical={10} paddingHorizontal={14} contentStyle={styles.tableRow}>
               <View style={styles.flex}>
                 <DisplayText size={type.numberMd} weight={800}>
-                  {assisted} of {inTraining.length} in his hands
+                  {assisted} of {inTraining.length} in{" "}
+                  {hand ? `${hand.first}'s` : "the assistant's"} hands
                 </DisplayText>
                 <Caption>
                   {inTraining.length - assisted === 0
-                    ? "The assistant sets every regime; you set the rules"
+                    ? `${hand ? hand.first : "The assistant"} sets every regime; you set the rules`
                     : `${inTraining.length - assisted} trained by you`}
                 </Caption>
               </View>
