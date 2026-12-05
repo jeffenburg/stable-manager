@@ -69,6 +69,7 @@ export function LotScreen({ lot, onBack }: { lot: SaleLot; onBack: () => void })
   const ceiling = maxBid(sale);
   const canBid = bid >= lot.reserve && bid <= ceiling && round === null;
   const unraced = isUnracedLot(lot);
+  const filly = lot.horse.sex === "filly" || lot.horse.sex === "mare";
   const agentIn = lot.bidders.find((b) => b.kind === "agent");
   const roomLine = `${lot.bidders.length} ${lot.bidders.length === 1 ? "other" : "others"} in${agentIn ? ` · ${agentIn.name}` : ""}`;
 
@@ -137,17 +138,17 @@ export function LotScreen({ lot, onBack }: { lot: SaleLot; onBack: () => void })
           onLower={() => setBid((b) => Math.max(lot.reserve, b - START.bidStep))}
           onRaise={() => setBid((b) => Math.min(ceiling, b + START.bidStep))}
           footLeft={`Budget left ${formatMoney(budgetLeft)}`}
-          footRight={`Keep for him: about ${formatMoney(START.keepPerMonth)} a month`}
+          footRight={`Keep: about ${formatMoney(START.keepPerMonth)} a month`}
           canBid={canBid}
           onBid={() => place(bid)}
           onLetGo={() => place(null)}
-          letGoLabel="Let him go"
+          letGoLabel={`Let ${filly ? "her" : "him"} go`}
         />
       )}
 
       {!round && inRing ? (
         <Caption align="center" color={colors.faint} style={{ paddingBottom: insets.bottom + 8 }}>
-          If you win, he carries your silks from today.
+          If you win, {filly ? "she carries" : "he carries"} your silks from today.
         </Caption>
       ) : null}
     </Screen>
@@ -260,12 +261,13 @@ function RoundResult({
       headline={headline}
       caption={
         won
-          ? `${unraced ? "He" : lot.horse.name} carries your silks from today.`
+          ? `${unraced ? (lot.horse.sex === "filly" || lot.horse.sex === "mare" ? "She" : "He") : lot.horse.name} carries your silks from today.`
           : more
             ? "On to the next lot."
             : "That was the last lot."
       }
       silks={won ? (player?.silks ?? null) : null}
+      won={won ? { horse: lotTitle(lot), price: formatMoney(price ?? 0) } : null}
       roomLine={bidsLine}
       button={{ label: more ? "Next lot ›" : "Back to the catalogue", onPress: onDone }}
       bottom={bottom}

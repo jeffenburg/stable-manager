@@ -187,7 +187,7 @@ export default function SaleLotScreen() {
           onLower={() => setBid(Math.max(lot.reserve, toStep(amount - stepAt(amount - 1))))}
           onRaise={() => setBid(toStep(amount + stepAt(amount)))}
           footLeft={`Balance ${saleMoney(balance)}`}
-          footRight={`Keep for ${him}: about ${saleMoney(START.keepPerMonth)} a month`}
+          footRight={`Keep: about ${saleMoney(START.keepPerMonth)} a month`}
           canBid={problem === null && amount >= lot.reserve}
           onBid={() => settle(amount)}
           onLetGo={() => settle(null)}
@@ -259,6 +259,14 @@ function Hammer({
             : "We let it go."
       }
       silks={silks}
+      won={
+        won
+          ? {
+              horse: `${filly ? "Filly" : "Colt"} by ${pedigreeName(lot.horse.sire_text)}`,
+              price: saleMoney(result.price ?? 0),
+            }
+          : null
+      }
       roomLine={roomLine.length > 0 ? roomLine : "nobody bid"}
       button={next}
       bottom={bottom}

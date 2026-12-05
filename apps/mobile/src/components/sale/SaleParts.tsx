@@ -3,6 +3,7 @@ import type { SilksSpec } from "@stable/sim";
 import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import Animated, { useReducedMotion, ZoomIn } from "react-native-reanimated";
 import {
   BodyText,
   Button,
@@ -384,9 +385,7 @@ export function BiddingPanel({
         </BodyText>
       ) : null}
       <Button label={`Bid ${bid}`} height={50} disabled={!canBid} onPress={onBid} />
-      <Pressable accessibilityRole="button" onPress={onLetGo} hitSlop={8} style={styles.letGo}>
-        <Caption>{letGoLabel}</Caption>
-      </Pressable>
+      <Button label={letGoLabel} variant="secondary" height={44} onPress={onLetGo} />
     </Pane>
   );
 }
@@ -400,6 +399,7 @@ export function HammerPane({
   roomLine,
   button,
   bottom = 0,
+  won,
 }: {
   label: string;
   headline: string;
@@ -408,7 +408,49 @@ export function HammerPane({
   roomLine?: string | null;
   button?: { label: string; onPress: () => void } | null;
   bottom?: number;
+  /** Ours (5 Dec 2026, "almost easy to miss"): the horse and the price under a banner. */
+  won?: { horse: string; price: string } | null;
 }) {
+  const reduced = useReducedMotion();
+  if (won) {
+    return (
+      <Animated.View entering={reduced ? undefined : ZoomIn.springify().damping(14)}>
+        <Pane paddingVertical={0} paddingHorizontal={0} contentStyle={styles.won}>
+          <View style={styles.wonBand}>
+            <LinearGradient
+              colors={gradients.accent.colors}
+              locations={gradients.accent.locations}
+              style={StyleSheet.absoluteFill}
+            />
+            <Ionicons name="hammer" size={18} color={colors.onAccent} />
+            <DisplayText size={13} weight={800} uppercase tracking={0.12} color={colors.onAccent}>
+              The hammer falls · sold to you
+            </DisplayText>
+          </View>
+          <View style={styles.wonBody}>
+            {silks ? <Silks spec={silks} size={64} label="Your silks" /> : null}
+            <View style={styles.resultText}>
+              <DisplayText size={34} weight={800} uppercase tracking={0.01} color={colors.accent}>
+                Yours!
+              </DisplayText>
+              <DisplayText size={type.headline} weight={800}>
+                {won.horse}
+              </DisplayText>
+              <BodyText size={type.row} color={colors.textSoft}>
+                Bought for {won.price}. {caption}
+              </BodyText>
+            </View>
+          </View>
+          {roomLine ? <Caption style={styles.wonRoom}>The room: {roomLine}</Caption> : null}
+          {button ? (
+            <View style={[styles.wonButton, { paddingBottom: Math.max(14, bottom) }]}>
+              <Button label={button.label} height={48} onPress={button.onPress} />
+            </View>
+          ) : null}
+        </Pane>
+      </Animated.View>
+    );
+  }
   return (
     <Pane paddingVertical={12} paddingHorizontal={14} contentStyle={styles.result}>
       <View style={styles.resultHead}>
@@ -503,8 +545,19 @@ const styles = StyleSheet.create({
   stepButton: { width: 52 },
   yourBid: { flex: 1, alignItems: "center" },
   biddingFoot: { flexDirection: "row", justifyContent: "space-between" },
-  letGo: { alignItems: "center", paddingVertical: 4 },
   result: { gap: space[3] },
+  won: { gap: space[3] },
+  wonBand: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    overflow: "hidden",
+  },
+  wonBody: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 14 },
+  wonRoom: { paddingHorizontal: 14 },
+  wonButton: { paddingHorizontal: 14 },
   resultHead: { flexDirection: "row", alignItems: "center", gap: 12 },
   resultText: { flex: 1, minWidth: 0, gap: 2 },
 });
