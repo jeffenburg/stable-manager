@@ -2,13 +2,13 @@ import { names as defaultNames } from "@stable/content";
 import { valueFromAbility } from "../generate/horse";
 import { pedigreeName } from "../generate/names";
 import {
-  damProfile,
+  damOf,
   meanBookGrade,
   PEDIGREE,
   type PedigreeWords,
   pedigreeExpectation,
   pedigreeWords,
-  stallionRoster,
+  rosterFor,
 } from "../generate/pedigree";
 import { secretaryOf } from "../money/bank";
 import { emptyFlow, type MoneyFlow, move } from "../money/money";
@@ -209,7 +209,7 @@ function saleHorses(world: World, year: number): Horse[] {
 export function catalogue(world: World, year: number): OctoberLot[] {
   const horses = saleHorses(world, year);
   if (horses.length === 0) return [];
-  const roster = stallionRoster(world.seed);
+  const roster = rosterFor(world, year);
   const sires = new Map(roster.map((s) => [s.name, s]));
   const meanGrade = meanBookGrade(roster);
   const people = new Map(world.people.map((p) => [p.id, p]));
@@ -222,7 +222,7 @@ export function catalogue(world: World, year: number): OctoberLot[] {
     const rng = createRng(`${world.seed}/october:${h.id}`);
     const read = h.true_attributes.potential + rng.fork("note").normal(0, OCTOBER.noteSd);
     const expected = sire
-      ? pedigreeExpectation(sire, damProfile(world.seed, h.dam_text), meanGrade)
+      ? pedigreeExpectation(sire, damOf(world, h.dam_text), meanGrade)
       : PEDIGREE.centre;
     const estimate = OCTOBER.pedigreeWeight * expected + (1 - OCTOBER.pedigreeWeight) * read;
     const mid = yearlingValue(estimate);
@@ -252,7 +252,7 @@ export function catalogue(world: World, year: number): OctoberLot[] {
       sire_fee: p.sire_fee,
       vendor: p.vendor,
       vendor_colour: VENDOR_COLOURS[hash(p.vendor) % VENDOR_COLOURS.length] as SilksColour,
-      pedigree: pedigreeWords(world.seed, p.h),
+      pedigree: pedigreeWords(world, p.h),
       note: p.note,
       estimate_low: p.estimate_low,
       estimate_high: p.estimate_high,

@@ -46,7 +46,7 @@ describe("shopping with a brief (5 Dec 2026)", () => {
       experience: "any",
       max_price: 30_000,
     };
-    const fits = lots.filter((l) => briefFit(brief, lotFacts("42", l.horse, l.estimate_low)).fits);
+    const fits = lots.filter((l) => briefFit(brief, lotFacts(world, l.horse, l.estimate_low)).fits);
     expect(fits.length).toBeGreaterThan(0);
     for (const l of fits) {
       expect(l.pedigree?.type).toBe("staying");
@@ -55,15 +55,16 @@ describe("shopping with a brief (5 Dec 2026)", () => {
     }
     const one = lots.find((l) => l.pedigree?.type === "sprint" && l.horse.sex === "filly");
     if (!one) throw new Error("no sprint filly");
-    expect(briefFit(brief, lotFacts("42", one.horse, one.estimate_low)).misses).toEqual(
+    expect(briefFit(brief, lotFacts(world, one.horse, one.estimate_low)).misses).toEqual(
       expect.arrayContaining(["trip", "sex"]),
     );
-    expect(briefFit(null, lotFacts("42", one.horse, 0)).fits).toBe(false);
+    expect(briefFit(null, lotFacts(world, one.horse, 0)).fits).toBe(false);
     // Every yearling is unraced: a brief for a raced horse fits none of them.
     expect(
       lots.some(
         (l) =>
-          briefFit({ ...brief, experience: "raced" }, lotFacts("42", l.horse, l.estimate_low)).fits,
+          briefFit({ ...brief, experience: "raced" }, lotFacts(world, l.horse, l.estimate_low))
+            .fits,
       ),
     ).toBe(false);
     const w = setSaleBrief(world, brief);

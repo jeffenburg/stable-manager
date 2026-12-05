@@ -107,7 +107,7 @@ export default function SaleCatalogueScreen() {
         world
           ? lots
               .filter((l) => !l.horse.sale)
-              .filter((l) => briefFit(brief, lotFacts(world.seed, l.horse, l.estimate_low)).fits)
+              .filter((l) => briefFit(brief, lotFacts(world, l.horse, l.estimate_low)).fits)
               .map((l) => l.horse.id)
           : [],
       ),

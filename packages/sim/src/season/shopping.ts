@@ -3,7 +3,7 @@ import {
   type PedigreeType,
   type Precocity,
   pedigreeWords,
-  stallionRoster,
+  sireOf,
 } from "../generate/pedigree";
 import { createRng } from "../rng";
 import type { Horse, SaleBrief, Trainer, World } from "../schema";
@@ -44,10 +44,10 @@ export interface LotFacts {
   raced: boolean;
 }
 
-export function lotFacts(seed: string, horse: Horse, estimateLow: number): LotFacts {
-  const sire = stallionRoster(seed).find((s) => s.name === horse.sire_text);
+export function lotFacts(world: World, horse: Horse, estimateLow: number): LotFacts {
+  const sire = sireOf(world, horse.sire_text);
   return {
-    type: pedigreeWords(seed, horse)?.type ?? null,
+    type: pedigreeWords(world, horse)?.type ?? null,
     sex: horse.sex,
     precocity: sire?.precocity ?? null,
     estimateLow,

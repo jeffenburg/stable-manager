@@ -68,7 +68,7 @@ export function CatalogueScreen({
   const toCome = sale.lots.filter((l) => l.status === "to_come" || l.status === "in_the_ring");
   const fitIds = new Set(
     toCome
-      .filter((l) => briefFit(brief, lotFacts(world.seed, l.horse, l.estimate_low)).fits)
+      .filter((l) => briefFit(brief, lotFacts(world, l.horse, l.estimate_low)).fits)
       .map((l) => l.horse.id),
   );
   const seen = new Set(lotIds.filter((id) => isInspected(world, id)));

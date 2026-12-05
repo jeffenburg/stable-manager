@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { damOf, damPoolFor, pedigreeWords, rosterFor } from "../generate/pedigree";
 import { startPlayerStable } from "../generate/player";
 import { generateWorld } from "../generate/world";
 import { emptyFlow } from "../money/money";
 import { type Horse, type World, WorldSchema, worldOrderingViolations } from "../schema";
 import { racingAge } from "../time/date";
+import { cropOf, makeCrop } from "./crop";
 import {
   answerRetirement,
   breedingDestination,
@@ -152,4 +154,48 @@ describe("retirements (DESIGN.md §11, 5 Dec 2026)", () => {
     const after = injuryRetirements(w, base.current_date);
     expect(after.horses.find((h) => h.id === aiHorse.id)?.retirement?.reason).toBe("injury");
   });
+});
+
+describe("to stud and the paddocks, then the catalogue (5 Dec 2026)", () => {
+  it("a stallion stands three crops on, his foals at the sale; a broodmare's too", () => {
+    const year = Number(base.current_date.slice(0, 4));
+    const colt = withPattern(
+      {
+        ...aiHorse,
+        sex: "colt",
+        true_attributes: { ...aiHorse.true_attributes, potential: 80, optimal_trip: 12 },
+      },
+      { group1: 2 },
+    );
+    const mareSrc = base.horses.find(
+      (h) => h.id !== aiHorse.id && h.stable_id !== null && h.sex === "mare",
+    ) as Horse;
+    const mare = withPattern(mareSrc, { listed: 1 });
+    let w: World = {
+      ...base,
+      horses: base.horses.map((h) => (h.id === colt.id ? colt : h.id === mare.id ? mare : h)),
+    };
+    w = retireHorse(w, colt.id, `${year}-11-15`, "age");
+    w = retireHorse(w, mare.id, `${year}-11-15`, "age");
+    expect(w.horses.find((h) => h.id === colt.id)?.retirement?.destination).toBe("stud");
+    expect(w.horses.find((h) => h.id === mare.id)?.retirement?.destination).toBe("paddocks");
+    const name = `${colt.name} (GB)`;
+    // Not yet standing two crops on; standing at three.
+    expect(rosterFor(w, year + 2).some((s) => s.name === name)).toBe(false);
+    const roster = rosterFor(w, year + 3);
+    const him = roster.find((s) => s.name === name);
+    expect(him?.trip).toBe(12);
+    expect(him?.grade ?? 0).toBeGreaterThan(2);
+    expect(damPoolFor(w, year + 3)).toContain(`${mare.name} (GB)`);
+    expect(damOf(w, `${mare.name} (GB)`).class).toBeGreaterThan(-1);
+    // His first crop goes through the sale with a pedigree the catalogue can read.
+    const crop = makeCrop(
+      { ...w, current_date: `${year + 3}-09-01` },
+      year + 3,
+      `${year + 3}-09-01`,
+    );
+    const foals = cropOf(crop, year + 3).filter((h) => h.sire_text === name);
+    expect(foals.length).toBeGreaterThan(0);
+    for (const f of foals) expect(pedigreeWords(crop, f)).not.toBeNull();
+  }, 60_000);
 });

@@ -56,8 +56,11 @@ export {
   applyPedigree,
   bookWeight,
   type DamProfile,
+  damOf,
+  damPoolFor,
   damProfile,
   damRecordWords,
+  FIRST_CROP_AFTER,
   furlongWords,
   meanBookGrade,
   PEDIGREE,
@@ -71,9 +74,12 @@ export {
   pedigreeWords,
   pickPedigreeArchetype,
   pickSire,
+  rosterFor,
   type Stallion,
+  sireOf,
   sireProfileWords,
   stallionRoster,
+  studName as pedigreeStudName,
 } from "./pedigree";
 export { generatePerson, type PersonGenContext } from "./person";
 export { choosePlayerStable, PLAYER_START, startPlayerStable } from "./player";

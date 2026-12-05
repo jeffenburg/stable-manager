@@ -3,12 +3,13 @@ import { generateHorse } from "../generate/horse";
 import { generateHorseName, takenHorseNames, unnamedTitle } from "../generate/names";
 import {
   applyPedigree,
-  damProfile,
+  damOf,
+  damPoolFor,
   meanBookGrade,
   pedigreeTrip,
   pickPedigreeArchetype,
   pickSire,
-  stallionRoster,
+  rosterFor,
 } from "../generate/pedigree";
 import { ID_PAD } from "../generate/world";
 import { ownerName } from "../money/owners";
@@ -70,9 +71,9 @@ export function cropOf(world: World, year: number): Horse[] {
 export function makeCrop(world: World, year: number, date: IsoDate): World {
   const rng = createRng(`${world.seed}/crop:${year}`);
   const count = Math.round(world.stables.length * CROP.perStable);
-  const roster = stallionRoster(world.seed);
+  const roster = rosterFor(world, year);
   const meanGrade = meanBookGrade(roster);
-  const damPool = [...new Set(world.horses.map((h) => h.dam_text))].sort();
+  const damPool = damPoolFor(world, year);
   const usedDams = new Set<string>();
 
   const all = owners(world);
@@ -126,7 +127,7 @@ export function makeCrop(world: World, year: number, date: IsoDate): World {
       damName = damPool[r.fork(`dam:${k}`).int(0, damPool.length - 1)] ?? damName;
     }
     usedDams.add(damName);
-    const dam = damProfile(world.seed, damName);
+    const dam = damOf(world, damName);
     const archetype = pickPedigreeArchetype(
       r.fork("archetype"),
       2,

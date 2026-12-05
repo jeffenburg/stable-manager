@@ -1,6 +1,6 @@
 import { names as defaultNames } from "@stable/content";
 import { createRng, type Rng } from "../rng";
-import type { Archetype, Horse } from "../schema";
+import type { Archetype, Horse, World } from "../schema";
 import { overallAbility } from "./ability";
 import { ARCHETYPE_WEIGHTS, ARCHETYPES } from "./archetypes";
 import { valueFromAbility } from "./horse";
@@ -289,11 +289,11 @@ export interface PedigreeWords {
   dam: string;
 }
 
-/** A horse's pedigree as a catalogue prints it; null when its sire is not on the roster. */
-export function pedigreeWords(seed: string, horse: Horse): PedigreeWords | null {
-  const sire = stallionRoster(seed).find((s) => s.name === horse.sire_text);
+/** A horse's pedigree as a catalogue prints it; null when its sire is not a known stallion. */
+export function pedigreeWords(world: World, horse: Horse): PedigreeWords | null {
+  const sire = sireOf(world, horse.sire_text);
   if (!sire) return null;
-  const dam = damProfile(seed, horse.dam_text);
+  const dam = damOf(world, horse.dam_text);
   const trip = pedigreeTrip(sire, dam);
   const type = pedigreeType(trip);
   return {
@@ -307,4 +307,73 @@ export function pedigreeWords(seed: string, horse: Horse): PedigreeWords | null 
 
 function round2(x: number): number {
   return Math.round(x * 100) / 100;
+}
+
+// ---- Horses retired to stud and to the paddocks (DESIGN.md §11 "Retirement", 5 Dec 2026).
+
+/** Years from retiring to a first crop at the sale: covered next spring, foaled, then sold. */
+export const FIRST_CROP_AFTER = 3;
+
+/** A retired horse's name as a pedigree carries it. */
+export function studName(h: Horse): string {
+  return `${h.name} (GB)`;
+}
+
+/** A stallion from the world: one of ours or the AI yards', retired to stud. */
+function fromStud(h: Horse): Stallion {
+  const t = h.true_attributes;
+  return {
+    name: studName(h),
+    grade: (t.potential - PEDIGREE.centre) / 8,
+    trip: t.optimal_trip,
+    precocity: t.development_curve,
+  };
+}
+
+/** A broodmare from the world: her class from her best rating, her trip her own. */
+function fromPaddocks(h: Horse): DamProfile {
+  const record = h.state.handicap_marks.find((m) => m.code === "flat");
+  const best = Math.max(record?.mark ?? 0, ...(record?.history ?? []).map((c) => c.to));
+  return {
+    name: studName(h),
+    class: round2((best - 75) / 15),
+    trip: h.true_attributes.optimal_trip,
+  };
+}
+
+function retiredTo(world: World, destination: "stud" | "paddocks", byYear?: number): Horse[] {
+  return world.horses.filter(
+    (h) =>
+      h.retirement?.destination === destination &&
+      (byYear === undefined || Number(h.retirement.date.slice(0, 4)) <= byYear),
+  );
+}
+
+/** A stallion by his pedigree name: the seed's roster, or one retired to stud in this world. */
+export function sireOf(world: World, name: string): Stallion | undefined {
+  const seeded = stallionRoster(world.seed).find((s) => s.name === name);
+  if (seeded) return seeded;
+  const h = retiredTo(world, "stud").find((x) => studName(x) === name);
+  return h ? fromStud(h) : undefined;
+}
+
+/** A dam by her pedigree name: a broodmare retired in this world, else her name's own record. */
+export function damOf(world: World, name: string): DamProfile {
+  const h = retiredTo(world, "paddocks").find((x) => studName(x) === name);
+  return h ? fromPaddocks(h) : damProfile(world.seed, name);
+}
+
+/** The stallions standing for a crop: the seed's sixty and those retired three years before it. */
+export function rosterFor(world: World, cropYear: number): Stallion[] {
+  const studs = retiredTo(world, "stud", cropYear - FIRST_CROP_AFTER).map(fromStud);
+  return [...stallionRoster(world.seed), ...studs].sort(
+    (a, b) => b.grade - a.grade || (a.name < b.name ? -1 : 1),
+  );
+}
+
+/** The mares for a crop: the world's dam names and the broodmares retired three years before it. */
+export function damPoolFor(world: World, cropYear: number): string[] {
+  const names = new Set(world.horses.map((h) => h.dam_text));
+  for (const h of retiredTo(world, "paddocks", cropYear - FIRST_CROP_AFTER)) names.add(studName(h));
+  return [...names].sort();
 }

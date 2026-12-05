@@ -97,7 +97,7 @@ describe("pedigree (DESIGN.md §11, 5 Dec 2026)", () => {
     const names = new Set(stallionRoster("42").map((s) => s.name));
     for (const lot of sale.lots) {
       expect(names.has(lot.horse.sire_text)).toBe(true);
-      expect(lot.pedigree).toEqual(pedigreeWords("42", lot.horse));
+      expect(lot.pedigree).toEqual(pedigreeWords(world, lot.horse));
       expect(overallAbility(lot.horse.true_attributes)).toBeGreaterThan(0);
     }
   });

@@ -334,7 +334,7 @@ export function startingSales(world: World, rng: Rng): SaleCatalogue {
       estimate_low,
       estimate_high,
       reserve,
-      pedigree: pedigreeWords(world.seed, horse),
+      pedigree: pedigreeWords(world, horse),
       bidders,
       status: i === 0 ? "in_the_ring" : "to_come",
       price: null,
