@@ -11,6 +11,8 @@ import {
   planOf,
   seasonToDate,
   statementsOf,
+  TIER_NAME,
+  tierStanding,
   trainersTable,
   yardMood,
 } from "@stable/sim";
@@ -22,6 +24,7 @@ import { ChampionshipTable, ordinal } from "../../components/office/Championship
 import { TopHorses } from "../../components/office/TopHorses";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { formatMoney, formatShortDate } from "../../lib/format";
+import { nextTierWords, standingWords } from "../../lib/review";
 import { yardHand } from "../../lib/staff";
 import { usePlayerStable } from "../../state/selectors";
 import { showToast } from "../../state/toast-store";
@@ -80,6 +83,10 @@ export default function OfficeScreen() {
   const stable = usePlayerStable();
   const [tab, setTab] = useState<OfficeTab>("finances");
   const retired = useMemo(() => (world ? ourRetired(world) : []), [world]);
+  const standing = useMemo(
+    () => (world && tab === "standings" ? tierStanding(world, world.current_date) : null),
+    [world, tab],
+  );
   const seasons = useMemo(
     () => [...(world?.player?.reviews ?? [])].sort((a, b) => b.year - a.year),
     [world],
@@ -180,6 +187,20 @@ export default function OfficeScreen() {
 
       {tab === "standings" ? (
         <>
+          {/* The licence tier (DESIGN.md §9, simplified 5 Dec 2026): set at each turf review. */}
+          <SectionHeader title="Licence" right={<Caption>Set at the turf review</Caption>} />
+          <Pane paddingVertical={10} paddingHorizontal={14} contentStyle={styles.licence}>
+            <DisplayText size={type.headline} weight={800} color={colors.accent}>
+              {TIER_NAME[world.player?.tier ?? "licensed"]}
+            </DisplayText>
+            {standing ? <Caption>Today: {standingWords(standing)}</Caption> : null}
+            {standing ? (
+              <Caption color={colors.muted}>
+                {nextTierWords(world.player?.tier ?? "licensed", standing.of)} · overdraft limit{" "}
+                {formatMoney(stable.overdraft_limit)}
+              </Caption>
+            ) : null}
+          </Pane>
           <SectionHeader
             title="Trainers' championship"
             right={<Caption>{world.current_date.slice(0, 4)}</Caption>}
@@ -494,6 +515,7 @@ function Line({
 }
 
 const styles = StyleSheet.create({
+  licence: { gap: 2 },
   historyEmpty: { padding: 14 },
   tableRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 32 },
   ourRow: { backgroundColor: lines.ourTint, marginHorizontal: -12, paddingHorizontal: 12 },

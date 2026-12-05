@@ -1,4 +1,11 @@
-import type { SeasonReview, YearNumbers } from "@stable/sim";
+import {
+  nextTierRank,
+  type SeasonReview,
+  TIER_NAME,
+  type Tier,
+  type TierStanding,
+  type YearNumbers,
+} from "@stable/sim";
 
 /**
  * The season review's words (DESIGN.md §14 "Brief 6.4 screens"; 5 Dec 2026): the numbers
@@ -46,4 +53,20 @@ export const TIER_WORDS: Record<NonNullable<SeasonReview["best_day"]>["tier"], s
 /** "£84,300" without pence. */
 export function pounds(n: number): string {
   return `£${Math.round(n).toLocaleString("en-GB")}`;
+}
+
+/** "Ranked 14th of 60 on three seasons' record · 22.6 points" */
+export function standingWords(s: TierStanding): string {
+  return `Ranked ${ordinal(s.rank)} of ${s.of} on three seasons' record · ${s.points} ${s.points === 1 ? "point" : "points"}`;
+}
+
+/** "Top 12 for Leading", or the top of the tree. */
+export function nextTierWords(tier: Tier, of: number): string {
+  const next = nextTierRank(tier, of);
+  return next ? `Top ${next.rank} for ${TIER_NAME[next.tier]}` : "The top of the tree.";
+}
+
+/** "Licensed → Established", or the tier alone when it held. */
+export function tierChangeWords(s: TierStanding): string {
+  return s.tier === s.before ? TIER_NAME[s.tier] : `${TIER_NAME[s.before]} → ${TIER_NAME[s.tier]}`;
 }

@@ -1,4 +1,5 @@
 import {
+  applyTier,
   archivedRaceIds,
   type BidRound,
   bidOnLot,
@@ -727,7 +728,11 @@ export const useWorldStore = create<WorldState>((set, get) => {
       if (reviewOf(world, year)) return year;
       const review = seasonReview(world, year, world.current_date);
       if (!review) return null;
-      commit({ ...world, player: { ...world.player, reviews: [...world.player.reviews, review] } });
+      const w = {
+        ...world,
+        player: { ...world.player, reviews: [...world.player.reviews, review] },
+      };
+      commit(review.tier ? applyTier(w, review.tier, world.current_date) : w);
       return year;
     },
 

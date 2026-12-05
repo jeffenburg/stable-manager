@@ -6,7 +6,16 @@ import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatShortDate } from "../../lib/format";
-import { deltaWords, ordinal, pounds, reputationWords, TIER_WORDS } from "../../lib/review";
+import {
+  deltaWords,
+  nextTierWords,
+  ordinal,
+  pounds,
+  reputationWords,
+  standingWords,
+  TIER_WORDS,
+  tierChangeWords,
+} from "../../lib/review";
 import { useWorldStore } from "../../state/world-store";
 import {
   BodyText,
@@ -130,6 +139,18 @@ export default function SeasonReviewScreen() {
               ? "Champion trainer on the turf."
               : `${review.table.leader} lead the way with ${pounds(review.table.leader_prize)}.`}
           </Caption>
+          {review.tier ? (
+            <View style={styles.tier}>
+              <Label>Licence</Label>
+              <DisplayText size={type.headline} weight={800} color={colors.accent}>
+                {tierChangeWords(review.tier)}
+              </DisplayText>
+              <Caption>{standingWords(review.tier)}</Caption>
+              <Caption color={colors.muted}>
+                {nextTierWords(review.tier.tier, review.tier.of)}
+              </Caption>
+            </View>
+          ) : null}
           <BodyText size={type.row} color={colors.textSoft}>
             {reputationWords(review)}.
           </BodyText>
@@ -260,6 +281,7 @@ const styles = StyleSheet.create({
     marginLeft: -12,
   },
   gap: { gap: 6 },
+  tier: { gap: 2, marginTop: 6 },
   grid: { flexDirection: "row", flexWrap: "wrap", rowGap: 12 },
   cell: { width: "50%", gap: 1 },
   targets: { gap: 4, marginTop: 4 },
