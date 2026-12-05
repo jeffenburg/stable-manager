@@ -3,6 +3,8 @@ import {
   type BodyDesign,
   CAP_DESIGNS,
   type CapDesign,
+  createRng,
+  drawSilks,
   SILKS_COLOURS,
   type SilksColour,
   type SilksSpec,
@@ -139,6 +141,30 @@ export function makeMine(spec: SilksSpec, taken: ReadonlyMap<string, string>): S
   }
   return spec;
 }
+
+/**
+ * Surprise me (5 Dec 2026): a sound set of silks drawn as the generator draws an owner's,
+ * from `seed`, that nobody in the world already has.
+ */
+export function randomSilks(seed: string, taken: ReadonlyMap<string, string> | null): SilksSpec {
+  const rng = createRng(`silks:${seed}`);
+  let spec = drawSilks(rng);
+  for (let i = 0; i < 64 && taken?.has(silksKey(spec)); i++) spec = drawSilks(rng);
+  return spec;
+}
+
+/** The part of the silks being designed, and the colours it has. */
+export type SilksPart = "body" | "sleeves" | "cap";
+export type ColourSlot = "body_colour" | "body_colour_2" | "sleeve_colour" | "cap_colour";
+
+export const PART_SLOTS: Record<SilksPart, ReadonlyArray<readonly [ColourSlot, string]>> = {
+  body: [
+    ["body_colour", "Main"],
+    ["body_colour_2", "Pattern"],
+  ],
+  sleeves: [["sleeve_colour", "Sleeves"]],
+  cap: [["cap_colour", "Cap"]],
+};
 
 const STABLE_SUFFIXES = ["House", "Lodge", "Stables"] as const;
 

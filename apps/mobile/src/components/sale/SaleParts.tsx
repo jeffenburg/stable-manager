@@ -3,7 +3,7 @@ import type { SilksSpec } from "@stable/sim";
 import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Animated, { useReducedMotion, ZoomIn } from "react-native-reanimated";
+import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated";
 import {
   BodyText,
   Button,
@@ -420,7 +420,8 @@ export function HammerPane({
   const reduced = useReducedMotion();
   if (won) {
     return (
-      <Animated.View entering={reduced ? undefined : ZoomIn.springify().damping(14)}>
+      // A quiet rise into place: the banner and the words are the ceremony, not the motion.
+      <Animated.View entering={reduced ? undefined : FadeInDown.duration(280)}>
         <Pane paddingVertical={0} paddingHorizontal={0} contentStyle={styles.won}>
           <View style={styles.wonBand}>
             <LinearGradient

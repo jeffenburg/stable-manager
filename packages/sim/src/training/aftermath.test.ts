@@ -8,6 +8,7 @@ import {
   AIM_ACTION,
   acceptAim,
   aftermathNote,
+  askForRace,
   raceAftermath,
   suggestTarget,
 } from "./aftermath";
@@ -65,6 +66,23 @@ describe("how a horse came out of its race", () => {
       expect(s.why.length).toBeGreaterThan(5);
     }
     expect(found).toBeGreaterThan(0);
+  });
+
+  it("asked from the finder, suggests a race whose entries are still open, the same each time", () => {
+    let found = 0;
+    for (const horse of horses.slice(0, 8)) {
+      const s = askForRace(start, horse);
+      if (!s) continue;
+      found++;
+      expect(s.date >= addDays(start.current_date, AFTERMATH.askFrom)).toBe(true);
+      expect(
+        s.date <= addDays(start.current_date, AFTERMATH.askTo + AFTERMATH.tiredExtraDays),
+      ).toBe(true);
+      expect(askForRace(start, horse)).toEqual(s);
+    }
+    expect(found).toBeGreaterThan(0);
+    const resting = horses[0];
+    if (resting) expect(askForRace(start, { ...resting, status: "injured" })).toBeNull();
   });
 
   it("writes two days after the run, from the assistant, with an aim button that sets the target", () => {

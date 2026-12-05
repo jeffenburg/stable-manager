@@ -1,7 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
+import { askForRace, type Horse, type Suggestion } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { formatShortDate } from "../../lib/format";
 import {
   activeFilterCount,
   DEFAULT_FILTERS,
@@ -14,13 +16,17 @@ import {
   tracksIn,
   upcomingRaces,
 } from "../../lib/races";
+import { adviserName } from "../../lib/sale";
 import { usePlayerHorses } from "../../state/selectors";
 import { useWorldStore } from "../../state/world-store";
 import {
+  BodyText,
   Button,
   Caption,
   colors,
   DisplayText,
+  Label,
+  Pane,
   Screen,
   shadow,
   space,
@@ -64,6 +70,8 @@ export function RaceFinder({
     horseId: horseId ?? null,
   });
   const [sheetOpen, setSheetOpen] = useState(false);
+  // Ask the assistant (5 Dec 2026): undefined not asked, null nothing suitable.
+  const [asked, setAsked] = useState<Suggestion | null | undefined>(undefined);
   const [view, setView] = useState<"races" | "entries" | "season" | "market">(
     initialView ?? "races",
   );
@@ -97,6 +105,7 @@ export function RaceFinder({
   // The horse itself is the screen, not a filter to count or clear.
   const active = activeFilterCount({ ...filters, horseId: null });
   const goingTerms = world.jurisdictions[0]?.going_terms ?? { turf: [], aw: [] };
+  const adviser = adviserName(world);
 
   const views = [
     { key: "races", label: "Races" },
@@ -131,6 +140,15 @@ export function RaceFinder({
           </DisplayText>
         </View>
         <View style={styles.right}>
+          {horse ? (
+            <Button
+              label={adviser === "your eye" ? "Ask assistant" : `Ask ${adviser}`}
+              variant="secondary"
+              height={40}
+              icon={<Ionicons name="chatbubble-ellipses-outline" size={17} color={colors.text} />}
+              onPress={() => setAsked(askForRace(world, horse))}
+            />
+          ) : null}
           {view === "races" ? (
             <Button
               label={active > 0 ? `Filter · ${active}` : "Filter"}
@@ -148,6 +166,15 @@ export function RaceFinder({
           ) : null}
         </View>
       </View>
+      {horse && asked !== undefined ? (
+        <AskedPane
+          horse={horse}
+          suggestion={asked}
+          adviser={adviser === "your eye" ? "" : adviser}
+          onOpen={(id) => router.push({ pathname: "/race/[id]", params: { id } })}
+          onClose={() => setAsked(undefined)}
+        />
+      ) : null}
       {horse ? (
         <Caption style={shadow.text}>
           {filtered.length} {filtered.length === 1 ? "race" : "races"} {horse.name} could run in
@@ -204,7 +231,76 @@ export function RaceFinder({
   );
 }
 
+/** The assistant's pick for the horse: the race, when and where, and why; or nothing yet. */
+function AskedPane({
+  horse,
+  suggestion,
+  adviser,
+  onOpen,
+  onClose,
+}: {
+  horse: Horse;
+  suggestion: Suggestion | null;
+  adviser: string;
+  onOpen: (raceId: string) => void;
+  onClose: () => void;
+}) {
+  const she = horse.sex === "filly" || horse.sex === "mare";
+  const sign = adviser ? ` — ${adviser}` : "";
+  if (!suggestion) {
+    const words =
+      horse.status !== "in_training"
+        ? `${horse.name} isn't fit to run just now.`
+        : `Nothing in the next six weeks I'd want to run ${she ? "her" : "him"} in. Give it a week or two.`;
+    return (
+      <Pane
+        paddingVertical={10}
+        paddingHorizontal={14}
+        leftBorder={colors.accent}
+        contentStyle={styles.asked}
+      >
+        <BodyText size={13} italic>
+          "{words}"
+          <BodyText size={13} color={colors.muted}>
+            {sign}
+          </BodyText>
+        </BodyText>
+        <Button label="Thanks" variant="secondary" height={38} onPress={onClose} />
+      </Pane>
+    );
+  }
+  const why = suggestion.why.charAt(0).toUpperCase() + suggestion.why.slice(1);
+  return (
+    <Pane
+      paddingVertical={12}
+      paddingHorizontal={14}
+      leftBorder={colors.accent}
+      contentStyle={styles.asked}
+    >
+      <Label color={colors.accent}>{adviser ? `${adviser}'s pick` : "The pick"}</Label>
+      <DisplayText size={type.headline} weight={800}>
+        {suggestion.race.name}
+      </DisplayText>
+      <Caption>
+        {formatShortDate(suggestion.date)} · {suggestion.track.replace(/ (.*)$/, "")}
+      </Caption>
+      <BodyText size={13} italic>
+        "{why}."
+        <BodyText size={13} color={colors.muted}>
+          {sign}
+        </BodyText>
+      </BodyText>
+      <View style={styles.askedButtons}>
+        <Button label="Not that one" variant="secondary" flex height={40} onPress={onClose} />
+        <Button label="Open the race" flex height={40} onPress={() => onOpen(suggestion.race.id)} />
+      </View>
+    </Pane>
+  );
+}
+
 const styles = StyleSheet.create({
+  asked: { gap: 6 },
+  askedButtons: { flexDirection: "row", gap: 8, marginTop: 4 },
   header: { paddingBottom: space[3], gap: space[3] },
   marketScroll: { gap: space[3], paddingBottom: space[4] },
   titleRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },

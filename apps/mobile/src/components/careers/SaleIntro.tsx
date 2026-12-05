@@ -37,12 +37,15 @@ export function SaleIntro({
     >
       <SaleTitle kicker={sale.title} title="Sale day" onBack={onBack} />
       <Pane padding={0} contentStyle={styles.art}>
-        <Image
-          source={ART}
-          style={styles.image}
-          resizeMode="cover"
-          accessibilityLabel="A yearling walks the sale ring under the auctioneer's board"
-        />
+        {/* A box the art's shape, the art filling it from the centre: the whole ring in view. */}
+        <View style={styles.frame}>
+          <Image
+            source={ART}
+            style={styles.image}
+            resizeMode="cover"
+            accessibilityLabel="A yearling walks the sale ring under the auctioneer's board"
+          />
+        </View>
       </Pane>
       <Pane paddingHorizontal={16} paddingVertical={14} contentStyle={styles.text}>
         <BodyText>
@@ -68,7 +71,8 @@ export function SaleIntro({
 const styles = StyleSheet.create({
   art: { overflow: "hidden", borderRadius: 12 },
   // The art is 688 × 384.
-  image: { width: "100%", aspectRatio: 688 / 384 },
+  frame: { width: "100%", aspectRatio: 688 / 384 },
+  image: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" },
   text: { gap: 10 },
   footer: { flexDirection: "row", gap: 8, paddingHorizontal: space[4], paddingTop: space[2] },
 });

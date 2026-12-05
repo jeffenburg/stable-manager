@@ -25,6 +25,12 @@ export const AFTERMATH = {
   tiredAbove: 55,
   /** Fatigue a horse wants to be under before it runs again. */
   readyBelow: 30,
+  /**
+   * Ask the assistant from the race finder (5 Dec 2026): the soonest window, from the first
+   * day whose entries are still open (they close five days out) to six weeks.
+   */
+  askFrom: 6,
+  askTo: 42,
 } as const;
 
 export const AIM_ACTION = "aim";
@@ -42,10 +48,15 @@ export interface Suggestion {
  * and ground suiting on the yard's view, near the race's standard and not wasted in a weak
  * one (the AI yards' own rules, DESIGN.md §7), the richest of those that fit best.
  */
-export function suggestTarget(world: World, horse: Horse, from: IsoDate): Suggestion | null {
+export function suggestTarget(
+  world: World,
+  horse: Horse,
+  from: IsoDate,
+  window: { from: number; to: number } = { from: AFTERMATH.windowFrom, to: AFTERMATH.windowTo },
+): Suggestion | null {
   const tired = horse.state.fatigue > AFTERMATH.tiredAbove;
-  const start = addDays(from, AFTERMATH.windowFrom + (tired ? AFTERMATH.tiredExtraDays : 0));
-  const end = addDays(from, AFTERMATH.windowTo + (tired ? AFTERMATH.tiredExtraDays : 0));
+  const start = addDays(from, window.from + (tired ? AFTERMATH.tiredExtraDays : 0));
+  const end = addDays(from, window.to + (tired ? AFTERMATH.tiredExtraDays : 0));
   const fixtures = new Map(world.fixtures.map((f) => [f.id, f]));
   const tracks = new Map(world.tracks.map((t) => [t.id, t]));
   const entered = new Set(
@@ -108,6 +119,18 @@ export function suggestTarget(world: World, horse: Horse, from: IsoDate): Sugges
     }
   }
   return best?.s ?? null;
+}
+
+/**
+ * Ask the assistant from the race finder (5 Dec 2026): the race it would enter the horse in
+ * now, the soonest window whose entries are open, by the same rules as `suggestTarget`.
+ */
+export function askForRace(world: World, horse: Horse): Suggestion | null {
+  if (horse.status !== "in_training") return null;
+  return suggestTarget(world, horse, world.current_date, {
+    from: AFTERMATH.askFrom,
+    to: AFTERMATH.askTo,
+  });
 }
 
 function whyWords(

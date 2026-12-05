@@ -1,14 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import {
-  describeSilks,
-  REGION_LABEL,
-  type Region,
-  type SilksColour,
-  type SilksSpec,
-  silksHex,
-} from "@stable/sim";
-import { useCallback, useEffect, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { describeSilks, REGION_LABEL, type Region, type SilksSpec, silksHex } from "@stable/sim";
+import { memo, useCallback, useEffect, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   applyChange,
@@ -16,11 +9,15 @@ import {
   BODY_LABEL,
   CAP_DESIGNS,
   CAP_LABEL,
+  type ColourSlot,
   DEFAULT_SILKS,
   makeMine,
   ownerOf,
+  PART_SLOTS,
+  randomSilks,
   readableSeed,
   SILKS_COLOURS,
+  type SilksPart,
   SLEEVE_DESIGNS,
   SLEEVE_LABEL,
   suggestStableName,
@@ -67,6 +64,8 @@ export function WhoYouAreScreen({ onBack }: { onBack: () => void }) {
     () => remembered?.seed ?? readableSeed(Math.random(), Math.random()),
   );
   const [advanced, setAdvanced] = useState(false);
+  const [part, setPart] = useState<SilksPart>("body");
+  const [slot, setSlot] = useState<ColourSlot>("body_colour");
 
   // The world is built as soon as the seed is known, so the picker can say whose colours these are
   // and Start has nothing left to wait for.
@@ -164,9 +163,10 @@ export function WhoYouAreScreen({ onBack }: { onBack: () => void }) {
         </View>
       </Pane>
 
+      {/* The silks designer (5 Dec 2026): one preview, a part at a time, its patterns drawn. */}
       <Pane padding={14} contentStyle={styles.form}>
         <View style={styles.previewRow}>
-          <Silks spec={silks} size={64} label="Your silks" />
+          <Silks spec={silks} size={84} label="Your silks" />
           <View style={styles.previewText}>
             <Label>Your silks</Label>
             <DisplayText size={20} weight={700} style={styles.racecard}>
@@ -175,6 +175,12 @@ export function WhoYouAreScreen({ onBack }: { onBack: () => void }) {
             <Caption>Registered to you. They ride on any horse you own.</Caption>
           </View>
         </View>
+        <Button
+          label="Surprise me"
+          variant="secondary"
+          height={40}
+          onPress={() => setSilks(randomSilks(String(Math.random()), taken))}
+        />
         {clash ? (
           <View style={styles.clash}>
             <Caption color={colors.warn} style={styles.clashText}>
@@ -192,65 +198,66 @@ export function WhoYouAreScreen({ onBack }: { onBack: () => void }) {
           </View>
         ) : null}
 
+        <View style={styles.parts}>
+          {(["body", "sleeves", "cap"] as const).map((p) => (
+            <OptionPill
+              key={p}
+              label={PART_LABEL[p]}
+              selected={part === p}
+              onPress={() => {
+                setPart(p);
+                setSlot(PART_SLOTS[p][0]?.[0] ?? "body_colour");
+              }}
+            />
+          ))}
+        </View>
+
         <View>
-          <Label>Body</Label>
-          <View style={styles.pills}>
-            {BODY_DESIGNS.map((d) => (
-              <OptionPill
-                key={d}
-                label={BODY_LABEL[d]}
-                selected={silks.body === d}
-                onPress={() => change({ body: d })}
+          <Label>Pattern</Label>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.patterns}
+          >
+            {patternsFor(part).map(([key, label, patch]) => (
+              <PatternChoice
+                key={key}
+                label={label}
+                spec={applyChange(silks, patch)}
+                selected={silks[part] === key}
+                onPress={() => change(patch)}
+              />
+            ))}
+          </ScrollView>
+        </View>
+
+        <View>
+          <View style={styles.slotRow}>
+            <Label>Colour</Label>
+            {PART_SLOTS[part].length > 1
+              ? PART_SLOTS[part].map(([k, l]) => (
+                  <SlotChoice
+                    key={k}
+                    label={l}
+                    hex={silksHex(silks[k])}
+                    selected={slot === k}
+                    onPress={() => setSlot(k)}
+                  />
+                ))
+              : null}
+          </View>
+          <View style={styles.swatches}>
+            {SILKS_COLOURS.map((c) => (
+              <Swatch
+                key={c.name}
+                hex={silksHex(c.name)}
+                name={c.name}
+                selected={silks[slot] === c.name}
+                onPress={() => change({ [slot]: c.name } as Partial<SilksSpec>)}
               />
             ))}
           </View>
         </View>
-        <ColourRow
-          label="Colour"
-          value={silks.body_colour}
-          onPick={(c) => change({ body_colour: c })}
-        />
-        <ColourRow
-          label="Second colour"
-          value={silks.body_colour_2}
-          onPick={(c) => change({ body_colour_2: c })}
-        />
-        <View>
-          <Label>Sleeves</Label>
-          <View style={styles.pills}>
-            {SLEEVE_DESIGNS.map((d) => (
-              <OptionPill
-                key={d}
-                label={SLEEVE_LABEL[d]}
-                selected={silks.sleeves === d}
-                onPress={() => change({ sleeves: d })}
-              />
-            ))}
-          </View>
-        </View>
-        <ColourRow
-          label="Sleeve colour"
-          value={silks.sleeve_colour}
-          onPick={(c) => change({ sleeve_colour: c })}
-        />
-        <View>
-          <Label>Cap</Label>
-          <View style={styles.pills}>
-            {CAP_DESIGNS.map((d) => (
-              <OptionPill
-                key={d}
-                label={CAP_LABEL[d]}
-                selected={silks.cap === d}
-                onPress={() => change({ cap: d })}
-              />
-            ))}
-          </View>
-        </View>
-        <ColourRow
-          label="Cap colour"
-          value={silks.cap_colour}
-          onPick={(c) => change({ cap_colour: c })}
-        />
       </Pane>
 
       <View style={styles.advancedRow}>
@@ -305,30 +312,70 @@ export function WhoYouAreScreen({ onBack }: { onBack: () => void }) {
   );
 }
 
-const ColourRow = ({
+const PART_LABEL: Record<SilksPart, string> = { body: "Body", sleeves: "Sleeves", cap: "Cap" };
+
+/** A part's patterns, each as the change it makes. */
+function patternsFor(part: SilksPart): Array<readonly [string, string, Partial<SilksSpec>]> {
+  if (part === "body") return BODY_DESIGNS.map((d) => [d, BODY_LABEL[d], { body: d }] as const);
+  if (part === "sleeves")
+    return SLEEVE_DESIGNS.map((d) => [d, SLEEVE_LABEL[d], { sleeves: d }] as const);
+  return CAP_DESIGNS.map((d) => [d, CAP_LABEL[d], { cap: d }] as const);
+}
+
+/** A pattern shown as it would look on these silks. */
+const PatternChoice = memo(function PatternChoice({
   label,
-  value,
-  onPick,
+  spec,
+  selected,
+  onPress,
 }: {
   label: string;
-  value: SilksColour;
-  onPick: (c: SilksColour) => void;
-}) => (
-  <View>
-    <Label>{label}</Label>
-    <View style={styles.swatches}>
-      {SILKS_COLOURS.map((c) => (
-        <Swatch
-          key={c.name}
-          hex={silksHex(c.name)}
-          name={c.name}
-          selected={value === c.name}
-          onPress={() => onPick(c.name)}
-        />
-      ))}
-    </View>
-  </View>
-);
+  spec: SilksSpec;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[styles.pattern, selected && styles.patternOn]}
+    >
+      <Silks spec={spec} size={46} label={label} />
+      <Caption color={selected ? colors.text : colors.muted} numberOfLines={1}>
+        {label}
+      </Caption>
+    </Pressable>
+  );
+});
+
+/** Which of a part's colours the swatches set: the main colour or the pattern's. */
+function SlotChoice({
+  label,
+  hex,
+  selected,
+  onPress,
+}: {
+  label: string;
+  hex: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label} colour`}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      hitSlop={6}
+      style={[styles.slot, selected && styles.slotOn]}
+    >
+      <View style={[styles.slotDot, { backgroundColor: hex }]} />
+      <Caption color={selected ? colors.text : colors.muted}>{label}</Caption>
+    </Pressable>
+  );
+}
 
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 6, paddingTop: 4 },
@@ -341,7 +388,38 @@ const styles = StyleSheet.create({
   },
   form: { gap: 10 },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 },
-  swatches: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 4 },
+  swatches: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 6 },
+  parts: { flexDirection: "row", gap: 6 },
+  patterns: { flexDirection: "row", gap: 8, marginTop: 6 },
+  pattern: {
+    width: 68,
+    alignItems: "center",
+    gap: 4,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "transparent",
+  },
+  patternOn: { borderColor: colors.accent, backgroundColor: "rgba(0,0,0,0.25)" },
+  slotRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  slot: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+  },
+  slotOn: { borderColor: colors.accent },
+  slotDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.3)",
+  },
   note: { marginTop: 6 },
   previewRow: { flexDirection: "row", alignItems: "center", gap: 14 },
   previewText: { flex: 1, minWidth: 0, gap: 2 },

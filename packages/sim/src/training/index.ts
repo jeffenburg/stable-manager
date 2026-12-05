@@ -3,6 +3,7 @@ export {
   AIM_ACTION,
   acceptAim,
   aftermathNote,
+  askForRace,
   raceAftermath,
   type Suggestion,
   suggestTarget,

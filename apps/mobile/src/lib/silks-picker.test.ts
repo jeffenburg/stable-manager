@@ -5,12 +5,24 @@ import {
   DEFAULT_SILKS,
   makeMine,
   ownerOf,
+  randomSilks,
   readableSeed,
   suggestStableName,
   takenSilks,
 } from "./silks-picker";
 
 describe("silks picker", () => {
+  it("Surprise me draws sound silks nobody has, the same for the same seed", () => {
+    const taken = new Map<string, string>();
+    for (let i = 0; i < 50; i++) {
+      const s = randomSilks(`t${i}`, taken);
+      expect(silksProblems(s)).toEqual([]);
+      expect(taken.has(silksKey(s))).toBe(false);
+      taken.set(silksKey(s), "someone");
+    }
+    expect(randomSilks("x", null)).toEqual(randomSilks("x", null));
+  });
+
   it("keeps a spec sound through any change", () => {
     const sameAsBody = applyChange(DEFAULT_SILKS, { body_colour_2: "royal blue" });
     expect(sameAsBody.body_colour_2).toBe("royal blue");
