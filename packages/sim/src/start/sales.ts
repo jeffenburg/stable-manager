@@ -176,7 +176,8 @@ function generateLotHorse(
   for (let attempt = 0; attempt < 24; attempt++) {
     const r = rng.fork(`try:${attempt}`);
     const age = kind === "unraced" ? 2 : r.fork("age").int(4, 6);
-    const sire = pickSire(r.fork("sire"), ped.roster);
+    // A spring sale of unraced two-year-olds leans to forward stock (5 Dec 2026).
+    const sire = pickSire(r.fork("sire"), ped.roster, kind === "unraced");
     const dam = damProfile(
       ped.seed,
       ped.dams[r.fork("dam").int(0, Math.max(0, ped.dams.length - 1))] ?? "Unknown Mare (GB)",

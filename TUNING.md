@@ -689,3 +689,13 @@ bidder's noisy read through the steep top of the rating scale, uncapped).
 Harness (a one-off script over the catalogue and the room, seeds 42 and 7): estimate p10/p50/p90/max 17k/29k/63k/175k →
 7.8k/13k/28k/80k (seed 7: 7.5k/13k/26k/193k); sold 100% → 85% (87%); price p10/p50/p90/max 16k/41k/395k/£183m →
 7.0k/15k/50k/315k (7.0k/15k/46k/590k); book medians 120k/40k/20k → 33k/15k/8.0k (32k/14k/8.5k).
+
+## 2026-12-05 — the pedigree's trip mix (shopping with a brief, part 1)
+Constants: `generate/pedigree.ts` `PEDIGREE`: the pedigree trip an even mean of sire and dam → `sireShare` 0.6; dams'
+trips N(9.5, 2.5) → N(`damTrip` 8.5, `damTripSd` 2.2); type bands sprint < 6.75, mile < 9.25, middle < 12 → `sprintBelow`
+7.5, `mileBelow` 9.75, `middleBelow` 12; `pickSire(…, forward)` for the career-start sale's unraced lots: early sires
+×2.5, late ×0.3.
+Why: the user found the career-start sale's unraced lots mostly stayers; every pedigree was pulled to the middle.
+Harness (a one-off script): October catalogue, seed 42, sprint/mile/middle/staying 8%/43%/38%/11% → 28%/42%/20%/10%;
+career-start unraced lots over twenty worlds 8%/40%/41%/11% → 31%/43%/22%/5%, the commonest type then the speedy
+two-year-old (24%; it had been middle distance, 27%).

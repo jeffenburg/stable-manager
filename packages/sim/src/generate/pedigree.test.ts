@@ -68,6 +68,30 @@ describe("pedigree (DESIGN.md §11, 5 Dec 2026)", () => {
     }
   });
 
+  it("spreads the crop's pedigrees as a British crop is spread, not all to the middle", () => {
+    const share = (t: string) => lots.filter((l) => l.pedigree?.type === t).length / lots.length;
+    expect(share("sprint")).toBeGreaterThan(0.18);
+    expect(share("sprint")).toBeLessThan(0.38);
+    expect(share("mile")).toBeGreaterThan(0.3);
+    expect(share("middle")).toBeGreaterThan(0.12);
+    expect(share("staying")).toBeGreaterThan(0.05);
+    expect(share("staying")).toBeLessThan(0.16);
+  });
+
+  it("leans the career-start sale's unraced two-year-olds to forward stock", () => {
+    let sprint = 0;
+    let n = 0;
+    for (const seed of ["101", "102", "103", "104", "105", "106"]) {
+      const w = generateWorld(seed, { horses: 600, stables: 16 });
+      for (const lot of startingSales(w, createRng(`${seed}/sale`)).lots) {
+        if (lot.horse.state.handicap_marks[0]?.mark !== null) continue;
+        n++;
+        if (lot.pedigree?.type === "sprint") sprint++;
+      }
+    }
+    expect(sprint / n).toBeGreaterThan(0.2);
+  }, 60_000);
+
   it("the career-start lots take their sires from the roster and carry their pedigree", () => {
     const sale = startingSales(world, createRng("42/sale"));
     const names = new Set(stallionRoster("42").map((s) => s.name));

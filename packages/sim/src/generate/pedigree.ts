@@ -25,6 +25,17 @@ export const PEDIGREE = {
   tripPull: 0.35,
   /** The generated two-year-olds' potential, for the catalogue's expectation. */
   centre: 54.4,
+  /**
+   * The sire's share of a pedigree's trip, and the dams' trips (5 Dec 2026: an even mean of
+   * the two, dams about 9½f, pulled every pedigree to the middle: 8% sprint).
+   */
+  sireShare: 0.6,
+  damTrip: 8.5,
+  damTripSd: 2.2,
+  /** Pedigree types by trip: under 7½f sprint, under 9¾f mile, under 12f middle, then staying. */
+  sprintBelow: 7.5,
+  mileBelow: 9.75,
+  middleBelow: 12,
 } as const;
 
 export type Precocity = "early" | "normal" | "late";
@@ -112,12 +123,20 @@ export function meanBookGrade(roster: readonly Stallion[]): number {
   return w === 0 ? 0 : n / w;
 }
 
-export function pickSire(rng: Rng, roster: readonly Stallion[]): Stallion {
+/**
+ * A sire for a mare: the better covering more. `forward` weights early stallions up and
+ * late ones down, for the career-start sale's unraced two-year-olds (a spring sale buys
+ * horses to run this year).
+ */
+export function pickSire(rng: Rng, roster: readonly Stallion[], forward = false): Stallion {
+  const weight = (s: Stallion) =>
+    bookWeight(s) *
+    (forward ? (s.precocity === "early" ? 2.5 : s.precocity === "late" ? 0.3 : 1) : 1);
   let total = 0;
-  for (const s of roster) total += bookWeight(s);
+  for (const s of roster) total += weight(s);
   let r = rng.next() * total;
   for (const s of roster) {
-    r -= bookWeight(s);
+    r -= weight(s);
     if (r <= 0) return s;
   }
   return roster[roster.length - 1] as Stallion;
@@ -129,17 +148,25 @@ export function damProfile(seed: string, name: string): DamProfile {
   return {
     name,
     class: round2(rng.fork("class").normal(0, 1)),
-    trip: round2(Math.min(16, Math.max(5, rng.fork("trip").normal(9.5, 2.5)))),
+    trip: round2(
+      Math.min(16, Math.max(5, rng.fork("trip").normal(PEDIGREE.damTrip, PEDIGREE.damTripSd))),
+    ),
   };
 }
 
-/** The trip a pedigree points to: the mean of the sire's and the dam's. */
+/** The trip a pedigree points to: the sire's and the dam's, the sire counting for more. */
 export function pedigreeTrip(sire: Stallion, dam: DamProfile): number {
-  return (sire.trip + dam.trip) / 2;
+  return PEDIGREE.sireShare * sire.trip + (1 - PEDIGREE.sireShare) * dam.trip;
 }
 
 export function pedigreeType(trip: number): PedigreeType {
-  return trip < 6.75 ? "sprint" : trip < 9.25 ? "mile" : trip < 12 ? "middle" : "staying";
+  return trip < PEDIGREE.sprintBelow
+    ? "sprint"
+    : trip < PEDIGREE.mileBelow
+      ? "mile"
+      : trip < PEDIGREE.middleBelow
+        ? "middle"
+        : "staying";
 }
 
 export const PEDIGREE_TYPE_WORDS: Record<PedigreeType, string> = {
@@ -229,14 +256,12 @@ export function furlongWords(f: number): string {
 
 /** "gets stayers · slow to mature" */
 export function sireProfileWords(s: Stallion): string {
-  const kind =
-    s.trip < 6.75
-      ? "gets sprinters"
-      : s.trip < 9.25
-        ? "gets milers"
-        : s.trip < 12
-          ? "gets middle-distance horses"
-          : "gets stayers";
+  const kind = {
+    sprint: "gets sprinters",
+    mile: "gets milers",
+    middle: "gets middle-distance horses",
+    staying: "gets stayers",
+  }[pedigreeType(s.trip)];
   const lean =
     s.precocity === "early" ? " · early types" : s.precocity === "late" ? " · slow to mature" : "";
   return `${kind}${lean}`;
