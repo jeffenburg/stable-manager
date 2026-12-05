@@ -1,7 +1,9 @@
 import { pointEstimate } from "../perception/estimate";
 import { pressEstimate } from "../perception/press";
 import { createRng } from "../rng";
-import type { Course, GoingIndex, Race, World } from "../schema";
+import type { Course, GoingIndex, IsoDate, Race, Run, World } from "../schema";
+import { daysBetween } from "../time/date";
+import { relativeDelta } from "./handicapper";
 import { effectiveRating } from "./rating";
 
 /**
@@ -15,8 +17,27 @@ import { effectiveRating } from "./rating";
  */
 
 export const ODDS = {
-  /** Public ratings to win chances: a softmax with this many lb per e-fold (the harness uses the same). */
-  softmaxLb: 4,
+  /**
+   * Public ratings to win chances (calibrated 4 Dec 2026 on twelve weeks of a world, 1,313
+   * races, by log loss against the winners): a softmax with this many lb per e-fold, blended
+   * with this share of an even split across the field, the market's humility about what it
+   * cannot see (fitness, the day, the luck in running). At 4 lb and no blend the market priced
+   * its favourites at 45% when they won 24%, and a fifth of runners at 100/1 or longer.
+   */
+  softmaxLb: 10,
+  evenShare: 0.1,
+  /** Recent form: the last this many runs within this many days, read against their fields. */
+  formRuns: 3,
+  formDays: 120,
+  /**
+   * Pounds of public rating per pound the recent runs showed above or below the mark (fitted
+   * with the softmax: 0.5 beat 0 and 1). Days since the last run were tried as a fitness guess
+   * and added nothing, so the market does not use them.
+   */
+  formWeight: 0.5,
+  /** The longest price the book lays: 200/1, and 500/1 only for a no-hoper in a Group 1. */
+  maxDecimal: 201,
+  maxDecimalGroup1: 501,
   /** Money talks, and not always sense: noise on each public rating, in lb. */
   noiseSdLb: 2,
   /** A jockey's reputation (0–100) is worth this many lb across its range, the yard's this many. */
@@ -172,7 +193,20 @@ export function marketFor(
   runners: readonly MarketRunner[],
 ): Price[] {
   if (runners.length === 0) return [];
+  return pricesFromRatings(race, runners, publicRatings(world, race, course, going, runners));
+}
+
+/** The market's public rating for each runner, in lb: what the paper can see, and a little noise. */
+export function publicRatings(
+  world: World,
+  race: Race,
+  course: Course,
+  going: GoingIndex,
+  runners: readonly MarketRunner[],
+): number[] {
   const horses = new Map(world.horses.map((h) => [h.id, h]));
+  const runsByRace = runsByRaceOf(world);
+  const marks = flatMarks(world);
   const people = new Map(world.people.map((p) => [p.id, p]));
   const stables = new Map(world.stables.map((s) => [s.id, s]));
   const rng = createRng(`${world.seed}/market:${race.id}`);
@@ -203,15 +237,77 @@ export function marketFor(
     const yard = stables.get(horse.stable_id ?? "");
     const yardLb = yard ? ((yard.reputation - 50) / 100) * ODDS.yardLbRange : 0;
     const noise = rng.fork(`noise:${horse.id}`).normal(0, ODDS.noiseSdLb);
-    return rating + jockeyLb + yardLb + noise;
+    const formLb = ODDS.formWeight * publicForm(world, horse.id, race, runsByRace, marks).shown;
+    return rating + jockeyLb + yardLb + noise + formLb;
   });
+  return ratings;
+}
+
+/** Every horse's flat mark, for reading form against the field. */
+function flatMarks(world: World): Map<string, number | null> {
+  return new Map(
+    world.horses.map((h) => [
+      h.id,
+      h.state.handicap_marks.find((m) => m.code === "flat")?.mark ?? null,
+    ]),
+  );
+}
+
+/** Every run by race, for reading form against the field. */
+function runsByRaceOf(world: World): Map<string, Run[]> {
+  const out = new Map<string, Run[]>();
+  for (const r of world.runs) {
+    const list = out.get(r.race_id);
+    if (list) list.push(r);
+    else out.set(r.race_id, [r]);
+  }
+  return out;
+}
+
+/**
+ * What the public record says about a horse's recent form (4 Dec 2026): the mean of its last
+ * runs read against their fields (pounds above or below its mark; 0 with none), and the days
+ * since it last ran (null when it never has).
+ */
+export function publicForm(
+  world: World,
+  horseId: string,
+  race: Race,
+  runsByRace: ReadonlyMap<string, readonly Run[]>,
+  marks: ReadonlyMap<string, number | null> = flatMarks(world),
+): { shown: number; daysOff: number | null } {
+  const raceDate: IsoDate =
+    world.fixtures.find((f) => f.id === race.fixture_id)?.date ?? world.current_date;
+  const mine = world.runs
+    .filter((r) => r.horse_id === horseId && r.date < raceDate)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const last = mine[0];
+  if (!last) return { shown: 0, daysOff: null };
+  const markOf = (id: string) => marks.get(id) ?? null;
+  const readings = mine
+    .filter((r) => daysBetween(r.date, raceDate) <= ODDS.formDays)
+    .slice(0, ODDS.formRuns)
+    .map((r) => relativeDelta(r, runsByRace.get(r.race_id) ?? [r], markOf))
+    .filter((x): x is number => x !== null);
+  const shown = readings.length > 0 ? readings.reduce((a, b) => a + b, 0) / readings.length : 0;
+  return { shown, daysOff: daysBetween(last.date, raceDate) };
+}
+
+/** Public ratings to prices: the chances, the book, the ladder and the favourite. */
+export function pricesFromRatings(
+  race: Race,
+  runners: readonly MarketRunner[],
+  ratings: readonly number[],
+): Price[] {
   const max = Math.max(...ratings);
   const weights = ratings.map((x) => Math.exp((x - max) / ODDS.softmaxLb));
   const sum = weights.reduce((a, b) => a + b, 0);
   const overround = ODDS.overroundBase + ODDS.overroundPerRunner * runners.length;
   const prices = runners.map((r, i) => {
-    const probability = (weights[i] ?? 0) / sum;
-    const decimal = ladderPrice(1 / (probability * overround));
+    const probability =
+      (1 - ODDS.evenShare) * ((weights[i] ?? 0) / sum) + ODDS.evenShare / runners.length;
+    const cap = race.pattern_level === "group1" ? ODDS.maxDecimalGroup1 : ODDS.maxDecimal;
+    const decimal = Math.min(cap, ladderPrice(1 / (probability * overround)));
     return { horse_id: r.horse_id, probability, decimal, fraction: formatOdds(decimal) };
   });
   const shortest = Math.min(...prices.map((p) => p.decimal));

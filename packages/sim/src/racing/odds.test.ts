@@ -121,6 +121,10 @@ describe("the market", () => {
     let races = 0;
     let favWins = 0;
     let bookSum = 0;
+    let favPriced = 0;
+    let longest = 0;
+    let longWins = 0;
+    let longRunners = 0;
     const flat = world.races.filter((r) => r.status === "scheduled");
     for (const race of flat) {
       if (races >= 600) break;
@@ -132,6 +136,14 @@ describe("the market", () => {
       races++;
       if (winner === fav) favWins++;
       bookSum += m.prices.reduce((s, p) => s + 1 / p.decimal, 0);
+      favPriced += m.prices.find((p) => p.horse_id === fav)?.probability ?? 0;
+      for (const p of m.prices) {
+        if (race.pattern_level !== "group1") longest = Math.max(longest, p.decimal);
+        if (p.decimal >= 21) {
+          longRunners++;
+          if (p.horse_id === winner) longWins++;
+        }
+      }
     }
     expect(races).toBeGreaterThan(400);
     const rate = favWins / races;
@@ -139,5 +151,10 @@ describe("the market", () => {
     expect(rate, `favourites won ${favWins} of ${races}`).toBeLessThan(0.4);
     expect(bookSum / races).toBeGreaterThan(1.1);
     expect(bookSum / races).toBeLessThan(1.3);
+    // Calibrated (4 Dec 2026): the favourite's priced chance is close to how often it wins,
+    // nothing outside a Group 1 is longer than 200/1, and 20/1 shots win no more than their price says.
+    expect(Math.abs(favPriced / races - rate)).toBeLessThan(0.07);
+    expect(longest).toBeLessThanOrEqual(201);
+    if (longRunners > 50) expect(longWins / longRunners).toBeLessThan(0.08);
   });
 });

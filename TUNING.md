@@ -590,3 +590,17 @@ Harness: `pnpm harness handicap --seasons 2`, seed 42, at the end of the second 
 | median / best | 77 / 140 | 77 / 140 | 72 / 119 | 76 / 120 |
 0.5 kept. The correlation falls each winter (0.92 at the start, about 0.77 by March) as horses develop unraced, and
 recovers as they run.
+
+## 2026-12-04 — the market calibrated against winners: no more 500/1 winners
+Constant: `racing/odds.ts` `ODDS.softmaxLb` 4 → 10; `evenShare` 0.1 (new: a tenth of the chance split evenly across the
+field); `formWeight` 0.5 (new: half the pounds the last three runs within 120 days showed above or below the mark, each
+read against its field by `relativeDelta`); `maxDecimal` 200/1 and `maxDecimalGroup1` 500/1 (new).
+Why: a 250/1 and two 500/1 winners in a few races. The market was badly overconfident: over six weeks it laid 12% of
+runners at 100/1 or longer and those won 3.6% of the time against an implied 0.5%; favourites priced at 56% won 30%.
+Harness: public ratings and the winner recorded for 1,313 races over twelve weeks of seed 42, a grid over the softmax,
+the even share, the form weight and a days-off penalty by log loss (uniform 2.107): 4 lb, no blend 2.293; 10 lb, 0.15
+2.003; 10 lb, 0.1, form 0.5 2.000 (kept); the days-off penalty added nothing. Six weeks of the tick after: runners at
+20/1 or longer 39% → 6%, at 100/1 or longer 12% → 0%, the longest about 66/1; priced against won by band now agree
+(favourites 44% / 46%, 6/1–10/1 13% / 11%, 20/1–50/1 4% / 2%).
+Open: the market is now honest but narrow, because the public record ranks horses poorly. A market knowing true ability
+(with weight, trip and going) would see its favourites win 36% (fitness too: 42%); the public view, 23%. See DESIGN §7.
