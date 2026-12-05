@@ -154,6 +154,12 @@ export interface WorldState {
   gameOverSeen: boolean;
   acknowledgeGameOver: () => void;
   /**
+   * The dev screen opened from the front door. With no career open the navigator is not
+   * mounted, so the gate shows the dev screen itself while this is set.
+   */
+  devOpen: boolean;
+  setDevOpen: (open: boolean) => void;
+  /**
    * The last tick's date and events, for the overlay's log; after a skip, how many days ran
    * and why it stopped early, if it did.
    */
@@ -428,6 +434,8 @@ export const useWorldStore = create<WorldState>((set, get) => {
     start: null,
     gameOverSeen: false,
     acknowledgeGameOver: () => set({ gameOverSeen: true }),
+    devOpen: false,
+    setDevOpen: (open: boolean) => set({ devOpen: open }),
     lastTick: null,
     skip: null,
     tickOpen: false,

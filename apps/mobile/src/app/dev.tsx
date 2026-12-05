@@ -40,6 +40,10 @@ export default function DevScreen() {
   const world = useWorldStore((s) => s.world);
   const careerId = useWorldStore((s) => s.careerId);
   const deleteAllCareers = useWorldStore((s) => s.deleteAllCareers);
+  // Opened from the front door (no career, no navigator): Back closes it and the
+  // screens that need the navigator are hidden.
+  const fromFrontDoor = useWorldStore((s) => s.devOpen && s.world === null);
+  const setDevOpen = useWorldStore((s) => s.setDevOpen);
   const loadMs = useWorldStore((s) => s.loadMs);
   const lastSave = useWorldStore((s) => s.lastSave);
   const saveError = useWorldStore((s) => s.saveError);
@@ -89,9 +93,15 @@ export default function DevScreen() {
       style={styles.screen}
       contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }}
     >
-      <Link href="/(tabs)/office" style={styles.back}>
-        <Text style={styles.backLabel}>‹ Back</Text>
-      </Link>
+      {fromFrontDoor ? (
+        <Pressable accessibilityRole="button" onPress={() => setDevOpen(false)} style={styles.back}>
+          <Text style={styles.backLabel}>‹ Back</Text>
+        </Pressable>
+      ) : (
+        <Link href="/(tabs)/office" style={styles.back}>
+          <Text style={styles.backLabel}>‹ Back</Text>
+        </Link>
+      )}
       <Text style={styles.title}>DEV</Text>
 
       <Text style={styles.section}>World</Text>
@@ -240,7 +250,10 @@ export default function DevScreen() {
                   text: "Delete all",
                   style: "destructive",
                   onPress: () => {
-                    void deleteAllCareers().then(() => router.replace("/"));
+                    void deleteAllCareers().then(() => {
+                      if (fromFrontDoor) setDevOpen(false);
+                      else router.replace("/");
+                    });
                   },
                 },
               ],
@@ -289,12 +302,18 @@ export default function DevScreen() {
       </View>
 
       <Text style={styles.section}>Design system</Text>
-      <Link href="/sprite-lab" style={styles.back}>
-        <Text style={styles.backLabel}>Open the sprite lab ›</Text>
-      </Link>
-      <Link href="/ui" style={styles.back}>
-        <Text style={styles.backLabel}>Open the UI gallery ›</Text>
-      </Link>
+      {fromFrontDoor ? (
+        <Text style={styles.body}>Open a career to reach the sprite lab and the UI gallery.</Text>
+      ) : (
+        <>
+          <Link href="/sprite-lab" style={styles.back}>
+            <Text style={styles.backLabel}>Open the sprite lab ›</Text>
+          </Link>
+          <Link href="/ui" style={styles.back}>
+            <Text style={styles.backLabel}>Open the UI gallery ›</Text>
+          </Link>
+        </>
+      )}
 
       <Text style={styles.section}>API</Text>
       <Text style={styles.mono}>{API_URL}</Text>
