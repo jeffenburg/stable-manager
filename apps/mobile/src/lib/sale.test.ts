@@ -65,7 +65,7 @@ describe("the sale in the app", () => {
     expect(saleMoney(1_250_000)).toBe("£1.3m");
     const lot = lots[0];
     if (!lot) throw new Error("no lot");
-    expect(estimateWords(lot)).toMatch(/^£.*k–£/);
+    expect(estimateWords(lot)).toMatch(/^£[0-9.]+–[0-9.]+k$/);
     expect(lotOutcome(lot, player.name)).toBeNull();
     const sold = {
       ...lot,

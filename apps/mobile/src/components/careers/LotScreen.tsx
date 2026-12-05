@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import {
   type BidRound,
   createRng,
@@ -17,32 +16,20 @@ import {
   type SaleLot,
   START,
 } from "@stable/sim";
-import { LinearGradient } from "expo-linear-gradient";
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatMoney } from "../../lib/format";
+import { adviserName } from "../../lib/sale";
 import { useWorldStore } from "../../state/world-store";
+import { Caption, colors, Screen } from "../../ui";
 import {
-  BodyText,
-  Button,
-  Caption,
-  colors,
-  DisplayText,
-  gradients,
-  Label,
-  lines,
-  Pane,
-  Screen,
-  shadow,
-  space,
-  tapTarget,
-  type,
-} from "../../ui";
-import { Silks } from "../Silks";
-
-/** The wide band at which a press number shows "?" (as in the Yard). */
-const UNKNOWN_SD = 10;
+  AdviserQuote,
+  BiddingPanel,
+  HammerPane,
+  PressCard,
+  pressNumber,
+  SaleTitle,
+} from "../sale/SaleParts";
 
 /**
  * The lot (DESIGN.md §14 "New career flow"): the horse as a press card at
@@ -66,16 +53,7 @@ export function LotScreen({ lot, onBack }: { lot: SaleLot; onBack: () => void })
         : null,
     [lot, world],
   );
-  const adviser = useMemo(() => {
-    if (!world) return "your eye";
-    const staff = world.people.filter(
-      (p) => p.role === "staff" && p.stable_id === world.player_stable_id,
-    );
-    const pick =
-      staff.find((p) => p.role === "staff" && p.attributes.staff_role === "assistant_trainer") ??
-      staff.find((p) => p.role === "staff" && p.attributes.staff_role === "head_lad");
-    return pick ? pick.first_name : "your eye";
-  }, [world]);
+  const adviser = useMemo(() => (world ? adviserName(world) : "your eye"), [world]);
 
   if (!start || !world) return null;
   const { sale } = start;
@@ -87,7 +65,6 @@ export function LotScreen({ lot, onBack }: { lot: SaleLot; onBack: () => void })
   const unraced = isUnracedLot(lot);
   const agentIn = lot.bidders.find((b) => b.kind === "agent");
   const roomLine = `${lot.bidders.length} ${lot.bidders.length === 1 ? "other" : "others"} in${agentIn ? ` · ${agentIn.name}` : ""}`;
-  const [tag1, tag2] = lotTags(lot, date);
 
   const place = (value: number | null) => {
     const r = resolveLot(value);
@@ -96,83 +73,25 @@ export function LotScreen({ lot, onBack }: { lot: SaleLot; onBack: () => void })
 
   return (
     <Screen>
-      <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back to the catalogue"
-          onPress={onBack}
-          hitSlop={8}
-          style={styles.back}
-        >
-          <Ionicons name="chevron-back" size={24} color={colors.label} />
-        </Pressable>
-        <View style={styles.titleBlock}>
-          <DisplayText
-            size={13}
-            weight={700}
-            uppercase
-            tracking={0.12}
-            color={colors.accent}
-            style={shadow.text}
-          >
-            Lot {lot.number} · {round ? roundWord(round) : "in the ring"}
-          </DisplayText>
-          <DisplayText
-            size={type.screenTitleLong}
-            weight={800}
-            uppercase
-            tracking={0.01}
-            style={shadow.text}
-          >
-            {lotTitle(lot)}
-          </DisplayText>
-          <BodyText size={13} color={colors.textSoft} style={shadow.text}>
-            {lotSubtitle(lot, date)}
-          </BodyText>
-          <View style={styles.tags}>
-            {[tag1, tag2].map((t) =>
-              t ? (
-                <View key={t} style={styles.tag}>
-                  <LinearGradient
-                    colors={gradients.glass.colors}
-                    locations={gradients.glass.locations}
-                    style={StyleSheet.absoluteFill}
-                  />
-                  <DisplayText size={12} weight={700} uppercase tracking={0.06}>
-                    {t}
-                  </DisplayText>
-                </View>
-              ) : null,
-            )}
-          </View>
-        </View>
-      </View>
+      <SaleTitle
+        kicker={`Lot ${lot.number} · ${round ? roundWord(round) : "in the ring"}`}
+        title={lotTitle(lot)}
+        subtitle={lotSubtitle(lot, date)}
+        tags={lotTags(lot, date).filter(Boolean)}
+        onBack={onBack}
+        backLabel="Back to the catalogue"
+      />
 
-      <Pane paddingVertical={10} paddingHorizontal={14} contentStyle={styles.press}>
-        <Label>{pressCaption(lot)}</Label>
-        <View style={styles.pressGrid}>
-          <View style={styles.pressColumn}>
-            <PressRow label="Speed" value={pressNumber(press.speed)} divider />
-            <PressRow label="Trip" value={lotTrip(press)} />
-          </View>
-          <View style={styles.pressColumn}>
-            <PressRow label="Stamina" value={pressNumber(press.stamina)} divider />
-            <PressRow label="Going" value={lotGoing(press)} />
-          </View>
-        </View>
-        <Caption>{lotReading(lot, press)}</Caption>
-      </Pane>
+      <PressCard
+        caption={pressCaption(lot)}
+        speed={pressNumber(press.speed)}
+        stamina={pressNumber(press.stamina)}
+        trip={lotTrip(press)}
+        going={lotGoing(press)}
+        reading={lotReading(lot, press)}
+      />
 
-      {view ? (
-        <Pane paddingVertical={10} paddingHorizontal={14} leftBorder={colors.accent}>
-          <BodyText size={13} italic>
-            "{view.words}"{" "}
-            <BodyText size={13} color={colors.muted}>
-              — {adviser}
-            </BodyText>
-          </BodyText>
-        </Pane>
-      ) : null}
+      {view ? <AdviserQuote words={view.words} adviser={adviser} /> : null}
 
       {round ? (
         <RoundResult
@@ -183,71 +102,22 @@ export function LotScreen({ lot, onBack }: { lot: SaleLot; onBack: () => void })
           bottom={Math.max(insets.bottom, 8)}
         />
       ) : (
-        <Pane paddingVertical={12} paddingHorizontal={14} contentStyle={styles.bidding}>
-          <View style={styles.biddingHead}>
-            <Label>Bidding</Label>
-            <Caption>{roomLine}</Caption>
-          </View>
-          <View style={styles.current}>
-            <DisplayText size={40} weight={800} tracking={0}>
-              {formatMoney(lot.reserve)}
-            </DisplayText>
-            <Caption>reserve · one sealed round</Caption>
-          </View>
-          <View style={styles.stepper}>
-            <View style={styles.stepButton}>
-              <Button
-                label="−"
-                variant="secondary"
-                height={48}
-                accessibilityLabel="Lower your bid"
-                disabled={bid - START.bidStep < lot.reserve}
-                onPress={() => setBid((b) => Math.max(lot.reserve, b - START.bidStep))}
-              />
-            </View>
-            <View style={styles.yourBid}>
-              <Label>Your bid</Label>
-              <DisplayText
-                size={26}
-                weight={800}
-                tracking={0}
-                color={bid > ceiling ? colors.warn : colors.text}
-              >
-                {formatMoney(bid)}
-              </DisplayText>
-            </View>
-            <View style={styles.stepButton}>
-              <Button
-                label="+"
-                variant="secondary"
-                height={48}
-                accessibilityLabel="Raise your bid"
-                disabled={bid + START.bidStep > ceiling}
-                onPress={() => setBid((b) => Math.min(ceiling, b + START.bidStep))}
-              />
-            </View>
-          </View>
-          <View style={styles.biddingFoot}>
-            <Caption>Budget left {formatMoney(budgetLeft)}</Caption>
-            <Caption>
-              Keep for {unraced ? "him" : "him"}: about {formatMoney(START.keepPerMonth)} a month
-            </Caption>
-          </View>
-          <Button
-            label={`Bid ${formatMoney(bid)}`}
-            height={50}
-            disabled={!canBid}
-            onPress={() => place(bid)}
-          />
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => place(null)}
-            hitSlop={8}
-            style={styles.letGo}
-          >
-            <Caption>Let him go</Caption>
-          </Pressable>
-        </Pane>
+        <BiddingPanel
+          roomLine={roomLine}
+          reserve={formatMoney(lot.reserve)}
+          bid={formatMoney(bid)}
+          warn={bid > ceiling}
+          canLower={bid - START.bidStep >= lot.reserve}
+          canRaise={bid + START.bidStep <= ceiling}
+          onLower={() => setBid((b) => Math.max(lot.reserve, b - START.bidStep))}
+          onRaise={() => setBid((b) => Math.min(ceiling, b + START.bidStep))}
+          footLeft={`Budget left ${formatMoney(budgetLeft)}`}
+          footRight={`Keep for him: about ${formatMoney(START.keepPerMonth)} a month`}
+          canBid={canBid}
+          onBid={() => place(bid)}
+          onLetGo={() => place(null)}
+          letGoLabel="Let him go"
+        />
       )}
 
       {!round ? (
@@ -256,29 +126,6 @@ export function LotScreen({ lot, onBack }: { lot: SaleLot; onBack: () => void })
         </Caption>
       ) : null}
     </Screen>
-  );
-}
-
-function pressNumber(e: { mean: number; sd: number }): string {
-  return e.sd >= UNKNOWN_SD ? "?" : String(Math.round(e.mean));
-}
-
-function PressRow({ label, value, divider }: { label: string; value: string; divider?: boolean }) {
-  const unknown = value === "?";
-  return (
-    <View style={[styles.pressRow, divider && styles.pressDivider]}>
-      <BodyText size={type.row} color={colors.label}>
-        {label}
-      </BodyText>
-      <DisplayText
-        size={18}
-        weight={unknown ? 800 : 700}
-        color={unknown ? colors.faint : colors.text}
-        tracking={0}
-      >
-        {value}
-      </DisplayText>
-    </View>
   );
 }
 
@@ -325,60 +172,18 @@ function RoundResult({
     .map((b) => `${b.bidder.short} ${b.bid === null ? "sat out" : formatMoney(b.bid)}`)
     .join(" · ");
   return (
-    <Pane paddingVertical={12} paddingHorizontal={14} contentStyle={styles.result}>
-      <View style={styles.resultHead}>
-        {won && player ? <Silks spec={player.silks} size={40} label="Your silks" /> : null}
-        <View style={styles.resultText}>
-          <Label>{won ? "Sold to you" : "The hammer"}</Label>
-          <DisplayText size={type.headline} weight={800}>
-            {headline}
-          </DisplayText>
-          <Caption>
-            {won
-              ? `${unraced ? "He" : lot.horse.name} carries your silks from today.`
-              : "On to the next lot."}
-          </Caption>
-        </View>
-      </View>
-      <Caption>The room: {bidsLine}</Caption>
-      <View style={{ paddingBottom: bottom }}>
-        <Button label="Next lot ›" height={48} onPress={onDone} />
-      </View>
-    </Pane>
+    <HammerPane
+      label={won ? "Sold to you" : "The hammer"}
+      headline={headline}
+      caption={
+        won
+          ? `${unraced ? "He" : lot.horse.name} carries your silks from today.`
+          : "On to the next lot."
+      }
+      silks={won ? (player?.silks ?? null) : null}
+      roomLine={bidsLine}
+      button={{ label: "Next lot ›", onPress: onDone }}
+      bottom={bottom}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "flex-start", gap: 6, paddingTop: 4 },
-  back: {
-    width: tapTarget,
-    height: tapTarget,
-    alignItems: "center",
-    justifyContent: "center",
-    marginLeft: -12,
-  },
-  titleBlock: { flex: 1, minWidth: 0, gap: 4 },
-  tags: { flexDirection: "row", gap: 6, marginTop: 4 },
-  tag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4, overflow: "hidden" },
-  press: { gap: 6 },
-  pressGrid: { flexDirection: "row", columnGap: 22 },
-  pressColumn: { flex: 1 },
-  pressRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 5,
-  },
-  pressDivider: { borderBottomWidth: 1, borderBottomColor: lines.row },
-  bidding: { gap: 10 },
-  biddingHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
-  current: { flexDirection: "row", alignItems: "baseline", gap: 8 },
-  stepper: { flexDirection: "row", alignItems: "center", gap: 8 },
-  stepButton: { width: 52 },
-  yourBid: { flex: 1, alignItems: "center" },
-  biddingFoot: { flexDirection: "row", justifyContent: "space-between" },
-  letGo: { alignItems: "center", paddingVertical: 4 },
-  result: { gap: space[3] },
-  resultHead: { flexDirection: "row", alignItems: "center", gap: 12 },
-  resultText: { flex: 1, minWidth: 0, gap: 2 },
-});

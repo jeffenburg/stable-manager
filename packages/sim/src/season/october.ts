@@ -5,7 +5,7 @@ import { secretaryOf } from "../money/bank";
 import { emptyFlow, type MoneyFlow, move } from "../money/money";
 import { nextMessageId } from "../racing/messages";
 import { createRng } from "../rng";
-import type { Horse, IsoDate, Owner, Trainer, World } from "../schema";
+import type { Horse, IsoDate, Owner, SilksColour, Trainer, World } from "../schema";
 import { addDays, isoWeekday } from "../time/date";
 import { CROP, stallionRoster } from "./crop";
 
@@ -76,6 +76,8 @@ export interface OctoberLot {
   day: IsoDate;
   sire_fee: number;
   vendor: string;
+  /** The vendor's colour, for the catalogue's dot (the same before and after the sale). */
+  vendor_colour: SilksColour;
   note: string;
   /** The catalogue's read of the potential (pedigree and the note): public, what the room blends with. */
   read: number;
@@ -104,6 +106,19 @@ function hash(s: string): number {
   }
   return x;
 }
+
+const VENDOR_COLOURS: readonly SilksColour[] = [
+  "dark green",
+  "maroon",
+  "royal blue",
+  "brown",
+  "purple",
+  "dark blue",
+  "red",
+  "emerald green",
+  "grey",
+  "orange",
+];
 
 const STUD_SUFFIX = ["Stud", "Farm", "Park Stud", "House Stud", "Manor Stud", "Bloodstock"];
 
@@ -221,6 +236,7 @@ export function catalogue(world: World, year: number): OctoberLot[] {
       day: days[book - 1] as IsoDate,
       sire_fee: p.sire_fee,
       vendor: p.vendor,
+      vendor_colour: VENDOR_COLOURS[hash(p.vendor) % VENDOR_COLOURS.length] as SilksColour,
       note: p.note,
       estimate_low: p.estimate_low,
       estimate_high: p.estimate_high,
@@ -370,7 +386,8 @@ export interface LotResult {
   playerBid: number | null;
 }
 
-function playerBoxesFree(world: World): number {
+/** Boxes the player has for yearlings: the yard's, less horses in it and yearlings bought and coming. */
+export function playerBoxesFree(world: World): number {
   const playerId = world.player_stable_id;
   const stable = world.stables.find((s) => s.id === playerId);
   if (!stable) return 0;

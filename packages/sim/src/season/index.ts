@@ -20,6 +20,7 @@ export {
   type OctoberBidder,
   type OctoberLot,
   octoberDay,
+  playerBoxesFree,
   type RoomBid,
   roomBids,
   roomFor,

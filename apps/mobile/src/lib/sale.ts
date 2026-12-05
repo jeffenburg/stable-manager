@@ -5,6 +5,7 @@ import {
   OCTOBER,
   type OctoberLot,
   pedigreeName,
+  playerBoxesFree,
   saleDays,
   type World,
 } from "@stable/sim";
@@ -83,13 +84,21 @@ export function saleMoney(n: number): string {
   return `£${Math.round(n).toLocaleString("en-GB")}`;
 }
 
-/** "£12k–£15k" */
+/** "£12–15k", as the career-start catalogue has it ("£4.5–6k" below ten thousand). */
 export function estimateWords(l: OctoberLot): string {
   const k = (n: number) =>
-    n >= 1_000_000
-      ? saleMoney(n)
-      : `£${n >= 10_000 ? Math.round(n / 1000) : (n / 1000).toFixed(1)}k`;
-  return `${k(l.estimate_low)}–${k(l.estimate_high)}`;
+    n >= 10_000 ? String(Math.round(n / 1000)) : String(Math.round(n / 500) / 2);
+  return `£${k(l.estimate_low)}–${k(l.estimate_high)}k`;
+}
+
+/** "c by Golden Harbour", as the career-start catalogue heads an unraced lot. */
+export function lotHeadlineOf(l: OctoberLot): string {
+  return `${l.horse.sex === "filly" ? "f" : "c"} by ${pedigreeName(l.horse.sire_text)}`;
+}
+
+/** Boxes the yard has for yearlings, counting the ones already bought. */
+export function boxesFreeForYearlings(world: World): number {
+  return Math.max(0, playerBoxesFree(world));
 }
 
 /** What happened to a lot, or null while it is still to sell. */
@@ -135,4 +144,15 @@ export function saleCard(
     subtitle: `Catalogue out · ${lots.length} lots from ${when} · ${starred} starred ›`,
     urgent: false,
   };
+}
+
+/** Who gives the yard's view at a sale: the assistant trainer, else the head lad, else "your eye". */
+export function adviserName(world: World): string {
+  const staff = world.people.filter(
+    (p) => p.role === "staff" && p.stable_id === world.player_stable_id,
+  );
+  const pick =
+    staff.find((p) => p.role === "staff" && p.attributes.staff_role === "assistant_trainer") ??
+    staff.find((p) => p.role === "staff" && p.attributes.staff_role === "head_lad");
+  return pick ? pick.first_name : "your eye";
 }
