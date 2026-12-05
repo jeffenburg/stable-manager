@@ -53,6 +53,8 @@ export function isEligible(horse: Horse, race: Race, ctx: EligibilityContext): E
   const mark = record?.mark ?? null;
 
   if (horse.status !== "in_training") reasons.push(statusReason(horse.status));
+  // A horse must be registered under a name to run (DESIGN.md §11 "Naming").
+  if (horse.unnamed) reasons.push("not named yet");
   const banned = horse.state.banned_until;
   if (banned && ctx.raceDate <= banned) reasons.push(`banned by the stewards until ${banned}`);
 

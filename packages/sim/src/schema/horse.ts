@@ -288,6 +288,12 @@ export type HorseState = z.infer<typeof HorseStateSchema>;
 export const HorseSchema = z.strictObject({
   id: IdSchema,
   name: z.string().min(1),
+  /**
+   * True while the horse has no registered name (a yearling, DESIGN.md §11 "Naming"): `name`
+   * then holds its pedigree title ("Golden Harbour – Quiet Whisper colt"). It cannot be entered
+   * until named. Absent means named.
+   */
+  unnamed: z.boolean().optional(),
   sex: SexSchema,
   dob: IsoDateSchema,
   /** Cosmetic pedigree text in v1 (DESIGN.md §5 "Archetypes"). */

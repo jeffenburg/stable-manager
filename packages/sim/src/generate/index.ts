@@ -41,8 +41,16 @@ export {
   generateHorseName,
   HORSE_NAME_PATTERN_WEIGHTS,
   type HorseNamePattern,
+  horseNameProblem,
+  isReservedHorseName,
   isValidHorseName,
   MAX_HORSE_NAME_LENGTH,
+  nameHorse,
+  pedigreeName,
+  suggestHorseNames,
+  takenHorseNames,
+  tidyHorseName,
+  unnamedTitle,
 } from "./names";
 export { generatePerson, type PersonGenContext } from "./person";
 export { choosePlayerStable, PLAYER_START, startPlayerStable } from "./player";
