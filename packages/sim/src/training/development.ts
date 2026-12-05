@@ -25,6 +25,13 @@ export const DEVELOPMENT = {
   /** Decline begins at this age in years from foaling and phases in over `rampYears`. */
   declineFrom: { early: 4.75, normal: 5.75, late: 6.75 } as const,
   rampYears: 0.5,
+  /**
+   * Growth starts in the spring the horse turns two (4 Dec 2026, the new crop): nothing before
+   * `growthFrom` years from foaling, all of it by `growthFrom + growthRamp`, so a yearling made
+   * in September reaches the races as the generated two-year-olds did.
+   */
+  growthFrom: 1.85,
+  growthRamp: 0.3,
   /** The two-year-old's fast, noisy growth gives way to the older horse's between these ages. */
   youngUntil: 2.5,
   olderFrom: 3,
@@ -94,7 +101,8 @@ export function curveAt(
   const d = DEVELOPMENT;
   const peak = d.peakAge[curve];
   const youth = clamp((d.olderFrom - age) / (d.olderFrom - d.youngUntil), 0, 1);
-  const growing = clamp((peak - age) / d.rampYears, 0, 1);
+  const growing =
+    clamp((peak - age) / d.rampYears, 0, 1) * clamp((age - d.growthFrom) / d.growthRamp, 0, 1);
   return {
     growthShare: (d.growthShare + (d.growthShareTwo - d.growthShare) * youth) * growing,
     noiseSd: (d.noiseSd + (d.noiseSdTwo - d.noiseSd) * youth) * growing,
@@ -290,6 +298,8 @@ export function developHorse(
   };
 }
 
+const AT_REST: Regime = { kind: "box_rest", gallop: null };
+
 /** The performance bands that widen on a horse past its peak each January. */
 const WIDEN = ["speed", "stamina", "acceleration", "cruising"] as const;
 
@@ -340,7 +350,14 @@ export function developWorld(
     const trainOn = trainOnShare(age) > 0 ? trainOnOf(world.seed, horse, age) : 0;
     return {
       ...horse,
-      true_attributes: developHorse(horse, age, regimeFor(horse), rng.fork(horse.id), trainOn),
+      // A yearling does no work, so training pulls nothing (DESIGN.md §11 "The new crop").
+      true_attributes: developHorse(
+        horse,
+        age,
+        horse.status === "yearling" ? AT_REST : regimeFor(horse),
+        rng.fork(horse.id),
+        trainOn,
+      ),
     };
   });
   return { world: { ...world, horses }, event: { type: "development", date, horses: n } };

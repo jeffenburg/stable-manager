@@ -76,9 +76,13 @@ describe("generateHorse", () => {
     }
   });
 
-  it("rejects ages outside 2..12", () => {
+  it("rejects ages outside 1..12 (one is a yearling of the new crop)", () => {
     const ctx = { id: "h", owner_id: "o", stable_id: null };
-    expect(() => generateHorse(createRng("x"), "miler", 1, ctx)).toThrow(RangeError);
+    expect(() => generateHorse(createRng("x"), "miler", 0, ctx)).toThrow(RangeError);
+    expect(() => generateHorse(createRng("x"), "miler", 13, ctx)).toThrow(RangeError);
+    expect(generateHorse(createRng("x"), "miler", 1, ctx).state.handicap_marks[0]?.runs_count).toBe(
+      0,
+    );
     expect(() => generateHorse(createRng("x"), "miler", 2.5, ctx)).toThrow(RangeError);
   });
 

@@ -47,8 +47,8 @@ export function generateHorse(
   age: number,
   ctx: HorseGenContext,
 ): Horse {
-  if (!Number.isInteger(age) || age < 2 || age > 12) {
-    throw new RangeError(`generateHorse: age must be an integer in 2..12, got ${age}`);
+  if (!Number.isInteger(age) || age < 1 || age > 12) {
+    throw new RangeError(`generateHorse: age must be an integer in 1..12, got ${age}`);
   }
   const spec = ARCHETYPES[archetype];
   const seasonYear = ctx.season_year ?? 2026;
@@ -110,6 +110,13 @@ function generateIdentity(rng: Rng, age: number, seasonYear: number, names: Name
 }
 
 function generateSex(rng: Rng, age: number): Sex {
+  // A yearling is a colt or a filly: nobody gelds one before it has been broken.
+  if (age === 1) {
+    return weightedPick(rng, [
+      ["colt", 51],
+      ["filly", 49],
+    ] as const);
+  }
   if (age <= 3) {
     return weightedPick(rng, [
       ["colt", 45],
@@ -276,7 +283,8 @@ function generatePerceived(rng: Rng, t: TrueAttributes, age: number): PerceivedA
 }
 
 function generateState(rng: Rng, age: number, ability: number): HorseState {
-  const runs_count = age === 2 ? rng.int(0, 2) : age === 3 ? rng.int(2, 9) : rng.int(6, 25);
+  const runs_count =
+    age === 1 ? 0 : age === 2 ? rng.int(0, 2) : age === 3 ? rng.int(2, 9) : rng.int(6, 25);
   const mark =
     runs_count >= MIN_RUNS_FOR_MARK
       ? clamp(markFromAbility(ability) + Math.round(rng.normal(0, 4)), 0, 140)

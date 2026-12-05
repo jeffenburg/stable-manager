@@ -115,6 +115,8 @@ function statusReason(status: Horse["status"]): string {
       return "retired";
     case "for_sale":
       return "listed for sale";
+    case "yearling":
+      return "a yearling, not yet broken in";
     default:
       return "not in training";
   }

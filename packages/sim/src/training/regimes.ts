@@ -1011,7 +1011,12 @@ export function applyTraining(
 
   const index = regimeIndex(world, date);
   const horses = world.horses.map((horse) => {
-    if (horse.stable_id === null || horse.status === "retired" || racingToday.has(horse.id))
+    if (
+      horse.stable_id === null ||
+      horse.status === "retired" ||
+      horse.status === "yearling" ||
+      racingToday.has(horse.id)
+    )
       return horse;
     const ours = horse.stable_id === playerId;
     const regime = regimeFor(horse, world, date, index);

@@ -59,4 +59,5 @@ export const STATUS_LABEL: Record<Horse["status"], string> = {
   injured: "Injured",
   retired: "Retired",
   for_sale: "For sale",
+  yearling: "Yearling",
 };

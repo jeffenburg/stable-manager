@@ -52,7 +52,18 @@ export type RunningStyle = z.infer<typeof RunningStyleSchema>;
 export const HeadgearSchema = z.enum(["blinkers", "visor", "cheekpieces", "hood", "tongue_tie"]);
 export type Headgear = z.infer<typeof HeadgearSchema>;
 
-export const HorseStatusSchema = z.enum(["in_training", "injured", "retired", "for_sale"]);
+/** `yearling`: of the new crop, unbroken, cannot be entered (DESIGN.md §11 "The new crop"). */
+export const HorseStatusSchema = z.enum([
+  "in_training",
+  "injured",
+  "retired",
+  "for_sale",
+  "yearling",
+]);
+
+/** How a horse of the new crop came to its owner: kept, sold privately, or for the sale. */
+export const CropRouteSchema = z.enum(["homebred", "private", "sale"]);
+export type CropRoute = z.infer<typeof CropRouteSchema>;
 
 /** Training regimes (DESIGN.md §6). National Hunt schooling and the holiday wait for Phase 2. */
 export const RegimeKindSchema = z.enum([
@@ -294,6 +305,8 @@ export const HorseSchema = z.strictObject({
    * until named. Absent means named.
    */
   unnamed: z.boolean().optional(),
+  /** Of the new crop: how it came to its owner (DESIGN.md §11 "The new crop"). Absent otherwise. */
+  crop_route: CropRouteSchema.optional(),
   sex: SexSchema,
   dob: IsoDateSchema,
   /** Cosmetic pedigree text in v1 (DESIGN.md §5 "Archetypes"). */

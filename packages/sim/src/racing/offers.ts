@@ -63,7 +63,13 @@ function roundTo(n: number, step: number): number {
 export function offerGuide(world: World, horse: Horse): number {
   const mark = flatMark(horse);
   const peers = world.horses
-    .filter((h) => h.id !== horse.id && h.status !== "retired" && h.stable_id !== null)
+    .filter(
+      (h) =>
+        h.id !== horse.id &&
+        h.status !== "retired" &&
+        h.status !== "yearling" &&
+        h.stable_id !== null,
+    )
     .filter((h) => {
       const m = flatMark(h);
       return mark === null ? m === null : m !== null && Math.abs(m - mark) <= 3;
@@ -83,6 +89,7 @@ export function offerBlocked(world: World, horseId: string, amount: number): str
   if (!horse?.stable_id) return "not in a yard";
   if (horse.stable_id === playerId) return "already yours";
   if (horse.status === "retired") return "retired";
+  if (horse.status === "yearling") return "a yearling: they change hands at the sales";
   if (!(amount > 0)) return "an offer needs a price";
   const inYard = world.horses.filter(
     (h) => h.stable_id === playerId && h.status !== "retired",
