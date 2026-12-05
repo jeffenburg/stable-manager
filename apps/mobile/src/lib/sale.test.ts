@@ -33,6 +33,8 @@ const base = {
     following: [],
     offers: [],
     sale_shortlist: [],
+    sale_brief: null,
+    sale_inspected: [],
   },
 };
 const lots = catalogue(base, 2026);

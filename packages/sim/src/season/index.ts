@@ -42,3 +42,17 @@ export {
   rollIfDue,
   rollSeason,
 } from "./roll";
+export {
+  briefFit,
+  type InspectionReport,
+  inspectionReport,
+  inspectionsAllowed,
+  inspectionsUsed,
+  inspectLot,
+  isInspected,
+  type LotFacts,
+  lotFacts,
+  type SaleKind,
+  SHOPPING,
+  setSaleBrief,
+} from "./shopping";

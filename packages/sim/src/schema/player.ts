@@ -36,6 +36,16 @@ export const OfferSchema = z.strictObject({
 });
 export type Offer = z.infer<typeof OfferSchema>;
 
+/** What the player is after at a sale (DESIGN.md §11 "Shopping with a brief", part 2). */
+export const SaleBriefSchema = z.strictObject({
+  trip: z.enum(["any", "sprint", "mile", "middle", "staying"]),
+  sex: z.enum(["any", "colt", "filly"]),
+  maturity: z.enum(["any", "early", "late"]),
+  /** The most the player would pay; null for no limit. */
+  max_price: z.number().min(0).nullable(),
+});
+export type SaleBrief = z.infer<typeof SaleBriefSchema>;
+
 export const PlayerSchema = z.strictObject({
   name: z.string().min(1),
   stable_name: z.string().min(1),
@@ -52,6 +62,10 @@ export const PlayerSchema = z.strictObject({
   offers: z.array(OfferSchema).default([]),
   /** Lots starred in the October sale's catalogue: they come into the ring for the player. */
   sale_shortlist: z.array(IdSchema).default([]),
+  /** The brief for the sales, kept until changed (DESIGN.md §11, part 2). */
+  sale_brief: SaleBriefSchema.nullable().default(null),
+  /** Sale lots the yard has inspected (DESIGN.md §11, part 3): horse ids. */
+  sale_inspected: z.array(IdSchema).default([]),
 });
 export type Player = z.infer<typeof PlayerSchema>;
 

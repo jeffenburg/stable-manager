@@ -37,6 +37,8 @@ const base: World = {
     following: [],
     offers: [],
     sale_shortlist: [],
+    sale_brief: null,
+    sale_inspected: [],
   },
 };
 const withCrop = makeCrop(base, 2026, "2026-09-01");
