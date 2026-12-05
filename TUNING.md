@@ -706,3 +706,12 @@ class fade; before the new crop and before retirements): mark − true +0.02 lb 
 2027), −1.04 (Feb 2028), +0.56 (Oct 2028), +3.15 (May 2029), +5.73 (Dec 2029), +8.70 lb (Aug 2030); median rating 70 → 77;
 best 121 → 116; r 0.92 → 0.77. FAIL on the mean gap (±2 lb). With no crop and no retirements the world only ages: the
 marks lag the decline of old horses that run seldom. To re-run once retirements (step 5) and the crop are both in.
+
+## 2026-12-05 — the five-year handicapper check re-run, with the crop and retirements
+No constant changed: a record. `pnpm harness handicap --seasons 5` (seed 42) on the code of c71dedb (the crop, the October
+sale and retirements in; the stud rule of 6837ae1 not yet), stopped at April 2030 by the user's call ("it seems good"):
+mark − true +0.02 lb at the start, −1.12 (Oct 2026), −1.75 (Dec 2026), −1.92 (Nov 2027), −2.07 (Apr 2028, the one reading
+outside ±2), −1.15 (Oct 2028), −0.00 (Nov 2029), −0.66 lb (Apr 2030); median rating 70 → 74; best 121 → 106–118 by season;
+|gap| 3.2 → 6.2 lb; r 0.92 → 0.74. The drift of the first run (+8.7 lb by 2030) is gone: the crop and retirements keep the
+population young, and the mean gap holds about a pound under true. The wider |gap| and lower r are the young horses'
+unknown marks (more of the rated population is lightly raced); left as it is.
