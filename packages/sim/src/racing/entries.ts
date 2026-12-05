@@ -562,7 +562,19 @@ export function declareRunners(
   const jockeys = world.people
     .filter((p): p is Jockey => p.role === "jockey" && (p.retired_on ?? null) === null)
     .sort((a, b) => b.reputation - a.reputation || (a.id < b.id ? -1 : 1));
-  const free = [...jockeys];
+  // One meeting a day (5 Dec 2026, when the top riders were booked in thirty races a day across
+  // the country): a rider already declared at another meeting that day is not free here.
+  const day = ctx.fixture.date;
+  const fixtureOf = new Map(world.fixtures.map((f) => [f.id, f]));
+  const elsewhere = new Set<string>();
+  const raceFixture = new Map(world.races.map((r) => [r.id, r.fixture_id]));
+  for (const e of world.entries) {
+    if (!e.declared || e.withdrawn_reason !== null || !e.jockey_person) continue;
+    const fixture = fixtureOf.get(raceFixture.get(e.race_id) ?? "");
+    if (fixture && fixture.date === day && fixture.id !== ctx.fixture.id)
+      elsewhere.add(e.jockey_person);
+  }
+  const free = jockeys.filter((j) => !elsewhere.has(j.id));
   const bookRng = rng.fork("jockeys");
   const booked = new Map<string, Jockey>();
   ranked.forEach(({ entry, horse }, rank) => {

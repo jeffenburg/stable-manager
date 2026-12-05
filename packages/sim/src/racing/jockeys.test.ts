@@ -116,3 +116,25 @@ describe("the jockeys (DESIGN.md §9, brief 6.8 §1, 5 Dec 2026)", () => {
     expect(jockeysNewYear(world, "2027-01-02")).toBe(world);
   });
 });
+
+describe("one meeting a day (5 Dec 2026)", () => {
+  it("no rider is declared at two meetings on the same day", async () => {
+    const { tickDay } = await import("../tick/day");
+    let w = world;
+    for (let i = 0; i < 4; i++) w = tickDay(w).world;
+    const fixtureOf = new Map(w.races.map((r) => [r.id, r.fixture_id]));
+    const dates = new Map(w.fixtures.map((f) => [f.id, f.date]));
+    const seen = new Map<string, string>();
+    let rides = 0;
+    for (const e of w.entries) {
+      if (!e.declared || e.withdrawn_reason !== null || !e.jockey_person) continue;
+      const fixture = fixtureOf.get(e.race_id) ?? "";
+      const key = `${e.jockey_person}/${dates.get(fixture)}`;
+      const before = seen.get(key);
+      if (before) expect(before).toBe(fixture);
+      seen.set(key, fixture);
+      rides++;
+    }
+    expect(rides).toBeGreaterThan(50);
+  }, 120_000);
+});
