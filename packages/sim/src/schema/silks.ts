@@ -83,7 +83,9 @@ export type CapDesign = z.infer<typeof CapDesignSchema>;
 /**
  * The second colour (`body_colour_2`) is the pattern colour everywhere: on the
  * body design, on a patterned sleeve over `sleeve_colour`, and on a patterned
- * cap over `cap_colour`. `silksProblems` says when a pattern would vanish.
+ * cap over `cap_colour`; unless the sleeves or cap carry a pattern colour of
+ * their own (`sleeve_colour_2`, `cap_colour_2`, 5 Dec 2026; optional, so older
+ * silks read as before). `silksProblems` says when a pattern would vanish.
  */
 export const SilksSpecSchema = z.strictObject({
   body: BodyDesignSchema,
@@ -93,17 +95,29 @@ export const SilksSpecSchema = z.strictObject({
   sleeve_colour: SilksColourSchema,
   cap: CapDesignSchema,
   cap_colour: SilksColourSchema,
+  sleeve_colour_2: SilksColourSchema.optional(),
+  cap_colour_2: SilksColourSchema.optional(),
 });
 export type SilksSpec = z.infer<typeof SilksSpecSchema>;
+
+/** The colour of a patterned sleeve's pattern: its own, else the body's second colour. */
+export function sleevePatternColour(spec: SilksSpec): SilksColour {
+  return spec.sleeve_colour_2 ?? spec.body_colour_2;
+}
+
+/** The colour of a patterned cap's pattern: its own, else the body's second colour. */
+export function capPatternColour(spec: SilksSpec): SilksColour {
+  return spec.cap_colour_2 ?? spec.body_colour_2;
+}
 
 /** Human-readable problems with a spec, empty when it is sound. */
 export function silksProblems(spec: SilksSpec): string[] {
   const out: string[] = [];
   if (spec.body !== "plain" && spec.body_colour === spec.body_colour_2)
     out.push("the body design is in the same colour as the body");
-  if (spec.sleeves !== "plain" && spec.sleeve_colour === spec.body_colour_2)
+  if (spec.sleeves !== "plain" && spec.sleeve_colour === sleevePatternColour(spec))
     out.push("the sleeve design is in the same colour as the sleeves");
-  if (spec.cap !== "plain" && spec.cap_colour === spec.body_colour_2)
+  if (spec.cap !== "plain" && spec.cap_colour === capPatternColour(spec))
     out.push("the cap design is in the same colour as the cap");
   return out;
 }
@@ -118,6 +132,9 @@ export function silksKey(spec: SilksSpec): string {
     spec.sleeve_colour,
     spec.cap,
     spec.cap_colour,
+    // Resolved, so a spec with its own pattern colours keys apart and an older one keys as before.
+    sleevePatternColour(spec),
+    capPatternColour(spec),
   ].join("|");
 }
 
@@ -183,11 +200,13 @@ export function describeSilks(spec: SilksSpec): string {
   if (spec.sleeves === "plain") {
     if (spec.sleeve_colour !== c1) parts.push(`${spec.sleeve_colour} sleeves`);
   } else {
-    parts.push(`${spec.sleeve_colour} and ${c2} ${SLEEVE_WORD[spec.sleeves]} sleeves`);
+    parts.push(
+      `${spec.sleeve_colour} and ${sleevePatternColour(spec)} ${SLEEVE_WORD[spec.sleeves]} sleeves`,
+    );
   }
 
   if (spec.cap === "plain") parts.push(`${spec.cap_colour} cap`);
-  else parts.push(`${spec.cap_colour} and ${c2} ${CAP_WORD[spec.cap]} cap`);
+  else parts.push(`${spec.cap_colour} and ${capPatternColour(spec)} ${CAP_WORD[spec.cap]} cap`);
 
   const text = parts.join(", ");
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -241,6 +260,8 @@ export function parseSilks(text: string): SilksSpec | null {
 
   let sleeves: SleeveDesign = "plain";
   let sleeve_colour: SilksColour = body_colour;
+  let sleevePattern: SilksColour | null = null;
+  let capPattern: SilksColour | null = null;
   if (next?.endsWith(" sleeves")) {
     const m = matchColour(next.slice(0, -" sleeves".length));
     if (!m) return null;
@@ -249,8 +270,9 @@ export function parseSilks(text: string): SilksSpec | null {
       const second = matchColour(m[1].slice(4));
       const design = second ? keyByWord(SLEEVE_WORD, second[1]) : null;
       if (!second || !design) return null;
-      if (c2 !== null && c2 !== second[0]) return null;
-      [c2, sleeves] = [second[0], design];
+      if (c2 === null) c2 = second[0];
+      else if (c2 !== second[0]) sleevePattern = second[0];
+      sleeves = design;
     } else if (m[1].length > 0) return null;
     next = parts.shift();
   }
@@ -264,8 +286,9 @@ export function parseSilks(text: string): SilksSpec | null {
     const second = matchColour(capMatch[1].slice(4));
     const design = second ? keyByWord(CAP_WORD, second[1]) : null;
     if (!second || !design) return null;
-    if (c2 !== null && c2 !== second[0]) return null;
-    [c2, cap] = [second[0], design];
+    if (c2 === null) c2 = second[0];
+    else if (c2 !== second[0]) capPattern = second[0];
+    cap = design;
   } else if (capMatch[1].length > 0) return null;
 
   return {
@@ -276,5 +299,7 @@ export function parseSilks(text: string): SilksSpec | null {
     sleeve_colour,
     cap,
     cap_colour,
+    ...(sleevePattern ? { sleeve_colour_2: sleevePattern } : {}),
+    ...(capPattern ? { cap_colour_2: capPattern } : {}),
   };
 }

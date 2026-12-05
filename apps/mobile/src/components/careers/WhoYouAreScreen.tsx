@@ -20,6 +20,8 @@ import {
   type SilksPart,
   SLEEVE_DESIGNS,
   SLEEVE_LABEL,
+  slotColour,
+  slotsFor,
   suggestStableName,
 } from "../../lib/silks-picker";
 import { useWorldStore } from "../../state/world-store";
@@ -87,6 +89,9 @@ export function WhoYouAreScreen({ onBack }: { onBack: () => void }) {
   }, []);
 
   const text = describeSilks(silks);
+  // Pattern is offered once the part has one; a plain part falls back to its main colour.
+  const slots = slotsFor(silks, part);
+  const shownSlot = slots.some(([k]) => k === slot) ? slot : (slots[0]?.[0] ?? "body_colour");
   const clash = draftSeed === seed && taken ? ownerOf(silks, taken) : null;
 
   return (
@@ -234,13 +239,13 @@ export function WhoYouAreScreen({ onBack }: { onBack: () => void }) {
         <View>
           <View style={styles.slotRow}>
             <Label>Colour</Label>
-            {PART_SLOTS[part].length > 1
-              ? PART_SLOTS[part].map(([k, l]) => (
+            {slots.length > 1
+              ? slots.map(([k, l]) => (
                   <SlotChoice
                     key={k}
                     label={l}
-                    hex={silksHex(silks[k])}
-                    selected={slot === k}
+                    hex={silksHex(slotColour(silks, k))}
+                    selected={shownSlot === k}
                     onPress={() => setSlot(k)}
                   />
                 ))
@@ -252,8 +257,8 @@ export function WhoYouAreScreen({ onBack }: { onBack: () => void }) {
                 key={c.name}
                 hex={silksHex(c.name)}
                 name={c.name}
-                selected={silks[slot] === c.name}
-                onPress={() => change({ [slot]: c.name } as Partial<SilksSpec>)}
+                selected={slotColour(silks, shownSlot) === c.name}
+                onPress={() => change({ [shownSlot]: c.name } as Partial<SilksSpec>)}
               />
             ))}
           </View>

@@ -3,6 +3,7 @@ import {
   type BodyDesign,
   CAP_DESIGNS,
   type CapDesign,
+  capPatternColour,
   createRng,
   drawSilks,
   SILKS_COLOURS,
@@ -12,6 +13,7 @@ import {
   type SleeveDesign,
   silksKey,
   silksProblems,
+  sleevePatternColour,
   type World,
 } from "@stable/sim";
 
@@ -69,6 +71,28 @@ export const CAP_LABEL: Record<CapDesign, string> = {
 
 export { BODY_DESIGNS, CAP_DESIGNS, SILKS_COLOURS, SLEEVE_DESIGNS };
 
+function repairPart(
+  next: SilksSpec,
+  change: Partial<SilksSpec>,
+  part: "sleeves" | "cap",
+  base: "sleeve_colour" | "cap_colour",
+  own: "sleeve_colour_2" | "cap_colour_2",
+  pattern: (s: SilksSpec) => SilksColour,
+): SilksSpec {
+  if (next[part] === "plain" || next[base] !== pattern(next)) return next;
+  if (change[base] !== undefined && change[own] === undefined) {
+    // The base was just chosen: the pattern moves, to the body's second colour if it can.
+    const moved = next.body_colour_2 !== next[base] ? next.body_colour_2 : otherColour(next[base]);
+    return { ...next, [own]: moved };
+  }
+  return { ...next, [base]: otherBase(next, pattern(next)) };
+}
+
+/** A base for a part whose pattern is `pattern`: the body colour, unless that is the pattern too. */
+function otherBase(spec: SilksSpec, pattern: SilksColour): SilksColour {
+  return spec.body_colour !== pattern ? spec.body_colour : otherColour(pattern);
+}
+
 /** A colour that is not `avoid`, preferring white, then the first in the list. */
 function otherColour(avoid: SilksColour): SilksColour {
   if (avoid !== "white") return "white";
@@ -100,12 +124,16 @@ export function applyChange(spec: SilksSpec, change: Partial<SilksSpec>): SilksS
       };
     }
   }
-  if (next.sleeves !== "plain" && next.sleeve_colour === next.body_colour_2) {
-    next = { ...next, sleeve_colour: next.body_colour };
-  }
-  if (next.cap !== "plain" && next.cap_colour === next.body_colour_2) {
-    next = { ...next, cap_colour: next.body_colour };
-  }
+  // A sleeve or cap whose pattern matches its base: whichever the player just set wins.
+  next = repairPart(
+    next,
+    change,
+    "sleeves",
+    "sleeve_colour",
+    "sleeve_colour_2",
+    sleevePatternColour,
+  );
+  next = repairPart(next, change, "cap", "cap_colour", "cap_colour_2", capPatternColour);
   return next;
 }
 
@@ -155,16 +183,44 @@ export function randomSilks(seed: string, taken: ReadonlyMap<string, string> | n
 
 /** The part of the silks being designed, and the colours it has. */
 export type SilksPart = "body" | "sleeves" | "cap";
-export type ColourSlot = "body_colour" | "body_colour_2" | "sleeve_colour" | "cap_colour";
+export type ColourSlot =
+  | "body_colour"
+  | "body_colour_2"
+  | "sleeve_colour"
+  | "sleeve_colour_2"
+  | "cap_colour"
+  | "cap_colour_2";
 
 export const PART_SLOTS: Record<SilksPart, ReadonlyArray<readonly [ColourSlot, string]>> = {
   body: [
     ["body_colour", "Main"],
     ["body_colour_2", "Pattern"],
   ],
-  sleeves: [["sleeve_colour", "Sleeves"]],
-  cap: [["cap_colour", "Cap"]],
+  sleeves: [
+    ["sleeve_colour", "Main"],
+    ["sleeve_colour_2", "Pattern"],
+  ],
+  cap: [
+    ["cap_colour", "Main"],
+    ["cap_colour_2", "Pattern"],
+  ],
 };
+
+/** The colour a slot shows: a sleeve or cap pattern falls back to the body's second colour. */
+export function slotColour(spec: SilksSpec, slot: ColourSlot): SilksColour {
+  if (slot === "sleeve_colour_2") return sleevePatternColour(spec);
+  if (slot === "cap_colour_2") return capPatternColour(spec);
+  return spec[slot];
+}
+
+/** The slots a part offers now: Pattern only once the part has a pattern (the body always). */
+export function slotsFor(
+  spec: SilksSpec,
+  part: SilksPart,
+): ReadonlyArray<readonly [ColourSlot, string]> {
+  const patterned = part === "body" || spec[part] !== "plain";
+  return PART_SLOTS[part].filter(([, label]) => label === "Main" || patterned);
+}
 
 const STABLE_SUFFIXES = ["House", "Lodge", "Stables"] as const;
 

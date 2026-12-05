@@ -12,6 +12,24 @@ import {
 } from "./silks-picker";
 
 describe("silks picker", () => {
+  it("lets the cap and sleeves have a pattern colour of their own, never their base's", () => {
+    const spotted = applyChange(DEFAULT_SILKS, { cap: "spots", cap_colour: "white" });
+    // Spots in the body's second colour (white) on a white cap would vanish: the base moves.
+    expect(silksProblems(spotted)).toEqual([]);
+    const red = applyChange(spotted, { cap_colour_2: "red" });
+    expect(red.cap_colour_2).toBe("red");
+    expect(silksProblems(red)).toEqual([]);
+    // The pattern set to the base: the base moves. The base set to the pattern: the pattern moves.
+    const clash = applyChange(red, { cap_colour_2: red.cap_colour });
+    expect(clash.cap_colour_2).toBe(red.cap_colour);
+    expect(silksProblems(clash)).toEqual([]);
+    const clash2 = applyChange(red, { cap_colour: "red" });
+    expect(clash2.cap_colour).toBe("red");
+    expect(silksProblems(clash2)).toEqual([]);
+    const sleeves = applyChange(DEFAULT_SILKS, { sleeves: "hooped", sleeve_colour_2: "yellow" });
+    expect(silksProblems(sleeves)).toEqual([]);
+  });
+
   it("Surprise me draws sound silks nobody has, the same for the same seed", () => {
     const taken = new Map<string, string>();
     for (let i = 0; i < 50; i++) {

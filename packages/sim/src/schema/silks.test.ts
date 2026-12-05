@@ -94,6 +94,27 @@ describe("silks text", () => {
     }
   });
 
+  it("gives the sleeves and cap pattern colours of their own, read and parsed back (5 Dec 2026)", () => {
+    const own: SilksSpec = {
+      body: "hoops",
+      body_colour: "royal blue",
+      body_colour_2: "yellow",
+      sleeves: "plain",
+      sleeve_colour: "royal blue",
+      cap: "spots",
+      cap_colour: "white",
+      cap_colour_2: "red",
+    };
+    expect(silksProblems(own)).toEqual([]);
+    const text = describeSilks(own);
+    expect(text).toBe("Royal blue, yellow hoops, white and red spotted cap");
+    expect(parseSilks(text)).toEqual(own);
+    expect(silksProblems({ ...own, cap_colour: "red" })).toHaveLength(1);
+    // Without its own, the cap's pattern is the body's second colour, as before.
+    const { cap_colour_2: _, ...shared } = own;
+    expect(describeSilks(shared)).toBe("Royal blue, yellow hoops, white and yellow spotted cap");
+  });
+
   it("rejects text it did not write", () => {
     expect(parseSilks("Tartan, with bells on")).toBeNull();
     expect(parseSilks("Royal blue, white sash")).toBeNull();

@@ -1,4 +1,10 @@
-import { describeSilks, type SilksSpec, silksHex } from "@stable/sim";
+import {
+  capPatternColour,
+  describeSilks,
+  type SilksSpec,
+  silksHex,
+  sleevePatternColour,
+} from "@stable/sim";
 import { useId } from "react";
 import { View } from "react-native";
 import Svg, { Circle, ClipPath, Defs, G, Path, Rect } from "react-native-svg";
@@ -237,13 +243,13 @@ export function Silks({
         </Defs>
         <G clipPath={`url(#${capClip})`}>
           <Circle cx={CAP.cx} cy={CAP.cy} r={CAP.r} fill={silksHex(spec.cap_colour)} />
-          <CapPattern spec={spec} fill={c2} />
+          <CapPattern spec={spec} fill={silksHex(capPatternColour(spec))} />
         </G>
         <Circle cx={CAP.cx} cy={CAP.cy} r={CAP.r} fill="none" stroke={OUTLINE} strokeWidth={0.8} />
         <G clipPath={`url(#${sleeveClip})`}>
           <Path d={LEFT_SLEEVE} fill={silksHex(spec.sleeve_colour)} />
           <Path d={RIGHT_SLEEVE} fill={silksHex(spec.sleeve_colour)} />
-          <SleevePattern spec={spec} fill={c2} />
+          <SleevePattern spec={spec} fill={silksHex(sleevePatternColour(spec))} />
         </G>
         <G clipPath={`url(#${bodyClip})`}>
           <Path d={BODY_PATH} fill={silksHex(spec.body_colour)} />
