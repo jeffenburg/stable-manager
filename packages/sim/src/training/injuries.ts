@@ -1,5 +1,6 @@
 import { emptyFlow, type MoneyFlow, move } from "../money/money";
 import type { Horse, Injury, IsoDate, Message, World } from "../schema";
+import { retireHorse } from "../season/retire";
 
 /**
  * Injuries proper (DESIGN.md §5; built 3 Dec 2026, Phase 6.3): what the vet offers when one
@@ -106,19 +107,9 @@ export function decideInjury(
     };
     note = `Treated at £${cost.toLocaleString("en-GB")}: back in about ${Math.max(1, Math.round(treated.days_out / 7))} ${Math.round(treated.days_out / 7) === 1 ? "week" : "weeks"}.`;
   } else if (decision === "retire") {
-    w = {
-      ...w,
-      horses: w.horses.map((h) =>
-        h.id === horse.id
-          ? {
-              ...h,
-              status: "retired",
-              state: { ...h.state, regime: undefined, listed_at: undefined },
-            }
-          : h,
-      ),
-    };
-    note = `Retired. ${horse.name} leaves the yard; the owner has been told.`;
+    // A proper retirement (DESIGN.md §11): the record kept, the farewell, the box freed.
+    w = retireHorse(w, horse.id, date, "injury", flow);
+    note = `Retired. ${horse.name} leaves the yard.`;
   } else {
     note = `Rested. Box rest for ${Math.max(1, Math.round(injury.days_out / 7))} ${Math.round(injury.days_out / 7) === 1 ? "week" : "weeks"}.`;
   }

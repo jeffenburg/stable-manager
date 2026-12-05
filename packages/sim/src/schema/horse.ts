@@ -307,6 +307,28 @@ export const HorseSchema = z.strictObject({
   unnamed: z.boolean().optional(),
   /** Of the new crop: how it came to its owner (DESIGN.md §11 "The new crop"). Absent otherwise. */
   crop_route: CropRouteSchema.optional(),
+  /** Its retirement (DESIGN.md §11 "Retirement"): absent while it races. */
+  retirement: z
+    .strictObject({
+      date: IsoDateSchema,
+      reason: z.enum(["age", "form", "injury", "owner", "player"]),
+      destination: z.enum([
+        "stud",
+        "paddocks",
+        "hunting",
+        "pointing",
+        "eventing",
+        "showjumping",
+        "polo",
+        "riding",
+        "home",
+      ]),
+      /** "retired to stud at Hartley Park Stud" */
+      note: z.string().min(1),
+      /** The yard it left. */
+      from_stable: IdSchema.nullable(),
+    })
+    .optional(),
   /** A sale lot's result (DESIGN.md §11 "The yearling sale"): absent until it has been sold. */
   sale: z
     .strictObject({

@@ -23,6 +23,7 @@ import { createRng } from "../rng";
 import type { IsoDate, World } from "../schema";
 import { cropDay } from "../season/crop";
 import { octoberDay } from "../season/october";
+import { injuryRetirements, retirementPass } from "../season/retire";
 import { archiveIfDue, rollIfDue } from "../season/roll";
 import { addDays } from "../time/date";
 import { raceAftermath } from "../training/aftermath";
@@ -170,6 +171,9 @@ export function tickDay(world: World): DayTick {
   events.push(trained.event);
   // Two days after a run of ours: how the horse came out of it, and a next target (DESIGN.md §6).
   w = raceAftermath(w, date);
+  // Retirements (DESIGN.md §11): the AI yards on a severe injury, and on 15 November the AI
+  // yards' pass and the stand-in's advice about ours.
+  w = retirementPass(injuryRetirements(w, date), date);
 
   // Late owners whose grace period ends today settle up.
   w = settleArrears(w, date, flow);

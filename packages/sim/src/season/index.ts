@@ -33,6 +33,22 @@ export {
   yearlingValue,
 } from "./october";
 export {
+  adviseRetirement,
+  answerRetirement,
+  breedingDestination,
+  careerLine,
+  destinationFor,
+  injuryRetirements,
+  KEEP_ACTION,
+  ofNote,
+  ourRetired,
+  RETIRE,
+  RETIRE_ACTION,
+  retireChance,
+  retireHorse,
+  retirementPass,
+} from "./retire";
+export {
   archiveBefore,
   archivedRaceIds,
   archiveIfDue,
