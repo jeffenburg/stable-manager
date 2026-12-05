@@ -5,6 +5,7 @@ import {
   currentInjury,
   type Injury,
   RETIRE_ACTION,
+  REVIEW_ACTION,
   treatmentCost,
 } from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -155,6 +156,13 @@ export default function MessageScreen() {
                 }
               />
             </>
+          ) : null}
+          {message.actions.includes(REVIEW_ACTION) ? (
+            <Button
+              label="Open the review"
+              flex
+              onPress={() => router.push(`/review/${message.date.slice(0, 4)}`)}
+            />
           ) : null}
           {message.actions.includes(CATALOGUE_ACTION) ? (
             <Button label="Open the catalogue" flex onPress={() => router.push("/sale")} />

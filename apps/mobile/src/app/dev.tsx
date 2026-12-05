@@ -42,6 +42,7 @@ export default function DevScreen() {
   const deleteAllCareers = useWorldStore((s) => s.deleteAllCareers);
   const devAddYearling = useWorldStore((s) => s.devAddYearling);
   const devMakeCrop = useWorldStore((s) => s.devMakeCrop);
+  const devSeasonReview = useWorldStore((s) => s.devSeasonReview);
   const [yearlingNote, setYearlingNote] = useState<string | null>(null);
   // Opened from the front door (no career, no navigator): Back closes it and the
   // screens that need the navigator are hidden.
@@ -280,6 +281,19 @@ export default function DevScreen() {
           style={({ pressed }) => [styles.button, (pressed || !world) && styles.buttonPressed]}
         >
           <Text style={styles.buttonLabel}>Open the sale catalogue</Text>
+        </Pressable>
+      </View>
+      <View style={styles.row}>
+        <Pressable
+          accessibilityRole="button"
+          disabled={!world}
+          onPress={() => {
+            const year = devSeasonReview();
+            if (year !== null) router.push(`/review/${year}`);
+          }}
+          style={({ pressed }) => [styles.button, (pressed || !world) && styles.buttonPressed]}
+        >
+          <Text style={styles.buttonLabel}>This season's review now</Text>
         </Pressable>
       </View>
       {yearlingNote ? <Text style={styles.body}>{yearlingNote}</Text> : null}

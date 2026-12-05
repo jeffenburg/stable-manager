@@ -22,11 +22,14 @@ import {
   type Regime,
   type Region,
   registerPlayer,
+  reviewOf,
+  reviewToday,
   type SaleBrief,
   type SaleCatalogue,
   type SaleKind,
   SCHEMA_VERSION,
   type SilksSpec,
+  seasonReview,
   settleLot,
   acceptAim as simAcceptAim,
   acceptCounter as simAcceptCounter,
@@ -168,6 +171,8 @@ export interface WorldState {
   devAddYearling: () => string | null;
   /** Dev: this year's crop and sale catalogue now, instead of on 1 September. */
   devMakeCrop: () => number;
+  /** Dev: this year's season review now, as if the turf had just ended; returns the year. */
+  devSeasonReview: () => number | null;
   clearOpenError: () => void;
   /** Write now, outside the debounce (the dev screen's measurement). */
   saveNow: () => Promise<void>;
@@ -329,6 +334,8 @@ function skipStopReason(after: World, events: readonly DayEvent[], before: World
     return `${names.join(" and ") || "one of ours"} runs today`;
   }
   const seen = new Set(before.messages.map((m) => m.id));
+  // The turf season's review is in (DESIGN.md §14).
+  if (reviewToday(after)) return "the season review is in";
   // The October sale: our starred lots are in the ring today (DESIGN.md §11).
   const ring = lotsInRing(after);
   if (ring.length > 0) {
@@ -711,6 +718,17 @@ export const useWorldStore = create<WorldState>((set, get) => {
       const made = makeCrop(world, year, world.current_date);
       commit(made);
       return cropOf(made, year).length;
+    },
+
+    devSeasonReview: () => {
+      const { world } = get();
+      if (!world?.player) return null;
+      const year = Number(world.current_date.slice(0, 4));
+      if (reviewOf(world, year)) return year;
+      const review = seasonReview(world, year, world.current_date);
+      if (!review) return null;
+      commit({ ...world, player: { ...world.player, reviews: [...world.player.reviews, review] } });
+      return year;
     },
 
     deleteAllCareers: async () => {

@@ -1,3 +1,4 @@
+import { reviewToday } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -49,7 +50,10 @@ export function DayTickOverlay() {
 
   const total = log?.lines.length ?? 0;
   const done = shown >= total;
-  const needsPlayer = (log?.ourRuns.length ?? 0) > 0;
+  // The turf season's review came today: the log waits for See the season (DESIGN.md §14).
+  const review =
+    world && lastTick && world.current_date === lastTick.date ? reviewToday(world) : null;
+  const needsPlayer = (log?.ourRuns.length ?? 0) > 0 || review !== null;
 
   // One timer per step: the next line while lines remain, then the close. `shown` is a
   // dependency on purpose, so each line schedules the one after it.
@@ -72,6 +76,11 @@ export function DayTickOverlay() {
   const goPreRace = (raceId: string) => {
     closeTick();
     router.push({ pathname: "/race/prerace/[id]", params: { id: raceId } });
+  };
+
+  const goReview = (year: number) => {
+    closeTick();
+    router.push(`/review/${year}`);
   };
 
   if (!open) return null;
@@ -170,6 +179,16 @@ export function DayTickOverlay() {
                   )}
                 </View>
               ))}
+              {review ? (
+                <View style={styles.runBlock}>
+                  <Caption>That's the turf done for {review.year}.</Caption>
+                  <Button
+                    label="See the season"
+                    height={44}
+                    onPress={() => goReview(review.year)}
+                  />
+                </View>
+              ) : null}
               <Button label="Carry on" variant="secondary" height={40} onPress={closeTick} />
             </View>
           ) : null}

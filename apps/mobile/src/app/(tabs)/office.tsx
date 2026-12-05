@@ -80,6 +80,10 @@ export default function OfficeScreen() {
   const stable = usePlayerStable();
   const [tab, setTab] = useState<OfficeTab>("finances");
   const retired = useMemo(() => (world ? ourRetired(world) : []), [world]);
+  const seasons = useMemo(
+    () => [...(world?.player?.reviews ?? [])].sort((a, b) => b.year - a.year),
+    [world],
+  );
   const pnl = useMemo(() => (world ? monthToDate(world) : null), [world]);
   const season = useMemo(() => (world ? seasonToDate(world) : null), [world]);
   const statements = useMemo(() => (world ? statementsOf(world) : []), [world]);
@@ -128,6 +132,23 @@ export default function OfficeScreen() {
       {/* Our retired horses with their records (DESIGN.md §11 "Retirement"). */}
       {tab === "history" ? (
         <>
+          {seasons.length > 0 ? (
+            <>
+              <SectionHeader title="Seasons" />
+              <Pane paddingVertical={2}>
+                {seasons.map((r, i) => (
+                  <ListRow
+                    key={r.year}
+                    title={`The ${r.year} season`}
+                    subtitle={`${r.numbers.wins} ${r.numbers.wins === 1 ? "winner" : "winners"} · ${ordinal(r.table.position)} of ${r.table.of} in the table`}
+                    chevron
+                    last={i === seasons.length - 1}
+                    onPress={() => router.push(`/review/${r.year}`)}
+                  />
+                ))}
+              </Pane>
+            </>
+          ) : null}
           <SectionHeader
             title="Retired"
             right={
