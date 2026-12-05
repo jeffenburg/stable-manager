@@ -9,6 +9,7 @@ import {
   REGIMES,
   regimeIndex,
   regimeOf,
+  setPlanMode,
   setRegime,
   TRAINING,
   trainHorse,
@@ -285,5 +286,17 @@ describe("regimes in the world", () => {
     expect(warnings.length + injuries.length).toBeGreaterThanOrEqual(1);
     expect(warnings.length).toBeLessThanOrEqual(1);
     if (warnings[0]) expect(warnings[0].body).toMatch(/in a hundred/);
+  });
+});
+
+describe("a yearling has no regime (4 Dec 2026)", () => {
+  it("refuses a regime or a plan for a yearling being broken in", () => {
+    const yearling: Horse = { ...horse0, status: "yearling" };
+    const w: World = {
+      ...start,
+      horses: start.horses.map((h) => (h.id === horse0.id ? yearling : h)),
+    };
+    expect(setRegime(w, horse0.id, { kind: "work", gallop: "sprint" })).toBe(w);
+    expect(setPlanMode(w, horse0.id, "assistant")).toBe(w);
   });
 });

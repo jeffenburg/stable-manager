@@ -201,6 +201,8 @@ export function regimeOf(horse: Horse): Regime {
  * Setting a regime takes the horse out of the assistant's hands (DESIGN.md §6).
  */
 export function setRegime(world: World, horseId: string, regime: Regime): World {
+  // A yearling is being broken in: it has no regime to set (DESIGN.md §11 "The new crop").
+  if (world.horses.find((h) => h.id === horseId)?.status === "yearling") return world;
   const gallop: WorkGallop | null =
     regime.kind === "work" || regime.kind === "strong_work" ? (regime.gallop ?? "sustained") : null;
   return {
@@ -232,6 +234,7 @@ export function planOf(horse: Horse): Plan {
 
 /** Hand a horse to the assistant, or take it into the trainer's hands. */
 export function setPlanMode(world: World, horseId: string, mode: PlanMode): World {
+  if (world.horses.find((h) => h.id === horseId)?.status === "yearling") return world;
   return {
     ...world,
     horses: world.horses.map((h) =>

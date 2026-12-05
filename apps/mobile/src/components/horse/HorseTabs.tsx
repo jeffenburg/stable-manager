@@ -15,6 +15,7 @@ import {
   REASON_WORDS,
   REGIMES,
   type Run,
+  readyDay,
   regimeOf,
   regimeToday,
   runPrize,
@@ -28,7 +29,7 @@ import {
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
-import { formatDayMonth, formatMoney } from "../../lib/format";
+import { formatDayMonth, formatMoney, formatShortDate } from "../../lib/format";
 import { markArrow, markChangeAfter } from "../../lib/marks";
 import { signOff } from "../../lib/people";
 import { attributeRows, describeSurfaces, rangeText, STYLE_LABEL } from "../../lib/perceived";
@@ -242,6 +243,28 @@ export function TrainingTab({ horse, world }: { horse: Horse; world: World }) {
   const setRegime = useWorldStore((st) => st.setRegime);
   const setPlanMode = useWorldStore((st) => st.setPlanMode);
   const [sheet, setSheet] = useState(false);
+  // A yearling is being broken in: no regime, no work, until its day (DESIGN.md §11).
+  if (horse.status === "yearling") {
+    const word = horse.sex === "filly" ? "she" : "he";
+    return (
+      <>
+        <SectionHeader title="Breaking in" />
+        <Pane padding={14} contentStyle={styles.breaking}>
+          <BodyText>
+            {horse.stable_id
+              ? `Long-reining and getting used to the tack, then a rider on ${word === "she" ? "her" : "his"} back. No training regime until ${word}'s broken in.`
+              : "Still with the breeder."}
+          </BodyText>
+          {horse.stable_id ? (
+            <Caption>
+              Cantering with the string about {formatShortDate(readyDay(horse))}; then the work
+              starts.
+            </Caption>
+          ) : null}
+        </Pane>
+      </>
+    );
+  }
   const plan = planOf(horse);
   const today = regimeToday(horse, world, world.current_date);
   const regime = today.regime;
@@ -640,6 +663,7 @@ function Quote({ text, who, accent = false }: { text: string; who: string; accen
 }
 
 const styles = StyleSheet.create({
+  breaking: { gap: 8 },
   grid: { flexDirection: "row", flexWrap: "wrap", rowGap: 8, columnGap: 22 },
   fact: { width: "45%", gap: 1 },
   spread: { flexDirection: "row", justifyContent: "space-between" },

@@ -52,7 +52,8 @@ export default function AssistantScreen() {
   if (!world || !stable || !index) return null;
   const policy = policyOf(stable);
   const set = (patch: Partial<TrainingPolicy>) => setTrainingPolicy({ ...policy, ...patch });
-  const inTraining = horses.filter((h) => h.status !== "retired");
+  // A yearling has no regime for the assistant to run until it is broken in.
+  const inTraining = horses.filter((h) => h.status !== "retired" && h.status !== "yearling");
 
   return (
     <Screen header={<PlayerHeader />} topInset={false}>
