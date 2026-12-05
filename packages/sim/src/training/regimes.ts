@@ -1116,7 +1116,14 @@ export function applyTraining(
         });
       }
     }
-    if (ours && day.worked) worked++;
+    if (ours && day.worked) {
+      worked++;
+      // The morning's work, for View gallops (DESIGN.md §6, 5 Dec 2026).
+      next = {
+        ...next,
+        state: { ...next.state, worked: { date, kind: regime.kind, gallop: regime.gallop } },
+      };
+    }
 
     if (ours && day.injury) {
       injured.push(horse.id);

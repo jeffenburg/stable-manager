@@ -24,13 +24,12 @@ export {
 } from "./development";
 export {
   GALLOP,
+  type GallopLot,
   type GallopPace,
   type GallopResult,
-  type GallopTrip,
-  gallopProblem,
-  gallopRoster,
+  gallopLots,
   laneNames,
-  runGallop,
+  watchGallop,
 } from "./gallop";
 export {
   currentInjury,

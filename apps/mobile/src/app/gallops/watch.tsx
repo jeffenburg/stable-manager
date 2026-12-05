@@ -69,7 +69,7 @@ export default function WatchGallopScreen() {
       footer={
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
           {done ? (
-            <Button label="Back to the yard" flex height={48} onPress={close} />
+            <Button label="Back to the gallops" flex height={48} onPress={close} />
           ) : (
             <Button
               label="Skip to the top"

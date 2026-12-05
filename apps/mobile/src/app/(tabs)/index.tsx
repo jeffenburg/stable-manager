@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { inbox, paperPieces } from "@stable/sim";
+import { gallopLots, inbox, paperPieces } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -49,6 +49,10 @@ export default function HomeScreen() {
   const messages = useMemo(() => (world ? inbox(world) : []), [world]);
   // In the winter the meeting line looks four months ahead, for the new year's first big meeting.
   const countdown = world ? turfCountdown(world) : null;
+  const gallopsToWatch = useMemo(
+    () => (world ? gallopLots(world).filter((l) => !l.watched).length : 0),
+    [world],
+  );
   const winter = countdown !== null;
   const meeting = useMemo(
     () => (world ? nextMeeting(world, winter ? 120 : 21) : null),
@@ -164,6 +168,19 @@ export default function HomeScreen() {
             subtitle={sale.subtitle}
             highlighted={sale.urgent}
             onPress={() => router.push("/sale")}
+            last
+          />
+        </Pane>
+      ) : null}
+
+      {/* View gallops (DESIGN.md §6, 5 Dec 2026): this morning's work, when two or more worked. */}
+      {gallopsToWatch > 0 ? (
+        <Pane paddingVertical={2}>
+          <ListRow
+            title="View gallops"
+            subtitle={`${gallopsToWatch} ${gallopsToWatch === 1 ? "lot" : "lots"} up the gallop this morning`}
+            chevron
+            onPress={() => router.push("/gallops")}
             last
           />
         </Pane>

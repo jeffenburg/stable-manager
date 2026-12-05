@@ -287,6 +287,14 @@ export const HorseStateSchema = z.strictObject({
   last_work_report: IsoDateSchema.optional(),
   /** When the horse last went up the gallops under the trainer's eye (DESIGN.md §6; 5 Dec 2026). */
   last_gallop: IsoDateSchema.optional(),
+  /** What one of ours did this morning, when it was work: the gallops are viewed from it (5 Dec 2026). */
+  worked: z
+    .strictObject({
+      date: IsoDateSchema,
+      kind: RegimeKindSchema,
+      gallop: WorkGallopSchema.nullable(),
+    })
+    .optional(),
   last_vet_warning: IsoDateSchema.optional(),
   /** The four dynamic states as they stood when the day began, for day-on-day arrows. */
   yesterday: z

@@ -11,7 +11,7 @@ import {
   type FirstOwnerOption,
   finishSales,
   type GallopPace,
-  type GallopTrip,
+  gallopLots,
   generateWorld,
   type InjuryDecision,
   type InstructionPatch,
@@ -48,7 +48,6 @@ import {
   markAllRead as simMarkAllRead,
   nameHorse as simNameHorse,
   retireHorse as simRetireHorse,
-  runGallop as simRunGallop,
   setFee as simSetFee,
   setInstructions as simSetInstructions,
   setPlanMode as simSetPlanMode,
@@ -59,6 +58,7 @@ import {
   startRace as simStartRace,
   toggleShortlist as simToggleShortlist,
   unfollow as simUnfollow,
+  watchGallop as simWatchGallop,
   withdrawEntry as simWithdrawEntry,
   startingOwners,
   startingSales,
@@ -179,14 +179,14 @@ export interface WorldState {
   /** The gallop just watched (DESIGN.md §6, 5 Dec 2026): its log for the view; never saved. */
   gallop: {
     log: RaceLog;
-    trip: GallopTrip;
+    trip: number;
     pace: GallopPace;
     report: string;
     /** Each runner's lane, by runner index. */
     lanes: string[];
   } | null;
-  /** Send two to four of ours up the gallop; false when they cannot go together. */
-  runGallop: (horseIds: string[], trip: GallopTrip, pace: GallopPace) => boolean;
+  /** Watch one of this morning's lots up the gallop; false when it did not go or was watched. */
+  watchGallop: (lotId: string) => boolean;
   /** Dev: this year's season review now, as if the turf had just ended; returns the year. */
   devSeasonReview: () => number | null;
   clearOpenError: () => void;
@@ -738,12 +738,15 @@ export const useWorldStore = create<WorldState>((set, get) => {
 
     gallop: null,
 
-    runGallop: (horseIds, trip, pace) => {
+    watchGallop: (lotId) => {
       const { world } = get();
       if (!world) return false;
-      const r = simRunGallop(world, horseIds, trip, pace);
-      if (!r) return false;
-      set({ gallop: { log: r.log, trip, pace, report: r.report, lanes: r.lanes } });
+      const lot = gallopLots(world).find((l) => l.id === lotId);
+      const r = simWatchGallop(world, lotId);
+      if (!r || !lot) return false;
+      set({
+        gallop: { log: r.log, trip: lot.trip, pace: lot.pace, report: r.report, lanes: r.lanes },
+      });
       commit(r.world);
       return true;
     },
