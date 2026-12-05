@@ -24,6 +24,7 @@ import { ChampionshipTable, ordinal } from "../../components/office/Championship
 import { TopHorses } from "../../components/office/TopHorses";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { formatMoney, formatShortDate } from "../../lib/format";
+import { jockeyRows, starString } from "../../lib/jockeys";
 import { nextTierWords, standingWords } from "../../lib/review";
 import { yardHand } from "../../lib/staff";
 import { usePlayerStable } from "../../state/selectors";
@@ -46,11 +47,12 @@ import {
   type,
 } from "../../ui";
 
-type OfficeTab = "finances" | "staff" | "standings" | "history";
+type OfficeTab = "finances" | "staff" | "standings" | "jockeys" | "history";
 const TABS = [
   { key: "finances", label: "Finances" },
   { key: "staff", label: "Staff" },
   { key: "standings", label: "Standings" },
+  { key: "jockeys", label: "Jockeys" },
   { key: "history", label: "History" },
 ] as const;
 
@@ -83,6 +85,10 @@ export default function OfficeScreen() {
   const stable = usePlayerStable();
   const [tab, setTab] = useState<OfficeTab>("finances");
   const retired = useMemo(() => (world ? ourRetired(world) : []), [world]);
+  const jockeys = useMemo(
+    () => (world && tab === "jockeys" ? jockeyRows(world) : []),
+    [world, tab],
+  );
   const standing = useMemo(
     () => (world && tab === "standings" ? tierStanding(world, world.current_date) : null),
     [world, tab],
@@ -137,6 +143,32 @@ export default function OfficeScreen() {
       <TabStrip items={TABS} value={tab} onChange={setTab} align="left" />
 
       {/* Our retired horses with their records (DESIGN.md §11 "Retirement"). */}
+      {/* The jockeys (DESIGN.md §9, brief 6.8 §1): the public view, stars and records. */}
+      {tab === "jockeys" ? (
+        <>
+          <SectionHeader
+            title="Jockeys"
+            right={<Caption>{jockeys.length} riding · this season</Caption>}
+          />
+          <Pane paddingVertical={2}>
+            {jockeys.map((r, i) => (
+              <ListRow
+                key={r.jockey.id}
+                title={`${r.name}${r.claim ? ` ${r.claim}` : ""}`}
+                subtitle={`${starString(r.stars)} · ${r.record.wins} from ${r.record.rides}${r.record.rides > 0 ? ` · ${r.record.strike_rate}%` : ""}`}
+                right={<Caption>{r.weight}</Caption>}
+                last={i === jockeys.length - 1}
+              />
+            ))}
+          </Pane>
+          <Caption style={styles.historyEmpty}>
+            Stars are the yard's read of each rider: close from the start, since jockeys are public
+            figures, and closer once they have ridden for us. (7), (5) and (3) are apprentices'
+            claims.
+          </Caption>
+        </>
+      ) : null}
+
       {tab === "history" ? (
         <>
           {seasons.length > 0 ? (
