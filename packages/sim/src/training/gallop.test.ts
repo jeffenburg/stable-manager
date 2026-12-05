@@ -32,6 +32,12 @@ describe("watching your horses on the gallops (DESIGN.md §6, 5 Dec 2026)", () =
     const r = runGallop(world, ids.slice(0, 3), 6, "half_speed");
     if (!r) throw new Error("no gallop");
     expect(RaceLogSchema.safeParse(r.log).success).toBe(true);
+    // Each in its own lane the whole way, and the verdict says which.
+    expect(r.lanes).toEqual(["Near side", "Middle", "Far side"]);
+    const S = r.log.segments.length;
+    for (let i = 0; i < 3; i++) expect(new Set(r.log.slot.slice(i * S, (i + 1) * S)).size).toBe(1);
+    expect(r.report).toContain("Near side: ");
+    expect(runGallop(world, ids, 6, "half_speed")).toBeNull();
     expect(r.log.runners).toHaveLength(3);
     expect(r.log.distance_f).toBe(6);
     const m = r.world.messages.at(-1);
@@ -50,15 +56,20 @@ describe("watching your horses on the gallops (DESIGN.md §6, 5 Dec 2026)", () =
     expect(runGallop(world, ids.slice(0, 3), 6, "half_speed")).toEqual(r);
   });
 
-  it("a canter shows less of the difference than a gallop", () => {
+  it("on average a canter shows less of the difference than a gallop", () => {
+    // Twelve mornings: the engine's day-to-day variation is in any one of them.
     const spread = (pace: "canter" | "gallop") => {
-      const r = runGallop(world, ids, 7, pace);
-      return r?.log.result.lengths_behind.at(-1) ?? 0;
+      let sum = 0;
+      for (let d = 0; d < 12; d++) {
+        const r = runGallop(world, ids.slice(0, 3), 7, pace, addDays(world.current_date, d));
+        sum += r?.log.result.lengths_behind.at(-1) ?? 0;
+      }
+      return sum / 12;
     };
     expect(spread("canter")).toBeLessThan(spread("gallop"));
   });
 
-  it("two to four horses, once a week each, and never an injured or tired one", () => {
+  it("two or three horses, once a week each, and never an injured or tired one", () => {
     expect(runGallop(world, ids.slice(0, 1), 6, "canter")).toBeNull();
     const r = runGallop(world, ids.slice(0, 2), 6, "canter");
     if (!r) throw new Error("no gallop");

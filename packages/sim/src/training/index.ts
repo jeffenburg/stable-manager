@@ -29,6 +29,7 @@ export {
   type GallopTrip,
   gallopProblem,
   gallopRoster,
+  laneNames,
   runGallop,
 } from "./gallop";
 export {

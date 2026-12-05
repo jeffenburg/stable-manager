@@ -26,7 +26,8 @@ import { daysBetween } from "../time/date";
  */
 export const GALLOP = {
   minHorses: 2,
-  maxHorses: 4,
+  /** Three at most: near side, middle and far side, each in its own lane (5 Dec 2026). */
+  maxHorses: 3,
   trips: [5, 6, 7] as const,
   /** A horse gallops once in this many days. */
   everyDays: 7,
@@ -66,6 +67,32 @@ export const GALLOP = {
 } as const;
 
 export type GallopPace = keyof typeof GALLOP.pace;
+
+/** The lanes up the gallop, by how many go: slot 0 is the far side, 15 nearest the watcher. */
+const LANES: Record<number, ReadonlyArray<readonly [string, number]>> = {
+  2: [
+    ["Near side", 12],
+    ["Far side", 3],
+  ],
+  3: [
+    ["Near side", 13],
+    ["Middle", 8],
+    ["Far side", 2],
+  ],
+};
+
+/** Each horse holds its lane the whole way: upsides, told apart by where they are. */
+function inLanes(log: RaceLog): RaceLog {
+  const lanes = LANES[log.runners.length] ?? [];
+  const S = log.segments.length;
+  const slot = log.slot.map((v, cell) => lanes[Math.floor(cell / S)]?.[1] ?? v);
+  return { ...log, slot };
+}
+
+/** The lane names by runner index, for the view and the verdict. */
+export function laneNames(count: number): string[] {
+  return (LANES[count] ?? []).map(([name]) => name);
+}
 export type GallopTrip = (typeof GALLOP.trips)[number];
 
 /** Why a horse of ours cannot gallop today, or null when it can. */
@@ -134,6 +161,8 @@ export interface GallopResult {
   report: string;
   /** For the view: the gallop's course and the horses in log order. */
   course: Course;
+  /** Each runner's lane, by runner index: "Near side", "Middle", "Far side". */
+  lanes: string[];
 }
 
 /** The engine's input for a gallop of these horses. */
@@ -263,7 +292,8 @@ export function runGallop(
   const setup = gallopSetup(world, field, trip, pace, date);
   if (!setup) return null;
   const seed = `${world.seed}/gallop:${date}:${ids.join(",")}:${trip}:${pace}`;
-  const log = closeUp(simulateRace(setup, seed), GALLOP.pace[pace].close);
+  const log = inLanes(closeUp(simulateRace(setup, seed), GALLOP.pace[pace].close));
+  const lanes = laneNames(field.length);
   const rng = createRng(`${seed}/learn`);
   const spec = GALLOP.pace[pace];
   const S = log.segments.length;
@@ -273,7 +303,7 @@ export function runGallop(
     const behind = log.result.lengths_behind[place] ?? 0;
     const ahead = place === 0 ? (log.result.lengths_behind[1] ?? 0) : 0;
     const energy = log.energy[runnerIndex * S + (S - 1)] ?? 50;
-    return verdictLine(h, place + 1, behind, ahead, energy, pace);
+    return `${lanes[runnerIndex] ?? "Upsides"}: ${verdictLine(h, place + 1, behind, ahead, energy, pace)}`;
   });
   const changed = new Map<string, Horse>();
   for (const h of field) {
@@ -327,6 +357,7 @@ export function runGallop(
     log,
     report,
     course: setup.course,
+    lanes,
   };
 }
 

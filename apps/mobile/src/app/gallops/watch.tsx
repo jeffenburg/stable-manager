@@ -55,6 +55,7 @@ export default function WatchGallopScreen() {
           h?.perceived_attributes.constitution.mean ?? 50,
         ),
         ours: false,
+        plainCloth: true,
       })),
     };
   }, [world, gallop]);
@@ -113,12 +114,13 @@ export default function WatchGallopScreen() {
           playing
           speed={1}
           showSprites={showSprites}
+          straightOff
           onLine={() => setDone(true)}
         />
         <View style={styles.legend}>
           {data.names.map((n, i) => (
             <Caption key={n}>
-              {i + 1} {n}
+              {gallop.lanes[i] ?? ""} · {n}
             </Caption>
           ))}
         </View>

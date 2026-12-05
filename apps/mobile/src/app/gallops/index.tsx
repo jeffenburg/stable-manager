@@ -103,8 +103,8 @@ export default function GallopsScreen() {
           Who goes · {chosen.length} of {GALLOP.maxHorses}
         </Label>
         <Caption>
-          Two to four, worked together upsides. Each can go once a week; it's a hard morning on top
-          of their usual work.
+          Two or three, worked together upsides, each in its own lane. Each can go once a week; it's
+          a hard morning on top of their usual work.
         </Caption>
         {able < GALLOP.minHorses ? (
           <BodyText size={type.row} color={colors.textSoft}>

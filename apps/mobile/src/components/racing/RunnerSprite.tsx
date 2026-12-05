@@ -36,7 +36,8 @@ export interface RunnerSpriteProps {
   pose: SharedValue<Pose>;
   coat: Coat;
   silks: SilksSpec | null;
-  number: number;
+  /** The saddlecloth's number; null for a plain cloth. */
+  number: number | null;
   ours: boolean;
   /** Logical px → screen px. */
   scale?: number;
@@ -291,9 +292,11 @@ export const RunnerSprite = memo(function RunnerSprite({
               },
             ]}
           >
-            <Text style={styles.number} allowFontScaling={false}>
-              {number}
-            </Text>
+            {number !== null ? (
+              <Text style={styles.number} allowFontScaling={false}>
+                {number}
+              </Text>
+            ) : null}
           </View>
           {/* The jockey, crouched over the withers. */}
           <Animated.View style={[styles.abs, styles.box, jockeyStyle]}>

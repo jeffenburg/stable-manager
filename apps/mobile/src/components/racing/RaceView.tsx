@@ -68,6 +68,8 @@ export interface RaceViewRunner {
   /** Its own stride phase, tempo, pitch and head carriage. */
   variant: RunnerVariant;
   ours: boolean;
+  /** No number on the saddlecloth (the gallops, 5 Dec 2026: told apart by their lanes). */
+  plainCloth?: boolean;
 }
 
 export interface RaceViewHandle {
@@ -102,6 +104,8 @@ interface RaceViewProps {
   onStage?: (stage: RaceViewStage) => void;
   /** The procedural runner sprites; off shows the numbered discs (dev toggle). */
   showSprites?: boolean;
+  /** Straight off, no canter to the start and no stalls (the gallops, 5 Dec 2026). */
+  straightOff?: boolean;
 }
 
 // The picture, top to bottom (DESIGN.md §8 "Third pass"): sky, the far layer (trees and
@@ -183,6 +187,7 @@ export const RaceView = memo(
       onLine,
       onStage,
       showSprites = true,
+      straightOff = false,
     },
     ref,
   ) {
@@ -190,7 +195,7 @@ export const RaceView = memo(
     const widthSv = useSharedValue(0);
     const total = model.total;
     const end = model.last + VIEW.easeS;
-    const t = useSharedValue(startAtLine ? end : PRE_ROLL_S);
+    const t = useSharedValue(startAtLine ? end : straightOff ? 0 : PRE_ROLL_S);
     const playingSv = useSharedValue(playing);
     const speedSv = useSharedValue(speed);
     /** The eased camera, the zoom, and the kick-for-home shake, all driven per frame. */
@@ -975,7 +980,7 @@ function RunnerMarker({
           pose={pose}
           coat={runner.coat}
           silks={runner.silks}
-          number={runner.number}
+          number={runner.plainCloth ? null : runner.number}
           ours={runner.ours}
         />
         {runner.ours ? (
