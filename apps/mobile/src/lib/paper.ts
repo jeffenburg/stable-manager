@@ -3,6 +3,7 @@ import {
   dayNumber,
   forecastGoing,
   formatDistance,
+  formatOdds,
   type IsoDate,
   type Race,
   type Run,
@@ -25,6 +26,8 @@ export interface PaperResultRow {
   winner: string;
   /** The winning margin to the second, in lengths. */
   margin: number;
+  /** The winner's starting price as the ladder writes it ("7/2"); empty before the market existed. */
+  sp: string;
   jockey: string;
   runners: number;
   /** Our runners' placings in this race, in finishing order. */
@@ -86,6 +89,7 @@ export function paperResults(world: World, date: IsoDate): PaperMeeting[] {
       distance: formatDistance(race.distance_f),
       winner: horses.get(first.horse_id) ?? "—",
       margin: sorted[1]?.lengths_behind ?? 0,
+      sp: first.sp ? formatOdds(first.sp) : "",
       jockey: jockey ? formatPersonShort(jockey.first_name, jockey.last_name) : "",
       runners: sorted.length,
       ours: sorted

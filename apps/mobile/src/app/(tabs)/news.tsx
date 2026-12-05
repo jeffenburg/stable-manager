@@ -132,6 +132,7 @@ export default function NewsScreen() {
                         </Body>
                         <Body size={12}>
                           <Text style={styles.bold}>{row.winner}</Text>
+                          {row.sp ? ` (${row.sp})` : ""}
                           {row.margin > 0 ? ` by ${formatLengths(row.margin)}` : ""}
                           {row.jockey ? ` · ${row.jockey}` : ""}
                         </Body>
