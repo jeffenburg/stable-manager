@@ -4,6 +4,10 @@ import { perceivedMark } from "../racing/placing";
 import type { Horse, IsoDate, Message, Run, SeasonReview, World, YearNumbers } from "../schema";
 import { addDays, racingAge } from "../time/date";
 import { saleDays } from "./october";
+import { turfEndDate } from "./turf";
+
+export { turfEndDate };
+
 import { applyTier, tierStanding } from "./tier";
 
 /**
@@ -30,21 +34,6 @@ export const REVIEW = {
 } as const;
 
 export const REVIEW_ACTION = "review";
-
-/** The last turf meeting of a year: the latest fixture with a race on turf. */
-export function turfEndDate(world: World, year: number): IsoDate | null {
-  const prefix = `${year}-`;
-  const fixtures = new Map(world.fixtures.map((f) => [f.id, f.date]));
-  const tracks = new Map(world.tracks.map((t) => [t.id, t]));
-  let last: IsoDate | null = null;
-  for (const race of world.races) {
-    const date = fixtures.get(race.fixture_id);
-    if (!date?.startsWith(prefix) || (last !== null && date <= last)) continue;
-    const course = tracks.get(race.track_id)?.courses.find((c) => c.id === race.course_id);
-    if (course?.surface === "turf") last = date;
-  }
-  return last;
-}
 
 /** A yard's runs, winners, places and prize money in a year, up to and including `upTo`. */
 export function yearNumbers(

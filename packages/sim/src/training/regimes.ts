@@ -1,5 +1,6 @@
 import { updateEstimate } from "../perception/learn";
 import { MORALE, moodLine, shiftMorale } from "../racing/morale";
+import { perceivedMark } from "../racing/placing";
 import type { Rng } from "../rng";
 import type {
   Facilities,
@@ -17,6 +18,7 @@ import type {
   WorkGallop,
   World,
 } from "../schema";
+import { isWinter } from "../season/turf";
 import { dayNumber, daysBetween, isoWeekday, racingAge } from "../time/date";
 import { injuryOptions, severityWords, treatmentCost } from "./injuries";
 import {
@@ -166,7 +168,38 @@ export const REGIMES: Record<RegimeKind, RegimeSpec> = {
     injuryMult: 1,
     work: true,
   },
+  turned_out: {
+    code: "TO",
+    label: "Turned out",
+    effect: "The winter holiday in a paddock. Fitness goes; body and mind recover.",
+    ceiling: 30,
+    upPerWeek: 0,
+    downPerWeek: 5,
+    loadPerDay: 0,
+    recoveryMult: 1.6,
+    freshnessPerDay: 2.5,
+    injuryMult: 0.2,
+    work: false,
+  },
 };
+
+/**
+ * The winter holiday (DESIGN.md §6 "Turned out"; 5 Dec 2026): who the chooser turns out
+ * between the last turf meeting and February.
+ */
+export const TURN_OUT = {
+  /** A turf horse on the yard's view: its turf preference this far above its all-weather one. */
+  turfEdge: 0.1,
+  /** One of the yard's better horses: rated this or more on the yard's view. */
+  rested: 85,
+} as const;
+
+/** Whether the yard would turn a horse out for the winter, all else being equal. */
+export function winterHoliday(horse: Horse, yard: YardShape | undefined): boolean {
+  if (yard?.personality === "all_weather_specialist") return false;
+  const p = horse.perceived_attributes.surface_pref;
+  return p.turf.mean - p.aw.mean >= TURN_OUT.turfEdge || perceivedMark(horse) >= TURN_OUT.rested;
+}
 
 export const TRAINING = {
   /** Daily injury probability at multiplier 1, soundness 60, no fatigue: about 1.2 % a week (§20). */
@@ -382,6 +415,7 @@ export type RegimeReason =
   | "ticking_over"
   | "freshening"
   | "waiting"
+  | "wintering"
   | "manual";
 
 export const REASON_WORDS: Record<RegimeReason, string> = {
@@ -396,6 +430,7 @@ export const REASON_WORDS: Record<RegimeReason, string> = {
   ticking_over: "ticking over",
   freshening: "freshening up for the day",
   waiting: "waiting for the build-up",
+  wintering: "turned out for the winter",
   manual: "the trainer's choice",
 };
 
@@ -441,6 +476,9 @@ export function chooseRegime(
     gallop,
   );
   if (built) return built;
+  // The winter: turf horses and the better ones out in the paddock until February.
+  if (index.winter && winterHoliday(horse, yard))
+    return { regime: { kind: "turned_out", gallop: null }, reason: "wintering" };
   if (policy.forward_idle && s.fitness < 55 && s.fatigue < 50)
     return { regime: { kind: "work", gallop }, reason: "forward" };
   // A green two-year-old gets an away day for the stalls, once a fortnight, where the yard has them.
@@ -572,6 +610,8 @@ export interface RegimeIndex {
   targets: Map<string, { race_id: string; day: number }>;
   /** Each stable's trainer personality and facilities. */
   yards: Map<string, YardShape>;
+  /** The day is in the winter: after the last turf meeting, to 31 January. */
+  winter: boolean;
 }
 
 export function regimeIndex(world: World, date: IsoDate): RegimeIndex {
@@ -606,7 +646,7 @@ export function regimeIndex(world: World, date: IsoDate): RegimeIndex {
       return [s.id, { personality, facilities: s.facilities, policy }];
     }),
   );
-  return { lastRun, runningSoon, targets, yards };
+  return { lastRun, runningSoon, targets, yards, winter: isWinter(world, date) };
 }
 
 export interface TrainingDay {

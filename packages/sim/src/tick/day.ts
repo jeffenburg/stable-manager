@@ -26,6 +26,7 @@ import { octoberDay } from "../season/october";
 import { injuryRetirements, retirementPass } from "../season/retire";
 import { seasonReviewDay, yearEndNote } from "../season/review";
 import { archiveIfDue, rollIfDue } from "../season/roll";
+import { winterPlans } from "../season/winter";
 import { addDays } from "../time/date";
 import { raceAftermath } from "../training/aftermath";
 import { developWorld, isDevelopmentDay, newYearAgeing } from "../training/development";
@@ -177,7 +178,7 @@ export function tickDay(world: World): DayTick {
   w = retirementPass(injuryRetirements(w, date), date);
   // The turf season's review the day after its last meeting, and the year end note on
   // 31 December (DESIGN.md §14).
-  w = yearEndNote(seasonReviewDay(w, date), date);
+  w = winterPlans(yearEndNote(seasonReviewDay(w, date), date), date);
 
   // Late owners whose grace period ends today settle up.
   w = settleArrears(w, date, flow);

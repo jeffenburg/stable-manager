@@ -715,3 +715,11 @@ outside ±2), −1.15 (Oct 2028), −0.00 (Nov 2029), −0.66 lb (Apr 2030); med
 |gap| 3.2 → 6.2 lb; r 0.92 → 0.74. The drift of the first run (+8.7 lb by 2030) is gone: the crop and retirements keep the
 population young, and the mean gap holds about a pound under true. The wider |gap| and lower r are the young horses'
 unknown marks (more of the rated population is lightly raced); left as it is.
+
+## 2026-12-05 — the winter holiday (brief 6.4 step 8)
+New constants: `REGIMES.turned_out` (ceiling 30, down 5 a week, recovery ×1.6, freshness +2.5 a day, injury ×0.2) and
+`TURN_OUT` (a turf horse at a perceived turf edge of 0.1 or more over the all-weather, or rated 85+ on the yard's view;
+none at an all-weather specialist yard), from the day after the last turf meeting to 31 January. Checked that the
+winter's all-weather racing holds up: `pnpm harness tick --days 280` (seed 42, 27 Apr 2026 to 1 Feb 2027), races run
+1 Dec to 31 Jan: mean field 8.13 → 8.01, fields under five runners 4.7% → 5.1% (443 → 447 races); June to August
+unchanged (8.62). The moderate horses that make up the winter fields stay in, as intended.

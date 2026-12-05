@@ -123,6 +123,7 @@ export const PULL: Record<
   strong_work: {},
   swimming: { stamina: 0.05 },
   away_day: { gate: 0.1, temperament: 0.1 },
+  turned_out: {},
 };
 /** Work's pull depends on the gallop; strong work is this much more of it. */
 export const GALLOP_PULL = {

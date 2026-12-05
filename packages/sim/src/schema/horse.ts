@@ -74,6 +74,8 @@ export const RegimeKindSchema = z.enum([
   "strong_work",
   "swimming",
   "away_day",
+  /** The winter holiday (DESIGN.md §6 "Turned out"; 5 Dec 2026). */
+  "turned_out",
 ]);
 export type RegimeKind = z.infer<typeof RegimeKindSchema>;
 
