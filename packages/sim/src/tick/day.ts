@@ -14,6 +14,7 @@ import { closeEntries, type DayEvent, declareRunners } from "../racing/entries";
 import { followedDeclared } from "../racing/following";
 import { handicapperDay } from "../racing/handicapper";
 import { hasPlayerRunner } from "../racing/instructions";
+import { jockeysNewYear, jockeyWeek } from "../racing/jockeys";
 import { isMarketDay, marketWeek } from "../racing/market";
 import { moraleWeek } from "../racing/morale";
 import { answerOffers } from "../racing/offers";
@@ -149,7 +150,7 @@ export function tickDay(world: World): DayTick {
 
   // 1 January: every horse is a year older (from its foaling date, nothing to do), and the
   // yard grows less sure of the ones past their peak (DESIGN.md §5 "Ageing").
-  w = newYearAgeing(w, date);
+  w = jockeysNewYear(newYearAgeing(w, date), date);
 
   // Training: every horse not racing in this tick does its regime's day.
   // Monday: a week of development for every horse, ours included (DESIGN.md §5), on the
@@ -159,7 +160,7 @@ export function tickDay(world: World): DayTick {
     const developed = developWorld(w, date, rng.fork("development"), (h) =>
       regimeFor(h, w, date, index),
     );
-    w = moraleWeek(reputationWeek(developed.world));
+    w = jockeyWeek(moraleWeek(reputationWeek(developed.world)), date);
     events.push(developed.event);
   }
   // Monday too: the AI market, horses that no longer suit a yard sold to one they do.

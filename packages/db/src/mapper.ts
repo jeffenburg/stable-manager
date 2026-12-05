@@ -153,8 +153,27 @@ function personToRow(world_id: string, p: Person): PersonInsert {
     contract: p.contract,
     attributes: p.attributes,
   };
-  const none = { silks: null, late_months: null, arrears: null, arrears_due: null };
+  const none = {
+    silks: null,
+    late_months: null,
+    arrears: null,
+    arrears_due: null,
+    apprentice: null,
+    career_wins: null,
+    retired_on: null,
+  };
   if (p.role === "staff") return { ...base, morale: p.morale, ambition: p.ambition, ...none };
+  if (p.role === "jockey") {
+    return {
+      ...base,
+      morale: null,
+      ambition: null,
+      ...none,
+      apprentice: p.apprentice,
+      career_wins: p.career_wins,
+      retired_on: p.retired_on,
+    };
+  }
   if (p.role === "owner") {
     return {
       ...base,
@@ -164,6 +183,9 @@ function personToRow(world_id: string, p: Person): PersonInsert {
       late_months: p.late_months,
       arrears: p.arrears,
       arrears_due: p.arrears_due,
+      apprentice: null,
+      career_wins: null,
+      retired_on: null,
     };
   }
   return { ...base, morale: null, ambition: null, ...none };
@@ -318,7 +340,14 @@ function rowToPerson(row: PersonInsert): Person {
     case "trainer":
       return { ...base, role: "trainer", attributes: row.attributes as Trainer["attributes"] };
     case "jockey":
-      return { ...base, role: "jockey", attributes: row.attributes as Jockey["attributes"] };
+      return {
+        ...base,
+        role: "jockey",
+        attributes: row.attributes as Jockey["attributes"],
+        apprentice: row.apprentice ?? false,
+        career_wins: row.career_wins ?? 0,
+        retired_on: row.retired_on ?? null,
+      };
     case "owner": {
       if (!row.silks) throw new Error(`rowsToWorld: owner ${row.id} is missing silks`);
       return {

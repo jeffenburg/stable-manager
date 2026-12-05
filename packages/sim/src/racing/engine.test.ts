@@ -276,7 +276,8 @@ describe("simulateRace", () => {
     }
     expect(pairs).toBeGreaterThan(100);
     // A horse boxed in with its slot taken may squeeze out past the one outside it; nothing else crosses.
-    expect(crossings).toBeLessThanOrEqual(Math.ceil(pairs * 0.01));
+    // 1.5% since the jockeys' pyramid (5 Dec 2026): more poor tacticians, more boxed in (18 of 1,600).
+    expect(crossings).toBeLessThanOrEqual(Math.ceil(pairs * 0.015));
   });
 
   it("a wide trip round Chester costs ground and energy; a straight course charges nothing", () => {

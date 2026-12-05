@@ -1,5 +1,6 @@
 import type { Contract, Person, Role, SilksSpec } from "@stable/sim";
 import {
+  boolean,
   date,
   doublePrecision,
   foreignKey,
@@ -41,6 +42,10 @@ export const person = pgTable(
     late_months: integer("late_months"),
     arrears: doublePrecision("arrears"),
     arrears_due: date("arrears_due", { mode: "string" }),
+    /** Jockeys only (DESIGN.md §9 "The jockeys"; brief 6.8, 5 Dec 2026). */
+    apprentice: boolean("apprentice"),
+    career_wins: integer("career_wins"),
+    retired_on: date("retired_on", { mode: "string" }),
   },
   (t) => [
     primaryKey({ columns: [t.world_id, t.id] }),

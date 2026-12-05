@@ -560,7 +560,7 @@ export function declareRunners(
 
   // Jockeys by reputation; a booking takes the jockey out of this race's pool.
   const jockeys = world.people
-    .filter((p): p is Jockey => p.role === "jockey")
+    .filter((p): p is Jockey => p.role === "jockey" && (p.retired_on ?? null) === null)
     .sort((a, b) => b.reputation - a.reputation || (a.id < b.id ? -1 : 1));
   const free = [...jockeys];
   const bookRng = rng.fork("jockeys");

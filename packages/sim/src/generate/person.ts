@@ -26,6 +26,28 @@ export interface PersonGenContext {
   staff_role?: StaffRole;
   /** Owners only. Picked at random when omitted. */
   owner_type?: OwnerType;
+  /** Jockeys only: where in the pyramid (DESIGN.md §9 "The jockeys"; 5 Dec 2026). */
+  jockey_tier?: JockeyTier;
+}
+
+/** The jockeys' pyramid: a few elite, some good, journeymen, and the apprentices below. */
+export type JockeyTier = "elite" | "good" | "journeyman" | "apprentice";
+
+/** Skill (mean, sd) and age range by tier. */
+export const JOCKEY_TIERS: Record<
+  JockeyTier,
+  { skill: number; sd: number; age: [number, number] }
+> = {
+  elite: { skill: 88, sd: 3, age: [27, 42] },
+  good: { skill: 73, sd: 3.5, age: [24, 44] },
+  journeyman: { skill: 50, sd: 9, age: [22, 47] },
+  apprentice: { skill: 40, sd: 9, age: [17, 24] },
+};
+
+/** An apprentice's claim by career winners (the GB thresholds). */
+export function claimFor(apprentice: boolean, wins: number): 7 | 5 | 3 | 0 {
+  if (!apprentice) return 0;
+  return wins < 20 ? 7 : wins < 50 ? 5 : wins < 95 ? 3 : 0;
 }
 
 const NATIONALITIES: ReadonlyArray<readonly [string, number]> = [
@@ -133,26 +155,45 @@ export function generatePerson(rng: Rng, role: Role, ctx: PersonGenContext): Per
     }
 
     case "jockey": {
-      const age = idRng.int(17, 45);
-      const reputation = normalClamped(attrRng, 35, 18, 1, 100);
-      const skill = reputation * 0.5 + 25;
-      const claim = jockeyClaim(attrRng, age, reputation);
+      // The pyramid (DESIGN.md §9 "The jockeys"; 5 Dec 2026): skill by tier, each attribute
+      // around it with a rider's own strengths and weaknesses.
+      const tier = ctx.jockey_tier ?? "journeyman";
+      const spec = JOCKEY_TIERS[tier];
+      const age = idRng.int(spec.age[0], spec.age[1]);
+      const skill = clamp(attrRng.normal(spec.skill, spec.sd), 15, 97);
+      const attr = (shift = 0, sd = 8) => normalClamped(attrRng, skill + shift, sd, 1, 100);
+      const apprentice = tier === "apprentice";
+      // Winners so far: an apprentice somewhere toward losing the claim; a senior a career's worth.
+      const career_wins = apprentice
+        ? attrRng.int(0, 90)
+        : Math.round(
+            Math.max(0, age - 18) *
+              Math.max(2, 8 + (skill - 40) * 1.1) *
+              (0.7 + attrRng.next() * 0.6),
+          );
       const jockey: Jockey = {
         ...base,
         role: "jockey",
         dob: randomDate(idRng, seasonYear - age),
-        reputation,
+        reputation: Math.round(clamp(skill * 1.15 - 22 + attrRng.normal(0, 4), 1, 100)),
         contract: null,
         attributes: {
-          pace_judgement: normalClamped(attrRng, skill, 12, 1, 100),
-          strength: normalClamped(attrRng, skill, 12, 1, 100),
-          tactics: normalClamped(attrRng, skill, 12, 1, 100),
-          big_race_temperament: normalClamped(attrRng, skill - 5, 15, 1, 100),
-          riding_weight: Math.round(clamp(attrRng.normal(120, 5), 110, 135)),
-          claim,
+          pace_judgement: attr(),
+          strength: attr(),
+          tactics: attr(),
+          big_race_temperament: attr(-3, 12),
+          timing: attr(),
+          starts: attr(0, 10),
+          horse_handling: attr(0, 10),
+          green_horses: attr(0, 12),
+          riding_weight: Math.round(clamp(attrRng.normal(apprentice ? 114 : 119, 4), 106, 132)),
+          claim: claimFor(apprentice, career_wins),
           form: normalClamped(attrRng, 50, 15, 1, 100),
           confidence: normalClamped(attrRng, 55, 15, 1, 100),
         },
+        apprentice: apprentice && career_wins < 95,
+        career_wins,
+        retired_on: null,
       };
       return jockey;
     }
@@ -216,16 +257,6 @@ export function generatePerson(rng: Rng, role: Role, ctx: PersonGenContext): Per
       return staff;
     }
   }
-}
-
-function jockeyClaim(rng: Rng, age: number, reputation: number): 7 | 5 | 3 | 0 {
-  if (age >= 26 || reputation > 55) return 0;
-  return weightedPick(rng, [
-    [7, age <= 20 ? 50 : 10],
-    [5, 30],
-    [3, 30],
-    [0, age >= 23 ? 40 : 10],
-  ] as const);
 }
 
 function staffAttributes(rng: Rng, staff_role: StaffRole): StaffAttributes {

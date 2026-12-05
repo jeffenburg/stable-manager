@@ -71,6 +71,14 @@ export const JockeyAttributesSchema = z.strictObject({
   strength: AttributeSchema,
   tactics: AttributeSchema,
   big_race_temperament: AttributeSchema,
+  /** When to ask (brief 6.8, 5 Dec 2026; 50 on saves from before). */
+  timing: AttributeSchema.default(50),
+  /** From the stalls. */
+  starts: AttributeSchema.default(50),
+  /** Settling a keen horse. */
+  horse_handling: AttributeSchema.default(50),
+  /** Educating unraced and lightly raced horses. */
+  green_horses: AttributeSchema.default(50),
   /** National Hunt only. */
   jumping: AttributeSchema.optional(),
   /** Lightest weight they can do, in lb. */
@@ -84,6 +92,12 @@ export const JockeyAttributesSchema = z.strictObject({
 export const JockeySchema = PersonBaseSchema.extend({
   role: z.literal("jockey"),
   attributes: JockeyAttributesSchema,
+  /** An apprentice claims by winners: 7 lb under 20, 5 under 50, 3 under 95 (DESIGN.md §9; 5 Dec 2026). */
+  apprentice: z.boolean().default(false),
+  /** Winners in a career, before and in this world. */
+  career_wins: z.number().int().min(0).default(0),
+  /** Retired at the turn of a year; never booked again. */
+  retired_on: IsoDateSchema.nullable().default(null),
 });
 export type Jockey = z.infer<typeof JockeySchema>;
 

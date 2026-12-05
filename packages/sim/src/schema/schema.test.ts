@@ -220,11 +220,18 @@ const jockey: Person = {
     strength: 62,
     tactics: 49,
     big_race_temperament: 40,
+    timing: 52,
+    starts: 58,
+    horse_handling: 47,
+    green_horses: 61,
     riding_weight: 118,
     claim: 5,
     form: 60,
     confidence: 65,
   },
+  apprentice: true,
+  career_wins: 31,
+  retired_on: null,
 };
 
 const owner: Person = {

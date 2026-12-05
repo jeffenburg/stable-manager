@@ -82,6 +82,20 @@ export {
   startRace,
 } from "./instructions";
 export {
+  activeJockeys,
+  claimForWins,
+  JOCKEYS,
+  type JockeyRecord,
+  jockeyRecord,
+  jockeyRecords,
+  jockeyStars,
+  jockeysNewYear,
+  jockeyWeek,
+  overallStars,
+  type StarredAttribute,
+  starsFor,
+} from "./jockeys";
+export {
   type BuyResult,
   buyHorse,
   claimAfterRace,

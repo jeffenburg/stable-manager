@@ -81,7 +81,13 @@ export {
   stallionRoster,
   studName as pedigreeStudName,
 } from "./pedigree";
-export { generatePerson, type PersonGenContext } from "./person";
+export {
+  claimFor,
+  generatePerson,
+  JOCKEY_TIERS,
+  type JockeyTier,
+  type PersonGenContext,
+} from "./person";
 export { choosePlayerStable, PLAYER_START, startPlayerStable } from "./player";
 export { drawSilks, generateSilks, silksFor } from "./silks";
 export { generateStable, type StableGenContext } from "./stable";

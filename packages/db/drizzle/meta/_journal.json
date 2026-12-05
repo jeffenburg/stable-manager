@@ -113,6 +113,13 @@
       "when": 1796429275967,
       "tag": "0015_economy_version",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796512876975,
+      "tag": "0016_jockey_career",
+      "breakpoints": true
     }
   ]
 }

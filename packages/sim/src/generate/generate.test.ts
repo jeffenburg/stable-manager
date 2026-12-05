@@ -223,13 +223,18 @@ describe("generatePerson", () => {
   });
 
   it("gives apprentices a claim and senior jockeys none", () => {
-    const jockeys = Array.from({ length: 300 }, (_, i) =>
-      generatePerson(createRng(`claim:${i}`), "jockey", { id: `j_${i}` }),
+    // Apprentices claim by winners (5 Dec 2026: 7 lb under 20, 5 under 50, 3 under 95).
+    const apprentices = Array.from({ length: 300 }, (_, i) =>
+      generatePerson(createRng(`claim:${i}`), "jockey", {
+        id: `j_${i}`,
+        jockey_tier: "apprentice",
+      }),
     ).filter((p) => p.role === "jockey");
-    const claims = new Set(jockeys.map((j) => j.attributes.claim));
-    expect([...claims].sort()).toEqual([0, 3, 5, 7]);
-    const senior = jockeys.filter((j) => 2026 - Number(j.dob.slice(0, 4)) >= 26);
-    expect(senior.every((j) => j.attributes.claim === 0)).toBe(true);
+    expect([...new Set(apprentices.map((j) => j.attributes.claim))].sort()).toEqual([3, 5, 7]);
+    const seniors = Array.from({ length: 100 }, (_, i) =>
+      generatePerson(createRng(`senior:${i}`), "jockey", { id: `s_${i}`, jockey_tier: "good" }),
+    ).filter((p) => p.role === "jockey");
+    expect(seniors.every((j) => j.attributes.claim === 0 && !j.apprentice)).toBe(true);
   });
 });
 

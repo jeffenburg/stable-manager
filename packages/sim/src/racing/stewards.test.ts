@@ -114,10 +114,10 @@ describe("the stewards' flag", () => {
       ...believed,
       perceived_attributes: {
         ...believed.perceived_attributes,
-        speed: { mean: 30, sd: 4 },
-        stamina: { mean: 30, sd: 4 },
-        acceleration: { mean: 30, sd: 4 },
-        cruising: { mean: 30, sd: 4 },
+        speed: { mean: 15, sd: 4 },
+        stamina: { mean: 15, sd: 4 },
+        acceleration: { mean: 15, sd: 4 },
+        cruising: { mean: 15, sd: 4 },
       },
     };
     // A horse the yard rates modestly, beaten the minimum: the result is within ten pounds of its belief.

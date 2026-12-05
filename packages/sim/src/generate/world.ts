@@ -19,7 +19,7 @@ import { ARCHETYPE_WEIGHTS } from "./archetypes";
 import { generateCalendar } from "./calendar";
 import { generateHorse } from "./horse";
 import { classifyHorseName, generateHorseName, MAX_HORSE_NAME_LENGTH } from "./names";
-import { generatePerson } from "./person";
+import { generatePerson, type JockeyTier } from "./person";
 import { generateSilks } from "./silks";
 import { generateStable } from "./stable";
 import { weightedPick } from "./util";
@@ -84,7 +84,8 @@ const HUB_WEIGHTS: Record<string, number> = {
 export const ID_PAD = 5;
 
 const OWNERS_PER_HORSE = 0.3;
-const JOCKEYS_PER_STABLE = 1.5;
+/** The jockeys' pyramid for a 64-yard world (DESIGN.md §9; 5 Dec 2026). */
+export const JOCKEY_PYRAMID = { elite: 6, good: 15, journeyman: 39, apprentice: 30 } as const;
 
 export function generateWorld(seed: string, options: WorldGenOptions = {}): World {
   const opts = { ...DEFAULT_WORLD_OPTIONS, ...options };
@@ -190,16 +191,27 @@ export function generateWorld(seed: string, options: WorldGenOptions = {}): Worl
     }
   }
 
-  // 4. Freelance jockeys.
-  const jockeyCount = Math.max(30, Math.round(opts.stables * JOCKEYS_PER_STABLE));
-  for (let j = 0; j < jockeyCount; j++) {
-    people.push(
-      generatePerson(rng.fork(`jockey:${j}`), "jockey", {
-        id: `person_${pad(people.length + 1)}`,
-        season_year: seasonYear,
-        stable_id: null,
-      }),
-    );
+  // 4. Freelance jockeys, in a pyramid (DESIGN.md §9 "The jockeys"; 5 Dec 2026): for 64 yards
+  // six elite, fifteen good, thirty-nine journeymen and thirty apprentices; fewer for a smaller world.
+  const scale = Math.max(0.5, opts.stables / 64);
+  const plan: Array<[JockeyTier, number]> = [
+    ["elite", Math.max(2, Math.round(JOCKEY_PYRAMID.elite * scale))],
+    ["good", Math.max(4, Math.round(JOCKEY_PYRAMID.good * scale))],
+    ["journeyman", Math.max(10, Math.round(JOCKEY_PYRAMID.journeyman * scale))],
+    ["apprentice", Math.max(8, Math.round(JOCKEY_PYRAMID.apprentice * scale))],
+  ];
+  let j = 0;
+  for (const [tier, count] of plan) {
+    for (let k = 0; k < count; k++, j++) {
+      people.push(
+        generatePerson(rng.fork(`jockey:${j}`), "jockey", {
+          id: `person_${pad(people.length + 1)}`,
+          season_year: seasonYear,
+          stable_id: null,
+          jockey_tier: tier,
+        }),
+      );
+    }
   }
 
   // 5. Calendar.

@@ -119,7 +119,7 @@ export function syntheticField(
   const size = Math.min(options.size ?? rng.int(8, 16), candidates.length);
   const chosen = shuffle(candidates, rng.fork("pick")).slice(0, size);
   const jockeys = shuffle(
-    world.people.filter((p): p is Jockey => p.role === "jockey"),
+    world.people.filter((p): p is Jockey => p.role === "jockey" && (p.retired_on ?? null) === null),
     rng.fork("jockeys"),
   );
   const draws = shuffle(
