@@ -1,6 +1,8 @@
 import {
   type BidRound,
-  createRng,
+  inspectionsAllowed,
+  inspectionsUsed,
+  isInspected,
   isUnracedLot,
   lotGoing,
   lotInRing,
@@ -10,7 +12,6 @@ import {
   lotTitle,
   lotTrip,
   maxBid,
-  playerView,
   pressCaption,
   pressEstimate,
   roundToStep,
@@ -21,17 +22,12 @@ import {
 import { useMemo, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatMoney } from "../../lib/format";
-import { adviserName, pedigreeReading, pedigreeTripWords } from "../../lib/sale";
+import { adviserName, pedigreeReading, pedigreeTripWords, startReport } from "../../lib/sale";
+import { showToast } from "../../state/toast-store";
 import { useWorldStore } from "../../state/world-store";
 import { Caption, colors, Screen } from "../../ui";
-import {
-  AdviserQuote,
-  BiddingPanel,
-  HammerPane,
-  PressCard,
-  pressNumber,
-  SaleTitle,
-} from "../sale/SaleParts";
+import { BiddingPanel, HammerPane, PressCard, pressNumber, SaleTitle } from "../sale/SaleParts";
+import { InspectionPane } from "../sale/Shopping";
 
 /**
  * The lot (DESIGN.md §14 "New career flow"): the horse as a press card at
@@ -43,18 +39,12 @@ export function LotScreen({ lot, onBack }: { lot: SaleLot; onBack: () => void })
   const insets = useSafeAreaInsets();
   const start = useWorldStore((s) => s.start);
   const resolveLot = useWorldStore((s) => s.resolveLot);
+  const inspect = useWorldStore((s) => s.inspectLot);
   const [round, setRound] = useState<BidRound | null>(null);
   const [bid, setBid] = useState(() => Math.max(lot.reserve, roundToStep(lot.estimate_low)));
 
   const world = start?.world ?? null;
   const press = useMemo(() => pressEstimate(lot.horse, []), [lot.horse]);
-  const view = useMemo(
-    () =>
-      world
-        ? playerView(lot, world, createRng(`${world.seed}/view:${lot.number}`), formatMoney)
-        : null,
-    [lot, world],
-  );
   const adviser = useMemo(() => (world ? adviserName(world) : "your eye"), [world]);
 
   if (!start || !world) return null;
@@ -64,6 +54,10 @@ export function LotScreen({ lot, onBack }: { lot: SaleLot; onBack: () => void })
   const inRing = current.status === "in_the_ring";
   const before = sale.lots.find((l) => l.number === lot.number - 1);
   const date = world.current_date;
+  const lotIds = sale.lots.map((l) => l.horse.id);
+  const allowed = inspectionsAllowed(world, "start");
+  const used = inspectionsUsed(world, lotIds);
+  const inspected = isInspected(world, lot.horse.id);
   const budgetLeft =
     sale.budget - sale.lots.reduce((n, l) => n + (l.status === "bought" ? (l.price ?? 0) : 0), 0);
   const ceiling = maxBid(sale);
@@ -105,7 +99,16 @@ export function LotScreen({ lot, onBack }: { lot: SaleLot; onBack: () => void })
         }
       />
 
-      {view ? <AdviserQuote words={view.words} adviser={adviser} /> : null}
+      <InspectionPane
+        report={inspected ? startReport(world, lot) : null}
+        adviser={adviser}
+        left={allowed - used}
+        allowed={allowed}
+        onInspect={() => {
+          const r = inspect(lot.horse.id, lotIds, "start");
+          if (!r.ok) showToast("Couldn't go and see it", r.reason);
+        }}
+      />
 
       {!round && !inRing ? (
         current.status === "to_come" ? (

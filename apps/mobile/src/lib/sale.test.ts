@@ -12,6 +12,7 @@ import {
   DEFAULT_SALE_FILTERS,
   estimateWords,
   filterLots,
+  fitCountWords,
   lotOutcome,
   saleCard,
   saleMoney,
@@ -89,5 +90,15 @@ describe("the sale in the app", () => {
     const on = saleCard(starred);
     expect(on?.urgent).toBe(true);
     expect(on?.subtitle).toMatch(/1 of your starred lot is in the ring/);
+  });
+});
+
+describe("the brief's words", () => {
+  it("counts what fits in the stand-in's voice", () => {
+    const brief = { trip: "staying", sex: "colt", maturity: "any", max_price: 30_000 } as const;
+    expect(fitCountWords("Lucy", null, 0, 10)).toBe("Lucy marks the lots that fit");
+    expect(fitCountWords("Lucy", brief, 0, 10)).toMatch(/nothing fits/);
+    expect(fitCountWords("Lucy", brief, 4, 9)).toBe("Lucy: 4 of the 9 fit");
+    expect(fitCountWords("Lucy", brief, 14, 524, 3)).toBe("Lucy: 14 fit, 3 of them on day one");
   });
 });

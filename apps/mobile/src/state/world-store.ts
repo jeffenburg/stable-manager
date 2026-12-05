@@ -22,7 +22,9 @@ import {
   type Regime,
   type Region,
   registerPlayer,
+  type SaleBrief,
   type SaleCatalogue,
+  type SaleKind,
   SCHEMA_VERSION,
   type SilksSpec,
   settleLot,
@@ -33,6 +35,7 @@ import {
   decideInjury as simDecideInjury,
   enterHorse as simEnterHorse,
   follow as simFollow,
+  inspectLot as simInspectLot,
   makeOffer as simMakeOffer,
   markAllRead as simMarkAllRead,
   nameHorse as simNameHorse,
@@ -40,6 +43,7 @@ import {
   setInstructions as simSetInstructions,
   setPlanMode as simSetPlanMode,
   setRegime as simSetRegime,
+  setSaleBrief as simSetSaleBrief,
   setTarget as simSetTarget,
   setTrainingPolicy as simSetTrainingPolicy,
   startRace as simStartRace,
@@ -207,6 +211,14 @@ export interface WorldState {
   withdraw: (entryId: string) => { ok: true } | { ok: false; reason: string };
   /** Star a lot in the October sale's catalogue, or take the star off. */
   toggleShortlist: (horseId: string) => void;
+  /** The brief for the sales (DESIGN.md §11, part 2), at either sale. */
+  setSaleBrief: (brief: SaleBrief | null) => void;
+  /** Go and see a lot (DESIGN.md §11, part 3), at either sale. */
+  inspectLot: (
+    horseId: string,
+    lotIds: readonly string[],
+    kind: SaleKind,
+  ) => { ok: true } | { ok: false; reason: string };
   /** Our sealed bid for a lot in the ring, or null to let it go (DESIGN.md §11). */
   bidInRing: (
     horseId: string,
@@ -817,6 +829,28 @@ export const useWorldStore = create<WorldState>((set, get) => {
       const result = simWithdrawEntry(world, entryId);
       if (!result.ok) return result;
       commit(result.world);
+      return { ok: true };
+    },
+
+    // The career-start sale's world lives in `start` until the player leaves the sale.
+    setSaleBrief: (brief) => {
+      const { start, world, status } = get();
+      if (status === "starting" && start) {
+        set({ start: { ...start, world: simSetSaleBrief(start.world, brief) } });
+        return;
+      }
+      if (world) commit(simSetSaleBrief(world, brief));
+    },
+
+    inspectLot: (horseId, lotIds, kind) => {
+      const { start, world, status } = get();
+      const onStart = status === "starting" && start !== null;
+      const w = onStart ? start.world : world;
+      if (!w) return { ok: false, reason: "no world" };
+      const r = simInspectLot(w, horseId, lotIds, kind);
+      if ("problem" in r) return { ok: false, reason: r.problem };
+      if (onStart && start) set({ start: { ...start, world: r.world } });
+      else commit(r.world);
       return { ok: true };
     },
 

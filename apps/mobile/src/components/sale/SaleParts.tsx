@@ -142,6 +142,7 @@ export function LotLine({
   last = false,
   onPress,
   accessory,
+  tags,
 }: {
   number: number;
   dot: string;
@@ -153,6 +154,8 @@ export function LotLine({
   onPress?: () => void;
   /** Something after the status, outside the row's press (the October star). */
   accessory?: ReactNode;
+  /** Small marks beside the headline: Fits, Seen, Under-priced? (DESIGN.md §11). */
+  tags?: ReactNode;
 }) {
   return (
     <View style={[styles.lineWrap, last && styles.rowLast]}>
@@ -168,9 +171,12 @@ export function LotLine({
         </DisplayText>
         <View style={[styles.dot, { backgroundColor: dot }]} />
         <View style={styles.rowText}>
-          <DisplayText size={16} weight={700} numberOfLines={1}>
-            {headline}
-          </DisplayText>
+          <View style={styles.headRow}>
+            <DisplayText size={16} weight={700} numberOfLines={1} style={styles.headText}>
+              {headline}
+            </DisplayText>
+            {tags}
+          </View>
           <Caption numberOfLines={1}>{caption}</Caption>
         </View>
         {status}
@@ -527,6 +533,8 @@ const styles = StyleSheet.create({
   rowLast: { borderBottomWidth: 0 },
   dot: { width: 10, height: 10, borderRadius: 5 },
   rowText: { flex: 1, minWidth: 0, gap: 3 },
+  headRow: { flexDirection: "row", alignItems: "center", gap: 5 },
+  headText: { flexShrink: 1 },
   statusTag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4, overflow: "hidden" },
   press: { gap: 6 },
   pressGrid: { flexDirection: "row", columnGap: 22 },

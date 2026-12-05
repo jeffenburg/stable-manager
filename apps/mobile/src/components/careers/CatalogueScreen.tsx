@@ -1,5 +1,10 @@
 import {
   boughtAtSale,
+  briefFit,
+  inspectionsAllowed,
+  inspectionsUsed,
+  isInspected,
+  lotFacts,
   lotInRing,
   type SaleLot,
   START,
@@ -8,9 +13,11 @@ import {
   spentAtSale,
 } from "@stable/sim";
 import { LinearGradient } from "expo-linear-gradient";
+import { useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatMoney } from "../../lib/format";
+import { adviserName, fitCountWords, startReport } from "../../lib/sale";
 import { estimateWords, lotCaption, lotHeadline, saleCountWords } from "../../lib/start";
 import { showToast } from "../../state/toast-store";
 import { useWorldStore } from "../../state/world-store";
@@ -26,6 +33,7 @@ import {
   space,
 } from "../../ui";
 import { EstimateText, LotColumns, LotLine, SaleTitle, StatusTag, TAG } from "../sale/SaleParts";
+import { BriefPane, BriefSheet, Tag } from "../sale/Shopping";
 
 /**
  * The catalogue (DESIGN.md §14 "New career flow"): the sale's title, the
@@ -43,12 +51,33 @@ export function CatalogueScreen({
   const start = useWorldStore((s) => s.start);
   const leaveSale = useWorldStore((s) => s.leaveSale);
   const resolveLot = useWorldStore((s) => s.resolveLot);
+  const setBrief = useWorldStore((s) => s.setSaleBrief);
+  // The brief opens the first time the catalogue is shown (DESIGN.md §11, part 2).
+  const [briefOpen, setBriefOpen] = useState(() => start?.world.player?.sale_brief == null);
   if (!start) return null;
   const { world, sale } = start;
   const spent = spentAtSale(sale);
   const bought = boughtAtSale(sale).length;
   const ring = lotInRing(sale);
   const over = saleOver(sale);
+  const brief = world.player?.sale_brief ?? null;
+  const adviser = adviserName(world);
+  const lotIds = sale.lots.map((l) => l.horse.id);
+  const allowed = inspectionsAllowed(world, "start");
+  const used = inspectionsUsed(world, lotIds);
+  const toCome = sale.lots.filter((l) => l.status === "to_come" || l.status === "in_the_ring");
+  const fitIds = new Set(
+    toCome
+      .filter((l) => briefFit(brief, lotFacts(world.seed, l.horse, l.estimate_low)).fits)
+      .map((l) => l.horse.id),
+  );
+  const seen = new Set(lotIds.filter((id) => isInspected(world, id)));
+  const under = new Set(
+    sale.lots
+      .filter((l) => seen.has(l.horse.id))
+      .filter((l) => startReport(world, l).underpriced)
+      .map((l) => l.horse.id),
+  );
 
   // Pass: the lot in the ring goes to the room unopened; the room bids as it would have.
   const pass = (lot: SaleLot) => {
@@ -144,6 +173,20 @@ export function CatalogueScreen({
         </View>
       </Pane>
 
+      <BriefPane
+        brief={brief}
+        count={fitCountWords(adviser, brief, fitIds.size, toCome.length)}
+        visits={`Visits: ${allowed - used} of ${allowed} left`}
+        onEdit={() => setBriefOpen(true)}
+      />
+      <BriefSheet
+        brief={brief}
+        visible={briefOpen}
+        adviser={adviser}
+        onSave={setBrief}
+        onClose={() => setBriefOpen(false)}
+      />
+
       <Pane>
         <LotColumns />
         {sale.lots.map((lot, i) => (
@@ -155,6 +198,16 @@ export function CatalogueScreen({
             caption={lotCaption(lot, world)}
             status={<LotStatus lot={lot} />}
             highlighted={lot.status === "in_the_ring"}
+            tags={
+              <>
+                {fitIds.has(lot.horse.id) ? <Tag label="Fits" /> : null}
+                {under.has(lot.horse.id) ? (
+                  <Tag label="Under-priced?" tone="good" />
+                ) : seen.has(lot.horse.id) ? (
+                  <Tag label="Seen" tone="quiet" />
+                ) : null}
+              </>
+            }
             last={i === sale.lots.length - 1}
             onPress={() => onOpenLot(lot)}
           />

@@ -1,11 +1,13 @@
 import {
   catalogue,
   coatColour,
+  inspectionsAllowed,
+  inspectionsUsed,
+  isInspected,
   type LotResult,
   lotGoing,
   lotsInRing,
   lotTrip,
-  lotView,
   type OctoberLot,
   pedigreeName,
   pressEstimate,
@@ -19,22 +21,24 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  AdviserQuote,
   BiddingPanel,
   HammerPane,
   PressCard,
   pressNumber,
   SaleTitle,
 } from "../../components/sale/SaleParts";
+import { InspectionPane } from "../../components/sale/Shopping";
 import { formatShortDate } from "../../lib/format";
 import {
   adviserName,
   estimateWords,
+  octoberReport,
   pedigreeReading,
   pedigreeTripWords,
   saleMoney,
 } from "../../lib/sale";
 import { usePlayerStable } from "../../state/selectors";
+import { showToast } from "../../state/toast-store";
 import { useWorldStore } from "../../state/world-store";
 import { BodyText, Button, Caption, colors, Pane, Screen } from "../../ui";
 
@@ -62,6 +66,7 @@ export default function SaleLotScreen() {
   const shortlist = useWorldStore((s) => s.world?.player?.sale_shortlist ?? NO_STARS);
   const toggle = useWorldStore((s) => s.toggleShortlist);
   const bidInRing = useWorldStore((s) => s.bidInRing);
+  const inspect = useWorldStore((s) => s.inspectLot);
   const year = world ? Number(world.current_date.slice(0, 4)) : 0;
   const lots = useMemo(() => (world ? catalogue(world, year) : []), [world, year]);
   const lot = lots.find((l) => l.horse.id === id);
@@ -70,7 +75,6 @@ export default function SaleLotScreen() {
     [world, id],
   );
   const press = useMemo(() => (lot ? pressEstimate(lot.horse, []) : null), [lot]);
-  const view = useMemo(() => (world && lot ? lotView(world, lot) : null), [world, lot]);
   const room = useMemo(() => (world && lot ? roomFor(world, lot) : []), [world, lot]);
   const adviser = useMemo(() => (world ? adviserName(world) : "your eye"), [world]);
   const [bid, setBid] = useState<number | null>(null);
@@ -88,6 +92,9 @@ export default function SaleLotScreen() {
   }
   const filly = lot.horse.sex === "filly";
   const him = filly ? "her" : "him";
+  const lotIds = lots.map((l) => l.horse.id);
+  const allowed = inspectionsAllowed(world, "october");
+  const used = inspectionsUsed(world, lotIds);
   const starred = shortlist.includes(lot.horse.id);
   const sold = lot.horse.sale;
   const balance = stable?.balance ?? 0;
@@ -140,7 +147,16 @@ export default function SaleLotScreen() {
         reading={`${lot.pedigree ? `${pedigreeReading(lot.pedigree, lot.horse.sire_text)} Fee ${saleMoney(lot.sire_fee)}. ` : ""}The catalogue: ${lot.note}`}
       />
 
-      {view ? <AdviserQuote words={view.words} adviser={adviser} /> : null}
+      <InspectionPane
+        report={isInspected(world, lot.horse.id) ? octoberReport(world, lot) : null}
+        adviser={adviser}
+        left={allowed - used}
+        allowed={allowed}
+        onInspect={() => {
+          const r = inspect(lot.horse.id, lotIds, "october");
+          if (!r.ok) showToast("Couldn't go and see it", r.reason);
+        }}
+      />
 
       {result ? (
         <Hammer

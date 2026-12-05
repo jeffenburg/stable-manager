@@ -1,6 +1,8 @@
 import {
   catalogue,
+  type InspectionReport,
   type IsoDate,
+  inspectionReport,
   lotsInRing,
   OCTOBER,
   type OctoberLot,
@@ -8,8 +10,15 @@ import {
   type PedigreeWords,
   pedigreeName,
   playerBoxesFree,
+  racingAge,
+  roundToStep,
+  type SaleBrief,
+  type SaleLot,
   saleDays,
+  toStep,
+  valueFromAbility,
   type World,
+  yearlingValue,
 } from "@stable/sim";
 
 /** The finder's price bands for the catalogue, on the low estimate. */
@@ -189,4 +198,37 @@ export function pedigreeLine(p: PedigreeWords): string {
 /** The pedigree's trip for the press card: "1m3f–1m5f?" */
 export function pedigreeTripWords(p: PedigreeWords): string {
   return `${p.tripWords}?`;
+}
+
+/** The stand-in's count: "Lucy: 4 of the 9 to come fit" or "Lucy: 14 fit, 3 of them on day one". */
+export function fitCountWords(
+  adviser: string,
+  brief: SaleBrief | null,
+  fits: number,
+  of: number,
+  dayOne?: number,
+): string {
+  if (!brief) return `${adviser} marks the lots that fit`;
+  if (fits === 0) return `${adviser}: nothing fits; loosen the brief?`;
+  if (dayOne !== undefined) return `${adviser}: ${fits} fit, ${dayOne} of them on day one`;
+  return `${adviser}: ${fits} of the ${of} fit`;
+}
+
+/** The trainer's look at a career-start lot: its ability now, priced as the lot is valued. */
+export function startReport(world: World, lot: SaleLot): InspectionReport {
+  const age = racingAge(lot.horse.dob, world.current_date);
+  return inspectionReport(world, lot.horse, {
+    basis: "ability",
+    price: (read) => roundToStep(valueFromAbility(read, age)),
+    estimateHigh: lot.estimate_high,
+  });
+}
+
+/** The trainer's look at an October yearling: its potential, priced as the trade would. */
+export function octoberReport(world: World, lot: OctoberLot): InspectionReport {
+  return inspectionReport(world, lot.horse, {
+    basis: "potential",
+    price: (read) => toStep(yearlingValue(read)),
+    estimateHigh: lot.estimate_high,
+  });
 }

@@ -1,6 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import {
+  briefFit,
   catalogue,
+  inspectionsAllowed,
+  inspectionsUsed,
+  lotFacts,
   lotsInRing,
   OCTOBER,
   type OctoberLot,
@@ -22,12 +26,16 @@ import {
   StatusTag,
   TAG,
 } from "../../components/sale/SaleParts";
+import { BriefPane, BriefSheet, Tag } from "../../components/sale/Shopping";
 import { formatMoney, formatShortDate } from "../../lib/format";
 import {
+  adviserName,
   boxesFreeForYearlings,
   estimateWords,
   filterLots,
+  fitCountWords,
   lotHeadlineOf,
+  octoberReport,
   PRICE_BANDS,
   pedigreeLine,
   type SaleFilters,
@@ -65,6 +73,9 @@ export default function SaleCatalogueScreen() {
   const stable = usePlayerStable();
   const shortlist = useWorldStore((s) => s.world?.player?.sale_shortlist ?? NO_STARS);
   const toggle = useWorldStore((s) => s.toggleShortlist);
+  const setBrief = useWorldStore((s) => s.setSaleBrief);
+  const [briefOpen, setBriefOpen] = useState(false);
+  const [fitsOnly, setFitsOnly] = useState(false);
   const year = world ? Number(world.current_date.slice(0, 4)) : 0;
   const lots = useMemo(() => (world ? catalogue(world, year) : []), [world, year]);
   const ring = useMemo(() => (world ? lotsInRing(world) : []), [world]);
@@ -87,6 +98,37 @@ export default function SaleCatalogueScreen() {
     [lots, filters, shortlist],
   );
   const starred = useMemo(() => new Set(shortlist), [shortlist]);
+  // The brief and the visits (DESIGN.md §11, parts 2 and 3).
+  const brief = world?.player?.sale_brief ?? null;
+  const inspected = world?.player?.sale_inspected ?? NO_STARS;
+  const fitIds = useMemo(
+    () =>
+      new Set(
+        world
+          ? lots
+              .filter((l) => !l.horse.sale)
+              .filter((l) => briefFit(brief, lotFacts(world.seed, l.horse, l.estimate_low)).fits)
+              .map((l) => l.horse.id)
+          : [],
+      ),
+    [world, lots, brief],
+  );
+  const seen = useMemo(() => new Set(inspected), [inspected]);
+  const under = useMemo(
+    () =>
+      new Set(
+        world
+          ? lots
+              .filter((l) => seen.has(l.horse.id) && octoberReport(world, l).underpriced)
+              .map((l) => l.horse.id)
+          : [],
+      ),
+    [world, lots, seen],
+  );
+  const listed = useMemo(
+    () => (fitsOnly ? shown.filter((l) => fitIds.has(l.horse.id)) : shown),
+    [fitsOnly, shown, fitIds],
+  );
   if (!world) return null;
   const set = (patch: Partial<SaleFilters>) => setFilters((f) => ({ ...f, ...patch }));
   const open = (l: OctoberLot) =>
@@ -137,6 +179,32 @@ export default function SaleCatalogueScreen() {
         </View>
       </Pane>
 
+      <BriefPane
+        brief={brief}
+        count={fitCountWords(
+          adviserName(world),
+          brief,
+          fitIds.size,
+          lots.length,
+          lots.filter((l) => l.book === 1 && fitIds.has(l.horse.id)).length,
+        )}
+        visits={`Visits: ${
+          inspectionsAllowed(world, "october") -
+          inspectionsUsed(
+            world,
+            lots.map((l) => l.horse.id),
+          )
+        } of ${inspectionsAllowed(world, "october")} left`}
+        onEdit={() => setBriefOpen(true)}
+      />
+      <BriefSheet
+        brief={brief}
+        visible={briefOpen}
+        adviser={adviserName(world)}
+        onSave={setBrief}
+        onClose={() => setBriefOpen(false)}
+      />
+
       <TabStrip
         items={[
           ...days.map((_, i) => ({ key: String(i + 1), label: `Day ${i + 1}` })),
@@ -173,6 +241,13 @@ export default function SaleCatalogueScreen() {
             onPress={() => set({ sex: s })}
           />
         ))}
+        {brief ? (
+          <OptionPill
+            label={`Fits our brief · ${fitIds.size}`}
+            selected={fitsOnly}
+            onPress={() => setFitsOnly((v) => !v)}
+          />
+        ) : null}
         <OptionPill
           label={filters.sire ? `By ${pedigreeName(filters.sire)} ✕` : "Any sire ›"}
           selected={filters.sire !== null}
@@ -190,7 +265,7 @@ export default function SaleCatalogueScreen() {
         ))}
       </View>
 
-      {shown.length === 0 ? (
+      {listed.length === 0 ? (
         <Pane padding={14}>
           <BodyText color={colors.muted}>
             {lots.length === 0
@@ -203,11 +278,11 @@ export default function SaleCatalogueScreen() {
       ) : (
         <Pane>
           <LotColumns star />
-          {shown.map((lot, i) => {
+          {listed.map((lot, i) => {
             const isStarred = starred.has(lot.horse.id);
             return (
               <View key={lot.horse.id}>
-                {filters.starred && (i === 0 || shown[i - 1]?.book !== lot.book) ? (
+                {filters.starred && (i === 0 || listed[i - 1]?.book !== lot.book) ? (
                   <LotBand label={`Day ${lot.book} · ${formatShortDate(lot.day)}`} />
                 ) : null}
                 <LotLine
@@ -227,7 +302,17 @@ export default function SaleCatalogueScreen() {
                     />
                   }
                   highlighted={ringIds.has(lot.horse.id)}
-                  last={i === shown.length - 1}
+                  tags={
+                    <>
+                      {fitIds.has(lot.horse.id) ? <Tag label="Fits" /> : null}
+                      {under.has(lot.horse.id) ? (
+                        <Tag label="Under-priced?" tone="good" />
+                      ) : seen.has(lot.horse.id) ? (
+                        <Tag label="Seen" tone="quiet" />
+                      ) : null}
+                    </>
+                  }
+                  last={i === listed.length - 1}
                   onPress={() => open(lot)}
                   accessory={
                     lot.horse.sale ? (
