@@ -7,9 +7,11 @@ import {
   distancesIn,
   filterRaces,
   groupByDate,
+  monthsIn,
   prizeBreakdown,
   raceTitle,
   shortTrackName,
+  shownMonth,
   tracksIn,
   upcomingRaces,
 } from "./races";
@@ -146,5 +148,24 @@ describe("exact filters", () => {
         fixtureId: fixture,
       }),
     ).toBe(4);
+  });
+});
+
+describe("the finder's months", () => {
+  const groups = groupByDate(all, world);
+  const months = monthsIn(groups);
+
+  it("lists each month the races cover once, in order", () => {
+    expect(months.length).toBeGreaterThan(1);
+    expect(months).toEqual([...new Set(groups.map((g) => g.date.slice(0, 7)))].sort());
+    expect(months[0]).toBe(groups[0]?.date.slice(0, 7));
+  });
+
+  it("shows the chosen month while it has races, else the first", () => {
+    const second = months[1] ?? null;
+    expect(shownMonth(months, second)).toBe(second);
+    expect(shownMonth(months, null)).toBe(months[0]);
+    expect(shownMonth(months, "1999-01")).toBe(months[0]);
+    expect(shownMonth([], "2026-11")).toBeNull();
   });
 });

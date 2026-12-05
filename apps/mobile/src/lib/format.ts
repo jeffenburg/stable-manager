@@ -33,6 +33,26 @@ export function formatShortDate(iso: string): string {
   return `${DAYS[isoWeekday(iso) - 1]} ${day} ${MONTHS[month - 1]}`;
 }
 
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
+
+/** "2026-11" → "November 2026" */
+export function formatMonthYear(month: string): string {
+  return `${MONTH_NAMES[Number(month.slice(5, 7)) - 1] ?? month} ${month.slice(0, 4)}`;
+}
+
 /** "23 Jun" */
 export function formatDayMonth(iso: string): string {
   const day = Number(iso.slice(8, 10));

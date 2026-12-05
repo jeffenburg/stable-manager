@@ -8,7 +8,9 @@ import {
   distancesIn,
   filterRaces,
   groupByDate,
+  monthsIn,
   type RaceFilters,
+  shownMonth,
   tracksIn,
   upcomingRaces,
 } from "../../lib/races";
@@ -29,6 +31,7 @@ import { PrivateSales } from "../market/PrivateSales";
 import { PlayerHeader } from "../PlayerHeader";
 import { EntriesList } from "./EntriesList";
 import { FilterSheet } from "./FilterSheet";
+import { MonthBar } from "./MonthBar";
 import { RaceList } from "./RaceList";
 import { SeasonView } from "./SeasonView";
 
@@ -79,6 +82,15 @@ export function RaceFinder({
   const distances = useMemo(() => distancesIn(all), [all]);
   const filtered = useMemo(() => filterRaces(all, filters), [all, filters]);
   const groups = useMemo(() => groupByDate(filtered, world ?? undefined), [filtered, world]);
+  // One month at a time (4 Dec 2026: scrolling a year of racing to November took ages).
+  const [chosenMonth, setChosenMonth] = useState<string | null>(null);
+  const months = useMemo(() => monthsIn(groups), [groups]);
+  const month = shownMonth(months, chosenMonth);
+  const monthGroups = useMemo(
+    () => (month ? groups.filter((g) => g.date.startsWith(month)) : groups),
+    [groups, month],
+  );
+  const showMonths = months.length > 1 && !filters.fixtureId;
 
   if (!world) return null;
   const horse = horseId ? horses.find((h) => h.id === horseId) : undefined;
@@ -143,6 +155,9 @@ export function RaceFinder({
       ) : (
         <TabStrip items={views} value={view} onChange={setView} align="left" />
       )}
+      {(view === "races" || horse) && showMonths && month ? (
+        <MonthBar months={months} month={month} onChange={setChosenMonth} />
+      ) : null}
       {filters.fixtureId ? (
         <Caption style={shadow.text}>
           One meeting · {filtered.length} races · clear it from Filter
@@ -154,7 +169,12 @@ export function RaceFinder({
   return (
     <Screen header={<PlayerHeader />} topInset={false} scroll={false}>
       {view === "races" || horse ? (
-        <RaceList groups={groups} header={header} goingTerms={goingTerms} />
+        <RaceList
+          key={month ?? "all"}
+          groups={showMonths ? monthGroups : groups}
+          header={header}
+          goingTerms={goingTerms}
+        />
       ) : view === "market" ? (
         <ScrollView contentContainerStyle={styles.marketScroll}>
           {header}

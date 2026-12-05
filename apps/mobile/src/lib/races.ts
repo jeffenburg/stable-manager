@@ -213,6 +213,22 @@ export interface DateGroup {
   meetings: MeetingGroup[];
 }
 
+/** The months ("2026-11") the groups cover, in order: the finder's month bar. */
+export function monthsIn(groups: readonly DateGroup[]): string[] {
+  const months: string[] = [];
+  for (const g of groups) {
+    const m = g.date.slice(0, 7);
+    if (months[months.length - 1] !== m) months.push(m);
+  }
+  return months;
+}
+
+/** The month to show: the chosen one while it still has races, else the first with any. */
+export function shownMonth(months: readonly string[], chosen: string | null): string | null {
+  if (chosen && months.includes(chosen)) return chosen;
+  return months[0] ?? null;
+}
+
 /** Races by date, then by meeting within the date, in the list's order. */
 export function groupByDate(list: readonly UpcomingRace[], world?: World): DateGroup[] {
   const goingByFixture = new Map(world?.fixtures.map((f) => [f.id, f.going]) ?? []);
