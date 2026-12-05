@@ -13,6 +13,7 @@ import {
   type InstructionPatch,
   isGameOver,
   lotInRing,
+  makeCrop,
   markMessageRead,
   type PlanMode,
   type Regime,
@@ -30,6 +31,7 @@ import {
   follow as simFollow,
   makeOffer as simMakeOffer,
   markAllRead as simMarkAllRead,
+  nameHorse as simNameHorse,
   setFee as simSetFee,
   setInstructions as simSetInstructions,
   setPlanMode as simSetPlanMode,
@@ -147,6 +149,8 @@ export interface WorldState {
   deleteCareer: (id: string) => Promise<void>;
   /** Close any open career without saving it, then delete every save (the dev screen). */
   deleteAllCareers: () => Promise<void>;
+  /** Dev: one unnamed yearling of the coming crop, ours, in the yard now (to try naming). */
+  devAddYearling: () => string | null;
   clearOpenError: () => void;
   /** Write now, outside the debounce (the dev screen's measurement). */
   saveNow: () => Promise<void>;
@@ -194,6 +198,8 @@ export interface WorldState {
   setInstructions: (entryId: string, patch: InstructionPatch) => void;
   /** Take one of our runners out, any time before the off. */
   withdraw: (entryId: string) => { ok: true } | { ok: false; reason: string };
+  /** Give one of our unnamed horses its name (DESIGN.md §11 "Naming"). */
+  nameHorse: (horseId: string, name: string) => { ok: true } | { ok: false; reason: string };
   /** Buy a horse from the private sales at its asking price (DESIGN.md §12). */
   buyHorse: (horseId: string) => { ok: true } | { ok: false; reason: string };
   /** The training fee per horse per day, within the band the yard's reputation allows. */
@@ -626,6 +632,31 @@ export const useWorldStore = create<WorldState>((set, get) => {
       await get().refreshCareers();
     },
 
+    devAddYearling: () => {
+      const { world } = get();
+      const playerId = world?.player_stable_id;
+      const stable = world?.stables.find((s) => s.id === playerId);
+      if (!world || !playerId || !stable) return null;
+      const year = Number(world.current_date.slice(0, 4));
+      // A whole crop is made on a copy; only one of it joins the world.
+      const made = makeCrop(world, year, world.current_date);
+      const one = made.horses.find((h) => h.unnamed && !world.horses.some((x) => x.id === h.id));
+      if (!one) return null;
+      commit({
+        ...world,
+        horses: [
+          ...world.horses,
+          {
+            ...one,
+            stable_id: playerId,
+            owner_id: stable.trainer_person,
+            crop_route: "homebred",
+          },
+        ],
+      });
+      return one.name;
+    },
+
     deleteAllCareers: async () => {
       // Close without saving: the save is about to go anyway.
       if (saveTimer) {
@@ -756,6 +787,17 @@ export const useWorldStore = create<WorldState>((set, get) => {
       if (!world) return { ok: false, reason: "no world" };
       const result = simWithdrawEntry(world, entryId);
       if (!result.ok) return result;
+      commit(result.world);
+      return { ok: true };
+    },
+
+    nameHorse: (horseId, name) => {
+      const { world } = get();
+      if (!world) return { ok: false, reason: "no world" };
+      const horse = world.horses.find((h) => h.id === horseId);
+      if (horse?.stable_id !== world.player_stable_id) return { ok: false, reason: "not ours" };
+      const result = simNameHorse(world, horseId, name);
+      if (result.problem) return { ok: false, reason: result.problem };
       commit(result.world);
       return { ok: true };
     },

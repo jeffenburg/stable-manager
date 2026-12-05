@@ -40,6 +40,8 @@ export default function DevScreen() {
   const world = useWorldStore((s) => s.world);
   const careerId = useWorldStore((s) => s.careerId);
   const deleteAllCareers = useWorldStore((s) => s.deleteAllCareers);
+  const devAddYearling = useWorldStore((s) => s.devAddYearling);
+  const [yearlingNote, setYearlingNote] = useState<string | null>(null);
   // Opened from the front door (no career, no navigator): Back closes it and the
   // screens that need the navigator are hidden.
   const fromFrontDoor = useWorldStore((s) => s.devOpen && s.world === null);
@@ -235,6 +237,26 @@ export default function DevScreen() {
           <Text style={styles.buttonLabel}>Chester 5f, 20 runners (with our runner)</Text>
         </Pressable>
       </View>
+
+      <Text style={styles.section}>Yearlings</Text>
+      <Text style={styles.body}>
+        Puts one unnamed yearling of the coming crop in our yard now, to try naming it from its page
+        (Yard).
+      </Text>
+      <View style={styles.row}>
+        <Pressable
+          accessibilityRole="button"
+          disabled={!world}
+          onPress={() => {
+            const name = devAddYearling();
+            setYearlingNote(name ? `Added: ${name}` : "No yearling added (no career open?)");
+          }}
+          style={({ pressed }) => [styles.button, (pressed || !world) && styles.buttonPressed]}
+        >
+          <Text style={styles.buttonLabel}>Add an unnamed yearling</Text>
+        </Pressable>
+      </View>
+      {yearlingNote ? <Text style={styles.body}>{yearlingNote}</Text> : null}
 
       <Text style={styles.section}>Saves</Text>
       <View style={styles.row}>

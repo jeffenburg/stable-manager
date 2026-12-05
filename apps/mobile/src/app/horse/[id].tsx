@@ -6,6 +6,7 @@ import {
   horseTypeCode,
   pressEstimate,
   racingAge,
+  readyDay,
   silksFor,
   TYPE_CODE_LABEL,
 } from "@stable/sim";
@@ -21,6 +22,7 @@ import {
   StaffTab,
   TrainingTab,
 } from "../../components/horse/HorseTabs";
+import { NameSheet } from "../../components/horse/NameSheet";
 import { BuySheet } from "../../components/market/BuySheet";
 import { OfferSheet } from "../../components/market/OfferSheet";
 import { FollowSheet } from "../../components/news/FollowSheet";
@@ -28,7 +30,7 @@ import { PlayerHeader } from "../../components/PlayerHeader";
 import { AimRow } from "../../components/racing/AimRow";
 import { RunnerRow } from "../../components/racing/RunnerRow";
 import { Silks } from "../../components/Silks";
-import { formatMoney } from "../../lib/format";
+import { formatMoney, formatShortDate } from "../../lib/format";
 import { flatMark, ownerName } from "../../lib/horse";
 import { markArrow, recentMarkChange } from "../../lib/marks";
 import { STATUS_LABEL } from "../../lib/perceived";
@@ -103,6 +105,7 @@ export default function HorseScreen() {
   const [buyOpen, setBuyOpen] = useState(false);
   const [followOpen, setFollowOpen] = useState(false);
   const [offerOpen, setOfferOpen] = useState(false);
+  const [nameOpen, setNameOpen] = useState(false);
   const pendingOffer = useWorldStore((s) =>
     s.world?.player?.offers.find((o) => o.horse_id === id && o.outcome === "pending"),
   );
@@ -142,7 +145,13 @@ export default function HorseScreen() {
       topInset={false}
       footer={
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-          {ours ? (
+          {ours && horse.unnamed ? (
+            <Button
+              label={`Name the ${horse.sex === "filly" ? "filly" : "colt"}`}
+              flex
+              onPress={() => setNameOpen(true)}
+            />
+          ) : ours && horse.status === "yearling" ? null : ours ? (
             <Button
               label="Find a race"
               flex
@@ -176,6 +185,9 @@ export default function HorseScreen() {
       }
     >
       <FollowSheet horse={horse} visible={followOpen} onClose={() => setFollowOpen(false)} />
+      {ours && horse.unnamed ? (
+        <NameSheet horse={horse} visible={nameOpen} onClose={() => setNameOpen(false)} />
+      ) : null}
       {!ours && !forSale ? (
         <OfferSheet
           horse={horse}
@@ -216,6 +228,18 @@ export default function HorseScreen() {
             {ownerName(world, horse)}
             {!ours && trainerStable ? ` · ${trainerStable.name}` : ""}
           </BodyText>
+          {horse.status === "yearling" ? (
+            <Caption color={colors.textSoft} style={shadow.text}>
+              {horse.stable_id
+                ? `Being broken in · cantering about ${formatShortDate(readyDay(horse))}`
+                : "With the breeder"}
+              {horse.unnamed ? " · not yet named" : ""}
+            </Caption>
+          ) : horse.unnamed ? (
+            <Caption color={colors.warn} style={shadow.text}>
+              Not yet named: it cannot run until it is
+            </Caption>
+          ) : null}
           <View style={styles.pills}>
             <Pill label={TYPE_CODE_LABEL[code]} color={typeColors[code]} />
             <Pill label={ours ? STATUS_LABEL[horse.status] : "Press view"} variant="glass" />
