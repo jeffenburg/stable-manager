@@ -616,8 +616,14 @@ function intentFor(r: RunnerSetup): number {
   }
 }
 
+/**
+ * The lane a stall starts in (4 Dec 2026): the stalls are fixed-width bays filled from the
+ * rail, one lane each, so a four-runner field starts in the four lanes nearest the rail rather
+ * than spread across the track; a field larger than the track's lanes is squeezed to fit.
+ */
 function slotFromDraw(draw: number, n: number): number {
-  return Math.round(normalisedDraw(draw, n) * (LATERAL_SLOTS - 1));
+  if (n <= LATERAL_SLOTS) return Math.max(0, Math.min(LATERAL_SLOTS - 1, draw - 1));
+  return Math.round(((draw - 1) / Math.max(1, n - 1)) * (LATERAL_SLOTS - 1));
 }
 
 /** The jockey's lateral instruction applied to the draw's slot. */

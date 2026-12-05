@@ -634,3 +634,11 @@ Harness: the same 1,313 races, the blend fitted with the softmax and the even sh
 | 1 | 1.604 | 40.4% / 39.8% | 31.5% (1.2%) | 12.2% | 5.4% |
 0.5 gives GB-like favourites and long shots priced honestly; more makes the market an oracle. The 200/1 limit (500/1 in
 a Group 1) holds what the softmax would price longer.
+
+## 2026-12-04 — the stalls are bays from the rail
+Constant: `racing/engine.ts` `slotFromDraw`: the draw spread across all sixteen lanes (stall k of n at lane
+round((k − 1) / (n − 1) × 15)) → one lane a stall from the rail (stall k at lane k − 1; a field over sixteen squeezed).
+Why: a four-runner race started its runners a quarter of the track apart; real stalls are fixed bays from the rail.
+Harness: `pnpm harness stats --seed 42` before → after: favourite (true ratings) 47.2% → 47.2%; 20/1-equivalent winners
+7.6% → 7.5%; 1m handicap margin 2.27 → 2.26 L; front-runners 5f 25.4% → 25.1%, 1m4f 12.6% → 12.8%; Chester draw effect
+5.3 → 4.4 lb (high draws in smaller fields no longer start wide).

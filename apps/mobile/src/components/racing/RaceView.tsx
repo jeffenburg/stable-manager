@@ -9,7 +9,7 @@ import {
   useMemo,
   useState,
 } from "react";
-import { StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import Animated, {
   cancelAnimation,
   Easing,
@@ -140,10 +140,9 @@ const LABOUR_FULL = 20;
 /** The field waits this far behind the stalls (furlongs) and walks in from there, spread a little. */
 const LOAD_F = 22 / PX_PER_FURLONG;
 const WAIT_SPREAD_F = 14 / PX_PER_FURLONG;
-/** The starting stalls: this wide at the start line, with this many bays drawn. */
+/** The starting stalls: this wide at the start line, and at most this tall. */
 const STALL_W = 26;
 const STALL_H = NEAR_RAIL_Y - FAR_RAIL_Y - 4;
-const STALL_BAYS = 7;
 const STALL_GREEN = "#1f4d2b";
 const STALL_GREEN_LIGHT = "#2f6b3c";
 
@@ -198,6 +197,26 @@ export const RaceView = memo(
     const cam = useSharedValue(Number.NaN);
     const scale = useSharedValue(startAtLine ? VIEW.zoomMax : 1);
     const shake = useSharedValue(0);
+    /**
+     * Ready once the scene has drawn its first frame (4 Dec 2026): until then a dark "Going in"
+     * panel covers the green, and the race clock waits so the going-in is not skipped.
+     */
+    const [ready, setReady] = useState(startAtLine);
+    const readySv = useSharedValue(startAtLine);
+    useEffect(() => {
+      if (ready || width <= 0) return;
+      let second = 0;
+      const first = requestAnimationFrame(() => {
+        second = requestAnimationFrame(() => {
+          readySv.value = true;
+          setReady(true);
+        });
+      });
+      return () => {
+        cancelAnimationFrame(first);
+        cancelAnimationFrame(second);
+      };
+    }, [ready, width, readySv]);
     /** The photo flash: 1 as the leader crosses the line in a tight finish, fading at once. */
     const flash = useSharedValue(0);
     /** The runner being pinged from the running order, and the ping's phase (1 → 0, three times). */
@@ -243,7 +262,7 @@ export const RaceView = memo(
     useFrameCallback((frame) => {
       const dt = (frame.timeSincePreviousFrame ?? 16) / 1000;
       const w = widthSv.value;
-      if (w <= 0) return;
+      if (w <= 0 || !readySv.value) return;
       // Race time. The ease-down past the line always plays out, paused or not. A tight
       // finish gets the photographer's flash as the leader crosses the line.
       let lead = leaderPosAt(t.value);
@@ -368,6 +387,8 @@ export const RaceView = memo(
                   scale={scale}
                   width={width}
                   t={t}
+                  runners={model.pos.length}
+                  sprites={showSprites}
                 />
               ))
             : null}
@@ -395,6 +416,12 @@ export const RaceView = memo(
           style={[StyleSheet.absoluteFill, styles.flash, flashStyle]}
           pointerEvents="none"
         />
+        {ready ? null : (
+          <View style={styles.loading} pointerEvents="none">
+            <ActivityIndicator color={colors.accent} />
+            <Label color={colors.textSoft}>Going in</Label>
+          </View>
+        )}
       </View>
     );
   }),
@@ -570,24 +597,46 @@ function TrackTexture({
  * The starting stalls at the start line: a gantry across the track with its bays, the
  * front gates swinging open at the Off.
  */
-function Stalls({ t }: { t: SharedValue<number> }) {
+function Stalls({
+  t,
+  runners,
+  sprites,
+}: {
+  t: SharedValue<number>;
+  /** The field: one bay a runner, from the rail (4 Dec 2026). */
+  runners: number;
+  sprites: boolean;
+}) {
   const gateStyle = useAnimatedStyle(() => ({
     opacity: t.value < 0 ? 1 : Math.max(0, 1 - t.value / 0.3),
     transform: [{ translateX: t.value < 0 ? 0 : Math.min(10, t.value * 40) }],
   }));
-  const bayH = STALL_H / STALL_BAYS;
-  const bays = Array.from({ length: STALL_BAYS }, (_, i) => i * bayH);
+  // One bay a runner, against the rail, each as deep as a lane; a field bigger than the
+  // track's lanes squeezes the bays to fill the width.
+  const top = sprites ? SPRITE_TOP : DISC_TOP;
+  const bottom = sprites ? SPRITE_BOTTOM : DISC_BOTTOM;
+  const lane = (bottom - top) / (LATERAL_SLOTS - 1);
+  const count = Math.max(1, runners);
+  const bayH = count <= LATERAL_SLOTS ? lane : STALL_H / count;
+  const height = Math.min(STALL_H, bayH * count + (sprites ? lane : 0));
+  const bays = Array.from({ length: count }, (_, i) => i * (height / count));
   return (
-    <View style={styles.stalls} pointerEvents="none">
+    <View style={[styles.stalls, { height }]} pointerEvents="none">
       {bays.map((top) => (
-        <View key={top} style={[styles.bay, { top, height: bayH }]}>
+        <View key={top} style={[styles.bay, { top, height: height / count }]}>
           <View style={styles.bayLower} />
         </View>
       ))}
       <View style={styles.stallRoof} />
       <Animated.View style={[styles.stallGate, gateStyle]}>
         {bays.map((top) => (
-          <View key={top} style={[styles.gateLower, { top: top + bayH / 2, height: bayH / 2 }]} />
+          <View
+            key={top}
+            style={[
+              styles.gateLower,
+              { top: top + height / count / 2, height: height / count / 2 },
+            ]}
+          />
         ))}
       </Animated.View>
     </View>
@@ -601,6 +650,8 @@ function FurlongMarker({
   scale,
   width,
   t,
+  runners,
+  sprites,
 }: {
   furlong: number;
   distance: number;
@@ -608,6 +659,8 @@ function FurlongMarker({
   scale: SharedValue<number>;
   width: number;
   t: SharedValue<number>;
+  runners: number;
+  sprites: boolean;
 }) {
   const isPost = Math.abs(furlong - distance) < 1e-9;
   const isStart = furlong === 0;
@@ -622,7 +675,7 @@ function FurlongMarker({
   return (
     <Animated.View style={[styles.marker, style]} pointerEvents="none">
       <View style={[styles.markerLine, isPost && styles.postLine, isStart && styles.startLine]} />
-      {isStart ? <Stalls t={t} /> : null}
+      {isStart ? <Stalls t={t} runners={runners} sprites={sprites} /> : null}
       {isPost ? (
         <View style={styles.winningPost}>
           <View style={styles.winningPostDisc}>
@@ -1007,6 +1060,17 @@ const styles = StyleSheet.create({
   },
   trackShade: { position: "absolute", top: 0, left: 0, right: 0, height: 56 },
   flash: { backgroundColor: "#ffffff" },
+  loading: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "#0f1a12",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
   rail: {
     position: "absolute",
     left: 0,
