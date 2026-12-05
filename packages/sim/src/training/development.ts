@@ -1,7 +1,7 @@
 import { overallAbility } from "../generate/ability";
-import type { Rng } from "../rng";
+import { createRng, type Rng } from "../rng";
 import type { Horse, IsoDate, Regime, TrueAttributes, World } from "../schema";
-import { isoWeekday, racingAge } from "../time/date";
+import { isoWeekday, yearsOld } from "../time/date";
 
 /**
  * Development and ageing (DESIGN.md §5, §6; built 3 Dec 2026, Phase 6.3). Once a week,
@@ -15,10 +15,19 @@ import { isoWeekday, racingAge } from "../time/date";
  */
 export const DEVELOPMENT = {
   weekday: 1,
-  /** Peak racing age by curve. */
-  peakAge: { early: 3, normal: 4.5, late: 5.5 } as const,
-  /** Decline begins this many years after the peak. */
-  declineAfterYears: 1.5,
+  /**
+   * The peak by curve, in years from foaling (4 Dec 2026, brief 6.4: the curve reads the
+   * fractional age, not the racing age, so nothing steps on 1 January). Growth tapers to
+   * nothing over the `rampYears` before it. The integer racing age had a normal horse growing
+   * to the end of the year it turned four, which is about 4¾ from foaling.
+   */
+  peakAge: { early: 3, normal: 4.75, late: 5.75 } as const,
+  /** Decline begins at this age in years from foaling and phases in over `rampYears`. */
+  declineFrom: { early: 4.75, normal: 5.75, late: 6.75 } as const,
+  rampYears: 0.5,
+  /** The two-year-old's fast, noisy growth gives way to the older horse's between these ages. */
+  youngUntil: 2.5,
+  olderFrom: 3,
   /** Weekly growth as a share of the gap between ability and potential. */
   growthShareTwo: 0.035,
   growthShare: 0.018,
@@ -33,7 +42,55 @@ export const DEVELOPMENT = {
   tripDriftPerWeek: 0.02,
   /** Training may carry ability this far past potential and no further. */
   pullHeadroom: 3,
+  /**
+   * Soundness lost each week past the peak, per year past it up to `soundnessDriftYears`
+   * (brief 6.4): nothing at the peak, about one point over the next year, three over the one
+   * after, then about three a year; a normal horse is some six points down at eight, so old
+   * horses break down more by the normal injury roll.
+   */
+  soundnessDrift: 0.02,
+  soundnessDriftYears: 3,
+  /**
+   * Training on (4 Dec 2026, the user: "some amazing 2yos don't train on, some average ones
+   * become stars, some unraced 2yos become stars"; and "a star three-year-old is highly
+   * unlikely to have been a 60 rater, it's relative"). Over the winter from two to three each
+   * horse's potential is re-drawn against the crop: in standard units of the two-year-olds'
+   * potential (`centre`, `spread`), the new standing keeps `keep` of the old and adds its own
+   * hidden draw from `${seed}/train-on:${id}`, so the crop's spread is unchanged (no ratings
+   * inflation) while its order is not. The best two-year-olds stay best about half the time; a
+   * good one that was not the best has a real chance to become one; a moderate one almost none.
+   * The move lands evenly across the window on the performance attributes and the potential
+   * together. Precocious types lean to not training on (`skew`), late types to improving.
+   */
+  trainOn: {
+    from: 2.6,
+    to: 3.4,
+    centre: 54.4,
+    spread: 8,
+    keep: 0.8,
+    skew: { early: -0.3, normal: 0, late: 0.25 },
+  },
+  /** On 1 January the yard's bands on a horse past its peak widen by this much, to the cap. */
+  newYearWiden: 1.5,
+  newYearWidenCap: 12,
 } as const;
+
+/** Where a curve is at a fractional age: growth share, noise, decline and years past the peak. */
+export function curveAt(
+  curve: keyof typeof DEVELOPMENT.peakAge,
+  age: number,
+): { growthShare: number; noiseSd: number; decline: number; yearsPastPeak: number } {
+  const d = DEVELOPMENT;
+  const peak = d.peakAge[curve];
+  const youth = clamp((d.olderFrom - age) / (d.olderFrom - d.youngUntil), 0, 1);
+  const growing = clamp((peak - age) / d.rampYears, 0, 1);
+  return {
+    growthShare: (d.growthShare + (d.growthShareTwo - d.growthShare) * youth) * growing,
+    noiseSd: (d.noiseSd + (d.noiseSdTwo - d.noiseSd) * youth) * growing,
+    decline: clamp((age - d.declineFrom[curve]) / d.rampYears, 0, 1),
+    yearsPastPeak: Math.max(0, age - peak),
+  };
+}
 
 /** The long-term pull of each regime: attribute gains per week, before the headroom cap. */
 export const PULL: Record<
@@ -91,13 +148,44 @@ export function pullOf(
 }
 
 /**
- * One horse's week of development. `age` is its racing age; `regime` what it is on;
- * `rng` the horse's own fork, used only for the young horse's noise.
+ * A horse's whole train-on, in ability points over its two-to-three winter
+ * (`DEVELOPMENT.trainOn`), read at `age` in the window. The potential before the window is
+ * recovered from today's (the move so far is the elapsed share of the whole, and only this
+ * moves potential), so the answer is the same every week and nothing compounds.
  */
-export function developHorse(horse: Horse, age: number, regime: Regime, rng: Rng): TrueAttributes {
+export function trainOnOf(seed: string, horse: Horse, age: number): number {
+  const t = DEVELOPMENT.trainOn;
+  const a = horse.true_attributes;
+  const draw = createRng(`${seed}/train-on:${horse.id}`).normal(t.skew[a.development_curve], 1);
+  const fresh = Math.sqrt(1 - t.keep ** 2);
+  const elapsed = clamp((age - t.from) / (t.to - t.from), 0, 1);
+  // potential = before + elapsed × move, move = (keep − 1)(before − centre) + spread × fresh × draw.
+  const before =
+    (a.potential - t.centre - elapsed * t.spread * fresh * draw) / (1 + elapsed * (t.keep - 1));
+  return (t.keep - 1) * before + t.spread * fresh * draw;
+}
+
+/** The share of a horse's train-on that lands in one week at this age: even across the window. */
+export function trainOnShare(age: number): number {
+  const t = DEVELOPMENT.trainOn;
+  return age >= t.from && age < t.to ? 1 / (52 * (t.to - t.from)) : 0;
+}
+
+/**
+ * One horse's week of development. `age` is its age in years from foaling, fractional
+ * (`yearsOld`); `regime` what it is on; `rng` the horse's own fork, used only for the
+ * growing horse's noise; `trainOn` its hidden two-to-three shift (`trainOnOf`).
+ */
+export function developHorse(
+  horse: Horse,
+  age: number,
+  regime: Regime,
+  rng: Rng,
+  trainOn = 0,
+): TrueAttributes {
   const a = horse.true_attributes;
   const d = DEVELOPMENT;
-  const peak = d.peakAge[a.development_curve];
+  const at = curveAt(a.development_curve, age);
   const ability = overallAbility(a);
   let speed = a.speed;
   let stamina = a.stamina;
@@ -108,34 +196,48 @@ export function developHorse(horse: Horse, age: number, regime: Regime, rng: Rng
   let temperament = a.temperament;
   let optimal_trip = a.optimal_trip;
 
-  if (age < peak) {
+  let soundness = a.soundness;
+  if (at.growthShare > 0) {
     // Growth: close a share of the gap to potential, spread over the performance attributes.
     const gap = a.potential - ability;
     if (gap > 0) {
-      const share = age <= 2 ? d.growthShareTwo : d.growthShare;
-      const step = gap * share;
+      const step = gap * at.growthShare;
       speed += step;
       stamina += step;
       acceleration += step;
       cruising += step;
       courage += step * 0.5;
     }
-    const sd = age <= 2 ? d.noiseSdTwo : d.noiseSd;
-    speed += rng.normal(0, sd);
-    stamina += rng.normal(0, sd);
-    acceleration += rng.normal(0, sd);
-    cruising += rng.normal(0, sd);
-  } else if (age >= peak + d.declineAfterYears) {
+    speed += rng.normal(0, at.noiseSd);
+    stamina += rng.normal(0, at.noiseSd);
+    acceleration += rng.normal(0, at.noiseSd);
+    cruising += rng.normal(0, at.noiseSd);
+  }
+  if (at.decline > 0) {
     const unsound = a.soundness < 60 ? 1 + (d.declineUnsound * (60 - a.soundness)) / 60 : 1;
-    const drop = d.declinePerWeek * unsound;
+    const drop = d.declinePerWeek * unsound * at.decline;
     speed -= drop;
     acceleration -= drop;
     stamina -= drop / 2;
     cruising -= drop / 2;
   }
+  // Two to three: this week's share of the horse's train-on, potential with it, so the gap
+  // growth closes is unchanged and the horse simply becomes a better or a lesser one.
+  let potential = a.potential;
+  const shift = trainOn * trainOnShare(age);
+  if (shift !== 0) {
+    speed += shift;
+    stamina += shift;
+    acceleration += shift;
+    cruising += shift;
+    potential += shift;
+  }
 
-  // Trip drift: most horses stay a little further as they mature.
-  if (age >= 2 && age <= 4 && (hash(horse.id) & 7) < 5) {
+  // Past the peak the legs go a little each week, more each year (brief 6.4).
+  soundness -= d.soundnessDrift * Math.min(at.yearsPastPeak, d.soundnessDriftYears);
+
+  // Trip drift: most horses stay a little further as they mature (two to four, racing age).
+  if (age >= 1.75 && age < 4.75 && (hash(horse.id) & 7) < 5) {
     optimal_trip = Math.min(optimal_trip + d.tripDriftPerWeek, 22);
   }
 
@@ -160,8 +262,42 @@ export function developHorse(horse: Horse, age: number, regime: Regime, rng: Rng
     courage: round2(clamp(courage, 1, 100)),
     gate: round2(clamp(gate, 1, 100)),
     temperament: round2(clamp(temperament, 1, 100)),
+    soundness: round2(clamp(soundness, 1, 100)),
+    potential: round2(clamp(potential, 1, 100)),
     optimal_trip: round2(clamp(optimal_trip, 5, 22)),
   };
+}
+
+/** The performance bands that widen on a horse past its peak each January. */
+const WIDEN = ["speed", "stamina", "acceleration", "cruising"] as const;
+
+/**
+ * 1 January (DESIGN.md §5 "Ageing", brief 6.4): the yard's estimates are not reset, but for a
+ * horse past its peak its performance bands widen a little ("not sure he's the horse he was"),
+ * so a decline has to show itself again in work and races. No draw; any other day, unchanged.
+ */
+export function newYearAgeing(world: World, date: IsoDate): World {
+  if (!date.endsWith("-01-01")) return world;
+  const d = DEVELOPMENT;
+  let changed = false;
+  const horses = world.horses.map((horse) => {
+    if (horse.status === "retired") return horse;
+    const peak = d.peakAge[horse.true_attributes.development_curve];
+    if (yearsOld(horse.dob, date) < peak) return horse;
+    const p = horse.perceived_attributes;
+    const next = { ...p };
+    let widened = false;
+    for (const k of WIDEN) {
+      const e = p[k];
+      if (e.sd >= d.newYearWidenCap) continue;
+      next[k] = { mean: e.mean, sd: round2(Math.min(d.newYearWidenCap, e.sd + d.newYearWiden)) };
+      widened = true;
+    }
+    if (!widened) return horse;
+    changed = true;
+    return { ...horse, perceived_attributes: next };
+  });
+  return changed ? { ...world, horses } : world;
 }
 
 /**
@@ -178,10 +314,11 @@ export function developWorld(
   const horses = world.horses.map((horse) => {
     if (horse.status === "retired") return horse;
     n++;
-    const age = racingAge(horse.dob, date);
+    const age = yearsOld(horse.dob, date);
+    const trainOn = trainOnShare(age) > 0 ? trainOnOf(world.seed, horse, age) : 0;
     return {
       ...horse,
-      true_attributes: developHorse(horse, age, regimeFor(horse), rng.fork(horse.id)),
+      true_attributes: developHorse(horse, age, regimeFor(horse), rng.fork(horse.id), trainOn),
     };
   });
   return { world: { ...world, horses }, event: { type: "development", date, horses: n } };

@@ -93,6 +93,14 @@ export function compareIsoDates(a: IsoDate, b: IsoDate): number {
 }
 
 /**
+ * Age in years from foaling, fractional: what development reads (DESIGN.md §5 "Ageing"), so a
+ * horse's curve has no step on 1 January the way the racing age does.
+ */
+export function yearsOld(dob: IsoDate, onDate: IsoDate): number {
+  return daysBetween(dob, onDate) / 365.25;
+}
+
+/**
  * Racing age: flat horses age on 1 January, so it is the difference in
  * calendar years between the date of birth and the date in question.
  */

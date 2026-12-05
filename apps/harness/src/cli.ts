@@ -10,6 +10,7 @@ import {
   tickDay,
   type World,
 } from "@stable/sim";
+import { formatAgeing, runAgeing } from "./ageing";
 import { dbRoundtrip } from "./db-roundtrip";
 import { formatEcon, runEcon } from "./econ";
 import { loadEnv, requireEnv } from "./env";
@@ -41,6 +42,7 @@ Commands:
   econ            AI-piloted player on the naive and sensible policies: survival and median balance by month
   tick            Run the day tick for N days: entries close, fields form, runners declared, races run
   handicap        Tick a world through N seasons: do official ratings track true ability without inflating? (exit 2 if not)
+  ageing          Development alone over N years (--seasons, default 6): ability and soundness by age, the 1 January step, each curve's peak
   db:roundtrip    Write a world to Postgres, read it back, compare, delete
 
 Options:
@@ -127,12 +129,27 @@ async function main(argv: string[]): Promise<number> {
       return tick(values);
     case "handicap":
       return handicap(values);
+    case "ageing":
+      return ageing(values);
     case "db:roundtrip":
       return roundtrip(values);
     default:
       process.stderr.write(`Unknown command "${command}"\n\n${USAGE}`);
       return 1;
   }
+}
+
+/** The ageing check (DESIGN.md §5 "Ageing"): development alone over N years, one population ageing. */
+function ageing(values: Values): number {
+  const years = values.seasons !== undefined ? parseCount(values.seasons, "--seasons") : 6;
+  const seed = values.seed ?? "42";
+  const t0 = performance.now();
+  process.stdout.write(`ageing: seed "${seed}", ${years} year(s), development only
+`);
+  process.stdout.write(formatAgeing(runAgeing(seed, years)));
+  process.stdout.write(`(${((performance.now() - t0) / 1000).toFixed(1)} s)
+`);
+  return 0;
 }
 
 /** The handicapper check (DESIGN.md §7, §17): the gap between ratings and true ability by season. */

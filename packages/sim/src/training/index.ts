@@ -8,14 +8,18 @@ export {
   suggestTarget,
 } from "./aftermath";
 export {
+  curveAt,
   DEVELOPMENT,
   type DevelopmentEvent,
   developHorse,
   developWorld,
   GALLOP_PULL,
   isDevelopmentDay,
+  newYearAgeing,
   PULL,
   pullOf,
+  trainOnOf,
+  trainOnShare,
 } from "./development";
 export {
   currentInjury,

@@ -24,7 +24,7 @@ import type { IsoDate, World } from "../schema";
 import { archiveIfDue, rollIfDue } from "../season/roll";
 import { addDays } from "../time/date";
 import { raceAftermath } from "../training/aftermath";
-import { developWorld, isDevelopmentDay } from "../training/development";
+import { developWorld, isDevelopmentDay, newYearAgeing } from "../training/development";
 import { applyTraining, regimeFor, regimeIndex } from "../training/regimes";
 import { targetsDay } from "../training/target";
 
@@ -137,6 +137,10 @@ export function tickDay(world: World): DayTick {
   for (const race of due) {
     if (fixtureDate.get(race.fixture_id) !== date) runDue(race);
   }
+
+  // 1 January: every horse is a year older (from its foaling date, nothing to do), and the
+  // yard grows less sure of the ones past their peak (DESIGN.md §5 "Ageing").
+  w = newYearAgeing(w, date);
 
   // Training: every horse not racing in this tick does its regime's day.
   // Monday: a week of development for every horse, ours included (DESIGN.md §5), on the

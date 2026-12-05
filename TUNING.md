@@ -653,3 +653,21 @@ Harness: seed 42 from 27 April 2026 to 28 February 2027 (one world, the tick): r
 November 405, December 414, January 402, February 363; mean field 8.4–8.7 all year; races void or abandoned 0–10 a month;
 next year's calendar made on 1 October. Runtime 223 s for the ten months, about 270 s a year: over the brief's two-minute
 gate, to be worked at in the harness step.
+
+## 2026-12-04 — ageing across the years, and training on (brief 6.4 step 2)
+Constants: `training/development.ts` `DEVELOPMENT`: the curve reads years from foaling (`yearsOld`), not the racing age;
+`peakAge` early 3, normal 4.5 → 4.75, late 5.5 → 5.75 with growth tapering over `rampYears` 0.5; `declineAfterYears` 1.5 →
+`declineFrom` early 4.75, normal 5.75, late 6.75, phasing in over 0.5; the two-year-old share and noise blend into the older
+horse's between `youngUntil` 2.5 and `olderFrom` 3. New: `soundnessDrift` 0.02 a week per year past the peak, to
+`soundnessDriftYears` 3 (0.05 uncapped was tried first: a ten-year-old 27 points down); `newYearWiden` 1.5 to
+`newYearWidenCap` 12; `trainOn` from 2.6 to 3.4, centre 54.4, spread 8, keep 0.8, skew early −0.3, normal 0, late +0.25 (a raw
+spread of 5, 7 and 9 ability points and a spread relative to the horse's class were tried first: both widened the crop, the
+best three-year-old 79 to 94 in ability).
+Why: brief 6.4 §1 (no step on 1 January, soundness drift and wider bands past the peak), and the user on the two-to-three step.
+Harness `pnpm harness ageing` (seed 42, development only, six years): weekly mean ability change either side of the cohort's
+third 1 January 0.052 · 0.016 · 0.017 before, 0.036 · 0.033 · 0.034 after. Two to three (1 Nov at two against 1 Sep at
+three): rank r 0.96 → 0.76 (seed 7: 0.78); a top-tenth two-year-old still top 85.3% → 61.3% (seed 7: 54.5%), in the bottom
+half 0.0% → 1.3% (3.9%); a middle one top at three 0.3% → 3.0% (3.7%); a bottom-half one 0.0% → 0.3% (0.8%); the crop's
+ability at three 51.2 ± 7.8, best 75.7 → 51.4 ± 7.6, best 75.2. Mean ability by age on 1 January 2028: 4yo 52.3 → 51.9,
+5yo 52.6 → 52.3, 6yo 52.3 → 52.1, 7yo 50.2 → 50.5. Mean soundness at eight on 1 January 2032 57.7 → 51.2. Each curve's
+cohort is highest at five (early, holding from three), six (normal) and seven (late) as before.
