@@ -68,6 +68,17 @@ export const DEVELOPMENT = {
     centre: 54.4,
     spread: 8,
     keep: 0.8,
+    /**
+     * Class is permanent (the user, same day: "an absolute star two-year-old can be the best
+     * three-year-old still"): the pull toward the centre fades for the best, from `classFrom`
+     * standard units above it to nothing at `classFull`. A star still takes its own draw, all
+     * of a downward one (it may not train on) and `starLift` of an upward one, so the best can
+     * stay the best without the top of the crop climbing.
+     */
+    classFrom: 1.5,
+    classFull: 3,
+    /** How much of an upward draw a star (no pull left) still takes; between, it blends. */
+    starLift: 0.3,
     skew: { early: -0.3, normal: 0, late: 0.25 },
   },
   /** On 1 January the yard's bands on a horse past its peak widen by this much, to the cap. */
@@ -157,12 +168,23 @@ export function trainOnOf(seed: string, horse: Horse, age: number): number {
   const t = DEVELOPMENT.trainOn;
   const a = horse.true_attributes;
   const draw = createRng(`${seed}/train-on:${horse.id}`).normal(t.skew[a.development_curve], 1);
-  const fresh = Math.sqrt(1 - t.keep ** 2);
+  const fresh = t.spread * Math.sqrt(1 - t.keep ** 2) * draw;
   const elapsed = clamp((age - t.from) / (t.to - t.from), 0, 1);
-  // potential = before + elapsed × move, move = (keep − 1)(before − centre) + spread × fresh × draw.
-  const before =
-    (a.potential - t.centre - elapsed * t.spread * fresh * draw) / (1 + elapsed * (t.keep - 1));
-  return (t.keep - 1) * before + t.spread * fresh * draw;
+  // The whole move from the potential before the window: a pull toward the centre, fading for
+  // the best, and the horse's own draw.
+  const move = (before: number) => {
+    const z = (before - t.centre) / t.spread;
+    const fade = 1 - clamp((z - t.classFrom) / (t.classFull - t.classFrom), 0, 1);
+    // A star keeps its class but does not rocket further: its upward draw is damped as the
+    // pull fades; a downward one (not training on) lands in full.
+    const own = fresh > 0 ? fresh * (t.starLift + (1 - t.starLift) * fade) : fresh;
+    return -(1 - t.keep) * fade * (before - t.centre) + own;
+  };
+  // Today's potential is the one before plus the elapsed share of the move: solve back for it
+  // (the move changes slowly with the potential, so a few steps settle it).
+  let before = a.potential;
+  for (let i = 0; i < 20; i++) before = a.potential - elapsed * move(before);
+  return move(before);
 }
 
 /** The share of a horse's train-on that lands in one week at this age: even across the window. */

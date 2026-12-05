@@ -256,7 +256,16 @@ describe("ageing across the years (brief 6.4)", () => {
   });
 
   it("the tick widens them on 1 January", () => {
-    const w: World = { ...start, current_date: "2026-12-31" };
+    // Only the fixtures from the day on, so the tick has no year of races to catch up.
+    const fixtures = start.fixtures.filter((f) => f.date >= "2026-12-31");
+    const ids = new Set(fixtures.map((f) => f.id));
+    const w: World = {
+      ...start,
+      current_date: "2026-12-31",
+      fixtures,
+      races: start.races.filter((r) => ids.has(r.fixture_id)),
+      entries: [],
+    };
     const next = tickDay(w).world;
     expect(next.current_date).toBe("2027-01-01");
     const widened = next.horses.filter(
@@ -340,5 +349,27 @@ describe("training on, two to three (4 Dec 2026)", () => {
       expect(trainOnOf(start.seed, moved, t.from + e * (t.to - t.from))).toBeCloseTo(whole, 6);
     }
     expect(trainOnOf(start.seed, h, t.from)).toBe(whole);
+  });
+});
+
+describe("class is permanent (4 Dec 2026)", () => {
+  const t = DEVELOPMENT.trainOn;
+  const twos = start.horses.filter((h) => racingAge(h.dob, start.current_date) === 2);
+
+  it("does not pull a star back to the crop, and damps its rise, while a fall lands in full", () => {
+    const star = t.centre + 3.5 * t.spread;
+    const moves = twos.map((h) =>
+      trainOnOf(
+        start.seed,
+        { ...h, true_attributes: { ...h.true_attributes, potential: star } },
+        t.from,
+      ),
+    );
+    const mean = moves.reduce((a, b) => a + b, 0) / moves.length;
+    // Without the fade the pull alone would take (1 − keep) × 3.5 spreads off: about 5.6.
+    expect(mean).toBeGreaterThan(-3);
+    const fresh = t.spread * Math.sqrt(1 - t.keep ** 2);
+    expect(Math.max(...moves)).toBeLessThan(t.starLift * fresh * 3.5);
+    expect(Math.min(...moves)).toBeLessThan(-fresh * 1.5);
   });
 });

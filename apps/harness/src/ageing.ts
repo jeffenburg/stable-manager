@@ -39,6 +39,9 @@ export interface AgeingReport {
     bottomHalfToTop: number;
     middleToTop: number;
     topToBottomHalf: number;
+    /** The best 2% at two still in the best tenth at three; the best two-year-old still the best. */
+    starsStayTop: number;
+    bestAtThree: number;
     /** The cohort's ability, mean and spread, at two and at three: the reshuffle must not widen it. */
     two: { mean: number; sd: number; potentialMean: number };
     three: { mean: number; sd: number; best: number };
@@ -182,6 +185,11 @@ function reshuffle(two: Map<string, number>, three: Map<string, number>, potenti
       (id) => top(r2, id),
       (id) => bottomHalf(r3, id),
     ),
+    starsStayTop: share(
+      (id) => (r2.get(id) ?? 1) < 0.02,
+      (id) => top(r3, id),
+    ),
+    bestAtThree: Math.round((r3.get(ids.find((id) => r2.get(id) === 0) ?? "") ?? 1) * (n - 1)) + 1,
     two: { ...stats([...two.values()]), potentialMean },
     three: { ...stats([...three.values()]), best: Math.max(...three.values()) },
   };
@@ -192,7 +200,7 @@ function reshuffleLines(r: AgeingReport): string[] {
   if (!x) return [];
   const pc = (v: number) => `${(v * 100).toFixed(1)}%`;
   return [
-    `  two to three (${x.n} horses, 1 Nov at two against 1 Sep at three): rank r ${x.rankCorrelation.toFixed(2)}; a top-tenth 2yo still top ${pc(x.topStayTop)}, in the bottom half ${pc(x.topToBottomHalf)}; a middle 2yo top at three ${pc(x.middleToTop)}; a bottom-half 2yo top at three ${pc(x.bottomHalfToTop)}`,
+    `  two to three (${x.n} horses, 1 Nov at two against 1 Sep at three): rank r ${x.rankCorrelation.toFixed(2)}; a top-tenth 2yo still top ${pc(x.topStayTop)}, in the bottom half ${pc(x.topToBottomHalf)}; a middle 2yo top at three ${pc(x.middleToTop)}; a bottom-half 2yo top at three ${pc(x.bottomHalfToTop)}; the best 2% at two in the best tenth at three ${pc(x.starsStayTop)}; the best two-year-old is number ${x.bestAtThree} at three`,
     `    ability at two ${x.two.mean.toFixed(1)} ± ${x.two.sd.toFixed(1)} (potential ${x.two.potentialMean.toFixed(1)}), at three ${x.three.mean.toFixed(1)} ± ${x.three.sd.toFixed(1)}, best ${x.three.best.toFixed(1)}`,
   ];
 }

@@ -663,11 +663,18 @@ horse's between `youngUntil` 2.5 and `olderFrom` 3. New: `soundnessDrift` 0.02 a
 `newYearWidenCap` 12; `trainOn` from 2.6 to 3.4, centre 54.4, spread 8, keep 0.8, skew early −0.3, normal 0, late +0.25 (a raw
 spread of 5, 7 and 9 ability points and a spread relative to the horse's class were tried first: both widened the crop, the
 best three-year-old 79 to 94 in ability).
+Then `classFrom` 1.5, `classFull` 3 (the pull fades for the best) and `starLift` 0.3 (a star's upward draw, damped), after the
+user's "an absolute star two-year-old can be the best three-year-old still": with keep 0.8 alone the best two-year-old was
+the best three-year-old in none of eight seeds (55th, 11th, 2nd, 7th, 3rd, 8th, 2nd, 4th; with no reshuffle at all it was
+first in five); with the fade alone, first in two but the best three-year-old up about three points (to 81 on seed 5); with
+both, first in three of eight (34th, 4th, 6th, 2nd, 1st, 4th, 1st, 1st on seeds 42, 7, 99, 3, 11, 5, 21, 64) and the best
+three-year-old 72.9–79.1 (no reshuffle 73.6–77.7 on the same seeds' crops).
 Why: brief 6.4 §1 (no step on 1 January, soundness drift and wider bands past the peak), and the user on the two-to-three step.
 Harness `pnpm harness ageing` (seed 42, development only, six years): weekly mean ability change either side of the cohort's
 third 1 January 0.052 · 0.016 · 0.017 before, 0.036 · 0.033 · 0.034 after. Two to three (1 Nov at two against 1 Sep at
 three): rank r 0.96 → 0.76 (seed 7: 0.78); a top-tenth two-year-old still top 85.3% → 61.3% (seed 7: 54.5%), in the bottom
 half 0.0% → 1.3% (3.9%); a middle one top at three 0.3% → 3.0% (3.7%); a bottom-half one 0.0% → 0.3% (0.8%); the crop's
-ability at three 51.2 ± 7.8, best 75.7 → 51.4 ± 7.6, best 75.2. Mean ability by age on 1 January 2028: 4yo 52.3 → 51.9,
+ability at three 51.2 ± 7.8, best 75.7 → 51.4 ± 7.6, best 75.2 (with the class fade 51.4 ± 7.7, best 75.5; the best 2% at
+two still in the best tenth at three 93.3%). Mean ability by age on 1 January 2028: 4yo 52.3 → 51.9,
 5yo 52.6 → 52.3, 6yo 52.3 → 52.1, 7yo 50.2 → 50.5. Mean soundness at eight on 1 January 2032 57.7 → 51.2. Each curve's
 cohort is highest at five (early, holding from three), six (normal) and seven (late) as before.
