@@ -37,6 +37,7 @@ export function SaleTitle({
   tags,
   onBack,
   backLabel = "Back",
+  right,
 }: {
   kicker: string;
   title: string;
@@ -44,6 +45,8 @@ export function SaleTitle({
   tags?: readonly string[];
   onBack: () => void;
   backLabel?: string;
+  /** Beside the title (the career-start catalogue's Leave). */
+  right?: ReactNode;
 }) {
   // A title alone sits level with the chevron; a lot's title block hangs from the top.
   const full = !!subtitle || (tags?.length ?? 0) > 0;
@@ -100,6 +103,7 @@ export function SaleTitle({
           </View>
         ) : null}
       </View>
+      {right ? <View style={styles.right}>{right}</View> : null}
     </View>
   );
 }
@@ -440,6 +444,7 @@ const styles = StyleSheet.create({
   },
   titleBlock: { flex: 1, minWidth: 0 },
   titleGap: { gap: 4 },
+  right: { alignSelf: "center" },
   tags: { flexDirection: "row", gap: 6, marginTop: 4 },
   tag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4, overflow: "hidden" },
   columns: {

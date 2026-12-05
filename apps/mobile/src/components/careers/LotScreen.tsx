@@ -57,6 +57,10 @@ export function LotScreen({ lot, onBack }: { lot: SaleLot; onBack: () => void })
 
   if (!start || !world) return null;
   const { sale } = start;
+  // The lot as it stands now (the catalogue handed over a snapshot).
+  const current = sale.lots.find((l) => l.number === lot.number) ?? lot;
+  const inRing = current.status === "in_the_ring";
+  const before = sale.lots.find((l) => l.number === lot.number - 1);
   const date = world.current_date;
   const budgetLeft =
     sale.budget - sale.lots.reduce((n, l) => n + (l.status === "bought" ? (l.price ?? 0) : 0), 0);
@@ -74,7 +78,7 @@ export function LotScreen({ lot, onBack }: { lot: SaleLot; onBack: () => void })
   return (
     <Screen>
       <SaleTitle
-        kicker={`Lot ${lot.number} · ${round ? roundWord(round) : "in the ring"}`}
+        kicker={`Lot ${lot.number} · ${round ? roundWord(round) : statusWord(current)}`}
         title={lotTitle(lot)}
         subtitle={lotSubtitle(lot, date)}
         tags={[
@@ -100,7 +104,19 @@ export function LotScreen({ lot, onBack }: { lot: SaleLot; onBack: () => void })
 
       {view ? <AdviserQuote words={view.words} adviser={adviser} /> : null}
 
-      {round ? (
+      {!round && !inRing ? (
+        current.status === "to_come" ? (
+          <HammerPane
+            label="To come"
+            headline={before ? `In the ring after lot ${before.number}` : "In the ring next"}
+            caption="Pass or bid on the lots before it from the catalogue; it comes up in turn."
+            button={{ label: "Back to the catalogue", onPress: onBack }}
+            bottom={Math.max(insets.bottom, 8)}
+          />
+        ) : (
+          <SettledResult lot={current} onDone={onBack} bottom={Math.max(insets.bottom, 8)} />
+        )
+      ) : round ? (
         <RoundResult
           round={round}
           lot={lot}
@@ -127,7 +143,7 @@ export function LotScreen({ lot, onBack }: { lot: SaleLot; onBack: () => void })
         />
       )}
 
-      {!round ? (
+      {!round && inRing ? (
         <Caption align="center" color={colors.faint} style={{ paddingBottom: insets.bottom + 8 }}>
           If you win, he carries your silks from today.
         </Caption>
@@ -138,6 +154,57 @@ export function LotScreen({ lot, onBack }: { lot: SaleLot; onBack: () => void })
 
 function capital(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function statusWord(lot: SaleLot): string {
+  switch (lot.status) {
+    case "in_the_ring":
+      return "in the ring";
+    case "to_come":
+      return "to come";
+    case "bought":
+      return "yours";
+    case "outbid":
+      return "outbid";
+    case "passed":
+      return lot.price !== null ? "sold" : "passed";
+    case "unsold":
+      return "not sold";
+  }
+}
+
+/** A lot already settled, opened from the catalogue: who got it and for how much. */
+function SettledResult({
+  lot,
+  onDone,
+  bottom,
+}: {
+  lot: SaleLot;
+  onDone: () => void;
+  bottom: number;
+}) {
+  const winner = lot.bidders.find((b) => b.id === lot.buyer)?.name ?? null;
+  const headline =
+    lot.status === "bought"
+      ? `Yours at ${formatMoney(lot.price ?? 0)}`
+      : lot.price !== null
+        ? `Sold · ${winner ?? "the room"} went to ${formatMoney(lot.price)}`
+        : "Not sold · nobody met the reserve";
+  return (
+    <HammerPane
+      label="The hammer"
+      headline={headline}
+      caption={
+        lot.status === "outbid"
+          ? "We were outbid."
+          : lot.status === "bought"
+            ? "In the yard when you leave the sale."
+            : "Gone to the room."
+      }
+      button={{ label: "Back to the catalogue", onPress: onDone }}
+      bottom={bottom}
+    />
+  );
 }
 
 function roundWord(round: BidRound): string {
