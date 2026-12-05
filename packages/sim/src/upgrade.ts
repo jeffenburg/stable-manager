@@ -1,6 +1,7 @@
 import { loadWfa } from "./content";
 import { overallAbility, ratingFromAbility } from "./generate/ability";
 import { legacyValueFromAbility, valueFromAbility } from "./generate/horse";
+import { MONEY } from "./money/money";
 import { allotWeights } from "./racing/weights";
 import type { Horse, World } from "./schema";
 import { racingAge } from "./time/date";
@@ -17,6 +18,7 @@ import { racingAge } from "./time/date";
  */
 
 export const RATING_SCALE = 2;
+export const ECONOMY_VERSION = 2;
 
 /** An old mark on the new scale: back to ability on the old line, forward on the new. */
 export function rescaleMark(mark: number): number {
@@ -46,6 +48,46 @@ function rescaleHorse(horse: Horse, onDate: string): Horse {
 }
 
 export function upgradeWorld(world: World): World {
+  return upgradeEconomy(upgradeRatings(world));
+}
+
+/**
+ * The AI yards' money (DESIGN.md §10; 4 Dec 2026). Before the fix they paid every entry,
+ * horsebox and riding fee themselves and charged a fee below what the yard cost, so almost
+ * all of them were in debt and could not buy or claim. An older save has those debts cleared
+ * to nothing, once, and each AI yard's fee set straight to its costs per owner's horse plus the
+ * margin, where the month-ends would otherwise take it a few pounds at a time. The player's
+ * money is not touched.
+ */
+function upgradeEconomy(world: World): World {
+  if ((world.economy_version ?? 1) >= ECONOMY_VERSION) return world;
+  const stables = world.stables.map((s) => {
+    if (s.id === world.player_stable_id) return s;
+    const horses = world.horses.filter((h) => h.stable_id === s.id && h.status !== "retired");
+    const ownerHorses = horses.filter((h) => h.owner_id !== s.trainer_person).length;
+    const wages = world.people
+      .filter((p) => p.role === "staff" && p.stable_id === s.id)
+      .reduce((n, p) => n + (p.contract?.wage_per_month ?? 0), 0);
+    const monthly =
+      s.box_count * MONEY.rentPerBoxPerMonth +
+      wages +
+      horses.length * (30 * MONEY.feedPerHorsePerDay + MONEY.routinePerHorsePerMonth);
+    const fee =
+      ownerHorses > 0
+        ? Math.max(
+            MONEY.aiFeeMin,
+            Math.min(
+              MONEY.aiFeeMax,
+              Math.round((monthly / (ownerHorses * 30)) * MONEY.aiFeeMargin),
+            ),
+          )
+        : s.fee_per_day;
+    return { ...s, balance: Math.max(0, s.balance), fee_per_day: fee };
+  });
+  return { ...world, economy_version: ECONOMY_VERSION, stables };
+}
+
+function upgradeRatings(world: World): World {
   if ((world.rating_scale ?? 1) >= RATING_SCALE) return world;
   const horses = world.horses.map((h) => rescaleHorse(h, world.current_date));
   const byId = new Map(horses.map((h) => [h.id, h]));

@@ -42,6 +42,15 @@ export const MONEY = {
   playerOverdraft: 10_000,
   /** Month-ends past the limit before the game ends. */
   monthsPastLimit: 3,
+  /**
+   * The AI yards price their fee from what the yard costs (4 Dec 2026, when almost every AI
+   * yard ran into the red): each month-end the fee moves toward the month's costs per owner's
+   * horse per day times this margin, by at most this many pounds, within these bounds.
+   */
+  aiFeeMargin: 1.1,
+  aiFeeStep: 5,
+  aiFeeMin: 30,
+  aiFeeMax: 150,
 } as const;
 
 /** Money crossing the world's edge in one tick: in from owners and prize funds, out to people and suppliers. */
@@ -241,7 +250,11 @@ export function monthEnd(
     for (const [ownerId, count] of byOwner) {
       const owner = owners.get(ownerId);
       const fee = Math.round(count * days * stable.fee_per_day);
-      const recharge = isPlayer ? recharges(w, stable.id, ownerId, from, date) : 0;
+      // What the yard laid out for this owner's horses last month, recharged as every yard does
+      // (the AI yards' from the month's runs and entries, having no ledger; 4 Dec 2026).
+      const recharge = isPlayer
+        ? recharges(w, stable.id, ownerId, from, date)
+        : aiRecharges(w, stable, ownerId, from, date);
       // The player's owners can pay late: the invoice goes into arrears instead of the account.
       if (isPlayer && owner && fee + recharge > 0 && paysLate(owner, rng.fork(`late:${ownerId}`))) {
         current.late_owners.push(`${owner.first_name} ${owner.last_name}`);
@@ -273,22 +286,20 @@ export function monthEnd(
           flow,
         );
       }
-      if (isPlayer) {
-        if (recharge > 0) {
-          current.recharges_in += recharge;
-          w = move(
-            w,
-            {
-              stable_id: stable.id,
-              date,
-              category: "recharge",
-              amount: recharge,
-              counterparty: ownerId,
-              note: "Entries, transport and riding fees recharged",
-            },
-            flow,
-          );
-        }
+      if (recharge > 0) {
+        current.recharges_in += recharge;
+        w = move(
+          w,
+          {
+            stable_id: stable.id,
+            date,
+            category: "recharge",
+            amount: recharge,
+            counterparty: ownerId,
+            note: "Entries, transport and riding fees recharged",
+          },
+          flow,
+        );
       }
     }
 
@@ -313,6 +324,25 @@ export function monthEnd(
       if (amount > 0)
         w = move(w, { stable_id: stable.id, date, category, amount: -amount, note }, flow);
     }
+    // An AI yard moves its fee toward what the yard costs per owner's horse, plus a margin.
+    if (!isPlayer && days > 0) {
+      const ownerHorses = horses.filter((h) => h.owner_id !== stable.trainer_person).length;
+      if (ownerHorses > 0) {
+        const costPerDay = (rent + wages + feed + routine) / (ownerHorses * days);
+        const target = costPerDay * MONEY.aiFeeMargin;
+        const step = Math.max(
+          -MONEY.aiFeeStep,
+          Math.min(MONEY.aiFeeStep, Math.round(target - stable.fee_per_day)),
+        );
+        if (step !== 0) {
+          const fee = Math.max(MONEY.aiFeeMin, Math.min(MONEY.aiFeeMax, stable.fee_per_day + step));
+          w = {
+            ...w,
+            stables: w.stables.map((s) => (s.id === stable.id ? { ...s, fee_per_day: fee } : s)),
+          };
+        }
+      }
+    }
     if (isPlayer) lines = current;
   }
   return { world: w, lines };
@@ -320,6 +350,50 @@ export function monthEnd(
 
 function maxDate(a: IsoDate, b: IsoDate): IsoDate {
   return a > b ? a : b;
+}
+
+/**
+ * What an AI yard laid out for one owner's horses between two dates, recomputed from the
+ * record as the yard has no ledger: the entry fees on entries made in the window (less those
+ * refunded when balloted out or abandoned), and for each run a riding fee and its share of the
+ * horsebox to the meeting.
+ */
+function aiRecharges(
+  world: World,
+  stable: Stable,
+  ownerId: string,
+  from: IsoDate,
+  to: IsoDate,
+): number {
+  const ownerHorses = new Set(
+    world.horses
+      .filter((h) => h.owner_id === ownerId && h.stable_id === stable.id)
+      .map((h) => h.id),
+  );
+  if (ownerHorses.size === 0) return 0;
+  let total = 0;
+  for (const e of world.entries) {
+    if (e.stable_id !== stable.id || !ownerHorses.has(e.horse_id)) continue;
+    if (e.entered_at < from || e.entered_at >= to) continue;
+    if (e.withdrawn_reason === "balloted out" || e.withdrawn_reason === "abandoned") continue;
+    total += e.fee;
+  }
+  const races = new Map(world.races.map((r) => [r.id, r]));
+  const tracks = new Map(world.tracks.map((t) => [t.id, t]));
+  const runs = world.runs.filter((r) => r.stable_id === stable.id && r.date >= from && r.date < to);
+  const perFixture = new Map<string, number>();
+  for (const r of runs) {
+    const fixture = races.get(r.race_id)?.fixture_id ?? "";
+    perFixture.set(fixture, (perFixture.get(fixture) ?? 0) + 1);
+  }
+  for (const r of runs) {
+    if (!ownerHorses.has(r.horse_id)) continue;
+    total += MONEY.jockeyFee;
+    const track = tracks.get(r.track_id);
+    const shared = Math.max(1, perFixture.get(races.get(r.race_id)?.fixture_id ?? "") ?? 1);
+    if (track) total += Math.round(transportCost(stable, track) / shared);
+  }
+  return Math.round(total);
 }
 
 /** What the player's yard laid out for one owner's horses between two dates: entries, transport, riding fees. */

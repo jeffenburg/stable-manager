@@ -604,3 +604,16 @@ the even share, the form weight and a days-off penalty by log loss (uniform 2.10
 (favourites 44% / 46%, 6/1–10/1 13% / 11%, 20/1–50/1 4% / 2%).
 Open: the market is now honest but narrow, because the public record ranks horses poorly. A market knowing true ability
 (with weight, trip and going) would see its favourites win 36% (fitness too: 42%); the public view, 23%. See DESIGN §7.
+
+## 2026-12-04 — the AI yards' money: recharges and a fee from costs
+Constant: `money/money.ts` `monthEnd`: the AI yards now recharge their owners the month's entry fees, horsebox shares
+and riding fees on their horses (recomputed from runs and entries; the player's were already recharged from the
+ledger); `MONEY.aiFeeMargin` 1.1, `aiFeeStep` £5, `aiFeeMin` £30, `aiFeeMax` £150 (new): each month-end an AI yard's fee
+moves toward its costs per owner's horse per day × 1.1.
+Why: asked whether even the Group 1-winning yards ran into debt: they did. 62 of 64 AI yards were negative after two
+months; Radford (168 horses, £1.35m gross prize in two months) went £77,300 → −£84,503, because 451 runs' race costs were
+never recharged and the £51 fee sat under the £62 a horse a day the yard cost.
+Harness: seed 42, the tick from the start: before, after two months 62 of 64 negative, median balance £30,800 →
+−£50,255; after, at four months 18 negative, median £13,479, Radford £303,001; at eight months 2 negative, median
+£67,753, median fee £73 a day, median own-horse share 13% (the AI yards can buy again). A test holds most yards solvent
+over three months.

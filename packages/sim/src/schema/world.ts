@@ -47,6 +47,11 @@ export const WorldSchema = z.strictObject({
    * old straight line, 2 on the current one. `upgradeWorld` brings an older save up on load.
    */
   rating_scale: z.number().int().min(1).optional(),
+  /**
+   * The AI economy the world was built on (DESIGN.md §10, §15; 4 Dec 2026): absent before the
+   * AI yards recharged race costs and priced their fees from their costs, 2 after.
+   */
+  economy_version: z.number().int().min(1).optional(),
   /** Null in harness worlds where every stable is AI. */
   player_stable_id: IdSchema.nullable(),
   /** The player's registration; null until the new career flow has run (DESIGN.md §14). */

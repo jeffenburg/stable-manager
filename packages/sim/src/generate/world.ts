@@ -215,6 +215,7 @@ export function generateWorld(seed: string, options: WorldGenOptions = {}): Worl
     seed,
     current_date: opts.season_start,
     rating_scale: 2,
+    economy_version: 2,
     difficulty: opts.difficulty,
     player_stable_id: null,
     player: null,

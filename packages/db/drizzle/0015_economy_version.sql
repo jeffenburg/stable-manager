@@ -1,0 +1,1 @@
+ALTER TABLE "world" ADD COLUMN "economy_version" integer;

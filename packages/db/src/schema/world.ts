@@ -20,6 +20,8 @@ export const world = pgTable(
     difficulty: jsonb("difficulty").$type<Difficulty>().notNull(),
     /** The ratings scale the world was built on (DESIGN.md §7, §15); null before the scale existed. */
     rating_scale: integer("rating_scale"),
+    /** The AI economy the world was built on (DESIGN.md §10, §15); null before it existed. */
+    economy_version: integer("economy_version"),
     player_stable_id: text("player_stable_id"),
     /** The player's registration (DESIGN.md §14 "New career flow"). */
     player: jsonb("player").$type<Player>(),

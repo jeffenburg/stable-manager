@@ -30,6 +30,28 @@ function asOldSave(w: World): World {
   };
 }
 
+describe("upgrading an older save's economy", () => {
+  it("clears the AI yards' debts and prices their fees from their costs, leaving the player alone", () => {
+    const player = world.stables[0];
+    if (!player) throw new Error("stable");
+    const { economy_version: _e, ...rest } = world;
+    const old: World = {
+      ...rest,
+      player_stable_id: player.id,
+      stables: world.stables.map((s) => ({ ...s, balance: -50_000, fee_per_day: 40 })),
+    };
+    const up = upgradeWorld(old);
+    expect(up.economy_version).toBe(2);
+    expect(up.stables.find((s) => s.id === player.id)?.balance).toBe(-50_000);
+    for (const s of up.stables) {
+      if (s.id === player.id) continue;
+      expect(s.balance).toBe(0);
+      expect(s.fee_per_day).toBeGreaterThanOrEqual(30);
+    }
+    expect(upgradeWorld(up)).toBe(up);
+  });
+});
+
 describe("upgrading an older save", () => {
   it("leaves marks of 70 and below alone and stretches the top", () => {
     expect(rescaleMark(55)).toBe(55);

@@ -110,6 +110,7 @@ export function worldToRows(w: World, meta: WorldMeta): WorldRows {
       current_date: w.current_date,
       difficulty: w.difficulty,
       rating_scale: w.rating_scale ?? null,
+      economy_version: w.economy_version ?? null,
       player_stable_id: w.player_stable_id,
       player: w.player,
       jurisdictions: w.jurisdictions,
@@ -183,6 +184,7 @@ export interface WorldRowsInput {
     | "current_date"
     | "difficulty"
     | "rating_scale"
+    | "economy_version"
     | "player_stable_id"
     | "player"
     | "jurisdictions"
@@ -216,6 +218,7 @@ export function rowsToWorld(rows: WorldRowsInput): World {
     current_date: rows.world.current_date,
     difficulty: rows.world.difficulty,
     ...(rows.world.rating_scale != null ? { rating_scale: rows.world.rating_scale } : {}),
+    ...(rows.world.economy_version != null ? { economy_version: rows.world.economy_version } : {}),
     player_stable_id: rows.world.player_stable_id ?? null,
     player: rows.world.player ?? null,
     jurisdictions: [...rows.world.jurisdictions].sort((a, b) => compareIds(a.code, b.code)),

@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { generateWorld } from "../generate/world";
+import type { World } from "../schema";
+import { tickDay } from "../tick/day";
+import { MONEY } from "./money";
+
+describe("the AI yards' money", () => {
+  it("keeps most AI yards solvent through three months: race costs recharged, fees from costs", () => {
+    let w: World = generateWorld("42", { horses: 900, stables: 24 });
+    const startFee = new Map(w.stables.map((s) => [s.id, s.fee_per_day]));
+    const startBalance = new Map(w.stables.map((s) => [s.id, s.balance]));
+    for (let i = 0; i < 92; i++) w = tickDay(w).world;
+    const ai = w.stables.filter((s) => s.id !== w.player_stable_id);
+    // A yard or two in trouble is racing; most of them are not.
+    expect(ai.filter((s) => s.balance < 0).length / ai.length).toBeLessThan(0.35);
+    const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
+    expect(median(ai.map((s) => s.balance))).toBeGreaterThan(
+      median(ai.map((s) => startBalance.get(s.id) ?? 0)) * 0.5,
+    );
+    // Fees moved toward costs, a few pounds a month, inside the bounds.
+    for (const s of ai) {
+      expect(s.fee_per_day).toBeGreaterThanOrEqual(MONEY.aiFeeMin);
+      expect(s.fee_per_day).toBeLessThanOrEqual(MONEY.aiFeeMax);
+      expect(Math.abs(s.fee_per_day - (startFee.get(s.id) ?? 0))).toBeLessThanOrEqual(
+        3 * MONEY.aiFeeStep + 1,
+      );
+    }
+  });
+});
