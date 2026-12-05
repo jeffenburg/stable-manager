@@ -678,3 +678,14 @@ ability at three 51.2 ± 7.8, best 75.7 → 51.4 ± 7.6, best 75.2 (with the cla
 two still in the best tenth at three 93.3%). Mean ability by age on 1 January 2028: 4yo 52.3 → 51.9,
 5yo 52.6 → 52.3, 6yo 52.3 → 52.1, 7yo 50.2 → 50.5. Mean soundness at eight on 1 January 2032 57.7 → 51.2. Each curve's
 cohort is highest at five (early, holding from three), six (normal) and seven (late) as before.
+
+## 2026-12-04 — the October yearling sale's prices (brief 6.4 step 4)
+Constants: `season/october.ts` `OCTOBER`: `discount` 0.45 on `valueFromAbility(potential, 2)`; `reserveOfLow` 0.6 → 1;
+bidder read sd `eyeSdBase` 4 → 2, `eyeSdPerPoint` 0.08 → 0.06, blended with the catalogue's read on the potential (it was
+on the price); `wantLow` 0.8 → 0.75, `wantHigh` 1.15 → 1.05, agents 0.9–1.08 → 0.85–1.0; a wealth cap `spendBase`
+£4,000 × e^(wealth × `spendPerWealth` 1/18).
+Why: the first cut priced the median lot at £29,000 estimate and £41,000 sold, sold every lot, and one went for £183m (a
+bidder's noisy read through the steep top of the rating scale, uncapped).
+Harness (a one-off script over the catalogue and the room, seeds 42 and 7): estimate p10/p50/p90/max 17k/29k/63k/175k →
+7.8k/13k/28k/80k (seed 7: 7.5k/13k/26k/193k); sold 100% → 85% (87%); price p10/p50/p90/max 16k/41k/395k/£183m →
+7.0k/15k/50k/315k (7.0k/15k/46k/590k); book medians 120k/40k/20k → 33k/15k/8.0k (32k/14k/8.5k).

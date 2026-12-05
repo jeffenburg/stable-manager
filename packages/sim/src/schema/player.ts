@@ -50,6 +50,8 @@ export const PlayerSchema = z.strictObject({
   following: z.array(FollowSchema).default([]),
   /** Offers made for other yards' horses, pending and recently answered (4 Dec 2026). */
   offers: z.array(OfferSchema).default([]),
+  /** Lots starred in the October sale's catalogue: they come into the ring for the player. */
+  sale_shortlist: z.array(IdSchema).default([]),
 });
 export type Player = z.infer<typeof PlayerSchema>;
 

@@ -22,6 +22,7 @@ import { runRace } from "../racing/results";
 import { createRng } from "../rng";
 import type { IsoDate, World } from "../schema";
 import { cropDay } from "../season/crop";
+import { octoberDay } from "../season/october";
 import { archiveIfDue, rollIfDue } from "../season/roll";
 import { addDays } from "../time/date";
 import { raceAftermath } from "../training/aftermath";
@@ -74,6 +75,8 @@ export function tickDay(world: World): DayTick {
   w = archiveIfDue(rollIfDue(w, date), date);
   // The new crop (DESIGN.md §11): made on 1 September, sent on 1 November, broken in by spring.
   w = cropDay(w, date);
+  // The October sale: the catalogue on 15 September, the room's lots on their days.
+  w = octoberDay(w, date);
 
   // Races are in id order, which is calendar order.
   for (const race of world.races) {

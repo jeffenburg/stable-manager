@@ -234,12 +234,16 @@ export function sendYearlings(world: World, date: IsoDate): World {
   let w = world;
   const arrived: Horse[] = [];
   const horses = world.horses.map((h) => {
-    if (h.status !== "yearling" || h.stable_id !== null || h.crop_route === "sale") return h;
-    if (h.crop_route === undefined) return h;
+    // A sale lot goes once it has been sold (or bought back), to its new owner's trainer.
+    if (h.status !== "yearling" || h.stable_id !== null || h.crop_route === undefined) return h;
+    if (h.crop_route === "sale" && !h.sale) return h;
+    const stable = world.stables.find((s) => s.id === playerId);
+    const ours = stable !== undefined && h.owner_id === stable.trainer_person;
     const owner = people.get(h.owner_id);
-    let yard = owner?.stable_id ?? null;
+    let yard = ours ? playerId : (owner?.stable_id ?? null);
     if (yard === null) return h;
-    if (yard === playerId && (used.get(yard) ?? 0) >= (boxes.get(yard) ?? 0)) {
+    // Ours, bought at the sale, comes home whatever (a box was free when we bid).
+    if (!ours && yard === playerId && (used.get(yard) ?? 0) >= (boxes.get(yard) ?? 0)) {
       const rng = createRng(`${world.seed}/rehome:${h.id}`);
       yard = aiYards[rng.int(0, aiYards.length - 1)] ?? null;
       if (owner?.role === "owner" && playerId) {

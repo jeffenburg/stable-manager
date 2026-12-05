@@ -307,6 +307,20 @@ export const HorseSchema = z.strictObject({
   unnamed: z.boolean().optional(),
   /** Of the new crop: how it came to its owner (DESIGN.md §11 "The new crop"). Absent otherwise. */
   crop_route: CropRouteSchema.optional(),
+  /** A sale lot's result (DESIGN.md §11 "The yearling sale"): absent until it has been sold. */
+  sale: z
+    .strictObject({
+      year: z.number().int(),
+      lot: z.number().int().min(1),
+      /** The hammer price; null when it was bought back. */
+      price: MoneySchema.min(0).nullable(),
+      /** Who bought it, as the room knew them, or "bought back". */
+      buyer: z.string().min(1),
+      vendor: z.string().min(1),
+      /** What the player bid in the ring, when they did. */
+      player_bid: MoneySchema.min(0).optional(),
+    })
+    .optional(),
   sex: SexSchema,
   dob: IsoDateSchema,
   /** Cosmetic pedigree text in v1 (DESIGN.md §5 "Archetypes"). */

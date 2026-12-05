@@ -32,6 +32,7 @@ const start: World = {
     game_over_on: null,
     following: [],
     offers: [],
+    sale_shortlist: [],
   },
 };
 const rival = start.horses.find((h) => h.stable_id && h.stable_id !== playerStable.id);
