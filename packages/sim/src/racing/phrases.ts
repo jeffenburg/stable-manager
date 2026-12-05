@@ -27,6 +27,15 @@ export function phraseFor(log: RaceLog, runner: number): string {
   else if (earlyRank < n * 0.65) parts.push("in midfield");
   else parts.push("held up in rear");
 
+  // The ride's mistakes (DESIGN.md §8 "How the ride matters"; 5 Dec 2026).
+  if (events.has(RACE_EVENT.pulled_hard)) parts.push("pulled hard, wasted energy early");
+  if (events.has(RACE_EVENT.pace_error))
+    parts.push(earlyRank <= 1 ? "went off too fast" : "given too much to do");
+  if (events.has(RACE_EVENT.wide)) parts.push("raced wide on the bend");
+  if (events.has(RACE_EVENT.ran_green)) parts.push("ran green");
+  if (events.has(RACE_EVENT.kicked_early)) parts.push("rider went for home too soon");
+  if (events.has(RACE_EVENT.left_late)) parts.push("rider left it too late");
+
   // Trouble.
   if (events.has(RACE_EVENT.blocked)) {
     parts.push(

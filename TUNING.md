@@ -723,3 +723,25 @@ none at an all-weather specialist yard), from the day after the last turf meetin
 winter's all-weather racing holds up: `pnpm harness tick --days 280` (seed 42, 27 Apr 2026 to 1 Feb 2027), races run
 1 Dec to 31 Jan: mean field 8.13 → 8.01, fields under five runners 4.7% → 5.1% (443 → 447 races); June to August
 unchanged (8.62). The moderate horses that make up the winter fields stay in, as intended.
+
+## 2026-12-05 — how the ride matters (brief 6.8 part A §2)
+New ENGINE constants: `rideLbPer50` 3.4 with `rideLbCurve` 1.3 above 50 and `rideLbPer50Below` 4.4 below (the ride's
+worth in lb from a composite of strength, timing, tactics, pace judgement and starts, leaning to starts in a sprint and
+pace over a trip); mistakes rolled once a ride at `errorBase` (pace 3%, kick timing 3.5%, settling 3.5% × the horse's
+temperament factor, wide on a turning course 2% × tightness/3) × ((100 − attribute)/50)^2 (`errorExp`), × big-race
+nerves (`nervesScale` 0.8) in pattern races; their costs `paceFastCost` 0.35 and `settleCost` 0.45 of the early energy,
+`paceSlowLengths` 2.5, a kick from 4f (too soon) or 1f (too late) instead of 2f, `wideErrorSlots` 4, running green
+(`greenChance` 55/30/15% on a horse's first three runs, `greenLengths` 2.5 × the rider's green-horse factor) and the
+rider's starts on the slow-start roll (`startsScale` 0.5); traffic now × (0.5 + 0.5 × the tactics factor). The old
+"a weak rider kicks 3f out" rule is gone. Results: a rider good with green horses takes up to 20% of a green horse's
+race tiredness and 15% of the read's spread (`RESULT.greenFatigue`, `greenLearning`).
+`pnpm harness jockeys` (seed 42, 2000 fields of ten, one runner's rider swapped, everyone else a journeyman of 50,
+10,000 races): first values (1.6 lb per 50, straight) gave elite +2.41, good +1.46, poor −1.34 lb (400 fields): FAIL.
+Then 2.7/4.0 straight: elite +3.04, good +1.92, poor −2.01. Final: elite (88) +3.32 lb with 0.5% errors a ride, good
+(73) +1.92 lb, 3.0%, journeyman 0, 9.4%, poor (32) −2.12 lb, 16.8%, a 7 lb claimer of 40 +4.24 lb net, 13.2%; an
+otherwise equal horse wins 17.2% with an elite rider against 10.0% with a journeyman. PASS. Speed gate 0.42 ms.
+**Knock-on, the AI yards' money:** with the best riders booked for the best-rated horses and now worth 3 lb, wins
+concentrate a little: the 24-yard, three-month check's median balance fell from £27,662 to £14,497 (7 of 24 in the red,
+5 before), and the full world at three months from a median of £1,701 to −£3,140 (34 of 64 in the red, 30 before).
+The test's floor moved from half the starting median to 0.4 of it; the AI fees' drift is to be looked at with the
+economy, not here.

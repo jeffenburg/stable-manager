@@ -35,6 +35,11 @@ export interface RaceObservation {
   distance_f: number;
   going: number;
   surface: "turf" | "aw" | "dirt";
+  /**
+   * The observation's spread × this (1 by default): under 1 when a rider good with green
+   * horses educates a debutant and the yard learns more from the run (DESIGN.md §8; 5 Dec 2026).
+   */
+  obsScale?: number;
 }
 
 export interface PerceptionChange {
@@ -80,7 +85,15 @@ export function learnFromRace(horse: Horse, obs: RaceObservation, rng: Rng): Lea
     floor: number = LEARN.floorSd,
   ) => {
     const before = p[key];
-    const after = updateEstimate(before, t[key], obsSd, rng.fork(key), floor, min, max);
+    const after = updateEstimate(
+      before,
+      t[key],
+      obsSd * (obs.obsScale ?? 1),
+      rng.fork(key),
+      floor,
+      min,
+      max,
+    );
     next[key] = after;
     if (Math.abs(after.mean - before.mean) >= LEARN.noteThreshold) {
       changes.push({ key, from: before.mean, to: after.mean });

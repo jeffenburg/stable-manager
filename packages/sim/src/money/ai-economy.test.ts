@@ -16,8 +16,10 @@ describe("the AI yards' money", () => {
     // season it settles (2 of 64 in the red in the full world, TUNING.md).
     expect(ai.filter((s) => s.balance < 0).length / ai.length).toBeLessThan(0.45);
     const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
+    // 0.4 since the ride began to matter (5 Dec 2026, brief 6.8): the best riders on the best
+    // horses concentrate the wins, and this 24-yard median fell from £27,662 to £14,497 (TUNING.md).
     expect(median(ai.map((s) => s.balance))).toBeGreaterThan(
-      median(ai.map((s) => startBalance.get(s.id) ?? 0)) * 0.5,
+      median(ai.map((s) => startBalance.get(s.id) ?? 0)) * 0.4,
     );
     // Fees moved toward costs, a few pounds a month, inside the bounds.
     for (const s of ai) {

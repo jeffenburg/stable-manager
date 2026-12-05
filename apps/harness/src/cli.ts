@@ -16,6 +16,7 @@ import { formatEcon, runEcon } from "./econ";
 import { loadEnv, requireEnv } from "./env";
 import { formatRoundtrip, formatStats, formatWorldStats, table } from "./format";
 import { runHandicap } from "./handicap";
+import { formatJockeys, runJockeys } from "./jockeys";
 import { formatRaceCard, formatResult, formatRunningOrder } from "./race-print";
 import { runStats } from "./race-stats";
 import { worldStats } from "./stats";
@@ -42,6 +43,7 @@ Commands:
   econ            AI-piloted player on the naive and sensible policies: survival and median balance by month
   tick            Run the day tick for N days: entries close, fields form, runners declared, races run
   handicap        Tick a world through N seasons: do official ratings track true ability without inflating? (exit 2 if not)
+  jockeys         The ride's worth by tier: lb against a journeyman, errors per ride, the elite rider's win share (--races fields, default 2000; exit 2 outside the brief's table)
   ageing          Development alone over N years (--seasons, default 6): ability and soundness by age, the 1 January step, each curve's peak
   db:roundtrip    Write a world to Postgres, read it back, compare, delete
 
@@ -131,12 +133,25 @@ async function main(argv: string[]): Promise<number> {
       return handicap(values);
     case "ageing":
       return ageing(values);
+    case "jockeys":
+      return jockeys(values);
     case "db:roundtrip":
       return roundtrip(values);
     default:
       process.stderr.write(`Unknown command "${command}"\n\n${USAGE}`);
       return 1;
   }
+}
+
+/** The ride's worth by tier (DESIGN.md §8 "How the ride matters"): exits 2 outside the brief's table. */
+function jockeys(values: Values): number {
+  const seed = values.seed ?? "42";
+  const fields = values.races !== undefined ? parseCount(values.races, "--races") : 2000;
+  process.stdout.write(`jockeys: seed "${seed}", ${fields} fields, one runner's rider through the tiers
+`);
+  const report = runJockeys(seed, fields);
+  process.stdout.write(formatJockeys(report));
+  return report.ok ? 0 : 2;
 }
 
 /** The ageing check (DESIGN.md §5 "Ageing"): development alone over N years, one population ageing. */

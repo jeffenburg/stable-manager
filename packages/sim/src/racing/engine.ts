@@ -129,10 +129,41 @@ export const ENGINE = {
   /** The kick: acceleration in the first kick segment, speed thereafter, both as speed fractions at 100. */
   kickAccel: 0.012,
   kickSpeed: 0.008,
-  /** Jockeys below this (average of strength and pace_judgement) go for home three furlongs out. */
-  jockeyEarlyKickBelow: 45,
   /** Jockey strength bonus in the last two segments, per 50 points. */
   jockeyStrength: 0.005,
+  /**
+   * How the ride matters (DESIGN.md §8, brief 6.8; 5 Dec 2026). The ride's worth in lb per 50
+   * points of the rider's composite skill above or below 50, from strength, timing, tactics,
+   * pace judgement and starts, the mix leaning to starts in a sprint and to pace over a trip.
+   */
+  rideLbPer50: 3.4,
+  /** Above 50 the gain curves upward (the elite find most); below 50 the cost is steeper and straight. */
+  rideLbCurve: 1.3,
+  rideLbPer50Below: 4.4,
+  /**
+   * Mistakes: each is rolled once a ride at its base chance for a rider of 50 in the relevant
+   * attribute, times ((100 − attribute) / 50) ^ errorExp, so a rider of 85 errs about a tenth
+   * as often and one of 30 nearly twice as often.
+   */
+  errorExp: 2,
+  errorBase: { pace: 0.03, kick: 0.035, settle: 0.035, wide: 0.02 },
+  /** Big-race nerves: in pattern races, every chance × (1 + this × (50 − temperament) / 50), at least half. */
+  nervesScale: 0.8,
+  /** Too fast early: the early energy cost × (1 + this); too slow: lengths given away and not recovered. */
+  paceFastCost: 0.35,
+  paceSlowLengths: 2.5,
+  /** Kicked too soon: the kick from this many furlongs out; left it too late: from this. */
+  kickEarlyAt: 4,
+  kickLateAt: 1,
+  /** Failing to settle a keen horse: the early energy cost × (1 + this). The chance × (100 − temperament) / 50. */
+  settleCost: 0.45,
+  /** Caught wide on a turning course: this many slots further out through the bends. */
+  wideErrorSlots: 4,
+  /** Running green: the chance by runs before (0, 1, 2), and the lengths lost in the finish, × the rider's skill with green horses. */
+  greenChance: [0.55, 0.3, 0.15],
+  greenLengths: 2.5,
+  /** The rider's starts move the slow-start roll: × (1 + this × (50 − starts) / 50). */
+  startsScale: 0.5,
   /** Courage: speed bonus (or penalty) when within a length of another horse in the last two furlongs. */
   courageScale: 0.004,
 
@@ -199,6 +230,83 @@ interface RunnerState {
   jitter: Rng;
   traffic: Rng;
   kickStartAt: number;
+  /** The ride's mistakes this race, rolled at the off (DESIGN.md §8 "How the ride matters"). */
+  errors: RideErrors;
+}
+
+/** What went wrong in a ride: each is rolled once, before the off. */
+export interface RideErrors {
+  pace: "fast" | "slow" | null;
+  kick: "early" | "late" | null;
+  settle: boolean;
+  wide: boolean;
+  /** Lengths lost running green (0 for none). */
+  green: number;
+}
+
+/** The chance multiplier for an attribute: 1 at 50, ((100 − a) / 50) ^ errorExp. */
+export function errorFactor(attribute: number): number {
+  return ((100 - Math.max(0, Math.min(100, attribute))) / 50) ** ENGINE.errorExp;
+}
+
+/** The ride's worth in lb from the rider's skill and how it suits the trip (DESIGN.md §8). */
+export function rideLb(j: RunnerSetup["jockey"], distance_f: number): number {
+  const sprint = distance_f <= 6 ? 0.1 : 0;
+  const staying = distance_f >= 12 ? 0.1 : 0;
+  const skill =
+    0.3 * j.strength +
+    0.2 * j.timing +
+    (0.15 - sprint / 2) * j.tactics +
+    (0.15 + staying) * j.pace_judgement +
+    (0.2 + sprint / 2 - staying) * j.starts;
+  const x = (skill - 50) / 50;
+  return x >= 0 ? ENGINE.rideLbPer50 * x ** ENGINE.rideLbCurve : ENGINE.rideLbPer50Below * x;
+}
+
+/** Roll a ride's mistakes (DESIGN.md §8): each against the rider's attribute, nerves in a big race. */
+export function rollRideErrors(r: RunnerSetup, setup: RaceSetup, rng: Rng): RideErrors {
+  const j = r.jockey;
+  const a = r.true_attributes;
+  const big = setup.race.pattern_level !== null;
+  const nerves = big
+    ? Math.max(0.5, 1 + (ENGINE.nervesScale * (50 - j.big_race_temperament)) / 50)
+    : 1;
+  const chance = (base: number, attr: number) => base * errorFactor(attr) * nerves;
+  const runs = r.state.handicap_marks.find((m) => m.code === "flat")?.runs_count ?? 0;
+  const style = r.instructions ?? null;
+  const paceWeight = style === "make_all" || style === "hold_up" ? 1.5 : 1;
+  const pace =
+    rng.fork("pace").next() < chance(ENGINE.errorBase.pace * paceWeight, j.pace_judgement)
+      ? intentFor(r) >= 0.6
+        ? ("fast" as const)
+        : ("slow" as const)
+      : null;
+  const kickRoll = rng.fork("kick");
+  const kick =
+    kickRoll.next() < chance(ENGINE.errorBase.kick, j.timing)
+      ? kickRoll.next() < 0.5
+        ? ("early" as const)
+        : ("late" as const)
+      : null;
+  const settle =
+    rng.fork("settle").next() <
+    chance(ENGINE.errorBase.settle, j.horse_handling) * ((100 - a.temperament) / 50);
+  const wide =
+    setup.course.handedness !== "straight" &&
+    rng.fork("wide").next() <
+      chance(ENGINE.errorBase.wide, j.tactics) * (setup.course.tightness / 3);
+  const greenRoll = rng.fork("green");
+  const greenBase = ENGINE.greenChance[runs] ?? 0;
+  const green =
+    greenBase > 0 && greenRoll.next() < greenBase * Math.sqrt(errorFactor(j.green_horses))
+      ? Math.round(
+          ENGINE.greenLengths *
+            (0.5 + greenRoll.next()) *
+            Math.sqrt(errorFactor(j.green_horses)) *
+            100,
+        ) / 100
+      : 0;
+  return { pace, kick, settle, wide, green };
 }
 
 export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
@@ -217,9 +325,10 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
     const day = horse.fork("day").normal(0, 1);
     const breakdown = effectiveRating(r, course, going, d, day);
     const effortLb = ENGINE.effortLb[r.effort];
-    const v = vPar * (1 + ENGINE.lbSpeed * (breakdown.rating + effortLb - ENGINE.parRating));
+    const ride = rideLb(r.jockey, d);
+    const v = vPar * (1 + ENGINE.lbSpeed * (breakdown.rating + effortLb + ride - ENGINE.parRating));
     const a = r.true_attributes;
-    const jockeyQuality = (r.jockey.strength + r.jockey.pace_judgement) / 2;
+    const errors = rollRideErrors(r, setup, horse.fork("ride"));
     return {
       setup: r,
       rating: breakdown.rating,
@@ -236,7 +345,13 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
       settleLag: 0,
       jitter: horse.fork("jitter"),
       traffic: horse.fork("traffic"),
-      kickStartAt: jockeyQuality < ENGINE.jockeyEarlyKickBelow ? 3 : 2,
+      kickStartAt:
+        errors.kick === "early"
+          ? ENGINE.kickEarlyAt
+          : errors.kick === "late"
+            ? ENGINE.kickLateAt
+            : 2,
+      errors,
     };
   });
 
@@ -265,7 +380,8 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
     const a = r.setup.true_attributes;
     let headLengths = (ENGINE.gateLengthsPer50 * (a.gate - 50)) / 50;
     const start = r.jitter.fork("start");
-    if (start.next() < (100 - a.gate) / ENGINE.slowStartDivisor) {
+    const startsMult = Math.max(0.3, 1 + (ENGINE.startsScale * (50 - r.setup.jockey.starts)) / 50);
+    if (start.next() < ((100 - a.gate) / ENGINE.slowStartDivisor) * startsMult) {
       headLengths -= ENGINE.slowStartLengths + start.next() * ENGINE.slowStartExtraLengths;
       r.blockedCount = -1; // marks a slow start for the first segment's event
     }
@@ -330,8 +446,12 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
       let tag: number = RACE_EVENT.none;
       let penaltyLengths = 0;
       // Wide on the bends: ground lost for every slot off the rail beyond the free two.
+      const bendSlot = r.errors.wide ? r.slot + ENGINE.wideErrorSlots : r.slot;
       const wideSlots =
-        wideKey > 0 && boundary <= bendEnd + 1e-9 ? Math.max(0, r.slot - ENGINE.wideFreeSlots) : 0;
+        wideKey > 0 && boundary <= bendEnd + 1e-9
+          ? Math.max(0, bendSlot - ENGINE.wideFreeSlots)
+          : 0;
+      if (r.errors.wide && wideSlots > 0 && k === 1) tag = RACE_EVENT.wide;
       if (wideSlots > 0)
         penaltyLengths += ENGINE.wideGroundPerSlotFurlong * segLen * wideKey * wideSlots;
 
@@ -341,7 +461,10 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
         if (k === 0 && r.blockedCount === -1) {
           tag = RACE_EVENT.slow_start;
           r.blockedCount = 0;
-        }
+        } else if (k === 1 && r.errors.settle) tag = RACE_EVENT.pulled_hard;
+        else if (k === 1 && r.errors.pace) tag = RACE_EVENT.pace_error;
+        // Too slow early: ground given away that the middle of the race does not give back.
+        if (r.errors.pace === "slow" && k === 1) penaltyLengths += ENGINE.paceSlowLengths;
       } else if (phase === "mid") {
         // Hold station at the gallop, creeping back what settling gave away, unless the
         // horse cannot live with it.
@@ -360,6 +483,13 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
           mult *= 1 + ((ENGINE.kickAccel * a.acceleration) / 100) * (firstKick ? 1 : 0.4);
           mult *= 1 + (ENGINE.kickSpeed * a.speed) / 100;
           if (firstKick && rank > 0) tag = RACE_EVENT.kicked;
+          if (firstKick && r.errors.kick === "early") tag = RACE_EVENT.kicked_early;
+          if (firstKick && r.errors.kick === "late") tag = RACE_EVENT.left_late;
+        }
+        // Running green in the last two furlongs: hanging, wandering, not knowing what's asked.
+        if (r.errors.green > 0 && furlongsLeft <= 2 + 1e-9) {
+          penaltyLengths += (r.errors.green * segLen) / 2;
+          if (tag === RACE_EVENT.none || tag === RACE_EVENT.challenged) tag = RACE_EVENT.ran_green;
         }
         if (furlongsLeft <= 2 + 1e-9) {
           mult *= 1 + (ENGINE.jockeyStrength * (r.setup.jockey.strength - 50)) / 50;
@@ -374,7 +504,7 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
             ENGINE.blockBase *
             (n / 12) *
             (course.traffic_risk / 3) *
-            (1 - r.setup.jockey.tactics / 200);
+            (0.5 + 0.5 * errorFactor(r.setup.jockey.tactics));
           if (r.traffic.next() < p) {
             penaltyLengths +=
               ENGINE.blockLengths *
@@ -408,6 +538,10 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
       cost *= softMult;
       if (r.clash > 0) cost *= 1 + ENGINE.styleClashCost * r.clash * (1.5 - a.temperament / 100);
       if (phase === "finish") cost *= 1 + ENGINE.stiffnessCostPerPoint * (stiffness - 3);
+      if (phase === "early") {
+        if (r.errors.pace === "fast") cost *= 1 + ENGINE.paceFastCost;
+        if (r.errors.settle) cost *= 1 + ENGINE.settleCost;
+      }
       if (phase !== "finish") {
         if (rank >= 2) cost *= draftingMult;
         else cost *= 1 - ENGINE.paceBiasCost * course.pace_bias;

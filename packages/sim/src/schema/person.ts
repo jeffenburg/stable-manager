@@ -89,6 +89,8 @@ export const JockeyAttributesSchema = z.strictObject({
   confidence: PercentSchema,
 });
 
+export type JockeyAttributes = z.infer<typeof JockeyAttributesSchema>;
+
 export const JockeySchema = PersonBaseSchema.extend({
   role: z.literal("jockey"),
   attributes: JockeyAttributesSchema,

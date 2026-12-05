@@ -64,6 +64,12 @@ export const RACE_EVENT = {
   wide: 7,
   outpaced: 8,
   challenged: 9,
+  /** The ride's mistakes (DESIGN.md §8 "How the ride matters"; brief 6.8, 5 Dec 2026). */
+  pace_error: 10,
+  kicked_early: 11,
+  left_late: 12,
+  pulled_hard: 13,
+  ran_green: 14,
 } as const;
 export type RaceEvent = (typeof RACE_EVENT)[keyof typeof RACE_EVENT];
 const RaceEventSchema = z.number().int().min(0).max(15);

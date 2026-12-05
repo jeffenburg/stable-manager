@@ -36,6 +36,10 @@ export const RESULT = {
   constitutionScale: 0.25,
   /** Freshness a run costs: a base plus so much per point of fatigue it added (3 Dec 2026). */
   freshnessBase: 5,
+  /** A horse with fewer runs than this is green; a rider's green_horses moves its race's tiredness and the yard's read. */
+  greenRuns: 3,
+  greenFatigue: 0.2,
+  greenLearning: 0.15,
   freshnessPerFatigue: 0.25,
   /** A race closes this share of the gap to full fitness. */
   fitnessGain: 0.1,
@@ -150,14 +154,24 @@ export function runRace(
     const entry = runner ? entriesByHorse.get(runner.horse_id) : undefined;
     if (!runner || !horse || !entry) continue;
 
-    const fatigueAdded = fatigueFor(
-      race.distance_f,
-      horse.true_attributes.constitution,
-      runner.effort,
+    // A green horse well educated (DESIGN.md §8 "How the ride matters"; 5 Dec 2026): a rider good
+    // with green horses takes some of the race's tiredness off one with under three runs, and
+    // the yard learns more from the run; a poor one the reverse.
+    const runsBefore =
+      horse.state.handicap_marks.find((m) => m.code === race.code)?.runs_count ?? 0;
+    const educated = runsBefore < RESULT.greenRuns ? (runner.jockey.green_horses - 50) / 50 : 0;
+    const fatigueAdded = round1(
+      fatigueFor(race.distance_f, horse.true_attributes.constitution, runner.effort) *
+        (1 - RESULT.greenFatigue * educated),
     );
     const learned = learnFromRace(
       horse,
-      { distance_f: race.distance_f, going: setup.going, surface },
+      {
+        distance_f: race.distance_f,
+        going: setup.going,
+        surface,
+        obsScale: 1 - RESULT.greenLearning * educated,
+      },
       rng.fork(horse.id),
     );
     const note = raceNote(horse, learned.changes, fatigueAdded);

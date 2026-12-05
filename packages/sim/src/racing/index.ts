@@ -31,7 +31,16 @@ export {
   isEligible,
   patternWinnerIds,
 } from "./eligibility";
-export { ENGINE, LENGTH_F, parSpeed, simulateRace } from "./engine";
+export {
+  ENGINE,
+  errorFactor,
+  LENGTH_F,
+  parSpeed,
+  type RideErrors,
+  rideLb,
+  rollRideErrors,
+  simulateRace,
+} from "./engine";
 export {
   activeEntries,
   ballotOut,
