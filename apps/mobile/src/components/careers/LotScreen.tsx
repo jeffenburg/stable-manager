@@ -3,6 +3,7 @@ import {
   createRng,
   isUnracedLot,
   lotGoing,
+  lotInRing,
   lotReading,
   lotSubtitle,
   lotTags,
@@ -15,6 +16,7 @@ import {
   roundToStep,
   type SaleLot,
   START,
+  saleOver,
 } from "@stable/sim";
 import { useMemo, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -237,6 +239,9 @@ function RoundResult({
   bottom: number;
 }) {
   const player = useWorldStore((s) => s.start?.world.player ?? null);
+  const sale = useWorldStore((s) => s.start?.sale ?? null);
+  // After the last lot, or with the boxes full, there is no next lot (5 Dec 2026).
+  const more = sale !== null && lotInRing(sale) !== null && !saleOver(sale);
   const winner = round.lot.buyer;
   const winnerName = lot.bidders.find((b) => b.id === winner)?.name ?? null;
   const price = round.price;
@@ -256,11 +261,13 @@ function RoundResult({
       caption={
         won
           ? `${unraced ? "He" : lot.horse.name} carries your silks from today.`
-          : "On to the next lot."
+          : more
+            ? "On to the next lot."
+            : "That was the last lot."
       }
       silks={won ? (player?.silks ?? null) : null}
       roomLine={bidsLine}
-      button={{ label: "Next lot ›", onPress: onDone }}
+      button={{ label: more ? "Next lot ›" : "Back to the catalogue", onPress: onDone }}
       bottom={bottom}
     />
   );

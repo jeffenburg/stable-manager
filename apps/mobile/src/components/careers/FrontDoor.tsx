@@ -1,6 +1,6 @@
 import type { SaleLot } from "@stable/sim";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Alert, BackHandler, StyleSheet, View } from "react-native";
 import { useWorldStore } from "../../state/world-store";
 import { BodyText, Caption, colors, DisplayText, Label, Pane, Screen, space, type } from "../../ui";
 import { CareersScreen } from "./CareersScreen";
@@ -36,6 +36,43 @@ export function FrontDoor() {
       void refreshCareers();
     }
   }, [status, refreshCareers]);
+
+  // The phone's Back (5 Dec 2026: with no navigator here it closed the app): each screen's
+  // own back; the catalogue asks first, since going back drops the new world and its sale.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (status === "loading") return true;
+      if (status === "starting") {
+        if (view === "lot") {
+          setView("catalogue");
+          return true;
+        }
+        Alert.alert(
+          "Leave the sale?",
+          "Going back drops this world and the sale; you start again from who you are.",
+          [
+            { text: "Stay", style: "cancel" },
+            {
+              text: "Go back",
+              style: "destructive",
+              onPress: () => {
+                abandonStart();
+                setView("new");
+              },
+            },
+          ],
+        );
+        return true;
+      }
+      if (view === "new" || view === "careers") {
+        clearOpenError();
+        setView("welcome");
+        return true;
+      }
+      return false;
+    });
+    return () => sub.remove();
+  }, [status, view, abandonStart, clearOpenError]);
 
   // A save that would not open sends the player to the list, where the reason is shown.
   useEffect(() => {

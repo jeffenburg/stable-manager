@@ -1,5 +1,6 @@
 import { isGameOver } from "@stable/sim";
 import { type ReactNode, useEffect } from "react";
+import { BackHandler } from "react-native";
 import DevScreen from "../app/dev";
 import { useWorldStore } from "../state/world-store";
 import { FrontDoor } from "./careers/FrontDoor";
@@ -22,6 +23,15 @@ export function WorldGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (world && devOpen) setDevOpen(false);
   }, [world, devOpen, setDevOpen]);
+  // The phone's Back closes the dev screen opened from the front door.
+  useEffect(() => {
+    if (!devOpen || world) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      setDevOpen(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [devOpen, world, setDevOpen]);
   if (world && status === "ready" && isGameOver(world) && !seen) {
     return <GameOverScreen onKeep={acknowledge} />;
   }
