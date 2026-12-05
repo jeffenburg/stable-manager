@@ -1,6 +1,15 @@
 import { Link, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { API_URL, DEFAULT_SEED } from "../config";
 import { previewRace, previewSeed } from "../lib/preview-race";
@@ -30,6 +39,7 @@ export default function DevScreen() {
   const playerStableId = useWorldStore((s) => s.playerStableId);
   const world = useWorldStore((s) => s.world);
   const careerId = useWorldStore((s) => s.careerId);
+  const deleteAllCareers = useWorldStore((s) => s.deleteAllCareers);
   const loadMs = useWorldStore((s) => s.loadMs);
   const lastSave = useWorldStore((s) => s.lastSave);
   const saveError = useWorldStore((s) => s.saveError);
@@ -216,6 +226,32 @@ export default function DevScreen() {
         </Pressable>
       </View>
 
+      <Text style={styles.section}>Saves</Text>
+      <View style={styles.row}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() =>
+            Alert.alert(
+              "Delete all saves?",
+              "Every career on this phone goes, the open one too. This cannot be undone.",
+              [
+                { text: "Cancel", style: "cancel" },
+                {
+                  text: "Delete all",
+                  style: "destructive",
+                  onPress: () => {
+                    void deleteAllCareers().then(() => router.replace("/"));
+                  },
+                },
+              ],
+            )
+          }
+          style={({ pressed }) => [styles.button, styles.danger, pressed && styles.buttonPressed]}
+        >
+          <Text style={styles.buttonLabel}>Delete all saves</Text>
+        </Pressable>
+      </View>
+
       <Text style={styles.section}>Display</Text>
       <View style={styles.row}>
         <Text style={[styles.body, { flex: 1 }]}>Show ± ranges beside perceived attributes</Text>
@@ -317,6 +353,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   buttonPressed: { opacity: 0.6 },
+  danger: { backgroundColor: "#c0392b" },
   buttonLabel: { color: "#12100e", fontWeight: "800", fontSize: 15 },
   body: { color: "#e4ddd3", fontSize: 14, lineHeight: 21 },
   mono: { color: "#d8d2c8", fontSize: 12, fontFamily: "monospace", lineHeight: 18 },

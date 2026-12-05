@@ -49,6 +49,7 @@ import {
 import { AppState } from "react-native";
 import { create } from "zustand";
 import {
+  deleteAllCareers as dbDeleteAllCareers,
   deleteCareer as dbDeleteCareer,
   insertCareer,
   listCareers,
@@ -144,6 +145,8 @@ export interface WorldState {
   /** Flush the save and return to the Careers screen. */
   closeCareer: () => Promise<void>;
   deleteCareer: (id: string) => Promise<void>;
+  /** Close any open career without saving it, then delete every save (the dev screen). */
+  deleteAllCareers: () => Promise<void>;
   clearOpenError: () => void;
   /** Write now, outside the debounce (the dev screen's measurement). */
   saveNow: () => Promise<void>;
@@ -610,6 +613,31 @@ export const useWorldStore = create<WorldState>((set, get) => {
         await dbDeleteCareer(id);
       } catch (e) {
         console.error(`[saves] delete failed: ${errorText(e)}`);
+        set({ careersError: errorText(e) });
+      }
+      await get().refreshCareers();
+    },
+
+    deleteAllCareers: async () => {
+      // Close without saving: the save is about to go anyway.
+      if (saveTimer) {
+        clearTimeout(saveTimer);
+        saveTimer = null;
+      }
+      persistedLogs.clear();
+      set({
+        status: "idle",
+        world: null,
+        careerId: null,
+        playerStableId: null,
+        lastTick: null,
+        tickOpen: false,
+        ticking: false,
+      });
+      try {
+        await dbDeleteAllCareers();
+      } catch (e) {
+        console.error(`[saves] delete all failed: ${errorText(e)}`);
         set({ careersError: errorText(e) });
       }
       await get().refreshCareers();

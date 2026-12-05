@@ -160,6 +160,13 @@ export async function readRaceLog(careerId: string, raceId: string): Promise<str
   return row?.log ?? null;
 }
 
+/** Delete every career and, through the foreign key, all their race logs (the dev screen). */
+export async function deleteAllCareers(): Promise<void> {
+  const db = await openSaves();
+  await db.runAsync("DELETE FROM race_log");
+  await db.runAsync("DELETE FROM career");
+}
+
 /** Delete a career and, through the foreign key, its race logs. */
 export async function deleteCareer(id: string): Promise<void> {
   const db = await openSaves();
