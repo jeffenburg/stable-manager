@@ -1,4 +1,6 @@
+import { Ionicons } from "@expo/vector-icons";
 import { earningsByHorse, regimeIndex } from "@stable/sim";
+import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { PlayerHeader } from "../../components/PlayerHeader";
@@ -14,13 +16,24 @@ import {
 } from "../../lib/yard-views";
 import { usePlayerHorses, usePlayerStable } from "../../state/selectors";
 import { useWorldStore } from "../../state/world-store";
-import { Caption, colors, DisplayText, NumberText, Screen, shadow, TabStrip, type } from "../../ui";
+import {
+  Button,
+  Caption,
+  colors,
+  DisplayText,
+  NumberText,
+  Screen,
+  shadow,
+  TabStrip,
+  type,
+} from "../../ui";
 
 /** Yard: every horse in one dense table. The tab strip picks the view; headers sort. */
 export default function YardScreen() {
   const world = useWorldStore((s) => s.world);
   const stable = usePlayerStable();
   const horses = usePlayerHorses();
+  const router = useRouter();
   const [view, setView] = useState<YardView>("general");
   const [sorts, setSorts] = useState<Record<YardView, SortState>>(DEFAULT_SORT);
 
@@ -56,6 +69,13 @@ export default function YardScreen() {
         >
           Yard
         </DisplayText>
+        <Button
+          label="Gallops"
+          variant="secondary"
+          height={36}
+          icon={<Ionicons name="eye-outline" size={17} color={colors.text} />}
+          onPress={() => router.push("/gallops")}
+        />
         <View style={styles.boxes}>
           <NumberText value={horses.length} size={type.headline} style={shadow.text} />
           <DisplayText size={type.sectionTab} color={colors.label} style={shadow.text}>

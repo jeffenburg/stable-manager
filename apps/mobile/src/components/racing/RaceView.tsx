@@ -389,6 +389,7 @@ export const RaceView = memo(
                   t={t}
                   runners={model.pos.length}
                   sprites={showSprites}
+                  gallops={scene?.gallops ?? false}
                 />
               ))
             : null}
@@ -483,7 +484,7 @@ function FarLayer({
         ))}
       </View>
       <Animated.View style={[styles.stand, standStyle]}>
-        <StandBlock spec={spec} bob={bob} />
+        {spec.stand.width > 0 ? <StandBlock spec={spec} bob={bob} /> : null}
       </Animated.View>
     </View>
   );
@@ -652,6 +653,7 @@ function FurlongMarker({
   t,
   runners,
   sprites,
+  gallops = false,
 }: {
   furlong: number;
   distance: number;
@@ -661,6 +663,8 @@ function FurlongMarker({
   t: SharedValue<number>;
   runners: number;
   sprites: boolean;
+  /** The gallops: no stalls and no winning post; the top of the gallop instead. */
+  gallops?: boolean;
 }) {
   const isPost = Math.abs(furlong - distance) < 1e-9;
   const isStart = furlong === 0;
@@ -675,8 +679,8 @@ function FurlongMarker({
   return (
     <Animated.View style={[styles.marker, style]} pointerEvents="none">
       <View style={[styles.markerLine, isPost && styles.postLine, isStart && styles.startLine]} />
-      {isStart ? <Stalls t={t} runners={runners} sprites={sprites} /> : null}
-      {isPost ? (
+      {isStart && !gallops ? <Stalls t={t} runners={runners} sprites={sprites} /> : null}
+      {isPost && !gallops ? (
         <View style={styles.winningPost}>
           <View style={styles.winningPostDisc}>
             <View style={styles.winningPostEye} />
@@ -684,7 +688,15 @@ function FurlongMarker({
         </View>
       ) : null}
       <Label color={isPost ? colors.accent : "rgba(255,255,255,0.75)"} style={styles.markerLabel}>
-        {isPost ? "Post" : isStart ? "Start" : `${left % 1 === 0 ? left : left.toFixed(1)}f`}
+        {isPost
+          ? gallops
+            ? "Top"
+            : "Post"
+          : isStart
+            ? gallops
+              ? "Bottom"
+              : "Start"
+            : `${left % 1 === 0 ? left : left.toFixed(1)}f`}
       </Label>
     </Animated.View>
   );

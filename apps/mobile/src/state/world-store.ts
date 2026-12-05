@@ -10,6 +10,8 @@ import {
   dayOne,
   type FirstOwnerOption,
   finishSales,
+  type GallopPace,
+  type GallopTrip,
   generateWorld,
   type InjuryDecision,
   type InstructionPatch,
@@ -20,6 +22,7 @@ import {
   makeCrop,
   markMessageRead,
   type PlanMode,
+  type RaceLog,
   type Regime,
   type Region,
   registerPlayer,
@@ -45,6 +48,7 @@ import {
   markAllRead as simMarkAllRead,
   nameHorse as simNameHorse,
   retireHorse as simRetireHorse,
+  runGallop as simRunGallop,
   setFee as simSetFee,
   setInstructions as simSetInstructions,
   setPlanMode as simSetPlanMode,
@@ -172,6 +176,10 @@ export interface WorldState {
   devAddYearling: () => string | null;
   /** Dev: this year's crop and sale catalogue now, instead of on 1 September. */
   devMakeCrop: () => number;
+  /** The gallop just watched (DESIGN.md §6, 5 Dec 2026): its log for the view; never saved. */
+  gallop: { log: RaceLog; trip: GallopTrip; pace: GallopPace; report: string } | null;
+  /** Send two to four of ours up the gallop; false when they cannot go together. */
+  runGallop: (horseIds: string[], trip: GallopTrip, pace: GallopPace) => boolean;
   /** Dev: this year's season review now, as if the turf had just ended; returns the year. */
   devSeasonReview: () => number | null;
   clearOpenError: () => void;
@@ -719,6 +727,18 @@ export const useWorldStore = create<WorldState>((set, get) => {
       const made = makeCrop(world, year, world.current_date);
       commit(made);
       return cropOf(made, year).length;
+    },
+
+    gallop: null,
+
+    runGallop: (horseIds, trip, pace) => {
+      const { world } = get();
+      if (!world) return false;
+      const r = simRunGallop(world, horseIds, trip, pace);
+      if (!r) return false;
+      set({ gallop: { log: r.log, trip, pace, report: r.report } });
+      commit(r.world);
+      return true;
     },
 
     devSeasonReview: () => {

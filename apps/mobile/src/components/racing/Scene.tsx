@@ -18,6 +18,8 @@ export interface SceneInput {
   seed: string;
   prestige: number;
   crowd: CrowdLevel;
+  /** The gallops (DESIGN.md §6, 5 Dec 2026): open heath, no stand, no crowd. */
+  gallops?: boolean;
 }
 
 type TreeStyle = "round" | "tall" | "mixed";
@@ -131,6 +133,35 @@ export function sceneFor(input: SceneInput): SceneSpec {
     });
   }
   const layout = Array.from({ length: 8 }, () => next());
+  if (input.gallops) {
+    return {
+      crowd: 0,
+      trees: {
+        style: treeStyle,
+        density,
+        colour: pickFrom(next, TREE_GREENS),
+        alt: pickFrom(next, TREE_ALTS),
+        trunk: "#4a3a2a",
+      },
+      hedge: true,
+      fence: false,
+      stand: {
+        ...base,
+        width: 0,
+        crowd: 0,
+        rows: 0,
+        flags: false,
+        roofColour: "#000",
+        bodyColour: "#000",
+        tierColour: "#000",
+      },
+      apron: [],
+      railPeople: 0,
+      railRanks: 0,
+      jumping: false,
+      layout,
+    };
+  }
   return {
     crowd: input.crowd,
     trees: {
