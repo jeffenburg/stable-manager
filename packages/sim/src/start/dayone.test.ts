@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { generateWorld, startPlayerStable } from "../generate";
+import { pedigreeName } from "../generate/names";
 import { yardVoice } from "../racing/messages";
 import { createRng } from "../rng";
 import { WorldSchema, worldOrderingViolations } from "../schema";
@@ -66,8 +67,21 @@ describe("day one", () => {
     sale = settleLot(sale, bidOnLot(lot, 10_000_000, base, createRng("r")));
     const world = dayOne(finishSales(base, sale));
     expect(world.messages).toHaveLength(1);
-    expect(world.messages[0]?.body).toContain(lot.horse.name);
-    expect(world.messages[0]?.body).toContain("yours");
+    const body = world.messages[0]?.body ?? "";
+    expect(body).toContain("yours");
+    // One horse is one horse, spoken of by its sex (5 Dec 2026).
+    expect(body).not.toContain("canter them all");
+    expect(body).not.toContain("a month each");
+    const she = lot.horse.sex === "filly" || lot.horse.sex === "mare";
+    expect(body).toContain(she ? "her keep" : "his keep");
+    if (lot.horse.unnamed) {
+      // Unnamed: called by its sire, and the player is asked to name it.
+      expect(body).toContain(pedigreeName(lot.horse.sire_text));
+      expect(body).toContain("hasn't a name yet");
+      expect(body).not.toContain(lot.horse.name);
+    } else {
+      expect(body).toContain(lot.horse.name);
+    }
     const empty = dayOne(finishSales(base, startingSales(base, createRng("s"))));
     expect(empty.messages[0]?.body).toContain("empty");
   });

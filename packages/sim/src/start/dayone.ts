@@ -1,3 +1,4 @@
+import { pedigreeName } from "../generate/names";
 import { nextMessageId, yardVoice } from "../racing/messages";
 import type { Fixture, Horse, IsoDate, LatLng, Message, Owner, Track, World } from "../schema";
 import { addDays, racingAge } from "../time/date";
@@ -84,19 +85,30 @@ const AGE_WORDS = [
   "six-year-old",
 ];
 
-/** "Steel Arrow, a three-year-old colt; Pennine, a two-year-old filly; and ..." */
+/** A horse as the yard speaks of it: its name, or "the Golden Harbour colt" while it has none. */
+function callName(h: Horse): string {
+  return h.unnamed ? `the ${pedigreeName(h.sire_text)} ${isFemale(h) ? "filly" : "colt"}` : h.name;
+}
+
+function isFemale(h: Horse): boolean {
+  return h.sex === "filly" || h.sex === "mare";
+}
+
+/** "Steel Arrow, a three-year-old colt; an unnamed two-year-old filly by Expedition; and ..." */
 function described(horses: readonly Horse[], date: IsoDate): string {
   const each = horses.map((h) => {
     const age = racingAge(h.dob, date);
     const ageWord = AGE_WORDS[age] ?? `${age}-year-old`;
-    return `${h.name}, a ${ageWord} ${h.sex}`;
+    return h.unnamed
+      ? `an unnamed ${ageWord} ${h.sex} by ${pedigreeName(h.sire_text)} out of ${pedigreeName(h.dam_text)}`
+      : `${h.name}, a ${ageWord} ${h.sex}`;
   });
   if (each.length <= 1) return each[0] ?? "";
   return `${each.slice(0, -1).join("; ")}; and ${each[each.length - 1]}`;
 }
 
 function names(horses: readonly Horse[]): string {
-  const list = horses.map((h) => h.name);
+  const list = horses.map(callName);
   if (list.length <= 1) return list[0] ?? "";
   return `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
 }
@@ -128,7 +140,9 @@ export function dayOne(world: World, origin: HorseOrigin | null = null): World {
     yard.length === 0
       ? "The boxes are empty. Owners will come once we have something to show them; until then, keep the overheads down."
       : player.start === "sales"
-        ? `${names(own)} ${own.length === 1 ? "is" : "are"} yours: ${own.length === 1 ? "his" : "their"} keep is on us, about £1,100 a month each, and everything ${own.length === 1 ? "he wins" : "they win"} stays here.`
+        ? own.length === 1
+          ? `${capital(names(own))} is yours: ${isFemale(own[0] as Horse) ? "her" : "his"} keep is on us, about £1,100 a month, and everything ${isFemale(own[0] as Horse) ? "she wins" : "he wins"} stays here.`
+          : `${capital(names(own))} are yours: their keep is on us, about £1,100 a month each, and everything they win stays here.`
         : `${names(yard)} ${yard.length === 1 ? "arrives" : "arrive"} today. ${owners[0] ? `${ownerDisplayName(owners[0])} pays the fees; we keep ten per cent of the prize money.` : ""}`;
   const welcome: Message = {
     id: nextMessageId(world),
@@ -142,7 +156,10 @@ export function dayOne(world: World, origin: HorseOrigin | null = null): World {
       horsesLine,
       yard.length === 0
         ? ""
-        : "Entries close five days out, so the first week is for working out what we have. I'll canter them all and you'll have a work report on each by the weekend.",
+        : yard.length === 1
+          ? `Entries close five days out, so the first week is for working out what we have. I'll canter ${isFemale(yard[0] as Horse) ? "her" : "him"} and you'll have a work report by the weekend.`
+          : "Entries close five days out, so the first week is for working out what we have. I'll canter them all and you'll have a work report on each by the weekend.",
+      namingLine(yard),
       voice ? `I'll write after every run.\n\n— ${voice.first_name}` : "",
     ]
       .map((x) => x.trim())
@@ -186,4 +203,20 @@ export function dayOne(world: World, origin: HorseOrigin | null = null): World {
     });
   }
   return { ...world, messages: [...world.messages, ...messages] };
+}
+
+function capital(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** The unnamed ones need names before they can run (DESIGN.md §11 "Naming"). */
+function namingLine(yard: readonly Horse[]): string {
+  const unnamed = yard.filter((h) => h.unnamed);
+  if (unnamed.length === 0) return "";
+  if (unnamed.length === 1) {
+    const h = unnamed[0] as Horse;
+    const she = isFemale(h);
+    return `${capital(callName(h))} hasn't a name yet: give ${she ? "her" : "him"} one from ${she ? "her" : "his"} page. ${she ? "She" : "He"} can't be entered until ${she ? "she has" : "he has"}.`;
+  }
+  return `None of the unraced ones has a name yet: give each one from its page. They can't be entered until they have.`;
 }

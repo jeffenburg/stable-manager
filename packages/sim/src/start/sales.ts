@@ -1,6 +1,7 @@
 import { names as defaultNames } from "@stable/content";
 import { markFromAbility, overallAbility } from "../generate/ability";
 import { generateHorse, valueFromAbility } from "../generate/horse";
+import { unnamedTitle } from "../generate/names";
 import {
   applyPedigree,
   damProfile,
@@ -214,10 +215,15 @@ function generateLotHorse(
   return kind === "unraced" ? unraced(horse) : { ...horse, status: "for_sale" };
 }
 
-/** No runs, no mark, no known style: a horse nobody has seen on a track. */
+/**
+ * No runs, no mark, no known style: a horse nobody has seen on a track. Unnamed too (5 Dec
+ * 2026, "I should be able to name these"): called by its pedigree until the buyer names it.
+ */
 function unraced(horse: Horse): Horse {
   return {
     ...horse,
+    name: unnamedTitle(horse.sire_text, horse.dam_text, horse.sex),
+    unnamed: true,
     status: "for_sale",
     running_style: "unknown",
     state: {
