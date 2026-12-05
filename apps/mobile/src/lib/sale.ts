@@ -232,3 +232,20 @@ export function octoberReport(world: World, lot: OctoberLot): InspectionReport {
     estimateHigh: lot.estimate_high,
   });
 }
+
+/**
+ * The adviser introduced, for the first screens a new player sees (5 Dec 2026, "who's
+ * Megan?"): "Megan, your head lad", "Tom, your assistant trainer", or "You".
+ */
+export function adviserIntro(world: World): string {
+  const staff = world.people.filter(
+    (p) => p.role === "staff" && p.stable_id === world.player_stable_id,
+  );
+  const assistant = staff.find(
+    (p) => p.role === "staff" && p.attributes.staff_role === "assistant_trainer",
+  );
+  if (assistant) return `${assistant.first_name}, your assistant trainer`;
+  const headLad = staff.find((p) => p.role === "staff" && p.attributes.staff_role === "head_lad");
+  if (headLad) return `${headLad.first_name}, your head lad`;
+  return "You";
+}

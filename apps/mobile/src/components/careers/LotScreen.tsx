@@ -22,7 +22,7 @@ import {
 import { useMemo, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatMoney } from "../../lib/format";
-import { adviserName, pedigreeReading, pedigreeTripWords, startReport } from "../../lib/sale";
+import { adviserIntro, pedigreeReading, pedigreeTripWords, startReport } from "../../lib/sale";
 import { showToast } from "../../state/toast-store";
 import { useWorldStore } from "../../state/world-store";
 import { Caption, colors, Screen } from "../../ui";
@@ -45,7 +45,7 @@ export function LotScreen({ lot, onBack }: { lot: SaleLot; onBack: () => void })
 
   const world = start?.world ?? null;
   const press = useMemo(() => pressEstimate(lot.horse, []), [lot.horse]);
-  const adviser = useMemo(() => (world ? adviserName(world) : "your eye"), [world]);
+  const adviser = useMemo(() => (world ? adviserIntro(world) : "your eye"), [world]);
 
   if (!start || !world) return null;
   const { sale } = start;

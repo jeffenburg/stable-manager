@@ -17,7 +17,7 @@ import { useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatMoney } from "../../lib/format";
-import { adviserName, fitCountWords, startReport } from "../../lib/sale";
+import { adviserIntro, adviserName, fitCountWords, startReport } from "../../lib/sale";
 import { estimateWords, lotCaption, lotHeadline, saleCountWords } from "../../lib/start";
 import { showToast } from "../../state/toast-store";
 import { useWorldStore } from "../../state/world-store";
@@ -182,7 +182,8 @@ export function CatalogueScreen({
       <BriefSheet
         brief={brief}
         visible={briefOpen}
-        adviser={adviser}
+        adviser={adviserIntro(world)}
+        experience
         onSave={setBrief}
         onClose={() => setBriefOpen(false)}
       />

@@ -128,21 +128,9 @@ export function FormTab({ horse, world, ours }: { horse: Horse; world: World; ou
       />
       <Pane paddingVertical={4} paddingHorizontal={12}>
         {runs.length === 0 ? (
-          <View style={styles.formRow}>
-            <View style={styles.placing}>
-              <DisplayText size={type.numberMd} weight={800} color={colors.faint}>
-                —
-              </DisplayText>
-            </View>
-            <View style={styles.flex}>
-              <BodyText size={type.row} weight={600} color={colors.muted}>
-                No runs yet
-              </BodyText>
-              <Caption>
-                Date · track · going · distance beaten and comment will appear here.
-              </Caption>
-            </View>
-          </View>
+          <BodyText size={type.row} color={colors.textSoft} style={styles.noRuns}>
+            No runs yet.
+          </BodyText>
         ) : null}
         {runs.map((run, i) => (
           <Pressable
@@ -680,6 +668,7 @@ function Quote({ text, who, accent = false }: { text: string; who: string; accen
 
 const styles = StyleSheet.create({
   breaking: { gap: 8 },
+  noRuns: { paddingVertical: 8 },
   grid: { flexDirection: "row", flexWrap: "wrap", rowGap: 8, columnGap: 22 },
   fact: { width: "45%", gap: 1 },
   spread: { flexDirection: "row", justifyContent: "space-between" },

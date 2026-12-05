@@ -40,6 +40,8 @@ export interface LotFacts {
   sex: Horse["sex"];
   precocity: Precocity | null;
   estimateLow: number;
+  /** Has it run? */
+  raced: boolean;
 }
 
 export function lotFacts(seed: string, horse: Horse, estimateLow: number): LotFacts {
@@ -49,6 +51,7 @@ export function lotFacts(seed: string, horse: Horse, estimateLow: number): LotFa
     sex: horse.sex,
     precocity: sire?.precocity ?? null,
     estimateLow,
+    raced: (horse.state.handicap_marks[0]?.runs_count ?? 0) > 0,
   };
 }
 
@@ -67,6 +70,8 @@ export function briefFit(
     if (f.precocity !== brief.maturity) misses.push("maturity");
   }
   if (brief.max_price !== null && f.estimateLow > brief.max_price) misses.push("price");
+  if (brief.experience === "unraced" && f.raced) misses.push("experience");
+  if (brief.experience === "raced" && !f.raced) misses.push("experience");
   return { fits: misses.length === 0, misses };
 }
 

@@ -41,6 +41,8 @@ export const SaleBriefSchema = z.strictObject({
   trip: z.enum(["any", "sprint", "mile", "middle", "staying"]),
   sex: z.enum(["any", "colt", "filly"]),
   maturity: z.enum(["any", "early", "late"]),
+  /** Unraced, or with a run behind it (5 Dec 2026; the career-start sale has both). */
+  experience: z.enum(["any", "unraced", "raced"]).default("any"),
   /** The most the player would pay; null for no limit. */
   max_price: z.number().min(0).nullable(),
 });

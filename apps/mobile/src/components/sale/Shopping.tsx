@@ -46,7 +46,19 @@ const PRICES: ReadonlyArray<readonly [number | null, string]> = [
   [100_000, "£100k"],
 ];
 
-export const EMPTY_BRIEF: SaleBrief = { trip: "any", sex: "any", maturity: "any", max_price: null };
+export const EMPTY_BRIEF: SaleBrief = {
+  trip: "any",
+  sex: "any",
+  maturity: "any",
+  experience: "any",
+  max_price: null,
+};
+
+const EXPERIENCE = [
+  ["any", "Either"],
+  ["unraced", "Unraced"],
+  ["raced", "Has run"],
+] as const;
 
 /** "A staying colt, one for later, up to £30k" */
 export function briefWords(b: SaleBrief): string {
@@ -60,6 +72,8 @@ export function briefWords(b: SaleBrief): string {
   const parts = [`A ${trip}${sex}`];
   if (b.maturity === "early") parts.push("forward");
   if (b.maturity === "late") parts.push("one for later");
+  if (b.experience === "unraced") parts.push("unraced");
+  if (b.experience === "raced") parts.push("with a run behind it");
   if (b.max_price !== null) parts.push(`up to £${Math.round(b.max_price / 1000)}k`);
   return parts.join(", ");
 }
@@ -71,12 +85,16 @@ export function BriefSheet({
   onSave,
   onClose,
   adviser,
+  experience = false,
 }: {
   brief: SaleBrief | null;
   visible: boolean;
   onSave: (b: SaleBrief | null) => void;
   onClose: () => void;
+  /** Who marks the lots, introduced: "Megan, your head lad". */
   adviser: string;
+  /** Offer unraced or raced (the career-start sale; every October lot is unraced). */
+  experience?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const [draft, setDraft] = useState<SaleBrief>(brief ?? EMPTY_BRIEF);
@@ -95,7 +113,8 @@ export function BriefSheet({
               What are we after?
             </DisplayText>
             <Caption>
-              {adviser} marks the lots that fit. You can still look at, and bid on, anything.
+              {adviser === "You" ? "You'll see" : `${adviser}, marks`} the lots that fit. You can
+              still look at, and bid on, anything.
             </Caption>
           </View>
           <Row label="Trip">
@@ -128,6 +147,18 @@ export function BriefSheet({
               />
             ))}
           </Row>
+          {experience ? (
+            <Row label="Unraced or raced">
+              {EXPERIENCE.map(([k, l]) => (
+                <OptionPill
+                  key={k}
+                  label={l}
+                  selected={draft.experience === k}
+                  onPress={() => set({ experience: k })}
+                />
+              ))}
+            </Row>
+          ) : null}
           <Row label="Top price">
             {PRICES.map(([k, l]) => (
               <OptionPill

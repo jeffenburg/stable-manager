@@ -95,7 +95,13 @@ describe("the sale in the app", () => {
 
 describe("the brief's words", () => {
   it("counts what fits in the stand-in's voice", () => {
-    const brief = { trip: "staying", sex: "colt", maturity: "any", max_price: 30_000 } as const;
+    const brief = {
+      trip: "staying",
+      sex: "colt",
+      maturity: "any",
+      experience: "any",
+      max_price: 30_000,
+    } as const;
     expect(fitCountWords("Lucy", null, 0, 10)).toBe("Lucy marks the lots that fit");
     expect(fitCountWords("Lucy", brief, 0, 10)).toMatch(/nothing fits/);
     expect(fitCountWords("Lucy", brief, 4, 9)).toBe("Lucy: 4 of the 9 fit");

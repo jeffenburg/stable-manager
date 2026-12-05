@@ -39,7 +39,13 @@ const ids = lots.map((l) => l.horse.id);
 
 describe("shopping with a brief (5 Dec 2026)", () => {
   it("fits a lot on its public facts: trip, sex, maturity, price", () => {
-    const brief: SaleBrief = { trip: "staying", sex: "colt", maturity: "any", max_price: 30_000 };
+    const brief: SaleBrief = {
+      trip: "staying",
+      sex: "colt",
+      maturity: "any",
+      experience: "any",
+      max_price: 30_000,
+    };
     const fits = lots.filter((l) => briefFit(brief, lotFacts("42", l.horse, l.estimate_low)).fits);
     expect(fits.length).toBeGreaterThan(0);
     for (const l of fits) {
@@ -53,6 +59,13 @@ describe("shopping with a brief (5 Dec 2026)", () => {
       expect.arrayContaining(["trip", "sex"]),
     );
     expect(briefFit(null, lotFacts("42", one.horse, 0)).fits).toBe(false);
+    // Every yearling is unraced: a brief for a raced horse fits none of them.
+    expect(
+      lots.some(
+        (l) =>
+          briefFit({ ...brief, experience: "raced" }, lotFacts("42", l.horse, l.estimate_low)).fits,
+      ),
+    ).toBe(false);
     const w = setSaleBrief(world, brief);
     expect(w.player?.sale_brief).toEqual(brief);
   });
