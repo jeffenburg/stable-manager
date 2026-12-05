@@ -52,6 +52,29 @@ export {
   tidyHorseName,
   unnamedTitle,
 } from "./names";
+export {
+  applyPedigree,
+  bookWeight,
+  type DamProfile,
+  damProfile,
+  damRecordWords,
+  furlongWords,
+  meanBookGrade,
+  PEDIGREE,
+  PEDIGREE_TYPE_WORDS,
+  type PedigreeType,
+  type PedigreeWords,
+  type Precocity,
+  pedigreeExpectation,
+  pedigreeTrip,
+  pedigreeType,
+  pedigreeWords,
+  pickPedigreeArchetype,
+  pickSire,
+  type Stallion,
+  sireProfileWords,
+  stallionRoster,
+} from "./pedigree";
 export { generatePerson, type PersonGenContext } from "./person";
 export { choosePlayerStable, PLAYER_START, startPlayerStable } from "./player";
 export { drawSilks, generateSilks, silksFor } from "./silks";

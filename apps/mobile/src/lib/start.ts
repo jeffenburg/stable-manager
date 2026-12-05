@@ -71,7 +71,11 @@ export function lotCaption(lot: SaleLot, world: World): string {
   const age = racingAge(lot.horse.dob, world.current_date);
   const mark = flatMark(lot.horse);
   const est = `est ${estimateWords(lot).slice(1)}`;
-  if (mark === null) return `${age}yo · unraced · ${lot.vendor.name} · ${est}`;
+  // An unraced lot: what its pedigree says (DESIGN.md §11 "Shopping with a brief").
+  if (mark === null)
+    return lot.pedigree
+      ? `unraced · ${lot.pedigree.typeWords} · dam ${lot.pedigree.dam}`
+      : `${age}yo · unraced · ${lot.vendor.name} · ${est}`;
   const sex = { colt: "c", filly: "f", gelding: "g", horse: "h", mare: "m" }[lot.horse.sex];
   const code = horseTypeCode(pressEstimate(lot.horse, []));
   const typeWords = code === "?" ? "type ?" : TYPE_CODE_LABEL[code].toLowerCase();

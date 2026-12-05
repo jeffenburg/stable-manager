@@ -27,7 +27,13 @@ import {
   SaleTitle,
 } from "../../components/sale/SaleParts";
 import { formatShortDate } from "../../lib/format";
-import { adviserName, estimateWords, saleMoney } from "../../lib/sale";
+import {
+  adviserName,
+  estimateWords,
+  pedigreeReading,
+  pedigreeTripWords,
+  saleMoney,
+} from "../../lib/sale";
 import { usePlayerStable } from "../../state/selectors";
 import { useWorldStore } from "../../state/world-store";
 import { BodyText, Button, Caption, colors, Pane, Screen } from "../../ui";
@@ -116,7 +122,11 @@ export default function SaleLotScreen() {
         kicker={`Lot ${lot.number} · ${state}`}
         title={`${capital(coatColour(lot.horse.id))} ${filly ? "filly" : "colt"} by ${pedigreeName(lot.horse.sire_text)}`}
         subtitle={`out of ${pedigreeName(lot.horse.dam_text)} · foaled ${foaled(lot)} · ${lot.vendor}`}
-        tags={["Yearling", `Est ${estimateWords(lot)}`, `Sire's fee ${saleMoney(lot.sire_fee)}`]}
+        tags={[
+          "Yearling",
+          ...(lot.pedigree ? [capital(lot.pedigree.typeWords)] : []),
+          `Est ${estimateWords(lot)}`,
+        ]}
         onBack={back}
         backLabel="Back to the catalogue"
       />
@@ -125,9 +135,9 @@ export default function SaleLotScreen() {
         caption="Press view · a yearling, no form"
         speed={pressNumber(press.speed)}
         stamina={pressNumber(press.stamina)}
-        trip={lotTrip(press)}
+        trip={lot.pedigree ? pedigreeTripWords(lot.pedigree) : lotTrip(press)}
         going={lotGoing(press)}
-        reading={`The catalogue: ${lot.note}`}
+        reading={`${lot.pedigree ? `${pedigreeReading(lot.pedigree, lot.horse.sire_text)} Fee ${saleMoney(lot.sire_fee)}. ` : ""}The catalogue: ${lot.note}`}
       />
 
       {view ? <AdviserQuote words={view.words} adviser={adviser} /> : null}

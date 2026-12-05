@@ -5,9 +5,7 @@ export {
   cropOf,
   makeCrop,
   readyDay,
-  type Stallion,
   sendYearlings,
-  stallionRoster,
 } from "./crop";
 export {
   bidInRing,

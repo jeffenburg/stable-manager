@@ -1,7 +1,16 @@
 import { names as defaultNames } from "@stable/content";
 import { generateHorse } from "../generate/horse";
 import { generateHorseName, takenHorseNames, unnamedTitle } from "../generate/names";
-import { ID_PAD, pickArchetype } from "../generate/world";
+import {
+  applyPedigree,
+  damProfile,
+  meanBookGrade,
+  pedigreeTrip,
+  pickPedigreeArchetype,
+  pickSire,
+  stallionRoster,
+} from "../generate/pedigree";
+import { ID_PAD } from "../generate/world";
 import { ownerName } from "../money/owners";
 import { nextMessageId } from "../racing/messages";
 import { createRng, type Rng } from "../rng";
@@ -23,39 +32,10 @@ export const CROP = {
   private: 0.1,
   /** The ten largest AI yards take the private sales. */
   privateYards: 10,
-  stallions: 60,
-  /** Potential points a sire's grade (in standard units) moves its yearlings by. */
-  sireEffect: 2.5,
   /** Breaking in: ready from this date of the year it turns two, over this many days. */
   readyFrom: "01-15",
   readyOverDays: 60,
 } as const;
-
-export interface Stallion {
-  name: string;
-  /** Hidden grade in standard units: better sires cover more mares and get better stock. */
-  grade: number;
-}
-
-/** The world's stallion roster: sixty of its sire names, graded from the seed. Pure, never stored. */
-export function stallionRoster(world: World): Stallion[] {
-  const rng = createRng(`${world.seed}/stallions`);
-  const pool = [...new Set(world.horses.map((h) => h.sire_text))].sort();
-  const roster: Stallion[] = [];
-  const used = new Set<number>();
-  while (roster.length < Math.min(CROP.stallions, pool.length)) {
-    const i = rng.int(0, pool.length - 1);
-    if (used.has(i)) continue;
-    used.add(i);
-    roster.push({ name: pool[i] as string, grade: rng.normal(0, 1) });
-  }
-  return roster.sort((a, b) => b.grade - a.grade || (a.name < b.name ? -1 : 1));
-}
-
-/** How many mares a sire covers: the better, the more. */
-function bookWeight(s: Stallion): number {
-  return Math.exp(0.6 * s.grade);
-}
 
 function pickWeighted<T>(rng: Rng, items: readonly T[], weight: (t: T) => number): T {
   let total = 0;
@@ -90,10 +70,8 @@ export function cropOf(world: World, year: number): Horse[] {
 export function makeCrop(world: World, year: number, date: IsoDate): World {
   const rng = createRng(`${world.seed}/crop:${year}`);
   const count = Math.round(world.stables.length * CROP.perStable);
-  const roster = stallionRoster(world);
-  const meanGrade =
-    roster.reduce((n, s) => n + s.grade * bookWeight(s), 0) /
-    roster.reduce((n, s) => n + bookWeight(s), 0);
+  const roster = stallionRoster(world.seed);
+  const meanGrade = meanBookGrade(roster);
   const damPool = [...new Set(world.horses.map((h) => h.dam_text))].sort();
   const usedDams = new Set<string>();
 
@@ -140,38 +118,34 @@ export function makeCrop(world: World, year: number, date: IsoDate): World {
           ? pickWeighted(r.fork("buyer"), buyers, (o) => o.attributes.wealth)
           : pickWeighted(r.fork("consignor"), consignors, () => 1);
     if (!owner) continue;
-    const archetype = pickArchetype(r.fork("archetype"), 2);
-    const horse = generateHorse(r, archetype, 1, {
+    // The pedigree first (DESIGN.md §11 "Shopping with a brief"): the sire from the roster,
+    // the dam once in the crop, and the yearling's type drawn towards their trip.
+    const sire = pickSire(r.fork("sire"), roster);
+    let damName = damPool[r.fork("dam").int(0, damPool.length - 1)] ?? "Unknown Mare (GB)";
+    for (let k = 0; usedDams.has(damName) && k < 20; k++) {
+      damName = damPool[r.fork(`dam:${k}`).int(0, damPool.length - 1)] ?? damName;
+    }
+    usedDams.add(damName);
+    const dam = damProfile(world.seed, damName);
+    const archetype = pickPedigreeArchetype(
+      r.fork("archetype"),
+      2,
+      pedigreeTrip(sire, dam),
+      sire.precocity,
+    );
+    const generated = generateHorse(r, archetype, 1, {
       id: `horse_${pad(next++)}`,
       owner_id: owner.id,
       stable_id: null,
       season_year: year,
     });
-    // The sire from the roster, its grade on the potential; the dam once in the crop.
-    const sire = pickWeighted(r.fork("sire"), roster, bookWeight);
-    let dam = damPool[r.fork("dam").int(0, damPool.length - 1)] ?? horse.dam_text;
-    for (let k = 0; usedDams.has(dam) && k < 20; k++) {
-      dam = damPool[r.fork(`dam:${k}`).int(0, damPool.length - 1)] ?? dam;
-    }
-    usedDams.add(dam);
-    const lift = CROP.sireEffect * (sire.grade - meanGrade);
-    const t = horse.true_attributes;
+    const horse = applyPedigree(generated, sire, dam, meanGrade, 2);
     crop.push({
       ...horse,
-      name: unnamedTitle(sire.name, dam, horse.sex),
+      name: unnamedTitle(sire.name, damName, horse.sex),
       unnamed: true,
       crop_route: route,
-      sire_text: sire.name,
-      dam_text: dam,
       status: "yearling",
-      true_attributes: {
-        ...t,
-        speed: clampAttr(t.speed + lift),
-        stamina: clampAttr(t.stamina + lift),
-        acceleration: clampAttr(t.acceleration + lift),
-        cruising: clampAttr(t.cruising + lift),
-        potential: clampAttr(t.potential + lift),
-      },
     });
   }
 
@@ -187,10 +161,6 @@ export function makeCrop(world: World, year: number, date: IsoDate): World {
     }
   }
   return w;
-}
-
-function clampAttr(x: number): number {
-  return Math.round(Math.min(100, Math.max(1, x)) * 100) / 100;
 }
 
 function himOrHer(h: Horse): { he: string; him: string; his: string; word: string } {

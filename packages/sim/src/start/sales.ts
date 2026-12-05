@@ -1,7 +1,18 @@
 import { names as defaultNames } from "@stable/content";
 import { markFromAbility, overallAbility } from "../generate/ability";
 import { generateHorse, valueFromAbility } from "../generate/horse";
-import { pickArchetype } from "../generate/world";
+import {
+  applyPedigree,
+  damProfile,
+  meanBookGrade,
+  type PedigreeWords,
+  pedigreeTrip,
+  pedigreeWords,
+  pickPedigreeArchetype,
+  pickSire,
+  type Stallion,
+  stallionRoster,
+} from "../generate/pedigree";
 import type { Rng } from "../rng";
 import type { Horse, Id, Owner, SilksColour, Trainer, World } from "../schema";
 import { sortById } from "../schema/ordering";
@@ -81,6 +92,8 @@ export interface SaleLot {
   /** Who is in for this one, in the order the room knows them. */
   bidders: Bidder[];
   status: LotStatus;
+  /** The pedigree as the catalogue prints it (DESIGN.md §11 "Shopping with a brief"). */
+  pedigree: PedigreeWords | null;
   /** Hammer price once the round has run and somebody bought. */
   price: number | null;
   /** "player" or a bidder id. */
@@ -138,26 +151,52 @@ function saleTitle(world: World): string {
   return `${place} · ${month} sale`;
 }
 
+/** The world's pedigree for the sale: the roster, its centre, and the dams to draw from. */
+interface LotPedigree {
+  seed: string;
+  roster: Stallion[];
+  meanGrade: number;
+  dams: string[];
+}
+
 /**
  * A horse for a lot: unraced two-year-olds mostly, a few in training with a
  * mark, redrawn until its value sits in the band. Ids continue the world's.
+ * Its pedigree comes first (DESIGN.md §11 "Shopping with a brief", 5 Dec 2026): a sire from
+ * the roster and a dam with a record, its type drawn towards their trip; an unraced lot's
+ * quality moves with them too (a raced one's is in its form already).
  */
 function generateLotHorse(
   rng: Rng,
   id: Id,
   kind: "unraced" | "in_training",
   seasonYear: number,
+  ped: LotPedigree,
 ): Horse {
   for (let attempt = 0; attempt < 24; attempt++) {
     const r = rng.fork(`try:${attempt}`);
     const age = kind === "unraced" ? 2 : r.fork("age").int(4, 6);
-    const archetype = pickArchetype(r.fork("archetype"), age);
-    const horse = generateHorse(r.fork("horse"), archetype, age, {
+    const sire = pickSire(r.fork("sire"), ped.roster);
+    const dam = damProfile(
+      ped.seed,
+      ped.dams[r.fork("dam").int(0, Math.max(0, ped.dams.length - 1))] ?? "Unknown Mare (GB)",
+    );
+    const archetype = pickPedigreeArchetype(
+      r.fork("archetype"),
+      age,
+      pedigreeTrip(sire, dam),
+      sire.precocity,
+    );
+    const generated = generateHorse(r.fork("horse"), archetype, age, {
       id,
       owner_id: "vendor",
       stable_id: null,
       season_year: seasonYear,
     });
+    const horse =
+      kind === "unraced"
+        ? applyPedigree(generated, sire, dam, ped.meanGrade, age)
+        : { ...generated, sire_text: sire.name, dam_text: dam.name };
     if (horse.value < START.lotValueMin || horse.value > START.lotValueMax) continue;
     if (kind === "unraced") return unraced(horse);
     const mark = horse.state.handicap_marks[0]?.mark ?? null;
@@ -238,6 +277,13 @@ export function startingSales(world: World, rng: Rng): SaleCatalogue {
   const seasonYear = Number(world.current_date.slice(0, 4));
   const room = saleBidders(world, rng.fork("room"));
   const nextId = world.horses.length + 1;
+  const roster = stallionRoster(world.seed);
+  const ped: LotPedigree = {
+    seed: world.seed,
+    roster,
+    meanGrade: meanBookGrade(roster),
+    dams: [...new Set(world.horses.map((h) => h.dam_text))].sort(),
+  };
   const unracedCount = START.lots - rng.fork("mix").int(3, 4);
   const lots: SaleLot[] = [];
   for (let i = 0; i < START.lots; i++) {
@@ -248,6 +294,7 @@ export function startingSales(world: World, rng: Rng): SaleCatalogue {
       `horse_${pad(nextId + i)}`,
       kind,
       seasonYear,
+      ped,
     );
     const sd = kind === "unraced" ? START.estimateSdUnraced : START.estimateSdRaced;
     const mid = horse.value * Math.exp(lotRng.fork("estimate").normal(0, sd));
@@ -280,6 +327,7 @@ export function startingSales(world: World, rng: Rng): SaleCatalogue {
       estimate_low,
       estimate_high,
       reserve,
+      pedigree: pedigreeWords(world.seed, horse),
       bidders,
       status: i === 0 ? "in_the_ring" : "to_come",
       price: null,

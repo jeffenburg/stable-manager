@@ -1,13 +1,21 @@
 import { names as defaultNames } from "@stable/content";
 import { valueFromAbility } from "../generate/horse";
 import { pedigreeName } from "../generate/names";
+import {
+  damProfile,
+  meanBookGrade,
+  PEDIGREE,
+  type PedigreeWords,
+  pedigreeExpectation,
+  pedigreeWords,
+  stallionRoster,
+} from "../generate/pedigree";
 import { secretaryOf } from "../money/bank";
 import { emptyFlow, type MoneyFlow, move } from "../money/money";
 import { nextMessageId } from "../racing/messages";
 import { createRng } from "../rng";
 import type { Horse, IsoDate, Owner, SilksColour, Trainer, World } from "../schema";
 import { addDays, isoWeekday } from "../time/date";
-import { CROP, stallionRoster } from "./crop";
 
 /**
  * The October Yearling Sale (DESIGN.md §11 "The yearling sale", brief 6.4 step 4). The crop's
@@ -76,6 +84,8 @@ export interface OctoberLot {
   day: IsoDate;
   sire_fee: number;
   vendor: string;
+  /** The pedigree as the catalogue prints it (DESIGN.md §11 "Shopping with a brief"). */
+  pedigree: PedigreeWords | null;
   /** The vendor's colour, for the catalogue's dot (the same before and after the sale). */
   vendor_colour: SilksColour;
   note: string;
@@ -199,16 +209,21 @@ function saleHorses(world: World, year: number): Horse[] {
 export function catalogue(world: World, year: number): OctoberLot[] {
   const horses = saleHorses(world, year);
   if (horses.length === 0) return [];
-  const roster = new Map(stallionRoster(world).map((s) => [s.name, s.grade]));
+  const roster = stallionRoster(world.seed);
+  const sires = new Map(roster.map((s) => [s.name, s]));
+  const meanGrade = meanBookGrade(roster);
   const people = new Map(world.people.map((p) => [p.id, p]));
   const days = saleDays(year);
   const centre = 54.4;
   const spread = 8;
   const priced = horses.map((h) => {
-    const grade = roster.get(h.sire_text) ?? 0;
+    const sire = sires.get(h.sire_text);
+    const grade = sire?.grade ?? 0;
     const rng = createRng(`${world.seed}/october:${h.id}`);
     const read = h.true_attributes.potential + rng.fork("note").normal(0, OCTOBER.noteSd);
-    const expected = centre + CROP.sireEffect * grade;
+    const expected = sire
+      ? pedigreeExpectation(sire, damProfile(world.seed, h.dam_text), meanGrade)
+      : PEDIGREE.centre;
     const estimate = OCTOBER.pedigreeWeight * expected + (1 - OCTOBER.pedigreeWeight) * read;
     const mid = yearlingValue(estimate);
     const low = toStep(mid * OCTOBER.estimateLow);
@@ -237,6 +252,7 @@ export function catalogue(world: World, year: number): OctoberLot[] {
       sire_fee: p.sire_fee,
       vendor: p.vendor,
       vendor_colour: VENDOR_COLOURS[hash(p.vendor) % VENDOR_COLOURS.length] as SilksColour,
+      pedigree: pedigreeWords(world.seed, p.h),
       note: p.note,
       estimate_low: p.estimate_low,
       estimate_high: p.estimate_high,

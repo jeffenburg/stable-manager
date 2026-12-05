@@ -1,0 +1,285 @@
+import { names as defaultNames } from "@stable/content";
+import { createRng, type Rng } from "../rng";
+import type { Archetype, Horse } from "../schema";
+import { overallAbility } from "./ability";
+import { ARCHETYPE_WEIGHTS, ARCHETYPES } from "./archetypes";
+import { valueFromAbility } from "./horse";
+import { generateHorseName } from "./names";
+import { weightedPick } from "./util";
+
+/**
+ * Pedigree (DESIGN.md §11 "Shopping with a brief", part 1; 5 Dec 2026): sires and dams are
+ * causes, not labels. A stallion has a grade, the trip his stock want and how forward they
+ * are; a dam has a class and a trip from her racing record. A sale horse's type is drawn
+ * towards its pedigree's trip, its quality moves with the sire's grade and the dam's class,
+ * and the public reads of both are what a catalogue prints. Used by both sales.
+ */
+export const PEDIGREE = {
+  stallions: 60,
+  /** Potential points per standard unit of a sire's grade, and of a dam's class. */
+  sireEffect: 2.5,
+  damEffect: 1.5,
+  /** How sharply a pedigree's trip picks the type: closeness sd in furlongs. */
+  tripSd: 1.8,
+  /** How far the horse's own trip is pulled to its pedigree's. */
+  tripPull: 0.35,
+  /** The generated two-year-olds' potential, for the catalogue's expectation. */
+  centre: 54.4,
+} as const;
+
+export type Precocity = "early" | "normal" | "late";
+export type PedigreeType = "sprint" | "mile" | "middle" | "staying";
+
+export interface Stallion {
+  /** "Golden Harbour (IRE)" */
+  name: string;
+  /** Hidden grade in standard units: better sires cover more mares and get better stock. */
+  grade: number;
+  /** The trip his stock want, in furlongs: public, as stud books print it. */
+  trip: number;
+  precocity: Precocity;
+}
+
+export interface DamProfile {
+  name: string;
+  /** Her class in standard units, from her racing record. */
+  class: number;
+  trip: number;
+}
+
+const SUFFIXES: ReadonlyArray<readonly [string, number]> = [
+  ["GB", 50],
+  ["IRE", 35],
+  ["FR", 8],
+  ["USA", 7],
+];
+
+/** The kinds of stallion on a roster: their trip and how forward their stock are. */
+const SIRE_KINDS: ReadonlyArray<
+  readonly [{ trip: number; sd: number; lean: Precocity[] }, number]
+> = [
+  [{ trip: 6, sd: 0.5, lean: ["early", "early", "normal"] }, 22],
+  [{ trip: 8, sd: 0.7, lean: ["early", "normal", "normal"] }, 32],
+  [{ trip: 10.5, sd: 0.9, lean: ["normal", "normal", "late"] }, 30],
+  [{ trip: 14, sd: 1.5, lean: ["normal", "late", "late"] }, 16],
+];
+
+const rosters = new Map<string, Stallion[]>();
+
+/**
+ * The world's stallion roster: sixty stallions made from the seed alone, so it is the same for
+ * the life of the world whatever horses come and go (DESIGN.md §11). Best first.
+ */
+export function stallionRoster(seed: string): Stallion[] {
+  const cached = rosters.get(seed);
+  if (cached) return cached;
+  const rng = createRng(`${seed}/stallions`);
+  const roster: Stallion[] = [];
+  const used = new Set<string>();
+  for (let i = 0; roster.length < PEDIGREE.stallions && i < PEDIGREE.stallions * 4; i++) {
+    const r = rng.fork(`stallion:${i}`);
+    // A stallion has a plain name: one word or two, never a joke or a phrase.
+    const pattern = r.fork("pattern").next() < 0.5 ? "single" : "two_words";
+    const base = generateHorseName(r.fork("name"), defaultNames, pattern);
+    if (used.has(base)) continue;
+    used.add(base);
+    const kind = weightedPick(r.fork("kind"), SIRE_KINDS);
+    roster.push({
+      name: `${base} (${weightedPick(r.fork("suffix"), SUFFIXES)})`,
+      grade: r.fork("grade").normal(0, 1),
+      trip: round2(Math.min(16, Math.max(5, r.fork("trip").normal(kind.trip, kind.sd)))),
+      precocity: kind.lean[r.fork("lean").int(0, kind.lean.length - 1)] ?? "normal",
+    });
+  }
+  roster.sort((a, b) => b.grade - a.grade || (a.name < b.name ? -1 : 1));
+  rosters.set(seed, roster);
+  return roster;
+}
+
+/** How many mares a sire covers: the better, the more. */
+export function bookWeight(s: Stallion): number {
+  return Math.exp(0.6 * s.grade);
+}
+
+/** The roster's mean grade over the mares it covers: lifts are centred on it. */
+export function meanBookGrade(roster: readonly Stallion[]): number {
+  let n = 0;
+  let w = 0;
+  for (const s of roster) {
+    n += s.grade * bookWeight(s);
+    w += bookWeight(s);
+  }
+  return w === 0 ? 0 : n / w;
+}
+
+export function pickSire(rng: Rng, roster: readonly Stallion[]): Stallion {
+  let total = 0;
+  for (const s of roster) total += bookWeight(s);
+  let r = rng.next() * total;
+  for (const s of roster) {
+    r -= bookWeight(s);
+    if (r <= 0) return s;
+  }
+  return roster[roster.length - 1] as Stallion;
+}
+
+/** A dam's class and trip, from her name and the seed: the same wherever she appears. */
+export function damProfile(seed: string, name: string): DamProfile {
+  const rng = createRng(`${seed}/dam:${name}`);
+  return {
+    name,
+    class: round2(rng.fork("class").normal(0, 1)),
+    trip: round2(Math.min(16, Math.max(5, rng.fork("trip").normal(9.5, 2.5)))),
+  };
+}
+
+/** The trip a pedigree points to: the mean of the sire's and the dam's. */
+export function pedigreeTrip(sire: Stallion, dam: DamProfile): number {
+  return (sire.trip + dam.trip) / 2;
+}
+
+export function pedigreeType(trip: number): PedigreeType {
+  return trip < 6.75 ? "sprint" : trip < 9.25 ? "mile" : trip < 12 ? "middle" : "staying";
+}
+
+export const PEDIGREE_TYPE_WORDS: Record<PedigreeType, string> = {
+  sprint: "sprint",
+  mile: "mile",
+  middle: "middle-distance",
+  staying: "staying",
+};
+
+/**
+ * A type for a horse of this pedigree: the usual mix by age (as `pickArchetype`), weighted to
+ * the types whose trip is near the pedigree's, and to forward types for an early sire.
+ */
+export function pickPedigreeArchetype(
+  rng: Rng,
+  age: number,
+  trip: number,
+  precocity: Precocity,
+): Archetype {
+  const weights = ARCHETYPE_WEIGHTS.map(([key, w]) => {
+    let x = w;
+    if (key === "speedy_2yo") x = age <= 2 ? w * 3 : age === 3 ? w : 0;
+    if (key === "stayer" && age <= 2) x = w * 0.3;
+    const d = ARCHETYPES[key].optimal_trip.mean - trip;
+    x *= Math.exp(-(d * d) / (2 * PEDIGREE.tripSd ** 2));
+    const curve = ARCHETYPES[key].development_curve;
+    if (precocity === "early") x *= 0.6 + curve.early * 1.6;
+    if (precocity === "late") x *= 0.6 + curve.late * 1.6;
+    return [key, x] as const;
+  });
+  return weightedPick(rng, weights);
+}
+
+/**
+ * A horse made to its pedigree: the sire's and dam's names, its trip pulled towards theirs,
+ * and its quality moved by the sire's grade and the dam's class (centred on the roster), its
+ * value restated from the new ability.
+ */
+export function applyPedigree(
+  horse: Horse,
+  sire: Stallion,
+  dam: DamProfile,
+  meanGrade: number,
+  age: number,
+): Horse {
+  const t = horse.true_attributes;
+  const lift = PEDIGREE.sireEffect * (sire.grade - meanGrade) + PEDIGREE.damEffect * dam.class;
+  const trip = t.optimal_trip + PEDIGREE.tripPull * (pedigreeTrip(sire, dam) - t.optimal_trip);
+  const at = (x: number) => round2(Math.min(100, Math.max(1, x)));
+  const true_attributes = {
+    ...t,
+    speed: at(t.speed + lift),
+    stamina: at(t.stamina + lift),
+    acceleration: at(t.acceleration + lift),
+    cruising: at(t.cruising + lift),
+    potential: at(t.potential + lift),
+    optimal_trip: round2(Math.min(22, Math.max(5, trip))),
+  };
+  return {
+    ...horse,
+    sire_text: sire.name,
+    dam_text: dam.name,
+    true_attributes,
+    value: Math.round(valueFromAbility(overallAbility(true_attributes), Math.max(2, age))),
+  };
+}
+
+/** What a pedigree says a yearling should be, on the potential scale: public, for estimates. */
+export function pedigreeExpectation(sire: Stallion, dam: DamProfile, meanGrade: number): number {
+  return (
+    PEDIGREE.centre +
+    PEDIGREE.sireEffect * (sire.grade - meanGrade) +
+    PEDIGREE.damEffect * dam.class
+  );
+}
+
+// ---- Words: what the catalogue prints.
+
+/** "1m4f", "7f", "2m" */
+export function furlongWords(f: number): string {
+  const r = Math.round(f);
+  const m = Math.floor(r / 8);
+  const rest = r % 8;
+  if (m === 0) return `${rest}f`;
+  return rest === 0 ? `${m}m` : `${m}m${rest}f`;
+}
+
+/** "gets stayers · slow to mature" */
+export function sireProfileWords(s: Stallion): string {
+  const kind =
+    s.trip < 6.75
+      ? "gets sprinters"
+      : s.trip < 9.25
+        ? "gets milers"
+        : s.trip < 12
+          ? "gets middle-distance horses"
+          : "gets stayers";
+  const lean =
+    s.precocity === "early" ? " · early types" : s.precocity === "late" ? " · slow to mature" : "";
+  return `${kind}${lean}`;
+}
+
+/** The dam's record in a phrase: "won a maiden over 1m2f", "a Listed winner over 7f". */
+export function damRecordWords(d: DamProfile): string {
+  const trip = furlongWords(d.trip);
+  if (d.class < -1.1) return "unraced";
+  if (d.class < -0.4) return "placed, never won";
+  if (d.class < 0.3) return `won a maiden over ${trip}`;
+  if (d.class < 1.0) return `won handicaps up to ${trip}`;
+  if (d.class < 1.5) return `Listed-placed over ${trip}`;
+  if (d.class < 2.0) return `a Listed winner over ${trip}`;
+  return `won a Group 3 over ${trip}`;
+}
+
+export interface PedigreeWords {
+  type: PedigreeType;
+  /** "staying pedigree" */
+  typeWords: string;
+  /** "1m2f–1m6f" */
+  tripWords: string;
+  sire: string;
+  dam: string;
+}
+
+/** A horse's pedigree as a catalogue prints it; null when its sire is not on the roster. */
+export function pedigreeWords(seed: string, horse: Horse): PedigreeWords | null {
+  const sire = stallionRoster(seed).find((s) => s.name === horse.sire_text);
+  if (!sire) return null;
+  const dam = damProfile(seed, horse.dam_text);
+  const trip = pedigreeTrip(sire, dam);
+  const type = pedigreeType(trip);
+  return {
+    type,
+    typeWords: `${PEDIGREE_TYPE_WORDS[type]} pedigree`,
+    tripWords: `${furlongWords(trip - 1)}–${furlongWords(trip + 1)}`,
+    sire: sireProfileWords(sire),
+    dam: damRecordWords(dam),
+  };
+}
+
+function round2(x: number): number {
+  return Math.round(x * 100) / 100;
+}

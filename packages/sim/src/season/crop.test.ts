@@ -1,20 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { generateWorld } from "../generate";
 import { isValidHorseName } from "../generate/names";
+import { PEDIGREE, stallionRoster } from "../generate/pedigree";
 import { createRng } from "../rng";
 import { type Owner, type World, WorldSchema, worldOrderingViolations } from "../schema";
 import { tickDay } from "../tick/day";
 import { racingAge } from "../time/date";
 import { developHorse } from "../training/development";
-import {
-  breakYearlings,
-  CROP,
-  cropOf,
-  makeCrop,
-  readyDay,
-  sendYearlings,
-  stallionRoster,
-} from "./crop";
+import { breakYearlings, CROP, cropOf, makeCrop, readyDay, sendYearlings } from "./crop";
 
 const generated = generateWorld("42");
 const lastHorse = generated.horses[generated.horses.length - 1]?.id ?? "";
@@ -64,8 +57,8 @@ describe("the new crop (brief 6.4 step 3)", () => {
   });
 
   it("gives them sires from the roster and each dam once, and the generated crop's quality", () => {
-    const roster = stallionRoster(generated);
-    expect(roster).toHaveLength(CROP.stallions);
+    const roster = stallionRoster(generated.seed);
+    expect(roster).toHaveLength(PEDIGREE.stallions);
     const names = new Set(roster.map((s) => s.name));
     for (const h of crop) expect(names.has(h.sire_text)).toBe(true);
     expect(new Set(crop.map((h) => h.dam_text)).size).toBeGreaterThan(crop.length * 0.98);

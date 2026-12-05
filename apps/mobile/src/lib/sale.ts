@@ -4,6 +4,8 @@ import {
   lotsInRing,
   OCTOBER,
   type OctoberLot,
+  type PedigreeType,
+  type PedigreeWords,
   pedigreeName,
   playerBoxesFree,
   saleDays,
@@ -21,6 +23,8 @@ export const PRICE_BANDS = [
 export type PriceBand = (typeof PRICE_BANDS)[number]["key"];
 
 export interface SaleFilters {
+  /** The pedigree's type: sprint, mile, middle distance, staying (DESIGN.md §11). */
+  pedigree: PedigreeType | "all";
   book: number | null;
   sex: "all" | "colt" | "filly";
   band: PriceBand;
@@ -29,6 +33,7 @@ export interface SaleFilters {
 }
 
 export const DEFAULT_SALE_FILTERS: SaleFilters = {
+  pedigree: "all",
   book: null,
   sex: "all",
   band: "all",
@@ -57,6 +62,7 @@ export function filterLots(
   return lots.filter(
     (l) =>
       (f.book === null || l.book === f.book) &&
+      (f.pedigree === "all" || l.pedigree?.type === f.pedigree) &&
       (f.sex === "all" || (f.sex === "filly") === (l.horse.sex === "filly")) &&
       l.estimate_low >= band.min &&
       l.estimate_low < band.max &&
@@ -68,10 +74,15 @@ export function filterLots(
 /** The sires in a catalogue, by stud fee, with their lot counts. */
 export function siresIn(
   lots: readonly OctoberLot[],
-): { sire: string; fee: number; lots: number }[] {
-  const by = new Map<string, { sire: string; fee: number; lots: number }>();
+): { sire: string; fee: number; lots: number; profile: string }[] {
+  const by = new Map<string, { sire: string; fee: number; lots: number; profile: string }>();
   for (const l of lots) {
-    const row = by.get(l.horse.sire_text) ?? { sire: l.horse.sire_text, fee: l.sire_fee, lots: 0 };
+    const row = by.get(l.horse.sire_text) ?? {
+      sire: l.horse.sire_text,
+      fee: l.sire_fee,
+      lots: 0,
+      profile: l.pedigree?.sire ?? "",
+    };
     row.lots++;
     by.set(l.horse.sire_text, row);
   }
@@ -155,4 +166,27 @@ export function adviserName(world: World): string {
     staff.find((p) => p.role === "staff" && p.attributes.staff_role === "assistant_trainer") ??
     staff.find((p) => p.role === "staff" && p.attributes.staff_role === "head_lad");
   return pick ? pick.first_name : "your eye";
+}
+
+/**
+ * The pedigree in a sentence, for the press card (DESIGN.md §11 "Shopping with a brief"):
+ * "By Golden Harbour, who gets stayers · slow to mature. The dam won over 1m4f."
+ */
+export function pedigreeReading(p: PedigreeWords, sireText: string): string {
+  return `By ${pedigreeName(sireText)}, who ${p.sire}. The dam ${damClause(p.dam)}.`;
+}
+
+/** The record as the end of "The dam …": "won a maiden over 1m2f", "was a Listed winner over 7f". */
+function damClause(record: string): string {
+  return record.startsWith("won") ? record : `was ${record}`;
+}
+
+/** "staying pedigree · dam won over 1m4f" */
+export function pedigreeLine(p: PedigreeWords): string {
+  return `${p.typeWords} · dam ${p.dam}`;
+}
+
+/** The pedigree's trip for the press card: "1m3f–1m5f?" */
+export function pedigreeTripWords(p: PedigreeWords): string {
+  return `${p.tripWords}?`;
 }

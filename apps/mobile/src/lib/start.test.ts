@@ -58,7 +58,9 @@ describe("how you start words", () => {
       expect(estimateWords(lot)).toMatch(/^£\d+–\d+k$/);
       const caption = lotCaption(lot, world);
       if (lot.horse.state.handicap_marks[0]?.mark === null) {
-        expect(caption).toMatch(/^2yo · unraced · .+ · est \d+–\d+k$/);
+        expect(caption).toMatch(
+          /^unraced · (sprint|mile|middle-distance|staying) pedigree · dam .+$/,
+        );
       } else {
         expect(caption).toMatch(/^\dyo [cfghm] · OR \d+ · [a-z? -]+ · est \d+–\d+k$/);
       }

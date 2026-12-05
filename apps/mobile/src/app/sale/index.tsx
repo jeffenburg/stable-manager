@@ -29,6 +29,7 @@ import {
   filterLots,
   lotHeadlineOf,
   PRICE_BANDS,
+  pedigreeLine,
   type SaleFilters,
   saleMoney,
   siresIn,
@@ -73,6 +74,7 @@ export default function SaleCatalogueScreen() {
   // The day to open on: today's book on a sale day, else the first.
   const today = world ? days.indexOf(world.current_date) : -1;
   const [filters, setFilters] = useState<SaleFilters>(() => ({
+    pedigree: "all",
     book: today >= 0 ? today + 1 : 1,
     sex: "all",
     band: "all",
@@ -147,6 +149,22 @@ export default function SaleCatalogueScreen() {
         align="left"
       />
       <View style={styles.pills}>
+        {(["all", "sprint", "mile", "middle", "staying"] as const).map((t) => (
+          <OptionPill
+            key={t}
+            label={
+              t === "all"
+                ? "Any pedigree"
+                : t === "middle"
+                  ? "Middle distance"
+                  : t.charAt(0).toUpperCase() + t.slice(1)
+            }
+            selected={filters.pedigree === t}
+            onPress={() => set({ pedigree: t })}
+          />
+        ))}
+      </View>
+      <View style={styles.pills}>
         {(["all", "colt", "filly"] as const).map((s) => (
           <OptionPill
             key={s}
@@ -196,7 +214,11 @@ export default function SaleCatalogueScreen() {
                   number={lot.number}
                   dot={silksHex(lot.vendor_colour)}
                   headline={lotHeadlineOf(lot)}
-                  caption={`out of ${pedigreeName(lot.horse.dam_text)} · ${lot.vendor}`}
+                  caption={
+                    lot.pedigree
+                      ? pedigreeLine(lot.pedigree)
+                      : `out of ${pedigreeName(lot.horse.dam_text)} · ${lot.vendor}`
+                  }
                   status={
                     <OctoberStatus
                       lot={lot}
@@ -260,7 +282,10 @@ export default function SaleCatalogueScreen() {
                   }}
                   style={styles.sireRow}
                 >
-                  <BodyText>{pedigreeName(item.sire)}</BodyText>
+                  <View style={styles.sireText}>
+                    <BodyText>{pedigreeName(item.sire)}</BodyText>
+                    <Caption>{item.profile}</Caption>
+                  </View>
                   <Caption>
                     {saleMoney(item.fee)} · {item.lots} {item.lots === 1 ? "lot" : "lots"}
                   </Caption>
@@ -309,6 +334,7 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)" },
   sheet: { paddingHorizontal: space[3] },
   sireList: { maxHeight: 420, marginTop: 6 },
+  sireText: { flex: 1, gap: 1 },
   sireRow: {
     flexDirection: "row",
     justifyContent: "space-between",

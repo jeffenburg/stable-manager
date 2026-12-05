@@ -19,7 +19,7 @@ import {
 import { useMemo, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatMoney } from "../../lib/format";
-import { adviserName } from "../../lib/sale";
+import { adviserName, pedigreeReading, pedigreeTripWords } from "../../lib/sale";
 import { useWorldStore } from "../../state/world-store";
 import { Caption, colors, Screen } from "../../ui";
 import {
@@ -77,7 +77,10 @@ export function LotScreen({ lot, onBack }: { lot: SaleLot; onBack: () => void })
         kicker={`Lot ${lot.number} · ${round ? roundWord(round) : "in the ring"}`}
         title={lotTitle(lot)}
         subtitle={lotSubtitle(lot, date)}
-        tags={lotTags(lot, date).filter(Boolean)}
+        tags={[
+          ...lotTags(lot, date).filter(Boolean),
+          ...(unraced && lot.pedigree ? [capital(lot.pedigree.typeWords)] : []),
+        ]}
         onBack={onBack}
         backLabel="Back to the catalogue"
       />
@@ -86,9 +89,13 @@ export function LotScreen({ lot, onBack }: { lot: SaleLot; onBack: () => void })
         caption={pressCaption(lot)}
         speed={pressNumber(press.speed)}
         stamina={pressNumber(press.stamina)}
-        trip={lotTrip(press)}
+        trip={unraced && lot.pedigree ? pedigreeTripWords(lot.pedigree) : lotTrip(press)}
         going={lotGoing(press)}
-        reading={lotReading(lot, press)}
+        reading={
+          lot.pedigree
+            ? `${pedigreeReading(lot.pedigree, lot.horse.sire_text)} ${lotReading(lot, press)}`
+            : lotReading(lot, press)
+        }
       />
 
       {view ? <AdviserQuote words={view.words} adviser={adviser} /> : null}
@@ -127,6 +134,10 @@ export function LotScreen({ lot, onBack }: { lot: SaleLot; onBack: () => void })
       ) : null}
     </Screen>
   );
+}
+
+function capital(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 function roundWord(round: BidRound): string {
