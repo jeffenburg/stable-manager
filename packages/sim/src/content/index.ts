@@ -1,4 +1,4 @@
-import { jurisdictionsJson, summerSeasonJson, tracksJson, wfaJson } from "@stable/content";
+import { jurisdictionsJson, tracksJson, wfaJson, yearTemplateJson } from "@stable/content";
 import { z } from "zod";
 import {
   type Jurisdiction,
@@ -18,7 +18,7 @@ import {
 
 let tracksCache: readonly Track[] | undefined;
 let jurisdictionsCache: readonly Jurisdiction[] | undefined;
-let summerCache: SeasonTemplate | undefined;
+let yearCache: SeasonTemplate | undefined;
 let wfaCache: WfaTable | undefined;
 
 export function loadTracks(): readonly Track[] {
@@ -37,9 +37,10 @@ export function loadJurisdiction(code: string): Jurisdiction {
   return j;
 }
 
-export function loadSummerSeason(): SeasonTemplate {
-  summerCache ??= SeasonTemplateSchema.parse(summerSeasonJson);
-  return summerCache;
+/** The racing year's fixture template (DESIGN.md §4 "The racing year"). */
+export function loadYearTemplate(): SeasonTemplate {
+  yearCache ??= SeasonTemplateSchema.parse(yearTemplateJson);
+  return yearCache;
 }
 
 export function loadWfa(): WfaTable {

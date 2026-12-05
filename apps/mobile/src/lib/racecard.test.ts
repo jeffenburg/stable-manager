@@ -20,12 +20,18 @@ const generated = generateWorld("42");
 const player = choosePlayerStable(generated);
 const start: World = { ...generated, player_stable_id: player.id };
 
-/** Tick until the first race is declared. */
+/** Tick until a race is declared with a field (two or more; fewer and it is void). */
 function declaredWorld(): { world: World; raceId: string } {
   let world = start;
   for (let i = 0; i < 10; i++) {
     world = tickDay(world).world;
-    const declared = world.races.find((r) => r.status === "declared");
+    const w = world;
+    const declared = w.races.find(
+      (r) =>
+        r.status === "declared" &&
+        w.entries.filter((e) => e.race_id === r.id && e.declared && e.withdrawn_reason === null)
+          .length >= 2,
+    );
     if (declared) return { world, raceId: declared.id };
   }
   throw new Error("no race declared in ten days");

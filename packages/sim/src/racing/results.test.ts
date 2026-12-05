@@ -68,7 +68,10 @@ describe("the day's racing in the tick", () => {
   it("runs every declared race on the day's fixtures (and the save's first day) and nothing else", () => {
     const date = after.current_date;
     const todays = after.fixtures.filter((f) => f.date <= date).map((f) => f.id);
-    const onCard = after.races.filter((r) => todays.includes(r.fixture_id));
+    // A race with fewer than two declared is void (abandoned) and never runs.
+    const onCard = after.races.filter(
+      (r) => todays.includes(r.fixture_id) && r.status !== "abandoned",
+    );
     expect(onCard.length).toBeGreaterThan(0);
     expect(onCard.every((r) => r.status === "run")).toBe(true);
     expect(after.races.filter((r) => r.status === "run")).toHaveLength(onCard.length);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadJurisdiction, loadJurisdictions, loadSummerSeason, loadTracks } from "./index";
+import { loadJurisdiction, loadJurisdictions, loadTracks, loadYearTemplate } from "./index";
 
 const EXPECTED_TRACKS = [
   "Newmarket (Rowley Mile)",
@@ -106,13 +106,44 @@ describe("tracks.json", () => {
   });
 });
 
-describe("fixtures/summer-16.json", () => {
-  const season = loadSummerSeason();
+describe("fixtures/year.json", () => {
+  const season = loadYearTemplate();
   const tracks = new Map(loadTracks().map((t) => [t.id, t]));
+  const surface = (trackId: string) =>
+    tracks.get(trackId)?.courses[0]?.surface === "turf" ? "turf" : "aw";
 
-  it("parses against SeasonTemplateSchema as a 30-week season", () => {
-    expect(season.weeks).toBe(30);
-    expect(season.fixtures.length).toBeGreaterThan(20);
+  it("parses against SeasonTemplateSchema as the 52-week racing year", () => {
+    expect(season.weeks).toBe(52);
+    expect(season.fixtures.length).toBeGreaterThan(100);
+  });
+
+  it("races turf from late April to early November and the all-weather all year, busy in winter", () => {
+    const perWeek = new Map<number, { turf: number; aw: number }>();
+    for (const f of season.fixtures) {
+      for (const w of f.weeks) {
+        const row = perWeek.get(w) ?? { turf: 0, aw: 0 };
+        row[surface(f.track_id)]++;
+        perWeek.set(w, row);
+      }
+    }
+    for (let w = 1; w <= 52; w++) {
+      const row = perWeek.get(w) ?? { turf: 0, aw: 0 };
+      if (w < 17 || w > 44) {
+        expect(row.turf, `week ${w}`).toBe(0);
+        // The all-weather winter: about twelve meetings a week or more (brief 6.4).
+        expect(row.aw, `week ${w}`).toBeGreaterThanOrEqual(12);
+      } else expect(row.turf, `week ${w}`).toBeGreaterThan(5);
+    }
+    // No two-year-old racing from January to mid-March.
+    for (const f of season.fixtures) {
+      if (f.weeks.some((w) => w <= 12)) {
+        for (const r of f.races) expect(r.age, f.id).not.toBe("2yo");
+      }
+    }
+    // The named winter meetings are there.
+    const names = new Set(season.fixtures.map((f) => f.meeting_name).filter(Boolean));
+    for (const n of ["Winter Derby Trial day", "Winter Derby day", "All-Weather Finals Day"])
+      expect(names.has(n)).toBe(true);
   });
 
   it("only schedules weeks inside the season at known tracks", () => {
@@ -143,10 +174,10 @@ describe("fixtures/summer-16.json", () => {
     }
   });
 
-  it("runs every week of the season with meaningful variety", () => {
-    const weeks = new Set(season.fixtures.flatMap((f) => f.weeks));
-    expect(weeks.size).toBe(30);
-    const trackIds = new Set(season.fixtures.map((f) => f.track_id));
+  it("runs every week of the year with meaningful variety", () => {
+    const weeks = new Set(season.fixtures.flatMap((f: { weeks: number[] }) => f.weeks));
+    expect(weeks.size).toBe(52);
+    const trackIds = new Set(season.fixtures.map((f: { track_id: string }) => f.track_id));
     expect(trackIds.size).toBeGreaterThanOrEqual(10);
   });
 });

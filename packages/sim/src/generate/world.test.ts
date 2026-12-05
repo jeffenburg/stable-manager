@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadSummerSeason } from "../content";
+import { loadYearTemplate } from "../content";
 import {
   ArchetypeSchema,
   normalizeWorldOrder,
@@ -9,6 +9,7 @@ import {
 } from "../schema";
 import { daysBetween, isoWeekday } from "../time/date";
 import { overallAbility } from "./ability";
+import { racingYearOf } from "./calendar";
 import { isValidHorseName } from "./names";
 import { allocateProportionally, DEFAULT_WORLD_OPTIONS, generateWorld, staffPlan } from "./world";
 
@@ -167,19 +168,25 @@ describe("generateWorld distributions", () => {
 });
 
 describe("generateWorld calendar", () => {
-  const template = loadSummerSeason();
+  const template = loadYearTemplate();
 
-  it("instantiates every template fixture and race exactly once per week", () => {
-    const expectedFixtures = template.fixtures.reduce((n, f) => n + f.weeks.length, 0);
+  it("instantiates every template fixture and race once per week from the turf start to the year end", () => {
+    // A new world starts at the turf start (week 17) and runs to the end of that calendar year.
+    const fromWeek = 17;
+    const expectedFixtures = template.fixtures.reduce(
+      (n: number, f: { weeks: number[] }) => n + f.weeks.filter((w) => w >= fromWeek).length,
+      0,
+    );
     const expectedRaces = template.fixtures.reduce(
-      (n, f) => n + f.weeks.length * f.races.length,
+      (n: number, f: { weeks: number[]; races: unknown[] }) =>
+        n + f.weeks.filter((w) => w >= fromWeek).length * f.races.length,
       0,
     );
     expect(world.fixtures).toHaveLength(expectedFixtures);
     expect(world.races).toHaveLength(expectedRaces);
   });
 
-  it("falls inside the 30-week season starting on a Monday, sorted by date", () => {
+  it("falls between the turf start (a Monday) and the end of the year, sorted by date", () => {
     const start = DEFAULT_WORLD_OPTIONS.season_start;
     expect(isoWeekday(start)).toBe(1);
     expect(world.current_date).toBe(start);
@@ -187,7 +194,8 @@ describe("generateWorld calendar", () => {
     for (const f of world.fixtures) {
       const offset = daysBetween(start, f.date);
       expect(offset).toBeGreaterThanOrEqual(0);
-      expect(offset).toBeLessThan(30 * 7);
+      expect(racingYearOf(f.date)).toBe(Number(start.slice(0, 4)));
+      expect(offset).toBeLessThan(36 * 7);
       expect(f.date >= prev).toBe(true);
       prev = f.date;
     }

@@ -21,8 +21,10 @@ import { round } from "./util";
  */
 
 export interface CalendarOptions {
-  /** A Monday. Week 1 of the template starts here. */
-  season_start: IsoDate;
+  /** The calendar year: week 1 of the template is the week of its first Monday in January. */
+  year: number;
+  /** Fixtures before this date are not made (a new world starts at the turf start). */
+  from?: IsoDate;
   rules: JurisdictionRules;
   tracks: readonly Track[];
   /** Default penalty table for races that carry penalties (content wfa.json). */
@@ -73,20 +75,40 @@ export const WEATHER = {
   /** Mean rainfall per fixture (mm) by spell; the per-fixture draw adds its own noise. */
   rainMean: { dry: 0.2, ordinary: 1.5, wet: 9, very_wet: 19 } as Record<Spell, number>,
   rainSd: { dry: 0.4, ordinary: 2.5, wet: 5, very_wet: 7 } as Record<Spell, number>,
-  /** Odds of a wet week (and, within it, a very wet one) by month, April to November. */
-  wetByMonth: { 4: 0.3, 5: 0.24, 6: 0.16, 7: 0.14, 8: 0.16, 9: 0.26, 10: 0.34, 11: 0.4 } as Record<
-    number,
-    number
-  >,
+  /** Odds of a wet week (and, within it, a very wet one) by month, the whole year (brief 6.4). */
+  wetByMonth: {
+    1: 0.36,
+    2: 0.33,
+    3: 0.3,
+    4: 0.3,
+    5: 0.24,
+    6: 0.16,
+    7: 0.14,
+    8: 0.16,
+    9: 0.26,
+    10: 0.34,
+    11: 0.4,
+    12: 0.38,
+  } as Record<number, number>,
   veryWetShare: 0.3,
-  dryByMonth: { 4: 0.15, 5: 0.2, 6: 0.3, 7: 0.34, 8: 0.3, 9: 0.2, 10: 0.12, 11: 0.08 } as Record<
-    number,
-    number
-  >,
+  dryByMonth: {
+    1: 0.12,
+    2: 0.14,
+    3: 0.16,
+    4: 0.15,
+    5: 0.2,
+    6: 0.3,
+    7: 0.34,
+    8: 0.3,
+    9: 0.2,
+    10: 0.12,
+    11: 0.08,
+    12: 0.1,
+  } as Record<number, number>,
   /** A wet week follows a wet week this often, whatever the month says. */
   persistence: 0.45,
-  /** Autumn ground holds the wet: extra mm on top of the spell from October. */
-  autumnMm: { 10: 1.5, 11: 3 } as Record<number, number>,
+  /** Autumn and winter ground holds the wet: extra mm on top of the spell. */
+  autumnMm: { 10: 1.5, 11: 3, 12: 3, 1: 2.5, 2: 2, 3: 1 } as Record<number, number>,
 } as const;
 type Spell = "dry" | "ordinary" | "wet" | "very_wet";
 
@@ -136,11 +158,37 @@ function weatherFor(
         ? 15
         : month === 4 || month === 10
           ? 11
-          : 8;
+          : month === 3 || month === 11
+            ? 8
+            : 5;
   return {
     rainfall_mm: round(Math.max(0, rain)),
     temperature_c: round(wx.normal(temp - (spell === "wet" || spell === "very_wet" ? 2 : 0), 3)),
   };
+}
+
+/** The turf season in the racing year's weeks: the last Monday of April to the first week of November. */
+export const TURF_WEEKS = { first: 17, last: 44 } as const;
+
+/** The first Monday of a calendar year: week 1 of the racing year starts here. */
+export function firstMonday(year: number): IsoDate {
+  const jan1 = new Date(Date.UTC(year, 0, 1));
+  const offset = (8 - jan1.getUTCDay()) % 7; // days to the first Monday (0 when 1 January is one)
+  return new Date(Date.UTC(year, 0, 1 + offset)).toISOString().slice(0, 10);
+}
+
+/**
+ * The racing year a date belongs to: from its first Monday in January to the day before the
+ * next year's, so week 52's Sunday can fall in early January.
+ */
+export function racingYearOf(date: IsoDate): number {
+  const y = Number(date.slice(0, 4));
+  return date >= firstMonday(y) ? y : y - 1;
+}
+
+/** The Monday of a calendar week of the racing year. */
+export function weekMonday(year: number, week: number): IsoDate {
+  return addDays(firstMonday(year), (week - 1) * 7);
 }
 
 export function generateCalendar(
@@ -151,18 +199,26 @@ export function generateCalendar(
   const trackById = new Map(opts.tracks.map((t) => [t.id, t]));
 
   // Expand (template, week) pairs and sort by date so ids are stable and readable.
+  const weekOne = firstMonday(opts.year);
+  // A year with 53 Mondays repeats the template's last week, so Christmas is never empty.
+  const weeksInYear = Math.round(daysBetween(weekOne, firstMonday(opts.year + 1)) / 7);
   const instances: Array<{ date: IsoDate; ft: SeasonTemplate["fixtures"][number] }> = [];
   for (const ft of template.fixtures) {
-    for (const week of ft.weeks) {
-      if (week > template.weeks) continue;
-      const date = addDays(opts.season_start, (week - 1) * 7 + (ft.weekday - 1));
+    const weeks =
+      weeksInYear > template.weeks && ft.weeks.includes(template.weeks)
+        ? [...ft.weeks, template.weeks + 1]
+        : ft.weeks;
+    for (const week of weeks) {
+      if (week > weeksInYear) continue;
+      const date = addDays(weekOne, (week - 1) * 7 + (ft.weekday - 1));
+      if (opts.from && date < opts.from) continue;
       instances.push({ date, ft });
     }
   }
   instances.sort((a, b) =>
     a.date < b.date ? -1 : a.date > b.date ? 1 : a.ft.id < b.ft.id ? -1 : 1,
   );
-  const spells = weatherSpells(rng, opts.season_start, template.weeks);
+  const spells = weatherSpells(rng, weekOne, template.weeks);
 
   const fixtures: Fixture[] = [];
   const races: Race[] = [];
@@ -180,7 +236,7 @@ export function generateCalendar(
       track_id: track.id,
       meeting_type: ft.meeting_type,
       going: null,
-      weather: weatherFor(wx, spells, date, opts.season_start),
+      weather: weatherFor(wx, spells, date, weekOne),
       abandoned: false,
       ...(ft.meeting_name
         ? {

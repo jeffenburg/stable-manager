@@ -1,5 +1,5 @@
 import { names as defaultNames } from "@stable/content";
-import { loadJurisdiction, loadSummerSeason, loadTracks, loadWfa } from "../content";
+import { loadJurisdiction, loadTracks, loadWfa, loadYearTemplate } from "../content";
 import { createRng, type Rng } from "../rng";
 import type {
   Archetype,
@@ -203,8 +203,10 @@ export function generateWorld(seed: string, options: WorldGenOptions = {}): Worl
   }
 
   // 5. Calendar.
-  const { fixtures, races } = generateCalendar(rng.fork("calendar"), loadSummerSeason(), {
-    season_start: opts.season_start,
+  // The rest of this calendar year from the turf start (DESIGN.md §4 "The racing year").
+  const { fixtures, races } = generateCalendar(rng.fork("calendar"), loadYearTemplate(), {
+    year: Number(opts.season_start.slice(0, 4)),
+    from: opts.season_start,
     rules: jurisdiction.rules,
     tracks,
     default_penalties: loadWfa().pattern_penalties_lb,

@@ -540,6 +540,24 @@ export function declareRunners(
     })
     .sort((a, b) => b.fit.rating - a.fit.rating || (a.entry.id < b.entry.id ? -1 : 1));
 
+  // Too few to race (4 Dec 2026, with the smaller fields): fewer than two runners and the
+  // race is void, its entries out with the reason, the race abandoned, never left declared.
+  if (ranked.length < 2) {
+    const ids = new Set(active.map((e) => e.id));
+    return {
+      world: {
+        ...world,
+        entries: world.entries.map((e) =>
+          ids.has(e.id) ? { ...e, withdrawn_reason: "race void: too few runners" } : e,
+        ),
+        races: world.races.map((r) =>
+          r.id === race.id ? { ...r, status: "abandoned" as const } : r,
+        ),
+      },
+      event: { type: "declared", race_id: race.id, date, runners: 0 },
+    };
+  }
+
   // Jockeys by reputation; a booking takes the jockey out of this race's pool.
   const jockeys = world.people
     .filter((p): p is Jockey => p.role === "jockey")

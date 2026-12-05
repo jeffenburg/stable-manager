@@ -10,7 +10,7 @@ import {
   type Track,
   type World,
 } from "@stable/sim";
-import { formatPersonShort, seasonStart } from "./format";
+import { careerStart, formatPersonShort } from "./format";
 import { raceTitle } from "./races";
 
 /**
@@ -42,7 +42,7 @@ export interface PaperMeeting {
 
 /** The issue number: the paper has been printing a long time, and prints daily. */
 export function issueNumber(world: World, date: IsoDate = world.current_date): number {
-  return 1200 + (dayNumber(date) - dayNumber(seasonStart(world)));
+  return 1200 + (dayNumber(date) - dayNumber(careerStart(world)));
 }
 
 /** The last day on or before `date` that had racing, or null before the first. */

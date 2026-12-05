@@ -642,3 +642,14 @@ Why: a four-runner race started its runners a quarter of the track apart; real s
 Harness: `pnpm harness stats --seed 42` before → after: favourite (true ratings) 47.2% → 47.2%; 20/1-equivalent winners
 7.6% → 7.5%; 1m handicap margin 2.27 → 2.26 L; front-runners 5f 25.4% → 25.1%, 1m4f 12.6% → 12.8%; Chester draw effect
 5.3 → 4.4 lb (high draws in smaller fields no longer start wide).
+
+## 2026-12-04 — the racing year: winter weather, and the all-weather winter's volume
+Constant: `generate/calendar.ts` `WEATHER.wetByMonth` and `dryByMonth` gain December to March (wet 0.38, 0.36, 0.33, 0.30;
+dry 0.10, 0.12, 0.14, 0.16), `autumnMm` gains December 3, January 2.5, February 2, March 1; winter temperatures 5° (March and
+November 8°). Content: `fixtures/year.json` 52 calendar weeks (the old 30 shifted on 16), the winter all-weather spec in
+`build-fixtures.mjs` (about fifteen meetings and 91 races a week from mid-November to March).
+Why: brief 6.4, one continuous year with a full all-weather winter (the user chose real-like, about twelve a week or more).
+Harness: seed 42 from 27 April 2026 to 28 February 2027 (one world, the tick): races run a month April–October 449–513,
+November 405, December 414, January 402, February 363; mean field 8.4–8.7 all year; races void or abandoned 0–10 a month;
+next year's calendar made on 1 October. Runtime 223 s for the ten months, about 270 s a year: over the brief's two-minute
+gate, to be worked at in the harness step.

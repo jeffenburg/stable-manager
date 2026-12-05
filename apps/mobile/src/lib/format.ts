@@ -1,4 +1,12 @@
-import { addDays, daysBetween, isoWeekday, type World } from "@stable/sim";
+import {
+  addDays,
+  daysBetween,
+  isoWeekday,
+  racingYearOf,
+  TURF_WEEKS,
+  type World,
+  weekMonday,
+} from "@stable/sim";
 
 /** Display formatting for the app. Pure; no locale APIs (Hermes support varies). */
 
@@ -32,15 +40,26 @@ export function formatDayMonth(iso: string): string {
   return `${day} ${MONTHS[month - 1]}`;
 }
 
-/** The Monday that starts the season: the week of the first fixture. */
+/**
+ * The Monday the turf season started (DESIGN.md §4 "The racing year"): this racing year's turf
+ * start, or last year's while the date is before it.
+ */
 export function seasonStart(world: World): string {
-  const first = world.fixtures[0]?.date ?? world.current_date;
-  return addDays(first, -(isoWeekday(first) - 1));
+  const year = racingYearOf(world.current_date);
+  const thisYear = weekMonday(year, TURF_WEEKS.first);
+  return world.current_date >= thisYear ? thisYear : weekMonday(year - 1, TURF_WEEKS.first);
 }
 
-/** 1-based week of the season for the current date. */
-export function seasonWeek(world: World): number {
-  return Math.floor(daysBetween(seasonStart(world), world.current_date) / 7) + 1;
+/** 1-based week of the turf season, or null in the all-weather winter. */
+export function seasonWeek(world: World): number | null {
+  const week = Math.floor(daysBetween(seasonStart(world), world.current_date) / 7) + 1;
+  return week > TURF_WEEKS.last - TURF_WEEKS.first + 1 ? null : week;
+}
+
+/** The first Monday of the world's career, for anything counted from the very start. */
+export function careerStart(world: World): string {
+  const first = world.fixtures[0]?.date ?? world.current_date;
+  return addDays(first, -(isoWeekday(first) - 1));
 }
 
 /** "£41,250" */

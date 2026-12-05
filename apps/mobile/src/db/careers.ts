@@ -93,9 +93,19 @@ export async function saveCareer(
   blob: string,
   logs: readonly RaceLogRecord[],
   updatedAt: string,
+  /** Races whose logs are archived (DESIGN.md §4): their rows are deleted with this save. */
+  archived: readonly string[] = [],
 ): Promise<void> {
   const db = await openSaves();
   await db.withExclusiveTransactionAsync(async (txn) => {
+    for (let i = 0; i < archived.length; i += 500) {
+      const chunk = archived.slice(i, i + 500);
+      await txn.runAsync(
+        `DELETE FROM race_log WHERE career_id = ? AND race_id IN (${chunk.map(() => "?").join(", ")})`,
+        id,
+        ...chunk,
+      );
+    }
     await txn.runAsync(
       "UPDATE career SET name = ?, current_date = ?, horses = ?, balance = ?, updated_at = ?, world = ? WHERE id = ?",
       summary.name,

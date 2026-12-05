@@ -74,7 +74,9 @@ export function PlayerHeader() {
             {formatMoney(stable?.balance ?? 0)}
           </DisplayText>
           <Caption align="right">
-            {world ? `Wk ${seasonWeek(world)} · ${formatShortDate(world.current_date)}` : "—"}
+            {world
+              ? `${seasonWeek(world) === null ? "Winter" : `Wk ${seasonWeek(world)}`} · ${formatShortDate(world.current_date)}`
+              : "—"}
           </Caption>
         </View>
         <View style={styles.inbox}>

@@ -5,7 +5,7 @@
 // depending the other way would be a cycle.
 
 import wfa from "../wfa.json";
-import summer16 from "./fixtures/summer-16.json";
+import year from "./fixtures/year.json";
 import jurisdictions from "./jurisdictions.json";
 import firstNames from "./names/first-names.json";
 import horseNouns from "./names/horse-nouns.json";
@@ -49,7 +49,8 @@ export const tracksJson: unknown = tracks;
 export const jurisdictionsJson: unknown = jurisdictions;
 
 /** The 16-week summer season template for the vertical slice (DESIGN.md §3). */
-export const summerSeasonJson: unknown = summer16;
+/** The racing year's fixture template: 52 calendar weeks (brief 6.4, 4 Dec 2026). */
+export const yearTemplateJson: unknown = year;
 
 /** Weight-for-age scale, sex allowance and default pattern penalties (approximate; see the file). */
 export const wfaJson: unknown = wfa;

@@ -89,7 +89,10 @@ export default function HomeScreen() {
             hitSlop={6}
           >
             <BodyText size={type.row} weight={700} color={colors.text} style={shadow.text}>
-              Week {seasonWeek(world)} of the season ›
+              {seasonWeek(world) === null
+                ? "The all-weather winter"
+                : `Week ${seasonWeek(world)} of the season`}{" "}
+              ›
             </BodyText>
             {meeting ? (
               <BodyText size={type.row} color={colors.textSoft} style={shadow.text}>

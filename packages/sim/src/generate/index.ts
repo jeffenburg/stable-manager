@@ -17,11 +17,15 @@ export {
 export {
   type Calendar,
   type CalendarOptions,
+  firstMonday,
   formatDistance,
   generateCalendar,
   genericRaceName,
   penaltiesFor,
   pickCourse,
+  racingYearOf,
+  TURF_WEEKS,
+  weekMonday,
 } from "./calendar";
 export { COAT_COLOURS, type CoatColour, coatColour } from "./cosmetic";
 export {

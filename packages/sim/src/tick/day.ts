@@ -21,6 +21,7 @@ import { reputationWeek } from "../racing/reputation";
 import { runRace } from "../racing/results";
 import { createRng } from "../rng";
 import type { IsoDate, World } from "../schema";
+import { archiveIfDue, rollIfDue } from "../season/roll";
 import { addDays } from "../time/date";
 import { raceAftermath } from "../training/aftermath";
 import { developWorld, isDevelopmentDay } from "../training/development";
@@ -68,6 +69,8 @@ export function tickDay(world: World): DayTick {
   };
   const events: DayEvent[] = [];
   const flow = emptyFlow();
+  // The racing year (DESIGN.md §4): next year's calendar on 1 October, the archive on 1 January.
+  w = archiveIfDue(rollIfDue(w, date), date);
 
   // Races are in id order, which is calendar order.
   for (const race of world.races) {

@@ -1,4 +1,5 @@
 import {
+  archivedRaceIds,
   type BidRound,
   bidOnLot,
   chooseFirstOwner,
@@ -314,7 +315,10 @@ export const useWorldStore = create<WorldState>((set, get) => {
         const blob = serialiseWorld(world);
         const logs = world.race_logs.filter((l) => !persistedLogs.has(l.id));
         const at = new Date().toISOString();
-        await saveCareer(careerId, careerSummary(world), blob, logs, at);
+        // Logs of races before last year are archived (DESIGN.md §4): only the stored ones go.
+        const archived = [...archivedRaceIds(world)].filter((id) => persistedLogs.has(id));
+        await saveCareer(careerId, careerSummary(world), blob, logs, at, archived);
+        for (const id of archived) persistedLogs.delete(id);
         for (const l of logs) persistedLogs.add(l.id);
         const ms = Math.round(performance.now() - t0);
         console.log(
