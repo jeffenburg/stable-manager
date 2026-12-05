@@ -12,7 +12,7 @@ import {
 } from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   FinanceTab,
@@ -37,6 +37,7 @@ import { STATUS_LABEL } from "../../lib/perceived";
 import { upcomingRunners } from "../../lib/runners";
 import { aimedRaces } from "../../lib/targets";
 import { usePlayerStable } from "../../state/selectors";
+import { showToast } from "../../state/toast-store";
 import { useWorldStore } from "../../state/world-store";
 import {
   BodyText,
@@ -106,6 +107,7 @@ export default function HorseScreen() {
   const [followOpen, setFollowOpen] = useState(false);
   const [offerOpen, setOfferOpen] = useState(false);
   const [nameOpen, setNameOpen] = useState(false);
+  const retireOurs = useWorldStore((s) => s.retireOurs);
   const pendingOffer = useWorldStore((s) =>
     s.world?.player?.offers.find((o) => o.horse_id === id && o.outcome === "pending"),
   );
@@ -173,7 +175,7 @@ export default function HorseScreen() {
               onPress={() => setOfferOpen(true)}
             />
           ) : null}
-          {ours ? null : (
+          {ours || horse.status === "retired" ? null : (
             <Button
               label={followed ? "Following ✓" : "Follow"}
               variant="secondary"
@@ -228,6 +230,11 @@ export default function HorseScreen() {
             {ownerName(world, horse)}
             {!ours && trainerStable ? ` · ${trainerStable.name}` : ""}
           </BodyText>
+          {horse.retirement ? (
+            <Caption color={colors.textSoft} style={shadow.text}>
+              Retired {formatShortDate(horse.retirement.date)} · {horse.retirement.note}
+            </Caption>
+          ) : null}
           {horse.status === "yearling" ? (
             <Caption color={colors.textSoft} style={shadow.text}>
               {horse.stable_id
@@ -342,12 +349,39 @@ export default function HorseScreen() {
       {activeTab === "staff" ? <StaffTab horse={horse} world={world} stable={stable} /> : null}
       {activeTab === "finance" ? <FinanceTab horse={horse} stable={stable} world={world} /> : null}
       {activeTab === "press" ? <PressTab horse={horse} world={world} press={attributes} /> : null}
+      {ours && horse.status !== "yearling" ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Retire ${horse.name}`}
+          onPress={() =>
+            Alert.alert(
+              `Retire ${horse.name}?`,
+              "It leaves the yard for good: its entries withdrawn, its record kept under Office, History.",
+              [
+                { text: "Not yet", style: "cancel" },
+                {
+                  text: "Retire",
+                  style: "destructive",
+                  onPress: () => {
+                    retireOurs(horse.id);
+                    showToast("Retired", horse.name);
+                  },
+                },
+              ],
+            )
+          }
+          style={styles.retire}
+        >
+          <Caption color={colors.muted}>Retire {horse.name}…</Caption>
+        </Pressable>
+      ) : null}
       <View style={{ height: space[2] }} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  retire: { alignSelf: "center", paddingVertical: 12, paddingHorizontal: 16 },
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   back: {
     width: 44,

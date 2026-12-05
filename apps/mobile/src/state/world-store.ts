@@ -30,6 +30,7 @@ import {
   settleLot,
   acceptAim as simAcceptAim,
   acceptCounter as simAcceptCounter,
+  answerRetirement as simAnswerRetirement,
   bidInRing as simBidInRing,
   buyHorse as simBuyHorse,
   decideInjury as simDecideInjury,
@@ -39,6 +40,7 @@ import {
   makeOffer as simMakeOffer,
   markAllRead as simMarkAllRead,
   nameHorse as simNameHorse,
+  retireHorse as simRetireHorse,
   setFee as simSetFee,
   setInstructions as simSetInstructions,
   setPlanMode as simSetPlanMode,
@@ -209,6 +211,10 @@ export interface WorldState {
   setInstructions: (entryId: string, patch: InstructionPatch) => void;
   /** Take one of our runners out, any time before the off. */
   withdraw: (entryId: string) => { ok: true } | { ok: false; reason: string };
+  /** The stand-in's retirement advice answered: Retire, or Keep going (DESIGN.md §11). */
+  answerRetirement: (messageId: string, decision: "retire" | "keep") => void;
+  /** Retire one of ours from its page (DESIGN.md §11). */
+  retireOurs: (horseId: string) => void;
   /** Star a lot in the October sale's catalogue, or take the star off. */
   toggleShortlist: (horseId: string) => void;
   /** The brief for the sales (DESIGN.md §11, part 2), at either sale. */
@@ -852,6 +858,19 @@ export const useWorldStore = create<WorldState>((set, get) => {
       if (onStart && start) set({ start: { ...start, world: r.world } });
       else commit(r.world);
       return { ok: true };
+    },
+
+    answerRetirement: (messageId, decision) => {
+      const { world } = get();
+      if (!world) return;
+      commit(simAnswerRetirement(world, messageId, decision, world.current_date));
+    },
+
+    retireOurs: (horseId) => {
+      const { world } = get();
+      const horse = world?.horses.find((h) => h.id === horseId);
+      if (!world || horse?.stable_id !== world.player_stable_id) return;
+      commit(simRetireHorse(world, horseId, world.current_date, "player"));
     },
 
     toggleShortlist: (horseId) => {

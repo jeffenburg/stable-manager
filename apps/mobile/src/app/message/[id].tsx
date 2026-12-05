@@ -4,11 +4,12 @@ import {
   counterOf,
   currentInjury,
   type Injury,
+  RETIRE_ACTION,
   treatmentCost,
 } from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { formatMoney, formatPersonShort, formatShortDate } from "../../lib/format";
@@ -37,6 +38,7 @@ export default function MessageScreen() {
   const markRead = useWorldStore((s) => s.markRead);
   const decideInjury = useWorldStore((s) => s.decideInjury);
   const acceptAim = useWorldStore((s) => s.acceptAim);
+  const answerRetirement = useWorldStore((s) => s.answerRetirement);
   const acceptCounter = useWorldStore((s) => s.acceptCounter);
   const message = useMemo(() => world?.messages.find((m) => m.id === id) ?? null, [world, id]);
   // The race a message names: its result once run, its card before (4 Dec 2026, when every race button opened a result).
@@ -100,7 +102,9 @@ export default function MessageScreen() {
               />
             </>
           ) : null}
-          {horse && !(message.kind === "injury" && message.actions.length > 0) ? (
+          {horse &&
+          !(message.kind === "injury" && message.actions.length > 0) &&
+          !message.actions.includes(RETIRE_ACTION) ? (
             <Button
               label={horse.name}
               variant="secondary"
@@ -117,6 +121,40 @@ export default function MessageScreen() {
                 if (!r.ok) showToast("Couldn't buy", r.reason);
               }}
             />
+          ) : null}
+          {message.actions.includes(RETIRE_ACTION) ? (
+            <>
+              <Button
+                label="Keep going"
+                variant="secondary"
+                flex
+                onPress={() => {
+                  answerRetirement(message.id, "keep");
+                  showToast("Kept going", horse?.name);
+                }}
+              />
+              <Button
+                label="Retire"
+                flex
+                onPress={() =>
+                  Alert.alert(
+                    `Retire ${horse?.name ?? "the horse"}?`,
+                    "It leaves the yard for good. Its record is kept under Office, History.",
+                    [
+                      { text: "Not yet", style: "cancel" },
+                      {
+                        text: "Retire",
+                        style: "destructive",
+                        onPress: () => {
+                          answerRetirement(message.id, "retire");
+                          showToast("Retired", horse?.name);
+                        },
+                      },
+                    ],
+                  )
+                }
+              />
+            </>
           ) : null}
           {message.actions.includes(CATALOGUE_ACTION) ? (
             <Button label="Open the catalogue" flex onPress={() => router.push("/sale")} />

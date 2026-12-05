@@ -6,6 +6,7 @@ import { isFollowed } from "../racing/following";
 import { formatOdds } from "../racing/odds";
 import { createRng, type Rng } from "../rng";
 import type { IsoDate, PatternLevel, Race, Run, World } from "../schema";
+import { careerLine, ofNote } from "../season/retire";
 import { addDays, isoWeekday } from "../time/date";
 import { previewPieces } from "./preview";
 
@@ -33,7 +34,8 @@ export type PieceKind =
   | "our_losing_run"
   | "shock_result"
   | "beaten_favourite"
-  | "abandoned";
+  | "abandoned"
+  | "retirement";
 
 export interface PaperPiece {
   id: string;
@@ -546,7 +548,9 @@ export function paperPieces(world: World, date: IsoDate): PaperPiece[] {
   }
   // Meetings lost today (DESIGN.md §4): a line each, and a paper even when nothing ran.
   const lost = world.fixtures.filter((f) => f.date === date && f.abandoned);
-  if (byRace.size === 0 && lost.length === 0) return [];
+  // Horses of note retired today (DESIGN.md §11 "Retirement"): the paper writes them up.
+  const retiring = retirementPieces(world, date);
+  if (byRace.size === 0 && lost.length === 0 && retiring.length === 0) return [];
   const rng = createRng(`${world.seed}/paper:${date}`);
   const candidates: PaperPiece[] = [];
   const firstRunToday = (horseId: string) =>
@@ -735,6 +739,7 @@ export function paperPieces(world: World, date: IsoDate): PaperPiece[] {
       ours: false,
     });
   }
+  candidates.push(...retiring);
   candidates.push(...extraPieces(day, rng.fork("extra"), byRace));
   const previews = previewPieces(world, date);
   candidates.push(...previews);
@@ -1077,6 +1082,60 @@ function extraPieces(day: Day, rng: Rng, byRace: Map<string, Run[]>): PaperPiece
         ours: true,
       });
     }
+  }
+  return out;
+}
+
+/**
+ * A horse of note retired today (DESIGN.md §11 "Retirement"; 5 Dec 2026): a Group winner or
+ * one rated 100 or more, and any of ours, gets a piece; to stud and the paddocks above all.
+ */
+function retirementPieces(world: World, date: IsoDate): PaperPiece[] {
+  const out: PaperPiece[] = [];
+  const stables = new Map(world.stables.map((s) => [s.id, s.name]));
+  for (const h of world.horses) {
+    const r = h.retirement;
+    if (!r || r.date !== date) continue;
+    const ours = r.from_stable !== null && r.from_stable === world.player_stable_id;
+    if (!ofNote(h) && !ours) continue;
+    const yard = r.from_stable ? (stables.get(r.from_stable) ?? "his yard") : "his yard";
+    const she = h.sex === "filly" || h.sex === "mare";
+    const record = careerLine(world, h);
+    const headline =
+      r.destination === "stud"
+        ? `${h.name} retires to stud`
+        : r.destination === "paddocks"
+          ? `${h.name} heads for the paddocks`
+          : r.reason === "injury"
+            ? `Injury ends ${h.name}'s career`
+            : `${h.name} bows out`;
+    const body =
+      r.destination === "stud"
+        ? `${h.name} has run for the last time. ${yard} confirmed the news: ${record}, and now ${r.note}. Breeders will have their eye on his first crop, three years from now at the October sale.`
+        : r.destination === "paddocks"
+          ? `${h.name} has ${r.note}. ${record} for ${yard}, and the hope now is that ${she ? "she" : "he"} passes a little of it on.`
+          : `${h.name} will not race again: ${record} for ${yard}, and ${she ? "she has" : "he has"} ${r.note}.`;
+    const group = h.state.handicap_marks.find((m) => m.code === "flat")?.pattern_wins;
+    out.push({
+      id: `${h.id}/retirement`,
+      kind: "retirement",
+      kicker:
+        r.destination === "stud" || r.destination === "paddocks"
+          ? "Retirement · Bloodstock"
+          : "Retirement",
+      headline,
+      dateline:
+        ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][
+          isoWeekday(date) - 1
+        ] ?? "",
+      body,
+      horse_id: h.id,
+      race_id: null,
+      stable_id: r.from_stable,
+      weight:
+        (ours ? 8 : 4) + ((group?.group1 ?? 0) > 0 ? 5 : 0) + (r.destination === "stud" ? 2 : 0),
+      ours,
+    });
   }
   return out;
 }

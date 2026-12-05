@@ -3,6 +3,7 @@ import { damOf, damPoolFor, pedigreeWords, rosterFor } from "../generate/pedigre
 import { startPlayerStable } from "../generate/player";
 import { generateWorld } from "../generate/world";
 import { emptyFlow } from "../money/money";
+import { paperPieces } from "../paper/paper";
 import { type Horse, type World, WorldSchema, worldOrderingViolations } from "../schema";
 import { racingAge } from "../time/date";
 import { cropOf, makeCrop } from "./crop";
@@ -198,4 +199,16 @@ describe("to stud and the paddocks, then the catalogue (5 Dec 2026)", () => {
     expect(foals.length).toBeGreaterThan(0);
     for (const f of foals) expect(pedigreeWords(crop, f)).not.toBeNull();
   }, 60_000);
+});
+
+describe("the paper on a retirement", () => {
+  it("writes up a horse of note on the day it retires", () => {
+    const star = withPattern({ ...aiHorse, sex: "colt" }, { group1: 1 });
+    const w0: World = { ...base, horses: base.horses.map((h) => (h.id === star.id ? star : h)) };
+    const date = "2026-11-17";
+    const w = retireHorse({ ...w0, current_date: date }, star.id, date, "age");
+    const piece = paperPieces(w, date).find((p) => p.kind === "retirement");
+    expect(piece?.headline).toBe(`${star.name} retires to stud`);
+    expect(piece?.body).toMatch(/first crop/);
+  });
 });

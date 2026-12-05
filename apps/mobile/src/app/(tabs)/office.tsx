@@ -1,9 +1,11 @@
 import {
+  careerLine,
   FEE,
   feeBand,
   feeWords,
   MOOD_WORDS,
   monthToDate,
+  ourRetired,
   overdraftLine,
   type Pnl,
   planOf,
@@ -41,11 +43,12 @@ import {
   type,
 } from "../../ui";
 
-type OfficeTab = "finances" | "staff" | "standings";
+type OfficeTab = "finances" | "staff" | "standings" | "history";
 const TABS = [
   { key: "finances", label: "Finances" },
   { key: "staff", label: "Staff" },
   { key: "standings", label: "Standings" },
+  { key: "history", label: "History" },
 ] as const;
 
 const MONTHS = [
@@ -76,6 +79,7 @@ export default function OfficeScreen() {
   const closeCareer = useWorldStore((s) => s.closeCareer);
   const stable = usePlayerStable();
   const [tab, setTab] = useState<OfficeTab>("finances");
+  const retired = useMemo(() => (world ? ourRetired(world) : []), [world]);
   const pnl = useMemo(() => (world ? monthToDate(world) : null), [world]);
   const season = useMemo(() => (world ? seasonToDate(world) : null), [world]);
   const statements = useMemo(() => (world ? statementsOf(world) : []), [world]);
@@ -120,6 +124,38 @@ export default function OfficeScreen() {
         Office
       </DisplayText>
       <TabStrip items={TABS} value={tab} onChange={setTab} align="left" />
+
+      {/* Our retired horses with their records (DESIGN.md §11 "Retirement"). */}
+      {tab === "history" ? (
+        <>
+          <SectionHeader
+            title="Retired"
+            right={
+              <Caption>
+                {retired.length} {retired.length === 1 ? "horse" : "horses"}
+              </Caption>
+            }
+          />
+          <Pane paddingVertical={2}>
+            {retired.length === 0 ? (
+              <BodyText size={type.row} color={colors.textSoft} style={styles.historyEmpty}>
+                None yet. When one of ours retires, its record is kept here.
+              </BodyText>
+            ) : null}
+            {retired.map((h, i) => (
+              <ListRow
+                key={h.id}
+                title={h.name}
+                subtitle={`${careerLine(world, h)} · ${h.retirement?.note ?? ""}`}
+                right={<Caption>{h.retirement ? formatShortDate(h.retirement.date) : ""}</Caption>}
+                chevron
+                last={i === retired.length - 1}
+                onPress={() => router.push(`/horse/${h.id}`)}
+              />
+            ))}
+          </Pane>
+        </>
+      ) : null}
 
       {tab === "standings" ? (
         <>
@@ -437,6 +473,7 @@ function Line({
 }
 
 const styles = StyleSheet.create({
+  historyEmpty: { padding: 14 },
   tableRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 32 },
   ourRow: { backgroundColor: lines.ourTint, marginHorizontal: -12, paddingHorizontal: 12 },
   lastRow: {},
