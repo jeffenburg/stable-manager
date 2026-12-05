@@ -285,6 +285,8 @@ export const HorseStateSchema = z.strictObject({
   injury_history: z.array(InjurySchema.extend({ healed: IsoDateSchema })).optional(),
   /** When the work rider last reported, and when the vet last warned. */
   last_work_report: IsoDateSchema.optional(),
+  /** When the horse last went up the gallops under the trainer's eye (DESIGN.md §6; 5 Dec 2026). */
+  last_gallop: IsoDateSchema.optional(),
   last_vet_warning: IsoDateSchema.optional(),
   /** The four dynamic states as they stood when the day began, for day-on-day arrows. */
   yesterday: z

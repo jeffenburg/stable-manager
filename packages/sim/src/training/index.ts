@@ -23,6 +23,15 @@ export {
   trainOnShare,
 } from "./development";
 export {
+  GALLOP,
+  type GallopPace,
+  type GallopResult,
+  type GallopTrip,
+  gallopProblem,
+  gallopRoster,
+  runGallop,
+} from "./gallop";
+export {
   currentInjury,
   decideInjury,
   INJURY_ACTIONS,
