@@ -113,6 +113,8 @@ export interface StartState {
   world: World;
   sale: SaleCatalogue;
   owners: FirstOwnerOption[];
+  /** The sale's intro has been read (the first screen of the sale, before the catalogue). */
+  introSeen?: boolean;
 }
 
 export interface WorldState {
@@ -152,6 +154,8 @@ export interface WorldState {
    * him go. The catalogue moves on; the round is returned for the lot screen.
    */
   resolveLot: (bid: number | null) => BidRound | null;
+  /** Into the catalogue from the sale's intro. */
+  saleIntroSeen: () => void;
   /** Leave the sale: bought horses join the yard, the career is saved and opened. */
   leaveSale: () => Promise<void>;
   openCareer: (id: string) => Promise<void>;
@@ -586,6 +590,11 @@ export const useWorldStore = create<WorldState>((set, get) => {
       );
       set({ start: { ...start, sale: settleLot(start.sale, round) } });
       return round;
+    },
+
+    saleIntroSeen: () => {
+      const { start } = get();
+      if (start) set({ start: { ...start, introSeen: true } });
     },
 
     leaveSale: async () => {

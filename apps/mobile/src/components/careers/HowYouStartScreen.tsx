@@ -317,7 +317,8 @@ const styles = StyleSheet.create({
   ownerText: { flex: 1, minWidth: 0, gap: 3 },
   pressed: { backgroundColor: "rgba(0,0,0,0.5)" },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)" },
-  sheet: { paddingHorizontal: space[3], backgroundColor: "transparent" },
+  // The strip beside and below the sheet is dimmed like the backdrop above it.
+  sheet: { paddingHorizontal: space[3], backgroundColor: "rgba(0,0,0,0.55)" },
   sheetContent: { gap: space[3] },
   previewRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   rows: { gap: 8 },

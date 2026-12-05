@@ -1,6 +1,6 @@
 import type { InspectionReport, SaleBrief } from "@stable/sim";
 import { useEffect, useState } from "react";
-import { Modal, Pressable, StyleSheet, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   BodyText,
@@ -60,8 +60,16 @@ const EXPERIENCE = [
   ["raced", "Has run"],
 ] as const;
 
-/** "A staying colt, one for later, up to £30k" */
+/** "A staying colt, one for later, up to £30k"; empty when the brief asks for nothing. */
 export function briefWords(b: SaleBrief): string {
+  if (
+    b.trip === "any" &&
+    b.sex === "any" &&
+    b.maturity === "any" &&
+    b.experience === "any" &&
+    b.max_price === null
+  )
+    return "";
   const trip =
     b.trip === "any"
       ? ""
@@ -86,6 +94,7 @@ export function BriefSheet({
   onClose,
   adviser,
   experience = false,
+  price = true,
 }: {
   brief: SaleBrief | null;
   visible: boolean;
@@ -95,6 +104,8 @@ export function BriefSheet({
   adviser: string;
   /** Offer unraced or raced (the career-start sale; every October lot is unraced). */
   experience?: boolean;
+  /** Offer a top price (October; at the career start the budget is the limit). */
+  price?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const [draft, setDraft] = useState<SaleBrief>(brief ?? EMPTY_BRIEF);
@@ -159,19 +170,23 @@ export function BriefSheet({
               ))}
             </Row>
           ) : null}
-          <Row label="Top price">
-            {PRICES.map(([k, l]) => (
-              <OptionPill
-                key={l}
-                label={l}
-                selected={draft.max_price === k}
-                onPress={() => set({ max_price: k })}
-              />
-            ))}
-          </Row>
-          <BodyText size={type.row} color={colors.textSoft}>
-            {briefWords(draft)}.
-          </BodyText>
+          {price ? (
+            <Row label="Top price">
+              {PRICES.map(([k, l]) => (
+                <OptionPill
+                  key={l}
+                  label={l}
+                  selected={draft.max_price === k}
+                  onPress={() => set({ max_price: k })}
+                />
+              ))}
+            </Row>
+          ) : null}
+          {briefWords(draft) ? (
+            <BodyText size={type.row} color={colors.textSoft}>
+              {briefWords(draft)}.
+            </BodyText>
+          ) : null}
           <View style={styles.buttons}>
             <Button
               label={brief ? "Clear the brief" : "No brief"}
@@ -203,7 +218,14 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   return (
     <View style={styles.row}>
       <Label>{label}</Label>
-      <View style={styles.pills}>{children}</View>
+      {/* One line that scrolls sideways, never folding onto a second (5 Dec 2026). */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.pills}
+      >
+        {children}
+      </ScrollView>
     </View>
   );
 }
@@ -230,7 +252,9 @@ export function BriefPane({
           <Caption color={colors.accent}>{brief ? "Change ›" : "Set one ›"}</Caption>
         </View>
         <BodyText weight={700}>
-          {brief ? briefWords(brief) : "No brief yet: what are we after?"}
+          {brief
+            ? briefWords(brief) || "Anything that catches the eye"
+            : "No brief yet: what are we after?"}
         </BodyText>
         <View style={styles.briefFoot}>
           <Caption>{count}</Caption>
@@ -344,10 +368,11 @@ export function Tag({
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)" },
-  sheet: { paddingHorizontal: space[3] },
+  // The strip beside and below the sheet is dimmed like the backdrop above it.
+  sheet: { paddingHorizontal: space[3], backgroundColor: "rgba(0,0,0,0.55)" },
   content: { gap: 12 },
   row: { gap: 6 },
-  pills: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  pills: { flexDirection: "row", gap: 6 },
   buttons: { flexDirection: "row", gap: 8 },
   briefPane: { gap: 4 },
   briefHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },

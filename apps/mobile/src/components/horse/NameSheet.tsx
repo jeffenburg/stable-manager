@@ -121,7 +121,8 @@ export function NameSheet({
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)" },
-  sheet: { paddingHorizontal: space[3], backgroundColor: "transparent" },
+  // The strip beside and below the sheet is dimmed like the backdrop above it.
+  sheet: { paddingHorizontal: space[3], backgroundColor: "rgba(0,0,0,0.55)" },
   content: { gap: 12 },
   counter: { flexDirection: "row", justifyContent: "space-between", marginTop: -6 },
   suggestions: { flexDirection: "row", gap: 6, flexWrap: "wrap", marginTop: 6 },

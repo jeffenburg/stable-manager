@@ -95,7 +95,8 @@ function Row({ label, value, tone }: { label: string; value: string; tone?: stri
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)" },
-  sheet: { paddingHorizontal: space[3], backgroundColor: "transparent" },
+  // The strip beside and below the sheet is dimmed like the backdrop above it.
+  sheet: { paddingHorizontal: space[3], backgroundColor: "rgba(0,0,0,0.55)" },
   content: { gap: 12 },
   rows: { gap: 8 },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },

@@ -417,7 +417,8 @@ const styles = StyleSheet.create({
   starSpace: { width: 34 },
   footer: { flexDirection: "row", gap: 8, paddingHorizontal: space[4], paddingTop: space[2] },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)" },
-  sheet: { paddingHorizontal: space[3] },
+  // The strip beside and below the sheet is dimmed like the backdrop above it.
+  sheet: { paddingHorizontal: space[3], backgroundColor: "rgba(0,0,0,0.55)" },
   sireList: { maxHeight: 420, marginTop: 6 },
   sireText: { flex: 1, gap: 1 },
   sireRow: {

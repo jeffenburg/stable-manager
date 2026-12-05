@@ -152,7 +152,8 @@ export function TargetSheet({ ctx, visible, onClose }: TargetSheetProps) {
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)" },
-  sheet: { paddingHorizontal: space[3], backgroundColor: "transparent" },
+  // The strip beside and below the sheet is dimmed like the backdrop above it.
+  sheet: { paddingHorizontal: space[3], backgroundColor: "rgba(0,0,0,0.55)" },
   content: { gap: 12 },
   list: { maxHeight: 360 },
   empty: { paddingVertical: 10 },

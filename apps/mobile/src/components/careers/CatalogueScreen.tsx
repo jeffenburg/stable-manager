@@ -34,6 +34,7 @@ import {
 } from "../../ui";
 import { EstimateText, LotColumns, LotLine, SaleTitle, StatusTag, TAG } from "../sale/SaleParts";
 import { BriefPane, BriefSheet, Tag } from "../sale/Shopping";
+import { SaleIntro } from "./SaleIntro";
 
 /**
  * The catalogue (DESIGN.md §14 "New career flow"): the sale's title, the
@@ -52,9 +53,22 @@ export function CatalogueScreen({
   const leaveSale = useWorldStore((s) => s.leaveSale);
   const resolveLot = useWorldStore((s) => s.resolveLot);
   const setBrief = useWorldStore((s) => s.setSaleBrief);
-  // The brief opens the first time the catalogue is shown (DESIGN.md §11, part 2).
-  const [briefOpen, setBriefOpen] = useState(() => start?.world.player?.sale_brief == null);
+  const introSeen = useWorldStore((s) => s.saleIntroSeen);
+  const [briefOpen, setBriefOpen] = useState(false);
   if (!start) return null;
+  // The sale's first screen says where we are and what happens; the brief opens from it.
+  if (!start.introSeen) {
+    return (
+      <SaleIntro
+        start={start}
+        onBack={onBack}
+        onContinue={() => {
+          introSeen();
+          if (start.world.player?.sale_brief == null) setBriefOpen(true);
+        }}
+      />
+    );
+  }
   const { world, sale } = start;
   const spent = spentAtSale(sale);
   const bought = boughtAtSale(sale).length;
@@ -184,6 +198,7 @@ export function CatalogueScreen({
         visible={briefOpen}
         adviser={adviserIntro(world)}
         experience
+        price={false}
         onSave={setBrief}
         onClose={() => setBriefOpen(false)}
       />

@@ -101,7 +101,8 @@ export function FollowSheet({
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)" },
-  sheet: { paddingHorizontal: space[3], backgroundColor: "transparent" },
+  // The strip beside and below the sheet is dimmed like the backdrop above it.
+  sheet: { paddingHorizontal: space[3], backgroundColor: "rgba(0,0,0,0.55)" },
   content: { gap: 12 },
   buttons: { flexDirection: "row", gap: 8 },
 });
