@@ -149,8 +149,18 @@ export interface WorldState {
   /** The game-over screen has been seen this session; the save is read-only. */
   gameOverSeen: boolean;
   acknowledgeGameOver: () => void;
-  /** The last tick's date and events, for the overlay's log. */
-  lastTick: { date: string; events: DayEvent[] } | null;
+  /**
+   * The last tick's date and events, for the overlay's log; after a skip, how many days ran
+   * and why it stopped early, if it did.
+   */
+  lastTick: {
+    date: string;
+    events: DayEvent[];
+    skipped?: number;
+    stoppedFor?: string | null;
+  } | null;
+  /** A skip under way: days done of the days asked for (DESIGN.md §14 "Continue"). */
+  skip: { done: number; total: number } | null;
   /** The day tick overlay is up. */
   tickOpen: boolean;
   /** The tick is running (the overlay shows before the work starts). */
@@ -163,6 +173,10 @@ export interface WorldState {
    * card except the player's, and writes the results back (sim tick/day.ts).
    */
   advanceDay: () => void;
+  /** Run up to `days` days, one at a time, stopping early on a day one of ours runs or the vet needs a decision. */
+  skipDays: (days: number) => void;
+  /** Stop a skip after the day in hand. */
+  stopSkip: () => void;
   closeTick: () => void;
   /** Enter one of the player's horses in a race; the sim checks eligibility and the fee. */
   enterHorse: (horseId: string, raceId: string) => { ok: true } | { ok: false; reason: string };
@@ -246,6 +260,32 @@ const persistedLogs = new Set<string>();
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let saving: Promise<void> | null = null;
 let dirtyWhileSaving = false;
+
+/** Set by Stop during a skip; read between days. */
+let skipStopRequested = false;
+
+/**
+ * Why a skip must stop after this day, or null to carry on (DESIGN.md §14 "Continue"): one of
+ * ours runs today (the pre-race screen is the way in), or the vet has asked for a decision.
+ */
+function skipStopReason(after: World, events: readonly DayEvent[], before: World): string | null {
+  const pending = events.find((e) => e.type === "race_pending");
+  if (pending && pending.type === "race_pending") {
+    const names = pending.our_horse_ids
+      .map((id) => after.horses.find((h) => h.id === id)?.name)
+      .filter((n): n is string => !!n);
+    return `${names.join(" and ") || "one of ours"} runs today`;
+  }
+  const seen = new Set(before.messages.map((m) => m.id));
+  const decision = after.messages.find(
+    (m) => !seen.has(m.id) && m.kind === "injury" && m.actions.length > 0,
+  );
+  if (decision) {
+    const horse = after.horses.find((h) => h.id === decision.horse_id);
+    return `the vet needs a decision on ${horse?.name ?? "a horse"}`;
+  }
+  return null;
+}
 
 export const useWorldStore = create<WorldState>((set, get) => {
   const scheduleSave = () => {
@@ -382,6 +422,7 @@ export const useWorldStore = create<WorldState>((set, get) => {
     gameOverSeen: false,
     acknowledgeGameOver: () => set({ gameOverSeen: true }),
     lastTick: null,
+    skip: null,
     tickOpen: false,
     ticking: false,
     tickError: null,
@@ -604,6 +645,55 @@ export const useWorldStore = create<WorldState>((set, get) => {
           set({ ticking: false, tickError: message });
         }
       }, 16);
+    },
+
+    skipDays: (days) => {
+      const { world, ticking } = get();
+      if (!world || ticking || isGameOver(world) || days < 1) return;
+      set({
+        tickOpen: true,
+        ticking: true,
+        tickError: null,
+        lastTick: null,
+        skip: { done: 0, total: days },
+      });
+      skipStopRequested = false;
+      const step = (w: World, done: number) => {
+        try {
+          const tick = tickDay(w);
+          const n = done + 1;
+          const stoppedFor = skipStopReason(tick.world, tick.events, w);
+          const last =
+            n >= days || stoppedFor !== null || skipStopRequested || isGameOver(tick.world);
+          if (!last) {
+            set({ world: tick.world, skip: { done: n, total: days } });
+            setTimeout(() => step(tick.world, n), 0);
+            return;
+          }
+          set({
+            world: tick.world,
+            lastTick: {
+              date: tick.date,
+              events: tick.events,
+              skipped: n,
+              stoppedFor: stoppedFor ?? (skipStopRequested && n < days ? "you stopped it" : null),
+            },
+            ticking: false,
+            skip: null,
+          });
+          scheduleSave();
+        } catch (e) {
+          const message = e instanceof Error ? (e.stack ?? e.message) : String(e);
+          console.error(`[skip] failed: ${message}`);
+          set({ world: w, ticking: false, tickError: message, skip: null });
+          scheduleSave();
+        }
+      };
+      setTimeout(() => step(world, 0), 16);
+    },
+
+    stopSkip: () => {
+      skipStopRequested = true;
     },
 
     closeTick: () => set({ tickOpen: false, tickError: null }),

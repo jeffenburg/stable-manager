@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { isGameOver } from "@stable/sim";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
+import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatMoney, formatPersonShort, formatShortDate, seasonWeek } from "../lib/format";
@@ -18,6 +19,7 @@ import {
   shadow,
   type,
 } from "../ui";
+import { SkipSheet } from "./SkipSheet";
 
 /**
  * The player header on every screen: crest, stable name, trainer, balance, week and date, inbox, and the Continue control.
@@ -27,6 +29,7 @@ export function PlayerHeader() {
   const insets = useSafeAreaInsets();
   const world = useWorldStore((s) => s.world);
   const advanceDay = useWorldStore((s) => s.advanceDay);
+  const [skipOpen, setSkipOpen] = useState(false);
   const over = useWorldStore((s) => (s.world ? isGameOver(s.world) : false));
   const stable = usePlayerStable();
   const trainer = world?.people.find((p) => p.id === stable?.trainer_person);
@@ -103,7 +106,10 @@ export function PlayerHeader() {
           icon={<Ionicons name={over ? "lock-closed" : "play"} size={18} color={colors.onAccent} />}
           disabled={over}
           onPress={advanceDay}
+          onLongPress={() => setSkipOpen(true)}
+          delayLongPress={450}
         />
+        <SkipSheet visible={skipOpen} onClose={() => setSkipOpen(false)} />
       </View>
     </View>
   );

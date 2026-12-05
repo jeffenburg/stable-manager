@@ -31,6 +31,8 @@ export function DayTickOverlay() {
   const ticking = useWorldStore((s) => s.ticking);
   const tickError = useWorldStore((s) => s.tickError);
   const closeTick = useWorldStore((s) => s.closeTick);
+  const skip = useWorldStore((s) => s.skip);
+  const stopSkip = useWorldStore((s) => s.stopSkip);
   const [shown, setShown] = useState(0);
   const [openedAt, setOpenedAt] = useState(0);
 
@@ -79,7 +81,9 @@ export function DayTickOverlay() {
       <View style={[StyleSheet.absoluteFill, styles.backdrop]} accessibilityViewIsModal>
         <View style={styles.centre}>
           <Pane padding={16} contentStyle={styles.content}>
-            <Label>{tickError ? "The day tick failed" : "Advancing"}</Label>
+            <Label>
+              {tickError ? "The day tick failed" : skip ? "Skipping ahead" : "Advancing"}
+            </Label>
             <DisplayText size={type.screenTitle} weight={800} uppercase tracking={0.01}>
               {world ? formatShortDate(world.current_date) : ""}
             </DisplayText>
@@ -89,6 +93,14 @@ export function DayTickOverlay() {
                   {tickError.slice(0, 400)}
                 </BodyText>
                 <Button label="Close" variant="secondary" height={40} onPress={closeTick} />
+              </>
+            ) : skip ? (
+              <>
+                <Caption>
+                  Day {skip.done + 1} of {skip.total} · stops early if one of ours runs or the vet
+                  needs a decision
+                </Caption>
+                <Button label="Stop" variant="secondary" height={40} onPress={stopSkip} />
               </>
             ) : (
               <Caption>Running the day…</Caption>
@@ -107,6 +119,14 @@ export function DayTickOverlay() {
           <DisplayText size={type.screenTitle} weight={800} uppercase tracking={0.01}>
             {formatShortDate(lastTick.date)}
           </DisplayText>
+          {lastTick.skipped && lastTick.skipped > 1 ? (
+            <Caption>
+              {lastTick.skipped} days on
+              {lastTick.stoppedFor ? ` · stopped: ${lastTick.stoppedFor}` : ""}
+            </Caption>
+          ) : lastTick.stoppedFor && lastTick.skipped === 1 ? (
+            <Caption>Stopped: {lastTick.stoppedFor}</Caption>
+          ) : null}
           <View style={styles.lines}>
             {log.lines.slice(0, shown).map((line, i) => (
               <BodyText
