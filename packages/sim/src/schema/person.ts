@@ -91,6 +91,19 @@ export const JockeyAttributesSchema = z.strictObject({
 
 export type JockeyAttributes = z.infer<typeof JockeyAttributesSchema>;
 
+/** A jockey's retainer with a yard (DESIGN.md §7 "Booking a jockey", retainers; 5 Dec 2026). */
+export const RetainerSchema = z.strictObject({
+  stable_id: IdSchema,
+  call: z.enum(["first", "second"]),
+  /** The season's fee: charged a twelfth a month while it runs. */
+  fee: MoneySchema.min(0),
+  from: IsoDateSchema,
+  ends: IsoDateSchema,
+  /** Times the yard booked someone else when this rider was free to ride. */
+  passed_over: z.number().int().min(0).default(0),
+});
+export type Retainer = z.infer<typeof RetainerSchema>;
+
 export const JockeySchema = PersonBaseSchema.extend({
   role: z.literal("jockey"),
   attributes: JockeyAttributesSchema,
@@ -100,6 +113,8 @@ export const JockeySchema = PersonBaseSchema.extend({
   career_wins: z.number().int().min(0).default(0),
   /** Retired at the turn of a year; never booked again. */
   retired_on: IsoDateSchema.nullable().default(null),
+  /** Retainers held: first call to one yard, perhaps second call to another (DESIGN.md §7; 5 Dec 2026). */
+  retainers: z.array(RetainerSchema).default([]),
 });
 export type Jockey = z.infer<typeof JockeySchema>;
 

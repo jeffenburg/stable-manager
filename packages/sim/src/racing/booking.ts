@@ -2,6 +2,7 @@ import { createRng } from "../rng";
 import type { Entry, Horse, IsoDate, Jockey, Message, Race, World } from "../schema";
 import { activeJockeys, jockeyStars, overallStars } from "./jockeys";
 import { nextMessageId } from "./messages";
+import { passedOver, ridingForOwnYard } from "./retainers";
 
 /**
  * Booking a jockey (DESIGN.md §7 "Booking a jockey"; brief 6.8 part A §3, 5 Dec 2026). For the
@@ -97,6 +98,9 @@ export function acceptChance(
   if (!race || !horse) return { chance: 0, no: "Not this time." };
   const away = elsewhere(world, race).get(jockey.id);
   if (away) return { chance: 0, no: `Riding at ${away} that day.` };
+  // A retained rider rides for their own yard when it has a runner in the race.
+  const own = ridingForOwnYard(world, jockey, race.id);
+  if (own) return { chance: 0, no: `Rides for ${own} in that one.` };
   const standing = standingOf(jockey);
   const chance = publicChance(horse, race);
   const better = standing === "elite" || standing === "good" ? betterRides(world, race, horse) : 0;
@@ -218,12 +222,14 @@ export function askJockey(world: World, entryId: string, jockeyId: string, date:
   if (!entry || entry.stable_id !== world.player_stable_id || entry.declared) return world;
   if (!riderOptions(world, entryId).some((o) => o.jockey.id === jockeyId && !o.declined))
     return world;
-  return {
+  // Asking someone else when our first-call rider was free counts against us (DESIGN.md §7).
+  const asked: World = {
     ...world,
     entries: world.entries.map((e) =>
       e.id === entryId ? { ...e, booking: { jockey_id: jockeyId, asked_on: date } } : e,
     ),
   };
+  return passedOver(asked, entryId, jockeyId, date);
 }
 
 function agentMessage(
@@ -439,10 +445,15 @@ export function relationshipAfterRace(
   let w = world;
   for (const r of runs) {
     if (r.stable_id !== world.player_stable_id) continue;
+    // A retained rider warms to the yard twice as fast.
+    const j = w.people.find((p) => p.id === r.jockey_person);
+    const retained =
+      j?.role === "jockey" &&
+      (j.retainers ?? []).some((x) => x.stable_id === world.player_stable_id);
     w = adjustRelationship(
       w,
       r.jockey_person,
-      BOOKING.afterRide + (r.position === 1 ? BOOKING.afterWin : 0),
+      (BOOKING.afterRide + (r.position === 1 ? BOOKING.afterWin : 0)) * (retained ? 2 : 1),
     );
   }
   return w;

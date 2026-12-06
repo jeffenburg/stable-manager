@@ -95,7 +95,12 @@ export function statementTotals(
   for (const t of world.transactions) {
     if (t.stable_id !== world.player_stable_id || t.date < from || t.date >= date) continue;
     if (t.category === "prize_money") prize += t.amount;
-    else if (t.category === "jockey_fee" || t.category === "transport" || t.category === "penalty")
+    else if (
+      t.category === "jockey_fee" ||
+      t.category === "retainer" ||
+      t.category === "transport" ||
+      t.category === "penalty"
+    )
       race_costs += -t.amount;
     else if (t.category === "entry_fee") entries += -t.amount;
   }

@@ -234,6 +234,7 @@ const jockey: Person = {
   apprentice: true,
   career_wins: 31,
   retired_on: null,
+  retainers: [],
 };
 
 const owner: Person = {

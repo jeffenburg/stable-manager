@@ -1,4 +1,4 @@
-import type { Contract, Person, Role, SilksSpec } from "@stable/sim";
+import type { Contract, Person, Retainer, Role, SilksSpec } from "@stable/sim";
 import {
   boolean,
   date,
@@ -46,6 +46,7 @@ export const person = pgTable(
     apprentice: boolean("apprentice"),
     career_wins: integer("career_wins"),
     retired_on: date("retired_on", { mode: "string" }),
+    retainers: jsonb("retainers").$type<Retainer[]>(),
   },
   (t) => [
     primaryKey({ columns: [t.world_id, t.id] }),

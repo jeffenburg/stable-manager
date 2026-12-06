@@ -21,6 +21,7 @@ import { moraleWeek } from "../racing/morale";
 import { answerOffers } from "../racing/offers";
 import { reputationWeek } from "../racing/reputation";
 import { runRace } from "../racing/results";
+import { retainedBookings, retainerMonth, retainersYearEnd } from "../racing/retainers";
 import { playerSales } from "../racing/selling";
 import { createRng } from "../rng";
 import type { IsoDate, World } from "../schema";
@@ -85,7 +86,9 @@ export function tickDay(world: World): DayTick {
   w = octoberDay(w, date);
   // Jockeys (DESIGN.md §7 "Booking a jockey"): last night's answers, and the office books a rider
   // for any of ours still without one as declarations close.
-  w = officeBookings(answerBookings(w, date), date);
+  w = officeBookings(retainedBookings(answerBookings(w, date), date), date);
+  // Retainers: a twelfth of each fee and the agent's tip on the 1st; the season's end on 31 Dec.
+  w = retainersYearEnd(retainerMonth(w, date, flow), date);
 
   // Races are in id order, which is calendar order.
   for (const race of world.races) {

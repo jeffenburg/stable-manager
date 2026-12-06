@@ -28,6 +28,8 @@ export const TransactionCategorySchema = z.enum([
   "bloodstock",
   /** A stewards' fine. */
   "fine",
+  /** A jockey's retainer, a twelfth of the season's fee a month (brief 6.8, 5 Dec 2026). */
+  "retainer",
 ]);
 export type TransactionCategory = z.infer<typeof TransactionCategorySchema>;
 

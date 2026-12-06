@@ -227,6 +227,19 @@ export {
   runRace,
 } from "./results";
 export {
+  acceptRetainerCounter,
+  type Call,
+  monthsLeft,
+  type OfferAnswer,
+  offerRetainer,
+  RETAINER,
+  releaseRetainer,
+  retainedBy,
+  retainerBand,
+  retainerOptions,
+  retainersOf,
+} from "./retainers";
+export {
   listForSale,
   playerSales,
   SELLING,

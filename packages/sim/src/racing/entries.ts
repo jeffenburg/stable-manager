@@ -587,6 +587,19 @@ export function declareRunners(
     booked.set(horse.id, j);
     free.splice(free.indexOf(j), 1);
   }
+  // The AI yards' first-call riders are booked first for their runners (DESIGN.md §7).
+  for (const { entry, horse } of ranked) {
+    if (booked.has(horse.id) || entry.stable_id === world.player_stable_id) continue;
+    const j = free.find((x) =>
+      (x.retainers ?? []).some(
+        (r) =>
+          r.stable_id === entry.stable_id && r.call === "first" && r.from <= day && r.ends >= day,
+      ),
+    );
+    if (!j) continue;
+    booked.set(horse.id, j);
+    free.splice(free.indexOf(j), 1);
+  }
   ranked.forEach(({ entry, horse }, rank) => {
     if (booked.has(horse.id)) return;
     const stable = stables.get(entry.stable_id);
@@ -706,8 +719,10 @@ export function setupFromEntries(world: World, race: Race): RaceSetup | null {
       position: entry.position,
       headgear: entry.headgear,
       ...(entry.more ? { more: entry.more } : {}),
-      ...(ridden.get(`${horse.id}/${jockey.id}`)
-        ? { knows_horse: ridden.get(`${horse.id}/${jockey.id}`) }
+      // A rider retained by the yard knows every horse in it (DESIGN.md §7).
+      ...((ridden.get(`${horse.id}/${jockey.id}`) ?? 0) > 0 ||
+      (jockey.retainers ?? []).some((r) => r.stable_id === entry.stable_id)
+        ? { knows_horse: Math.max(1, ridden.get(`${horse.id}/${jockey.id}`) ?? 0) }
         : {}),
     });
   }

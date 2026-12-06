@@ -194,6 +194,7 @@ export function generatePerson(rng: Rng, role: Role, ctx: PersonGenContext): Per
         apprentice: apprentice && career_wins < 95,
         career_wins,
         retired_on: null,
+        retainers: [],
       };
       return jockey;
     }

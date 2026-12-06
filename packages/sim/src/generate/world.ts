@@ -6,6 +6,7 @@ import type {
   Difficulty,
   Horse,
   IsoDate,
+  Jockey,
   Owner,
   Person,
   Stable,
@@ -212,6 +213,45 @@ export function generateWorld(seed: string, options: WorldGenOptions = {}): Worl
         }),
       );
     }
+  }
+
+  // 4b. The AI yards' retainers (DESIGN.md §7; 5 Dec 2026): the best yards hold first call on
+  // most of the elite riders, the next ones on half the good ones, for the year.
+  {
+    const byRep = [...stables].sort(
+      (a, b) => b.reputation - a.reputation || (a.id < b.id ? -1 : 1),
+    );
+    const riders = people.filter((p): p is Jockey => p.role === "jockey");
+    const skill = (j: Jockey) =>
+      (j.attributes.pace_judgement +
+        j.attributes.tactics +
+        j.attributes.strength +
+        j.attributes.timing) /
+      4;
+    const elite = riders
+      .filter((j) => !j.apprentice && skill(j) >= 82)
+      .sort((a, b) => skill(b) - skill(a));
+    const good = riders
+      .filter((j) => !j.apprentice && skill(j) >= 66 && skill(j) < 82)
+      .sort((a, b) => skill(b) - skill(a));
+    const retained = [
+      ...elite.slice(0, Math.max(1, elite.length - 1)).map((j) => [j, 55_000] as const),
+      ...good.filter((_, i) => i % 2 === 0).map((j) => [j, 14_000] as const),
+    ];
+    retained.forEach(([j, fee], i) => {
+      const yard = byRep[i];
+      if (!yard) return;
+      j.retainers = [
+        {
+          stable_id: yard.id,
+          call: "first",
+          fee,
+          from: seasonYear + "-01-01",
+          ends: seasonYear + "-12-31",
+          passed_over: 0,
+        },
+      ];
+    });
   }
 
   // 5. Calendar.
