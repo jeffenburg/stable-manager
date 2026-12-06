@@ -1,9 +1,11 @@
 import { eligibilityContext, isEligible } from "../racing/eligibility";
 import { forecastGoing } from "../racing/going";
-import { nextMessageId } from "../racing/messages";
+import { nextMessageId, yardVoice } from "../racing/messages";
 import { FIT, perceivedMark, raceFit, raceStandard } from "../racing/placing";
+import { createRng, type Rng } from "../rng";
 import type { Horse, IsoDate, Message, Race, Run, World } from "../schema";
 import { addDays } from "../time/date";
+import * as W from "./aftermath-words";
 import { recoveryPerDay } from "./regimes";
 import { setTarget } from "./target";
 
@@ -170,18 +172,27 @@ function dayWords(d: IsoDate): string {
   });
 }
 
-/** The assistant's report on one run, two days on. */
+/** One of the lines, picked by the message's own seed, its placeholders filled. */
+function pick(rng: Rng, lines: readonly string[], fill: Record<string, string>): string {
+  const line = lines[rng.int(0, lines.length - 1)] ?? lines[0] ?? "";
+  return line.replace(/\{(\w+)\}/g, (m, k: string) => fill[k] ?? m);
+}
+
+/**
+ * The assistant's report on one run, two days on (DESIGN.md §6 "After a race"; varied 5 Dec 2026,
+ * when every report read the same): a word on the run itself, what the form book saw and what
+ * the yard learned, how the horse is this morning, whether the run brought it on, when it could
+ * go again, now and then a line of yard life, and the aim. Every part is drawn from a large pool
+ * (aftermath-words.ts) by the report's own seed, so a year of reports barely repeats a line.
+ */
 export function aftermathNote(world: World, horse: Horse, run: Run, date: IsoDate): Message | null {
   if (world.player_stable_id === null) return null;
+  const rng = createRng(`${world.seed}/aftermath:${run.id}`);
   const p = pronouns(horse);
   const s = horse.state;
-  const track = world.tracks.find((t) => t.id === run.track_id)?.name ?? "the races";
-  const legs =
-    s.fatigue < 35
-      ? `${p.He}'s come out of ${track} well: legs cool, eating up, bright in ${p.his} box.`
-      : s.fatigue < AFTERMATH.tiredAbove
-        ? `${p.He}'s eaten up and the legs are fine, but ${p.he}'s a bit tired after ${track}.`
-        : `${track} took plenty out of ${p.him}. Legs are fine, but ${p.he}'s left some of ${p.his} feed and looks it.`;
+  const trackFull = world.tracks.find((t) => t.id === run.track_id)?.name ?? "the races";
+  const track = trackFull.replace(/ (.*)$/, "");
+  const race = world.races.find((r) => r.id === run.race_id);
   const days = Math.max(
     0,
     Math.ceil(
@@ -189,41 +200,86 @@ export function aftermathNote(world: World, horse: Horse, run: Run, date: IsoDat
         recoveryPerDay(horse.perceived_attributes.constitution.mean),
     ),
   );
-  const ready =
-    days <= 7
-      ? `${p.He} could run again in a week.`
-      : `${p.He} wants ${Math.round(days / 7)} week${Math.round(days / 7) === 1 ? "" : "s"} before ${p.he} runs again.`;
-  const stale =
-    s.freshness < 45 ? ` ${p.He}'s been on the go a while, mind; a break wouldn't hurt.` : "";
-  const paragraphs = [legs, `${ready}${stale}`];
+  const weeks = Math.max(1, Math.round(days / 7));
+  const fill: Record<string, string> = {
+    name: horse.name,
+    He: p.He,
+    he: p.he,
+    him: p.him,
+    his: p.his,
+    track,
+    race: race ? `the ${race.name}` : "that race",
+    weeks: String(weeks),
+    s: weeks === 1 ? "" : "s",
+  };
+  const say = (fork: string, lines: readonly string[]) => pick(rng.fork(fork), lines, fill);
+  const won = run.position === 1;
+  const close = !won && run.lengths_behind <= 1.5;
+  const result = won
+    ? say("result", W.WON)
+    : close
+      ? say("result", W.CLOSE)
+      : run.position <= 3
+        ? say("result", W.PLACED)
+        : run.lengths_behind >= 8
+          ? say("result", W.BEATEN)
+          : say("result", W.MIDDLE);
+  // What the form book saw, in the yard's words.
+  const ph = run.phrase;
+  const sawKey = ph.includes("ran green")
+    ? "green"
+    : ph.includes("pulled hard")
+      ? "pulled"
+      : ph.includes("short of room")
+        ? "blocked"
+        : ph.includes("too soon")
+          ? "soon"
+          : ph.includes("too late")
+            ? "late"
+            : ph.includes("slowly away")
+              ? "slow"
+              : ph.includes("weakened") || ph.includes("faded")
+                ? "faded"
+                : null;
+  const saw = sawKey ? ` ${say("saw", W.SAW[sawKey] ?? [])}` : "";
+  const learned = run.staff_note ? ` ${run.staff_note}` : "";
+  const morning =
+    s.fatigue < 35
+      ? say("morning", W.FRESH_MORNING)
+      : s.fatigue < AFTERMATH.tiredAbove
+        ? say("morning", W.TIRED_MORNING)
+        : say("morning", W.SPENT_MORNING);
+  const fresh =
+    s.freshness >= 75 ? say("fresh", W.LIVELY) : s.freshness < 45 ? say("fresh", W.STALE) : "";
+  const brought = run.fitness_change >= 4 ? say("fit", W.BROUGHT_ON) : "";
+  const ready = days <= 7 ? say("ready", W.READY_SOON) : say("ready", W.READY_WEEKS);
+  const life = rng.fork("life-roll").next() < 0.35 ? ` ${say("life", W.YARD_LIFE)}` : "";
+  const paragraphs = [`${result}${saw}${learned}`, `${morning}${fresh}${brought}${life}`, ready];
   const target = s.plan?.target_race_id
     ? world.races.find((r) => r.id === s.plan?.target_race_id)
     : undefined;
   let suggestion: Suggestion | null = null;
   if (target) {
-    paragraphs.push(`The ${target.name} is still the aim.`);
+    paragraphs.push(pick(rng.fork("aim"), W.AIM_STILL, { ...fill, target: target.name }));
   } else {
     suggestion = suggestTarget(world, horse, date);
     if (suggestion) {
       paragraphs.push(
-        `If you want something to aim at, I like the ${suggestion.race.name} at ${suggestion.track} on ${dayWords(suggestion.date)}, £${Math.round(suggestion.race.prize_fund).toLocaleString("en-GB")}: ${suggestion.why}.`,
+        `${say("suggest", W.SUGGEST)} the ${suggestion.race.name} at ${suggestion.track} on ${dayWords(suggestion.date)}, £${Math.round(suggestion.race.prize_fund).toLocaleString("en-GB")}: ${suggestion.why}.`,
       );
     }
   }
-  const speaker = world.people.find(
-    (q) =>
-      q.role === "staff" &&
-      q.stable_id === world.player_stable_id &&
-      q.attributes.staff_role === "assistant_trainer",
-  );
+  const voice = yardVoice(world);
   return {
     id: nextMessageId(world),
     stable_id: world.player_stable_id,
     date,
     kind: "yard_note",
-    from_person: speaker?.id ?? null,
-    subject: `How ${horse.name} came out of ${track.replace(/ \(.*\)$/, "")}`,
-    body: paragraphs.join("\n\n"),
+    from_person: voice?.id ?? null,
+    subject: won
+      ? `${horse.name} after the win at ${track}`
+      : `How ${horse.name} came out of ${track}`,
+    body: `${paragraphs.join("\n\n")}${voice ? `\n\n— ${voice.first_name}` : ""}`,
     race_id: suggestion?.race.id ?? null,
     horse_id: horse.id,
     actions: suggestion ? [AIM_ACTION] : [],

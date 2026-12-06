@@ -95,7 +95,8 @@ describe("how a horse came out of its race", () => {
     expect(note).toBeDefined();
     expect(note?.actions).toContain(AIM_ACTION);
     expect(note?.race_id).not.toBeNull();
-    expect(note?.body).toMatch(/could run again|before (he|she) runs again/);
+    // The run, this morning, when it can go again, the aim: four parts at least, then the signature.
+    expect(note?.body.split("\n\n").length).toBeGreaterThanOrEqual(4);
     // Not on the wrong day.
     expect(raceAftermath(withRun, addDays(start.current_date, 1)).messages.length).toBe(
       withRun.messages.length,
@@ -119,7 +120,8 @@ describe("how a horse came out of its race", () => {
     };
     const note = aftermathNote(start, aimed, runOf(aimed, start.current_date), start.current_date);
     expect(note?.actions).toEqual([]);
-    expect(note?.body).toContain("still the aim");
+    // One of the ways of saying it is still the aim: the target by name, no new suggestion.
+    expect(note?.body).toMatch(/aim|course for|plan|pointing|target|geared/);
   });
 
   it("the tick writes the reports for our runs", () => {
@@ -133,5 +135,28 @@ describe("how a horse came out of its race", () => {
       (r) => r.stable_id === player.id && r.date <= addDays(w.current_date, -AFTERMATH.afterDays),
     ).length;
     if (ourRuns > 0) expect(reports).toBeGreaterThan(0);
+  });
+});
+
+describe("the report reads differently run to run (5 Dec 2026)", () => {
+  it("varies its wording with the run and the result, and is signed", () => {
+    const bodies = new Set<string>();
+    const openings = new Set<string>();
+    for (const [i, horse] of horses.slice(0, 6).entries()) {
+      for (const position of [1, 2, 7]) {
+        const run = {
+          ...runOf(horse, start.current_date),
+          id: `run_v${i}_${position}`,
+          position,
+          lengths_behind: position === 1 ? 0 : position === 2 ? 0.5 : 10,
+        };
+        const note = aftermathNote(start, horse, run, start.current_date);
+        if (!note) continue;
+        bodies.add(note.body);
+        openings.add(note.body.split(".")[0] ?? "");
+      }
+    }
+    expect(bodies.size).toBeGreaterThanOrEqual(15);
+    expect(openings.size).toBeGreaterThanOrEqual(6);
   });
 });
