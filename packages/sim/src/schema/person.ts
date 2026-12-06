@@ -115,6 +115,9 @@ export const JockeySchema = PersonBaseSchema.extend({
   retired_on: IsoDateSchema.nullable().default(null),
   /** Retainers held: first call to one yard, perhaps second call to another (DESIGN.md §7; 5 Dec 2026). */
   retainers: z.array(RetainerSchema).default([]),
+  /** Out until this day: a stewards' ban, or hurt in a race (DESIGN.md §9 "The jockeys"; 5 Dec 2026). */
+  banned_until: IsoDateSchema.nullable().default(null),
+  injured_until: IsoDateSchema.nullable().default(null),
 });
 export type Jockey = z.infer<typeof JockeySchema>;
 

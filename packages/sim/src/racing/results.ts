@@ -19,6 +19,7 @@ import { debriefFor, ownerLine, quirkText } from "./debrief";
 import { rideFacts, simulateRace } from "./engine";
 import { setupFromEntries } from "./entries";
 import { followedRan } from "./following";
+import { rideText } from "./jockey-news";
 import { claimAfterRace } from "./market";
 import { yardVoice } from "./messages";
 import { type MomentTier, momentFor } from "./moment";
@@ -27,6 +28,7 @@ import { marketFor } from "./odds";
 import { surfaceFamily } from "./rating";
 import { applyResultReputation } from "./reputation";
 import { applyStewards, nonTrierFlag } from "./stewards";
+import { ridersAfterRace } from "./suspensions";
 
 /**
  * Running a race and writing the result back (DESIGN.md §8 "Outputs"): the
@@ -360,7 +362,7 @@ export function runRace(
         kind: "race_debrief",
         from_person: assistant?.id ?? null,
         subject: `${horse.name}: ${run.position === 1 ? "won" : `${ordinalWord(run.position)} of ${run.runners}`} at ${track.name}`,
-        body: `${debrief}${quirkText(horse, newQuirks.get(horseId) ?? [])}${ownerText}`,
+        body: `${debrief}${rideText(world, run, log, runnerIndex)}${quirkText(horse, newQuirks.get(horseId) ?? [])}${ownerText}`,
         race_id: race.id,
         horse_id: horseId,
         actions: [],
@@ -406,7 +408,12 @@ export function runRace(
     theFlow,
   );
   // What the result does to names: the yards' reputation and the horses' value.
-  const reputed = relationshipAfterRace(applyResultReputation(claims.world, race, runs), runs);
+  const reputed = ridersAfterRace(
+    relationshipAfterRace(applyResultReputation(claims.world, race, runs), runs),
+    race,
+    runs,
+    date,
+  );
   // The yard's morale moves with the day's weight (DESIGN.md §9, brief 6.3b §6).
   const cheered = applyResultMorale(reputed, ourMoments);
   return {

@@ -47,6 +47,8 @@ export const person = pgTable(
     career_wins: integer("career_wins"),
     retired_on: date("retired_on", { mode: "string" }),
     retainers: jsonb("retainers").$type<Retainer[]>(),
+    banned_until: date("banned_until", { mode: "string" }),
+    injured_until: date("injured_until", { mode: "string" }),
   },
   (t) => [
     primaryKey({ columns: [t.world_id, t.id] }),

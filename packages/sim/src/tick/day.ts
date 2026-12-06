@@ -15,6 +15,7 @@ import { closeEntries, type DayEvent, declareRunners } from "../racing/entries";
 import { followedDeclared } from "../racing/following";
 import { handicapperDay } from "../racing/handicapper";
 import { hasPlayerRunner } from "../racing/instructions";
+import { followedJockeyNews } from "../racing/jockey-news";
 import { jockeysNewYear, jockeyWeek } from "../racing/jockeys";
 import { isMarketDay, marketWeek } from "../racing/market";
 import { moraleWeek } from "../racing/morale";
@@ -23,6 +24,7 @@ import { reputationWeek } from "../racing/reputation";
 import { runRace } from "../racing/results";
 import { retainedBookings, retainerMonth, retainersYearEnd } from "../racing/retainers";
 import { playerSales } from "../racing/selling";
+import { rebookUnavailable } from "../racing/suspensions";
 import { createRng } from "../rng";
 import type { IsoDate, World } from "../schema";
 import { cropDay } from "../season/crop";
@@ -86,7 +88,10 @@ export function tickDay(world: World): DayTick {
   w = octoberDay(w, date);
   // Jockeys (DESIGN.md §7 "Booking a jockey"): last night's answers, and the office books a rider
   // for any of ours still without one as declarations close.
-  w = officeBookings(retainedBookings(answerBookings(w, date), date), date);
+  w = officeBookings(
+    retainedBookings(answerBookings(rebookUnavailable(w, date), date), date),
+    date,
+  );
   // Retainers: a twelfth of each fee and the agent's tip on the 1st; the season's end on 31 Dec.
   w = retainersYearEnd(retainerMonth(w, date, flow), date);
 
@@ -220,6 +225,8 @@ export function tickDay(world: World): DayTick {
     }
     runDue(race);
   }
+  // Followed riders: a big win today, or declared on one of ours (DESIGN.md §9).
+  w = followedJockeyNews(w, date);
   const day = playerDayMoney(w, date);
   if (monthLines || day.prize_in > 0 || day.race_costs > 0 || day.late_in > 0) {
     events.push({

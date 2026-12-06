@@ -41,6 +41,7 @@ const base: World = {
     sale_inspected: [],
     reviews: [],
     tier: "licensed",
+    following_jockeys: [],
   },
 };
 const withCrop = makeCrop(base, 2026, "2026-09-01");

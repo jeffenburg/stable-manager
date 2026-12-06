@@ -1,6 +1,6 @@
 import { createRng } from "../rng";
 import type { Entry, Horse, IsoDate, Jockey, Message, Race, World } from "../schema";
-import { activeJockeys, jockeyStars, overallStars } from "./jockeys";
+import { activeJockeys, jockeyStars, overallStars, unavailableOn } from "./jockeys";
 import { nextMessageId } from "./messages";
 import { passedOver, ridingForOwnYard } from "./retainers";
 
@@ -178,7 +178,12 @@ export function riderOptions(world: World, entryId: string): RiderOption[] {
     world.tracks.find((t) => t.id === race.track_id)?.name.replace(/ \(.*\)$/, "") ?? "";
   const she = horse.sex === "filly" || horse.sex === "mare";
   const options = activeJockeys(world)
-    .filter((j) => j.attributes.riding_weight <= weight && !away.has(j.id))
+    .filter(
+      (j) =>
+        j.attributes.riding_weight <= weight &&
+        !away.has(j.id) &&
+        !unavailableOn(j, fixtureDate(world, race)),
+    )
     .map((j) => {
       const st = stats.get(j.id) ?? { s: [0, 0], h: [0, 0], c: [0, 0] };
       const stars = overallStars(jockeyStars(world, j));

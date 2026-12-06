@@ -195,6 +195,8 @@ export function generatePerson(rng: Rng, role: Role, ctx: PersonGenContext): Per
         career_wins,
         retired_on: null,
         retainers: [],
+        banned_until: null,
+        injured_until: null,
       };
       return jockey;
     }

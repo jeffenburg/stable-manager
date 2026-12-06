@@ -52,6 +52,7 @@ export function registerPlayer(world: World, input: PlayerRegistration): World {
     sale_inspected: [],
     reviews: [],
     tier: "licensed",
+    following_jockeys: [],
   };
   return {
     ...world,

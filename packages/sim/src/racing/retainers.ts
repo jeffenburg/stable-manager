@@ -2,6 +2,7 @@ import { emptyFlow, type MoneyFlow, move } from "../money/money";
 import { createRng } from "../rng";
 import type { Entry, IsoDate, Jockey, Message, Retainer, World } from "../schema";
 import { type Standing, standingOf } from "./booking";
+import { unavailableOn } from "./jockeys";
 import { nextMessageId } from "./messages";
 import { perceivedMark } from "./placing";
 
@@ -260,6 +261,7 @@ export function retainedBookings(world: World, date: IsoDate): World {
     const f = fixtures.get(races.get(e.race_id)?.fixture_id ?? "");
     if (!f) return false;
     if ((e.weight_lb ?? 133) < j.attributes.riding_weight) return false;
+    if (unavailableOn(j, f.date)) return false;
     const at = busy.get(`${j.id}/${f.date}`);
     if (at && !at.has(f.id)) return false;
     return !world.entries.some(

@@ -162,6 +162,8 @@ function personToRow(world_id: string, p: Person): PersonInsert {
     career_wins: null,
     retired_on: null,
     retainers: null,
+    banned_until: null,
+    injured_until: null,
   };
   if (p.role === "staff") return { ...base, morale: p.morale, ambition: p.ambition, ...none };
   if (p.role === "jockey") {
@@ -174,6 +176,8 @@ function personToRow(world_id: string, p: Person): PersonInsert {
       career_wins: p.career_wins,
       retired_on: p.retired_on,
       retainers: p.retainers,
+      banned_until: p.banned_until,
+      injured_until: p.injured_until,
     };
   }
   if (p.role === "owner") {
@@ -189,6 +193,8 @@ function personToRow(world_id: string, p: Person): PersonInsert {
       career_wins: null,
       retired_on: null,
       retainers: null,
+      banned_until: null,
+      injured_until: null,
     };
   }
   return { ...base, morale: null, ambition: null, ...none };
@@ -354,6 +360,8 @@ function rowToPerson(row: PersonInsert): Person {
         career_wins: row.career_wins ?? 0,
         retired_on: row.retired_on ?? null,
         retainers: row.retainers ?? [],
+        banned_until: row.banned_until ?? null,
+        injured_until: row.injured_until ?? null,
       };
     case "owner": {
       if (!row.silks) throw new Error(`rowsToWorld: owner ${row.id} is missing silks`);

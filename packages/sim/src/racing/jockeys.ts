@@ -245,3 +245,11 @@ export function jockeysNewYear(world: World, date: IsoDate): World {
   );
   return { ...world, people: [...people, ...fresh] };
 }
+
+/** Whether a rider is out (banned or hurt) on a day. */
+export function unavailableOn(j: Jockey, date: IsoDate): boolean {
+  return (
+    (j.banned_until !== null && j.banned_until !== undefined && j.banned_until >= date) ||
+    (j.injured_until !== null && j.injured_until !== undefined && j.injured_until >= date)
+  );
+}

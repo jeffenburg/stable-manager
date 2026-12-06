@@ -132,6 +132,8 @@ export const PlayerSchema = z.strictObject({
   sale_inspected: z.array(IdSchema).default([]),
   /** The turf season's reviews, one a year, as worked out on the day (DESIGN.md §14; 5 Dec 2026). */
   reviews: z.array(SeasonReviewSchema).default([]),
+  /** Jockeys the player follows (DESIGN.md §9 "The jockeys"; 5 Dec 2026). */
+  following_jockeys: z.array(IdSchema).default([]),
   /** The licence tier, set at each turf review; every yard starts Licensed. */
   tier: TierSchema.default("licensed"),
 });

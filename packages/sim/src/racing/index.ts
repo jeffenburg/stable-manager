@@ -108,6 +108,7 @@ export {
   startRace,
   suggestOrders,
 } from "./instructions";
+export { followedJockeyNews, jockeysTable, rideText, toggleFollowJockey } from "./jockey-news";
 export {
   activeJockeys,
   claimForWins,
@@ -121,6 +122,7 @@ export {
   overallStars,
   type StarredAttribute,
   starsFor,
+  unavailableOn,
 } from "./jockeys";
 export {
   type BuyResult,
@@ -257,6 +259,7 @@ export {
   seasonOf,
   troubleCount,
 } from "./stewards";
+export { JSTEWARDS, rebookUnavailable, ridersAfterRace } from "./suspensions";
 export {
   allotWeights,
   baseWeight,

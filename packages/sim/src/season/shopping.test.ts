@@ -34,6 +34,7 @@ const world: World = {
     sale_inspected: [],
     reviews: [],
     tier: "licensed",
+    following_jockeys: [],
   },
 };
 const lots = catalogue(world, 2026);

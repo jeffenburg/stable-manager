@@ -3,6 +3,7 @@ import { abandonReason } from "../racing/abandon";
 import { formatLengths } from "../racing/commentary";
 import { parSpeed } from "../racing/engine";
 import { isFollowed } from "../racing/following";
+import { jockeysTable } from "../racing/jockey-news";
 import { trainersTable } from "../racing/market";
 import { formatOdds } from "../racing/odds";
 import { createRng, type Rng } from "../rng";
@@ -38,7 +39,8 @@ export type PieceKind =
   | "beaten_favourite"
   | "abandoned"
   | "retirement"
-  | "season_end";
+  | "season_end"
+  | "title_race";
 
 export interface PaperPiece {
   id: string;
@@ -555,6 +557,8 @@ export function paperPieces(world: World, date: IsoDate): PaperPiece[] {
   const retiring = retirementPieces(world, date);
   // The turf season's end (DESIGN.md §14): the trainers' table, the day of our review.
   retiring.push(...seasonEndPieces(world, date));
+  // The jockeys' title race, when it is close (DESIGN.md §9 "The jockeys"; 5 Dec 2026).
+  retiring.push(...titleRacePieces(world, date));
   if (byRace.size === 0 && lost.length === 0 && retiring.length === 0) return [];
   const rng = createRng(`${world.seed}/paper:${date}`);
   const candidates: PaperPiece[] = [];
@@ -1201,6 +1205,49 @@ function seasonEndPieces(world: World, date: IsoDate): PaperPiece[] {
       race_id: null,
       stable_id: first.stable_id,
       weight: 9,
+      ours: false,
+    },
+  ];
+}
+
+const TITLE_HEADLINES = [
+  "{a} and {b} locked together in the jockeys' title race",
+  "{a} holds on in the riders' championship",
+  "Title race: {b} closes on {a}",
+  "{a} and {b}: the championship goes to the wire",
+  "Neck and neck for the jockeys' crown",
+  "{gap} in it: {a} leads {b}",
+] as const;
+
+/** Mondays from July: a piece when the top two riders are within three winners. */
+function titleRacePieces(world: World, date: IsoDate): PaperPiece[] {
+  const month = Number(date.slice(5, 7));
+  if (month < 7 || month > 11 || new Date(`${date}T00:00:00Z`).getUTCDay() !== 1) return [];
+  const table = jockeysTable(world, Number(date.slice(0, 4)));
+  const [first, second] = table;
+  if (!first || !second || first.record.wins - second.record.wins > 3 || first.record.wins < 20)
+    return [];
+  const gap = first.record.wins - second.record.wins;
+  const rng = createRng(`${world.seed}/title-race:${date}`);
+  const a = first.jockey.last_name;
+  const b = second.jockey.last_name;
+  const gapWords = gap === 0 ? "Nothing" : gap === 1 ? "One" : gap === 2 ? "Two" : "Three";
+  const headline = (TITLE_HEADLINES[rng.int(0, TITLE_HEADLINES.length - 1)] ?? TITLE_HEADLINES[0])
+    .replace("{a}", a)
+    .replace("{b}", b)
+    .replace("{gap}", gapWords);
+  return [
+    {
+      id: `title/${date}`,
+      kind: "title_race",
+      kicker: "Jockeys' championship",
+      headline,
+      dateline: date,
+      body: `${first.jockey.first_name} ${a} has ${first.record.wins} winners this season, ${second.jockey.first_name} ${b} ${second.record.wins}${gap === 0 ? ": dead level" : `: ${gap} between them`}. ${table[2] ? `${table[2].jockey.last_name} is next with ${table[2].record.wins}.` : ""}`,
+      horse_id: null,
+      race_id: null,
+      stable_id: null,
+      weight: 5,
       ours: false,
     },
   ];

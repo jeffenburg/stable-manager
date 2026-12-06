@@ -25,6 +25,7 @@ import { eligibilityContext, isEligible } from "./eligibility";
 import { shuffle, typicalFieldSize } from "./field";
 import { forecastGoing } from "./going";
 import type { MarksEvent } from "./handicapper";
+import { unavailableOn } from "./jockeys";
 import type { MarketEvent } from "./market";
 import { FIT, perceivedMark, type RaceFit, raceFit, raceStandard } from "./placing";
 import type { RacePendingEvent, RaceRunEvent } from "./results";
@@ -560,7 +561,12 @@ export function declareRunners(
 
   // Jockeys by reputation; a booking takes the jockey out of this race's pool.
   const jockeys = world.people
-    .filter((p): p is Jockey => p.role === "jockey" && (p.retired_on ?? null) === null)
+    .filter(
+      (p): p is Jockey =>
+        p.role === "jockey" &&
+        (p.retired_on ?? null) === null &&
+        !unavailableOn(p, ctx.fixture.date),
+    )
     .sort((a, b) => b.reputation - a.reputation || (a.id < b.id ? -1 : 1));
   // One meeting a day (5 Dec 2026, when the top riders were booked in thirty races a day across
   // the country): a rider already declared at another meeting that day is not free here.
