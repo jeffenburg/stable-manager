@@ -10,6 +10,7 @@ export * from "./racing";
 export * from "./rng";
 export * from "./schema";
 export * from "./season";
+export * from "./staff";
 export * from "./start";
 export * from "./tick";
 export * from "./time/date";

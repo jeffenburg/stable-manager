@@ -113,7 +113,7 @@ export function suggestTarget(
       horse.stable_id === world.player_stable_id && asst
         ? 1 +
           ASSISTANT.adviceNoise *
-            ((100 - asst.judgement) / 100) *
+            ((100 - asst.advice) / 100) *
             createRng(`${world.seed}/advice:${horse.id}:${race.id}`).normal(0, 1)
         : 1;
     const score =

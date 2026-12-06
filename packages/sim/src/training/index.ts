@@ -10,6 +10,7 @@ export {
 } from "./aftermath";
 export {
   ASSISTANT,
+  fitnessShift,
   horsemanshipFactor,
   managementShift,
   perceptionScale,

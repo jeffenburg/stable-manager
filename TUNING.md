@@ -777,3 +777,20 @@ policy choosing races and the assistant the training): assistants of 30 / 50 / 8
 freshness 48.4 / 53.0 / 64.1. The horses' condition and the yard's knowledge move in order; winners are within the
 noise of 150 days and a dozen horses (the brief's "about one decent horse over a season" is not separable here). First
 run without the policy's hand-set regimes taken off showed nothing, the management never applying.
+
+## 2026-12-05 — a good assistant's fitness shows (the user: "make the better assistant fitness+ a little more standout")
+New constants `ASSISTANT.fitnessCeiling` 10 and `fitnessRate` 0.3: a delegated horse's regime ceiling moves by
+10 × (management − 50) / 50 points, its climb toward it × (1 + 0.3 × the same) and its fall × (1 − 0.3 × the same).
+`pnpm harness assistant` (seed 42, 150 days), assistants of 30 / 50 / 80: fitness 81.1 / 81.9 / 82.3 before,
+78.9 / 81.9 / 83.0 after; runs 180 / 182 / 178 before, 152 / 182 / 191 after (a poor assistant's horses are fit
+enough to run less often); winners 26 / 23 / 25 before, 17 / 23 / 23 after; freshness 48.4 / 53.0 / 64.1 before,
+48.0 / 53.0 / 61.9 after. A first try at a ceiling of 6 alone moved fitness by a tenth of a point: horses sit above
+the routine ceiling after work and runs, so the fall from it had to be part of it.
+
+## 2026-12-05 — staff (brief 6.8 part B §8)
+New constants in `staff/read.ts` (`STAFF`), `staff/hiring.ts` (`HIRING`) and `staff/contracts.ts` (`CONTRACTS`), all
+first values, set by reasoning rather than a harness: applicants' quality 45 / 52 / 58 / 64 by tier, ± 5 a wage step,
+sd 11; acceptance logistic in wage over expectation (pivot 0.97, slope 12); a poach from quality 60 at 5% a month,
++0.6% a point; morale resting at 70 ± 10 for the wage against worth, less 1.5 a horse per head over eight; low
+morale (under 55) takes 0.6 points of judgement from advice per point. The assistant harness above is unchanged by
+them (its assistant is paid the default and the yard is twelve horses to two staff).

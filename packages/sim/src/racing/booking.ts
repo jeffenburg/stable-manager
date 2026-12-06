@@ -194,7 +194,7 @@ export function riderOptions(world: World, entryId: string): RiderOption[] {
       // The assistant's judgement in the order (brief 6.8 part B).
       const noise = asst
         ? ASSISTANT.riderNoise *
-          ((100 - asst.judgement) / 100) *
+          ((100 - asst.advice) / 100) *
           createRng(`${world.seed}/rider-pick:${entry.id}:${j.id}`).normal(0, 1)
         : 0;
       const score =

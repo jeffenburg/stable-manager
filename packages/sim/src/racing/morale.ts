@@ -54,14 +54,20 @@ export function applyResultMorale(
   return shiftMorale(world, delta);
 }
 
-/** Monday: morale drifts back toward its resting level. */
-export function moraleWeek(world: World): World {
+/**
+ * Monday: morale drifts back toward its resting level: 70, or per person by their wage and the
+ * workload when the caller says (staff/contracts.ts `restingMorale`, 5 Dec 2026).
+ */
+export function moraleWeek(
+  world: World,
+  resting: (p: Staff) => number = () => MORALE.resting,
+): World {
   if (world.player_stable_id === null) return world;
   return {
     ...world,
     people: world.people.map((p) =>
       p.role === "staff" && p.stable_id === world.player_stable_id
-        ? { ...p, morale: clamp(p.morale + (MORALE.resting - p.morale) * MORALE.weeklyDrift) }
+        ? { ...p, morale: clamp(p.morale + (resting(p) - p.morale) * MORALE.weeklyDrift) }
         : p,
     ),
   };

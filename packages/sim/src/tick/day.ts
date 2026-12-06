@@ -33,6 +33,8 @@ import { injuryRetirements, retirementPass } from "../season/retire";
 import { seasonReviewDay, yearEndNote } from "../season/review";
 import { archiveIfDue, rollIfDue } from "../season/roll";
 import { winterPlans } from "../season/winter";
+import { contractsDay, poachMonth, restingMorale } from "../staff/contracts";
+import { vacancyDay } from "../staff/hiring";
 import { addDays } from "../time/date";
 import { raceAftermath } from "../training/aftermath";
 import { developWorld, isDevelopmentDay, newYearAgeing } from "../training/development";
@@ -175,7 +177,11 @@ export function tickDay(world: World): DayTick {
     const developed = developWorld(w, date, rng.fork("development"), (h) =>
       regimeFor(h, w, date, index),
     );
-    w = jockeyWeek(moraleWeek(reputationWeek(developed.world)), date);
+    const rep = reputationWeek(developed.world);
+    w = jockeyWeek(
+      moraleWeek(rep, (p) => restingMorale(rep, p)),
+      date,
+    );
     events.push(developed.event);
   }
   // Monday too: the AI market, horses that no longer suit a yard sold to one they do.
@@ -196,6 +202,10 @@ export function tickDay(world: World): DayTick {
   // 31 December (DESIGN.md §14).
   w = winterPlans(yearEndNote(seasonReviewDay(w, date), date), date);
 
+  // Staff (DESIGN.md §9, brief 6.8 part B): applicants writing in, the vacancy closing, a
+  // bigger yard's deadline, our assistant's contract.
+  w = contractsDay(vacancyDay(w, date), date);
+
   // Late owners whose grace period ends today settle up.
   w = settleArrears(w, date, flow);
 
@@ -210,6 +220,8 @@ export function tickDay(world: World): DayTick {
       const bank = bankMonth(w, date, monthLines);
       if (bank) w = bank.world;
     }
+    // A bigger yard may come for our assistant.
+    w = poachMonth(w, date);
   }
 
   // Today's racing, except the races with a runner of the player's, which wait for the

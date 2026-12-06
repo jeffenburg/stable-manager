@@ -164,8 +164,10 @@ function personToRow(world_id: string, p: Person): PersonInsert {
     retainers: null,
     banned_until: null,
     injured_until: null,
+    read: null,
   };
-  if (p.role === "staff") return { ...base, morale: p.morale, ambition: p.ambition, ...none };
+  if (p.role === "staff")
+    return { ...base, morale: p.morale, ambition: p.ambition, ...none, read: p.read ?? null };
   if (p.role === "jockey") {
     return {
       ...base,
@@ -385,6 +387,7 @@ function rowToPerson(row: PersonInsert): Person {
         morale: row.morale,
         ambition: row.ambition,
         attributes: row.attributes as Staff["attributes"],
+        ...(row.read ? { read: row.read } : {}),
       };
     }
   }

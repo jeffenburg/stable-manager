@@ -70,7 +70,7 @@ const STAFF_ROLES: ReadonlyArray<readonly [StaffRole, number]> = [
 ];
 
 /** Monthly wage by staff role, in GBP. Contracted professionals are on a retainer. */
-const STAFF_WAGE: Record<StaffRole, number> = {
+export const STAFF_WAGE: Record<StaffRole, number> = {
   assistant_trainer: 3200,
   head_lad: 2800,
   work_rider: 2200,

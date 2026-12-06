@@ -21,6 +21,7 @@ import type {
 import { isWinter } from "../season/turf";
 import { dayNumber, daysBetween, isoWeekday, racingAge } from "../time/date";
 import {
+  fitnessShift,
   horsemanshipFactor,
   managementShift,
   perceptionScale,
@@ -673,6 +674,8 @@ export function trainHorse(
   rng: Rng,
   /** The day's injury risk × this: an assistant's horsemanship heads some off (brief 6.8 part B). */
   riskMult = 1,
+  /** A delegated horse's fitness: the ceiling moved and the climb scaled by the assistant (5 Dec 2026). */
+  fitnessShift: { ceiling: number; rate: number } = { ceiling: 0, rate: 1 },
 ): TrainingDay {
   const spec = REGIMES[regime.kind];
   const a = horse.true_attributes;
@@ -680,8 +683,11 @@ export function trainHorse(
 
   // Fitness toward the ceiling.
   let fitness = s.fitness;
-  if (fitness < spec.ceiling) fitness = Math.min(spec.ceiling, fitness + spec.upPerWeek / 7);
-  else if (fitness > spec.ceiling) fitness = Math.max(spec.ceiling, fitness - spec.downPerWeek / 7);
+  const ceiling = Math.max(0, Math.min(100, spec.ceiling + fitnessShift.ceiling));
+  if (fitness < ceiling)
+    fitness = Math.min(ceiling, fitness + (spec.upPerWeek / 7) * fitnessShift.rate);
+  else if (fitness > ceiling)
+    fitness = Math.max(ceiling, fitness - (spec.downPerWeek / 7) * (2 - fitnessShift.rate));
 
   const fatigue = clamp(
     s.fatigue - recoveryPerDay(a.constitution) * spec.recoveryMult + spec.loadPerDay,
@@ -1086,10 +1092,18 @@ export function applyTraining(
     const ours = horse.stable_id === playerId;
     const regime = regimeFor(horse, world, date, index);
     const hrng = rng.fork(horse.id);
-    const day = trainHorse(horse, regime, date, hrng, ours ? horsemanshipFactor(asst) : 1);
+    const delegated = ours && planOf(horse).mode === "assistant";
+    const day = trainHorse(
+      horse,
+      regime,
+      date,
+      hrng,
+      ours ? horsemanshipFactor(asst) : 1,
+      delegated ? fitnessShift(asst) : undefined,
+    );
     let next = day.horse;
     // A delegated horse of ours: the assistant's management in its day (brief 6.8 part B).
-    if (ours && planOf(horse).mode === "assistant" && next.status === "in_training") {
+    if (delegated && next.status === "in_training") {
       const shift = managementShift(asst);
       next = {
         ...next,

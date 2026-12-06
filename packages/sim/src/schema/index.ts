@@ -13,6 +13,7 @@ export * from "./race";
 export * from "./racing";
 export * from "./silks";
 export * from "./stable";
+export * from "./staff";
 export * from "./track";
 export * from "./version";
 export * from "./wfa";

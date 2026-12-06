@@ -38,6 +38,10 @@ const base = {
     sale_inspected: [],
     reviews: [],
     tier: "licensed" as const,
+    vacancy: null,
+    applicants: [],
+    poach: null,
+    renewal: null,
     following_jockeys: [],
   },
 };

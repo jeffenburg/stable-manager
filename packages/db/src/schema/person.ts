@@ -1,4 +1,4 @@
-import type { Contract, Person, Retainer, Role, SilksSpec } from "@stable/sim";
+import type { Contract, Person, Retainer, Role, SilksSpec, StaffRead } from "@stable/sim";
 import {
   boolean,
   date,
@@ -49,6 +49,8 @@ export const person = pgTable(
     retainers: jsonb("retainers").$type<Retainer[]>(),
     banned_until: date("banned_until", { mode: "string" }),
     injured_until: date("injured_until", { mode: "string" }),
+    /** Staff only: the player's yard's read of them (brief 6.8 part B, 5 Dec 2026). */
+    read: jsonb("read").$type<StaffRead>(),
   },
   (t) => [
     primaryKey({ columns: [t.world_id, t.id] }),

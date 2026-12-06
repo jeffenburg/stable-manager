@@ -45,6 +45,10 @@ describe("registerPlayer", () => {
       reviews: [],
       tier: "licensed",
       following_jockeys: [],
+      vacancy: null,
+      applicants: [],
+      poach: null,
+      renewal: null,
     });
     const stable = after.stables.find((s) => s.id === after.player_stable_id);
     expect(stable?.name).toBe("Knight Lodge");

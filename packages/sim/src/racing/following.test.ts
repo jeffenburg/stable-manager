@@ -37,6 +37,10 @@ const start: World = {
     sale_inspected: [],
     reviews: [],
     tier: "licensed",
+    vacancy: null,
+    applicants: [],
+    poach: null,
+    renewal: null,
     following_jockeys: [],
   },
 };

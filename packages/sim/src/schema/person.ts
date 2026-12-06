@@ -8,6 +8,7 @@ import {
   RaceCodeSchema,
 } from "./common";
 import { SilksSpecSchema } from "./silks";
+import { StaffReadSchema } from "./staff";
 
 /**
  * All people are generated and persistent (DESIGN.md §9). Every person has a
@@ -220,6 +221,8 @@ export type StaffRole = StaffAttributes["staff_role"];
 
 export const StaffSchema = PersonBaseSchema.extend({
   role: z.literal("staff"),
+  /** The player's yard's read of them (5 Dec 2026); absent for everyone else and older saves. */
+  read: StaffReadSchema.optional(),
   morale: PercentSchema,
   ambition: AttributeSchema,
   attributes: StaffAttributesSchema,

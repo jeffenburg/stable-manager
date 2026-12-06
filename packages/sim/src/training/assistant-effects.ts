@@ -19,13 +19,21 @@ export const ASSISTANT = {
   /** Delegated horses: a day's fatigue − this × (management − 50) / 50, freshness + the next. */
   fatigue: 0.6,
   freshness: 0.3,
+  /** Delegated horses' fitness: the regime's ceiling + this × (management − 50) / 50, and the climb × (1 + the next × the same). */
+  fitnessCeiling: 10,
+  fitnessRate: 0.3,
   /** Injury risk × (1 − this × (horsemanship − 50) / 50); the vet's warning threshold the same. */
   injuryShare: 0.3,
   warnShare: 0.3,
+  /** Below this morale, advice loses this many points of judgement per point. */
+  lowMorale: 55,
+  moraleCost: 0.6,
 } as const;
 
 export interface YardAssistant {
   judgement: number;
+  /** Judgement as it shows in advice: low morale takes the edge off (5 Dec 2026). */
+  advice: number;
   management: number;
   horsemanship: number;
   /** Points over- (positive) or under-rated, on speed and stamina. */
@@ -48,6 +56,10 @@ export function yardAssistant(world: World): YardAssistant | null {
     if (a.staff_role === "assistant_trainer") {
       return {
         judgement: a.judgement,
+        advice: Math.max(
+          1,
+          a.judgement - Math.max(0, ASSISTANT.lowMorale - p.morale) * ASSISTANT.moraleCost,
+        ),
         management: a.management,
         horsemanship: a.horsemanship ?? 50,
         bias: a.bias ?? { speed: 0, stamina: 0 },
@@ -58,8 +70,10 @@ export function yardAssistant(world: World): YardAssistant | null {
   }
   const lad = staff.find((p) => p.attributes.staff_role === "head_lad");
   const ha = lad?.attributes.staff_role === "head_lad" ? lad.attributes : null;
+  const standInJudgement = Math.min(ASSISTANT.standIn.judgement, ha?.attention ?? 30);
   return {
-    judgement: Math.min(ASSISTANT.standIn.judgement, ha?.attention ?? 30),
+    judgement: standInJudgement,
+    advice: standInJudgement,
     management: ASSISTANT.standIn.management,
     horsemanship: ha?.horsemanship ?? 40,
     bias: { speed: 0, stamina: 0 },
@@ -78,6 +92,13 @@ export function managementShift(a: YardAssistant | null): { fatigue: number; fre
   if (!a) return { fatigue: 0, freshness: 0 };
   const k = (a.management - 50) / 50;
   return { fatigue: -ASSISTANT.fatigue * k, freshness: ASSISTANT.freshness * k };
+}
+
+/** Delegated horses' fitness: the ceiling a good hand gets them to, and how fast (5 Dec 2026). */
+export function fitnessShift(a: YardAssistant | null): { ceiling: number; rate: number } {
+  if (!a) return { ceiling: 0, rate: 1 };
+  const k = (a.management - 50) / 50;
+  return { ceiling: ASSISTANT.fitnessCeiling * k, rate: 1 + ASSISTANT.fitnessRate * k };
 }
 
 /** Injury risk and the vet's warning threshold, by horsemanship. */

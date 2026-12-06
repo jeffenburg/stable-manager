@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { IdSchema, IsoDateSchema } from "./common";
 import { SilksSpecSchema } from "./silks";
+import { ApplicantSchema, PoachSchema, RenewalSchema, VacancySchema } from "./staff";
 
 /**
  * The player's registration (DESIGN.md §14 "New career flow"): who they are,
@@ -136,6 +137,12 @@ export const PlayerSchema = z.strictObject({
   following_jockeys: z.array(IdSchema).default([]),
   /** The licence tier, set at each turf review; every yard starts Licensed. */
   tier: TierSchema.default("licensed"),
+  /** Hiring (DESIGN.md §9 "The staff page, hiring…"; 5 Dec 2026): the open vacancy and its applicants. */
+  vacancy: VacancySchema.nullable().default(null),
+  applicants: z.array(ApplicantSchema).default([]),
+  /** A bigger yard's approach for our assistant, and a contract up for renewal. */
+  poach: PoachSchema.nullable().default(null),
+  renewal: RenewalSchema.nullable().default(null),
 });
 export type Player = z.infer<typeof PlayerSchema>;
 
