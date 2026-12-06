@@ -294,13 +294,15 @@ export default function LiveRaceScreen() {
   const furlongsLeft = finished || phase === "frozen" ? 0 : furlongsLeftAt(model, time);
   // Line k and the statuses describe the end of segment k, so they wait for the leader to get there.
   const segment = Math.min(S - 1, Math.max(0, passed - 1));
+  // Nothing about the first furlong (a missed break above all) shows before the leader gets there.
+  const started = passed > 0 || finished;
   const order = orderAtTime(model, time);
   // The rivals worth following after this race (DESIGN.md §12), once it has been run.
   const offers = finished && mode !== "preview" ? followOffers(world, race, log, track.name) : [];
   const ourIndex = [...ours][0];
   const ourHorse = ourIndex === undefined ? undefined : horses[ourIndex];
   const she = ourHorse?.sex === "filly" || ourHorse?.sex === "mare";
-  const aside = ourIndex === undefined ? "" : trainerAside(log, ourIndex, segment, she);
+  const aside = ourIndex === undefined || !started ? "" : trainerAside(log, ourIndex, segment, she);
   const assistant = world.people.find(
     (p) =>
       p.role === "staff" &&
@@ -579,7 +581,7 @@ export default function LiveRaceScreen() {
             {orderRows.map((o, i) => {
               const mine = ours.has(o.runner);
               const rank = order.indexOf(o) + 1;
-              const status = runnerStatus(log, o.runner, segment);
+              const status = started ? runnerStatus(log, o.runner, segment) : "";
               const energy = sampleAt(model.energy[o.runner] ?? [], model.times, time, false);
               // Against the field: the bar runs right of centre when this horse has more left
               // than the field's average, left when less; a dozen points fills a half.

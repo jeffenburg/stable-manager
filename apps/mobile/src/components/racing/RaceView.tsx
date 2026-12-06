@@ -802,7 +802,10 @@ function RunnerMarker({
     } else if (atBreak) {
       const p1 = pos[1] ?? 0;
       const u = heldAtBreak ? 0 : (now - breakDelay) / Math.max(0.1, t1 - breakDelay);
-      p = p1 * u;
+      // From a standstill (5 Dec 2026, when horses slid out of the stalls before their legs got
+      // going): u²(2 − u) starts at rest and ends at the furlong's own speed, so the stride, read
+      // from the ground covered, picks up with the horse instead of gliding while the pose blends.
+      p = p1 * u * u * (2 - u);
       phase = waitBehind / VIEW.canterStrideF + p / strideF + phaseOffset;
     } else if (now > total) {
       const vLine = speedAt(pos, times, total);
