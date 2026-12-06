@@ -1,6 +1,14 @@
 import { formatDistance } from "../generate/calendar";
 import type { Rng } from "../rng";
-import { type Horse, logCell, type Owner, RACE_EVENT, type RaceLog, type Run } from "../schema";
+import {
+  type Horse,
+  logCell,
+  type Owner,
+  type Quirk,
+  RACE_EVENT,
+  type RaceLog,
+  type Run,
+} from "../schema";
 import { orderAt } from "./commentary";
 import {
   BIG_PLACE,
@@ -254,4 +262,30 @@ function his(she: boolean): string {
 
 function cap(s: string): string {
   return `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
+}
+
+/**
+ * The quirks a race showed the yard, in the assistant's words, each with what to do about it
+ * (DESIGN.md §7 "More instructions"; 5 Dec 2026). Empty when nothing new was learned.
+ */
+export function quirkText(horse: Horse, quirks: readonly Quirk[]): string {
+  if (quirks.length === 0) return "";
+  const she = horse.sex === "filly" || horse.sex === "mare";
+  const He = she ? "She" : "He";
+  const him = she ? "her" : "him";
+  const his = she ? "her" : "his";
+  const lines: Record<Quirk, string> = {
+    keen: `${He} pulled hard early. Get ${him} covered up behind horses next time.`,
+    idles: `${He} idled the moment ${she ? "she" : "he"} hit the front. Don't let ${him} get there so soon next time.`,
+    hates_kickback: `${He} hated the kickback in behind. Keep ${him} clear of horses, even if it costs ground.`,
+    needs_pace: `There was no pace, and ${she ? "she" : "he"} needs one. Make it if nobody else will.`,
+    dominates: `${He} wasn't happy in behind; ${she ? "she" : "he"} wants to be bossing it in front.`,
+    lazy: `${He}'s lazy: ${she ? "she" : "he"} only does enough. ${He} wants a strong ride, all out.`,
+    hangs_left: `${He} hung left all the way up the straight. Better going left-handed, or with a strong rider.`,
+    hangs_right: `${He} hung right all the way up the straight. Better going right-handed, or with a strong rider.`,
+    slow_to_stride: `${He}'s slow to find ${his} stride. Don't ask ${him} to go from the front; let ${him} warm into it.`,
+  };
+  return `
+
+${quirks.map((q) => lines[q]).join(" ")}`;
 }

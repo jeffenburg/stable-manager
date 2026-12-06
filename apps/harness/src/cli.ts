@@ -17,6 +17,7 @@ import { loadEnv, requireEnv } from "./env";
 import { formatRoundtrip, formatStats, formatWorldStats, table } from "./format";
 import { runHandicap } from "./handicap";
 import { formatJockeys, runJockeys } from "./jockeys";
+import { formatQuirks, runQuirks } from "./quirks";
 import { formatRaceCard, formatResult, formatRunningOrder } from "./race-print";
 import { runStats } from "./race-stats";
 import { worldStats } from "./stats";
@@ -44,6 +45,7 @@ Commands:
   tick            Run the day tick for N days: entries close, fields form, runners declared, races run
   handicap        Tick a world through N seasons: do official ratings track true ability without inflating? (exit 2 if not)
   jockeys         The ride's worth by tier: lb against a journeyman, errors per ride, the elite rider's win share (--races fields, default 2000; exit 2 outside the brief's table)
+  quirks          Each quirk under the right orders and the wrong (--races fields, default 600; exit 2 if a right order is worth under 1 lb)
   ageing          Development alone over N years (--seasons, default 6): ability and soundness by age, the 1 January step, each curve's peak
   db:roundtrip    Write a world to Postgres, read it back, compare, delete
 
@@ -135,6 +137,8 @@ async function main(argv: string[]): Promise<number> {
       return ageing(values);
     case "jockeys":
       return jockeys(values);
+    case "quirks":
+      return quirks(values);
     case "db:roundtrip":
       return roundtrip(values);
     default:
@@ -151,6 +155,17 @@ function jockeys(values: Values): number {
 `);
   const report = runJockeys(seed, fields);
   process.stdout.write(formatJockeys(report));
+  return report.ok ? 0 : 2;
+}
+
+/** Quirks against orders (DESIGN.md §7 "More instructions"): exits 2 when a right order is worth under a pound. */
+function quirks(values: Values): number {
+  const seed = values.seed ?? "42";
+  const fields = values.races !== undefined ? parseCount(values.races, "--races") : 600;
+  process.stdout.write(`quirks: seed "${seed}", ${fields} fields, the right orders against the wrong
+`);
+  const report = runQuirks(seed, fields);
+  process.stdout.write(formatQuirks(report, fields));
   return report.ok ? 0 : 2;
 }
 

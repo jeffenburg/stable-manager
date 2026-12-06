@@ -4,6 +4,7 @@ import type {
   Headgear,
   MeetingType,
   MessageKind,
+  MoreInstructions,
   PatternLevel,
   RaceCode,
   RaceConditions,
@@ -121,6 +122,8 @@ export const entry = pgTable(
     instructions: text("instructions").$type<RunningInstruction>(),
     effort: text("effort").$type<Effort>().notNull(),
     position: text("position").$type<RidePosition>(),
+    /** More instructions (DESIGN.md §7; brief 6.8, 5 Dec 2026). */
+    more: jsonb("more").$type<MoreInstructions>(),
     withdrawn_reason: text("withdrawn_reason"),
     supplementary: boolean("supplementary").notNull(),
     fee: doublePrecision("fee").notNull(),

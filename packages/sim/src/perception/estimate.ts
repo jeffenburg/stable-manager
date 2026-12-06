@@ -23,6 +23,7 @@ function computeEstimate(p: PerceivedAttributes): TrueAttributes {
   >;
   curves.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   return {
+    quirks: p.quirks ?? [],
     speed: clampAttr(p.speed.mean),
     stamina: clampAttr(p.stamina.mean),
     acceleration: clampAttr(p.acceleration.mean),

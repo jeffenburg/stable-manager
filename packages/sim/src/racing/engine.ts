@@ -1,6 +1,9 @@
 import { createRng, type Rng } from "../rng";
 import {
   LATERAL_SLOTS,
+  type MoreInstructions,
+  PLAIN_ORDERS,
+  type Quirk,
   RACE_EVENT,
   type RaceLog,
   type RaceSetup,
@@ -9,6 +12,7 @@ import {
 } from "../schema";
 import { drawBiasFor, effectiveStiffness } from "./course";
 import { phraseFor } from "./phrases";
+import { QUIRK, quirkEffects, ridersOrders } from "./quirks";
 import { effectiveRating, RATING, surfaceFamily } from "./rating";
 
 /**
@@ -136,9 +140,9 @@ export const ENGINE = {
    * points of the rider's composite skill above or below 50, from strength, timing, tactics,
    * pace judgement and starts, the mix leaning to starts in a sprint and to pace over a trip.
    */
-  rideLbPer50: 3.4,
+  rideLbPer50: 3,
   /** Above 50 the gain curves upward (the elite find most); below 50 the cost is steeper and straight. */
-  rideLbCurve: 1.3,
+  rideLbCurve: 1.4,
   rideLbPer50Below: 4.4,
   /**
    * Mistakes: each is rolled once a ride at its base chance for a rider of 50 in the relevant
@@ -232,6 +236,10 @@ interface RunnerState {
   kickStartAt: number;
   /** The ride's mistakes this race, rolled at the off (DESIGN.md §8 "How the ride matters"). */
   errors: RideErrors;
+  /** The orders the rider rides to (DESIGN.md §7 "More instructions"): those given, unless ignored. */
+  orders: MoreInstructions;
+  /** The quirks that showed on this ride (DESIGN.md §7). */
+  shown: Quirk[];
 }
 
 /** What went wrong in a ride: each is rolled once, before the off. */
@@ -264,7 +272,17 @@ export function rideLb(j: RunnerSetup["jockey"], distance_f: number): number {
 }
 
 /** Roll a ride's mistakes (DESIGN.md §8): each against the rider's attribute, nerves in a big race. */
-export function rollRideErrors(r: RunnerSetup, setup: RaceSetup, rng: Rng): RideErrors {
+export function rollRideErrors(
+  r: RunnerSetup,
+  setup: RaceSetup,
+  rng: Rng,
+  orders: MoreInstructions = PLAIN_ORDERS,
+): RideErrors {
+  // A keen horse pulls unless covered up, less often for a rider who settles one (DESIGN.md §7).
+  const keen = (r.true_attributes.quirks ?? []).includes("keen")
+    ? (orders.cover === "get" ? QUIRK.keenCovered : QUIRK.keenUncovered) *
+      Math.sqrt(errorFactor(r.jockey.horse_handling))
+    : 0;
   const j = r.jockey;
   const a = r.true_attributes;
   const big = setup.race.pattern_level !== null;
@@ -290,13 +308,16 @@ export function rollRideErrors(r: RunnerSetup, setup: RaceSetup, rng: Rng): Ride
       : null;
   const settle =
     rng.fork("settle").next() <
-    chance(ENGINE.errorBase.settle, j.horse_handling) * ((100 - a.temperament) / 50);
+    Math.max(
+      chance(ENGINE.errorBase.settle, j.horse_handling) * ((100 - a.temperament) / 50),
+      keen,
+    );
   const wide =
     setup.course.handedness !== "straight" &&
     rng.fork("wide").next() <
       chance(ENGINE.errorBase.wide, j.tactics) * (setup.course.tightness / 3);
   const greenRoll = rng.fork("green");
-  const greenBase = ENGINE.greenChance[runs] ?? 0;
+  const greenBase = (ENGINE.greenChance[runs] ?? 0) * (orders.education ? QUIRK.educationGreen : 1);
   const green =
     greenBase > 0 && greenRoll.next() < greenBase * Math.sqrt(errorFactor(j.green_horses))
       ? Math.round(
@@ -307,6 +328,39 @@ export function rollRideErrors(r: RunnerSetup, setup: RaceSetup, rng: Rng): Ride
         ) / 100
       : 0;
   return { pace, kick, settle, wide, green };
+}
+
+/**
+ * What each ride did beyond the log (DESIGN.md §7, §8): the orders the rider rode to, the
+ * mistakes rolled and the quirks that showed, from the same forks as `simulateRace` with the
+ * same seed, so the results and the debrief agree with the race exactly.
+ */
+export function rideFacts(
+  setup: RaceSetup,
+  seed: string,
+): Array<{ orders: MoreInstructions; errors: RideErrors; shown: Quirk[] }> {
+  const rng = createRng(`${seed}/race:${setup.race.id}`);
+  const rides = setup.runners.map((r) => {
+    const horse = rng.fork(`runner:${r.horse_id}`);
+    const orders = ridersOrders(
+      r,
+      horse.fork("orders"),
+      errorFactor((r.jockey.tactics + r.jockey.timing) / 2),
+    );
+    return {
+      r,
+      orders,
+      errors: rollRideErrors(r, setup, horse.fork("ride"), orders),
+      intent: intentFor(r),
+    };
+  });
+  const leadersBefore = rides.filter((x) => x.intent >= 1).length;
+  return rides.map((x) => {
+    const intent = leadersBefore === 0 && x.orders.no_pace === "make" ? 1 : x.intent;
+    const shown = quirkEffects(x.r, setup, x.orders, intent, leadersBefore).shown;
+    if (x.errors.settle && (x.r.true_attributes.quirks ?? []).includes("keen")) shown.push("keen");
+    return { orders: x.orders, errors: x.errors, shown };
+  });
 }
 
 export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
@@ -324,11 +378,24 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
     const horse = rng.fork(`runner:${r.horse_id}`);
     const day = horse.fork("day").normal(0, 1);
     const breakdown = effectiveRating(r, course, going, d, day);
-    const effortLb = ENGINE.effortLb[r.effort];
+    const orders = ridersOrders(
+      r,
+      horse.fork("orders"),
+      errorFactor((r.jockey.tactics + r.jockey.timing) / 2),
+    );
+    // An education ride is hands and heels: it costs what looking after him costs.
+    const effortLb = orders.education ? ENGINE.effortLb.look_after : ENGINE.effortLb[r.effort];
     const ride = rideLb(r.jockey, d);
     const v = vPar * (1 + ENGINE.lbSpeed * (breakdown.rating + effortLb + ride - ENGINE.parRating));
     const a = r.true_attributes;
-    const errors = rollRideErrors(r, setup, horse.fork("ride"));
+    const errors = rollRideErrors(r, setup, horse.fork("ride"), orders);
+    // The move: when to ask; holding a horse that idles waits to the last furlong.
+    const ask =
+      orders.move === "early"
+        ? 3
+        : orders.move === "late" || orders.move === "gap" || orders.hold_front
+          ? 1
+          : 2;
     return {
       setup: r,
       rating: breakdown.rating,
@@ -350,12 +417,28 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
           ? ENGINE.kickEarlyAt
           : errors.kick === "late"
             ? ENGINE.kickLateAt
-            : 2,
+            : ask,
       errors,
+      orders,
+      shown: [],
     };
   });
 
-  // Pace: who wants the lead, and how hard the leader's jockey goes.
+  // Pace: who wants the lead, and how hard the leader's jockey goes. With nobody wanting it, a
+  // rider told to make it if there's no pace goes on (DESIGN.md §7 "More instructions").
+  const leadersBefore = runners.filter((r) => r.intent >= 1).length;
+  if (leadersBefore === 0) for (const r of runners) if (r.orders.no_pace === "make") r.intent = 1;
+  // The quirks (DESIGN.md §7): what each costs or gains on this ride, in speed.
+  for (const r of runners) {
+    const q = quirkEffects(r.setup, setup, r.orders, r.intent, leadersBefore);
+    if (q.lb !== 0) {
+      const f = 1 + ENGINE.lbSpeed * q.lb;
+      r.v *= f;
+      r.vCruise *= f;
+      r.lastSpeed = r.v;
+    }
+    r.shown = q.shown;
+  }
   const leaders = runners.filter((r) => r.intent >= 1);
   const nFront = leaders.length;
   const paceRng = rng.fork("pace");
@@ -386,6 +469,7 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
       r.blockedCount = -1; // marks a slow start for the first segment's event
     }
     headLengths += start.normal(0, ENGINE.startJitterLengths);
+    if ((a.quirks ?? []).includes("slow_to_stride")) headLengths -= QUIRK.slowStrideLengths;
     if (bias && bias.strength > 0) {
       const side = normalisedDraw(r.setup.draw, n);
       const factor =
@@ -446,7 +530,11 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
       let tag: number = RACE_EVENT.none;
       let penaltyLengths = 0;
       // Wide on the bends: ground lost for every slot off the rail beyond the free two.
-      const bendSlot = r.errors.wide ? r.slot + ENGINE.wideErrorSlots : r.slot;
+      const bendSlot =
+        r.slot +
+        (r.errors.wide ? ENGINE.wideErrorSlots : 0) +
+        (r.orders.cover === "clear" ? QUIRK.clearSlots : 0) +
+        (r.orders.ground === "wide" && going >= 5 ? QUIRK.groundSlots : 0);
       const wideSlots =
         wideKey > 0 && boundary <= bendEnd + 1e-9
           ? Math.max(0, bendSlot - ENGINE.wideFreeSlots)
@@ -504,8 +592,21 @@ export function simulateRace(setup: RaceSetup, seed: string): RaceLog {
             ENGINE.blockBase *
             (n / 12) *
             (course.traffic_risk / 3) *
-            (0.5 + 0.5 * errorFactor(r.setup.jockey.tactics));
-          if (r.traffic.next() < p) {
+            (0.5 + 0.5 * errorFactor(r.setup.jockey.tactics)) *
+            (r.orders.cover === "get"
+              ? QUIRK.coverTraffic
+              : r.orders.cover === "clear"
+                ? QUIRK.clearTraffic
+                : 1) *
+            (r.orders.move === "gap" ? QUIRK.gapTraffic : 1);
+          const hit = r.traffic.next() < p;
+          if (hit && r.orders.boxed === "switch") {
+            // Told to switch out if boxed in: ground given up at once, never stuck.
+            penaltyLengths += ENGINE.switchLengths * 2;
+            r.slot = Math.min(LATERAL_SLOTS - 1, r.slot + 3);
+            r.blockedCount = 2;
+            tag = RACE_EVENT.switched;
+          } else if (hit) {
             penaltyLengths +=
               ENGINE.blockLengths *
               (1 + ENGINE.blockPaceBiasExtra * Math.max(0, -course.pace_bias));

@@ -610,6 +610,18 @@ export function declareRunners(
       weight_lb: weights[i] ?? null,
       jockey_person: booked.get(horse.id)?.id ?? null,
       headgear: [...horse.headgear],
+      // The trainer's usual instructions, where none were given for this race (DESIGN.md §7).
+      ...(entry.stable_id === world.player_stable_id &&
+      horse.state.usual &&
+      entry.instructions === null &&
+      !entry.more
+        ? {
+            instructions: horse.state.usual.instructions,
+            effort: horse.state.usual.effort,
+            position: horse.state.usual.position,
+            ...(horse.state.usual.more ? { more: horse.state.usual.more } : {}),
+          }
+        : {}),
     });
   });
 
@@ -674,6 +686,7 @@ export function setupFromEntries(world: World, race: Race): RaceSetup | null {
       effort: entry.effort,
       position: entry.position,
       headgear: entry.headgear,
+      ...(entry.more ? { more: entry.more } : {}),
     });
   }
   return {

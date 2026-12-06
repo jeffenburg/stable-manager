@@ -8,6 +8,12 @@ import {
   RaceCodeSchema,
 } from "./common";
 import { HeadgearSchema } from "./horse";
+import {
+  EffortSchema,
+  MoreInstructionsSchema,
+  RidePositionSchema,
+  RunningInstructionSchema,
+} from "./orders";
 
 /**
  * Fixtures, races and entries (DESIGN.md §4 "Calendar", §7, §16). A fixture
@@ -131,23 +137,17 @@ export const RaceSchema = z.strictObject({
 });
 export type Race = z.infer<typeof RaceSchema>;
 
-export const RunningInstructionSchema = z.enum([
-  "front_run",
-  "prominent",
-  "mid_division",
-  "hold_up",
-  "make_all",
-  "ride_for_luck",
-]);
-export type RunningInstruction = z.infer<typeof RunningInstructionSchema>;
-
-/** How hard the jockey is to ride: looked after (less fatigue, costs a few lb), normal, or all out. */
-export const EffortSchema = z.enum(["look_after", "normal", "all_out"]);
-export type Effort = z.infer<typeof EffortSchema>;
-
-/** Where the jockey is told to race laterally; null means wherever the draw puts him. */
-export const RidePositionSchema = z.enum(["inside", "middle", "wide"]);
-export type RidePosition = z.infer<typeof RidePositionSchema>;
+export {
+  type Effort,
+  EffortSchema,
+  type MoreInstructions,
+  MoreInstructionsSchema,
+  PLAIN_ORDERS,
+  type RidePosition,
+  RidePositionSchema,
+  type RunningInstruction,
+  RunningInstructionSchema,
+} from "./orders";
 
 export const EntrySchema = z.strictObject({
   id: IdSchema,
@@ -165,6 +165,8 @@ export const EntrySchema = z.strictObject({
   instructions: RunningInstructionSchema.nullable(),
   effort: EffortSchema,
   position: RidePositionSchema.nullable(),
+  /** More instructions (DESIGN.md §7; 5 Dec 2026); absent means none. */
+  more: MoreInstructionsSchema.optional(),
   withdrawn_reason: z.string().nullable(),
   /** Entered after the early closing date at the supplementary fee (pattern and Listed races). */
   supplementary: z.boolean(),

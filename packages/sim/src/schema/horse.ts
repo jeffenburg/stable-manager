@@ -11,6 +11,12 @@ import {
   RaceCodeSchema,
   UnitSchema,
 } from "./common";
+import {
+  EffortSchema,
+  MoreInstructionsSchema,
+  RidePositionSchema,
+  RunningInstructionSchema,
+} from "./orders";
 
 /**
  * A horse is three layers (DESIGN.md §5): true attributes the engine reads,
@@ -126,6 +132,20 @@ export const SCALAR_ATTRIBUTE_KEYS = [
 export const ScalarAttributeKeySchema = z.enum(SCALAR_ATTRIBUTE_KEYS);
 export type ScalarAttributeKey = z.infer<typeof ScalarAttributeKeySchema>;
 
+/** A horse's quirks (DESIGN.md §7 "More instructions"; brief 6.8, 5 Dec 2026). */
+export const QuirkSchema = z.enum([
+  "keen",
+  "idles",
+  "hates_kickback",
+  "needs_pace",
+  "dominates",
+  "lazy",
+  "hangs_left",
+  "hangs_right",
+  "slow_to_stride",
+]);
+export type Quirk = z.infer<typeof QuirkSchema>;
+
 export const SurfacePrefSchema = z.strictObject({
   turf: UnitSchema,
   aw: UnitSchema,
@@ -159,6 +179,8 @@ export const TrueAttributesSchema = z.strictObject({
   /** Ceiling the horse can develop toward; revealed slowly. */
   potential: AttributeSchema,
   development_curve: DevelopmentCurveSchema,
+  /** None, one or two; hidden like the rest (DESIGN.md §7; 5 Dec 2026). */
+  quirks: z.array(QuirkSchema).default([]),
 });
 export type TrueAttributes = z.infer<typeof TrueAttributesSchema>;
 
@@ -191,6 +213,8 @@ export const PerceivedAttributesSchema = z.strictObject({
     normal: UnitSchema,
     late: UnitSchema,
   }),
+  /** The quirks the yard has learned from races (DESIGN.md §7; 5 Dec 2026). */
+  quirks: z.array(QuirkSchema).default([]),
 });
 export type PerceivedAttributes = z.infer<typeof PerceivedAttributesSchema>;
 
@@ -287,6 +311,15 @@ export const HorseStateSchema = z.strictObject({
   last_work_report: IsoDateSchema.optional(),
   /** When the horse last went up the gallops under the trainer's eye (DESIGN.md §6; 5 Dec 2026). */
   last_gallop: IsoDateSchema.optional(),
+  /** The trainer's usual instructions for the horse, applied at declaration (DESIGN.md §7; 5 Dec 2026). */
+  usual: z
+    .strictObject({
+      instructions: RunningInstructionSchema.nullable(),
+      effort: EffortSchema,
+      position: RidePositionSchema.nullable(),
+      more: MoreInstructionsSchema.nullable(),
+    })
+    .optional(),
   /** What one of ours did this morning, when it was work: the gallops are viewed from it (5 Dec 2026). */
   worked: z
     .strictObject({

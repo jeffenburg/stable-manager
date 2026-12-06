@@ -22,6 +22,7 @@ import {
   PERFORMANCE_KEYS,
 } from "./archetypes";
 import { generateHorseName } from "./names";
+import { drawQuirks } from "./quirks";
 import { clamp, isoDate, normalClamped, round, weightedPick } from "./util";
 
 export interface HorseGenContext {
@@ -55,7 +56,9 @@ export function generateHorse(
   const nameLists = ctx.names ?? defaultNames;
 
   const identity = generateIdentity(rng.fork("identity"), age, seasonYear, nameLists);
-  const trueAttributes = generateTrueAttributes(rng.fork("attributes"), spec, age);
+  const drawn = generateTrueAttributes(rng.fork("attributes"), spec, age);
+  // Quirks on a fork of their own (DESIGN.md §7; 5 Dec 2026), so no other draw moves.
+  const trueAttributes = { ...drawn, quirks: drawQuirks(rng.fork("quirks"), drawn) };
   const ability = overallAbility(trueAttributes);
   const perceived = generatePerceived(rng.fork("perception"), trueAttributes, age);
   const state = generateState(rng.fork("state"), age, ability);
@@ -175,6 +178,7 @@ function generateTrueAttributes(rng: Rng, spec: ArchetypeSpec, age: number): Tru
   const tripDrift = age > 3 ? (age - 3) * 0.25 : 0;
 
   const attrs: TrueAttributes = {
+    quirks: [],
     speed: current("speed"),
     stamina: current("stamina"),
     acceleration: current("acceleration"),
@@ -256,6 +260,7 @@ function generatePerceived(rng: Rng, t: TrueAttributes, age: number): PerceivedA
   dc[t.development_curve] = round(curveConfidence, 3);
 
   return {
+    quirks: [],
     speed: attr(t.speed),
     stamina: attr(t.stamina),
     acceleration: attr(t.acceleration),

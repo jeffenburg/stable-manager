@@ -37,6 +37,7 @@ export {
   LENGTH_F,
   parSpeed,
   type RideErrors,
+  rideFacts,
   rideLb,
   rollRideErrors,
   simulateRace,
@@ -86,9 +87,13 @@ export {
 export {
   hasPlayerRunner,
   type InstructionPatch,
+  type Orders,
   pendingRaces,
+  rideReading,
   setInstructions,
+  setUsualOrders,
   startRace,
+  suggestOrders,
 } from "./instructions";
 export {
   activeJockeys,
@@ -179,6 +184,7 @@ export {
   raceStandard,
   standardQuantile,
 } from "./placing";
+export { QUIRK, quirkEffects, ridersOrders } from "./quirks";
 export {
   abilityAtTrip,
   effectiveRating,

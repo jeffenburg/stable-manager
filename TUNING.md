@@ -745,3 +745,22 @@ concentrate a little: the 24-yard, three-month check's median balance fell from 
 5 before), and the full world at three months from a median of £1,701 to −£3,140 (34 of 64 in the red, 30 before).
 The test's floor moved from half the starting median to 0.4 of it; the AI fees' drift is to be looked at with the
 economy, not here.
+
+## 2026-12-05 — quirks and more instructions (brief 6.8 part A §2, sub-step 3)
+New constants: `QUIRKS` (any quirk 35% + 35% × how far temperament sits below 60, a second 30%) and `QUIRK` in
+racing/quirks.ts: idles 2.5 lb in front / 1 behind unless held; hates kickback 2.5 lb in behind unless kept clear
+(clear costs 0.3 lb and 2 slots wide on the bends); needs a pace 3 lb when nobody wants the lead, 0.5 if told to make
+it, +0.8 with two or more leaders; dominates −2 lb behind, +0.5 in front; lazy 2 lb unless all out (less for a strong
+rider); hangs 2.5 lb on a course of the wrong hand, 0.8 straight; slow to stride 1 length at the start and 1 lb more
+if sent to the front; a keen horse pulls 50% of the time uncovered and 8% covered, × √ the rider's handling factor.
+Orders are ignored with chance 0.25 × the rider's error factor. `pnpm harness quirks` (seed 42, 600 fields of ten,
+journeyman riders, the test horse given the style its quirk usually comes with): right orders over wrong, keen +1.67,
+idles +3.12, hates kickback +1.20, needs a pace +1.26, dominates +2.96, lazy +2.18, slow to stride +3.57 lb. PASS
+(1–4 lb). First run (the wrong orders also changed the basic tactic against the horse's style, and keen only scaled
+the small settling mistake): keen −0.17, slow to stride −0.45, dominates +8.11; FAIL; then kickback 2 → 2.5, no pace
+2.5 → 3, slow to stride in front 1.5 → 1, and like-for-like wrong orders.
+**The ride retuned** because the generated horses now carry quirks (keen ones above all) that a better settler handles:
+`pnpm harness jockeys` went to elite +3.79, good +2.17 (FAIL), poor −2.34 lb with errors 1.7/6.6/15.2/24.6% a ride;
+`rideLbPer50` 3.4 → 3.0 and `rideLbCurve` 1.3 → 1.4 bring it to elite +3.53, good +1.99, journeyman 0, poor −2.34,
+claimer +4.18 net; an equal horse wins 17.7% with an elite rider, 10.2% with a journeyman. PASS, with good (1.99) and
+the poor rider's errors (24.6%) near the table's edges.

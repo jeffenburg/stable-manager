@@ -1,11 +1,21 @@
 import { emptyFlow, type MoneyFlow, raceMoney } from "../money/money";
 import { learnFromRace, raceNote } from "../perception/learn";
 import { createRng } from "../rng";
-import type { Horse, IsoDate, Message, Race, RaceLog, Run, RunningStyle, World } from "../schema";
+import type {
+  Horse,
+  IsoDate,
+  Message,
+  Quirk,
+  Race,
+  RaceLog,
+  Run,
+  RunningStyle,
+  World,
+} from "../schema";
 import { logCell } from "../schema";
 import { sortById } from "../schema/ordering";
-import { debriefFor, ownerLine } from "./debrief";
-import { simulateRace } from "./engine";
+import { debriefFor, ownerLine, quirkText } from "./debrief";
+import { rideFacts, simulateRace } from "./engine";
 import { setupFromEntries } from "./entries";
 import { followedRan } from "./following";
 import { claimAfterRace } from "./market";
@@ -40,6 +50,10 @@ export const RESULT = {
   greenRuns: 3,
   greenFatigue: 0.2,
   greenLearning: 0.15,
+  /** An education ride asked for: this much more, whoever rides. */
+  educationBonus: 0.5,
+  /** A quirk that shows in a race is learned with this chance (DESIGN.md §7; 5 Dec 2026). */
+  quirkLearn: 0.6,
   freshnessPerFatigue: 0.25,
   /** A race closes this share of the gap to full fitness. */
   fitnessGain: 0.1,
@@ -119,6 +133,8 @@ export function runRace(
   const setup = setupFromEntries(world, race);
   if (!setup) return null;
   const log = simulateRace(setup, `${world.seed}/run`);
+  // What each ride did beyond the log: the orders ridden, the quirks that showed (DESIGN.md §7).
+  const facts = rideFacts(setup, `${world.seed}/run`);
   // The market at the off: the starting price each runner is returned at.
   const spByHorse = new Map(
     marketFor(
@@ -147,6 +163,8 @@ export function runRace(
   const runs: Run[] = [];
   let runNo = world.runs.length;
   const ourIds: string[] = [];
+  /** Quirks learned in this race, by horse, for the debrief. */
+  const newQuirks = new Map<string, Quirk[]>();
 
   for (const [place, runnerIndex] of log.result.order.entries()) {
     const runner = setup.runners[runnerIndex];
@@ -159,7 +177,13 @@ export function runRace(
     // the yard learns more from the run; a poor one the reverse.
     const runsBefore =
       horse.state.handicap_marks.find((m) => m.code === race.code)?.runs_count ?? 0;
-    const educated = runsBefore < RESULT.greenRuns ? (runner.jockey.green_horses - 50) / 50 : 0;
+    // An education ride asked for doubles it, and adds a little whoever rides (DESIGN.md §7).
+    const fact = facts[runnerIndex];
+    const educated =
+      runsBefore < RESULT.greenRuns
+        ? ((runner.jockey.green_horses - 50) / 50) * (fact?.orders.education ? 2 : 1) +
+          (fact?.orders.education ? RESULT.educationBonus : 0)
+        : 0;
     const fatigueAdded = round1(
       fatigueFor(race.distance_f, horse.true_attributes.constitution, runner.effort) *
         (1 - RESULT.greenFatigue * educated),
@@ -196,9 +220,18 @@ export function runRace(
           }
         : m,
     );
+    // Quirks that showed are learned, more often than not (DESIGN.md §7 "More instructions").
+    const known = learned.perceived.quirks ?? [];
+    const learnedQuirks = (fact?.shown ?? []).filter(
+      (q) => !known.includes(q) && rng.fork(`quirk:${horse.id}:${q}`).next() < RESULT.quirkLearn,
+    );
+    if (learnedQuirks.length > 0) newQuirks.set(horse.id, learnedQuirks);
     updated.set(horse.id, {
       ...horse,
-      perceived_attributes: learned.perceived,
+      perceived_attributes: {
+        ...learned.perceived,
+        quirks: learnedQuirks.length > 0 ? [...known, ...learnedQuirks].sort() : known,
+      },
       running_style:
         horse.running_style === "unknown" ? observedStyle(log, runnerIndex) : horse.running_style,
       state: {
@@ -326,7 +359,7 @@ export function runRace(
         kind: "race_debrief",
         from_person: assistant?.id ?? null,
         subject: `${horse.name}: ${run.position === 1 ? "won" : `${ordinalWord(run.position)} of ${run.runners}`} at ${track.name}`,
-        body: `${debrief}${ownerText}`,
+        body: `${debrief}${quirkText(horse, newQuirks.get(horseId) ?? [])}${ownerText}`,
         race_id: race.id,
         horse_id: horseId,
         actions: [],

@@ -104,6 +104,7 @@ const oldReliable: Horse = {
   stable_id: "stable_0001",
   owner_id: "person_owner_0001",
   true_attributes: {
+    quirks: [],
     speed: 58,
     stamina: 66,
     acceleration: 52,
@@ -125,6 +126,7 @@ const oldReliable: Horse = {
     development_curve: "normal",
   },
   perceived_attributes: {
+    quirks: [],
     speed: { mean: 60, sd: 6 },
     stamina: { mean: 64, sd: 5 },
     acceleration: { mean: 50, sd: 8 },
@@ -460,7 +462,7 @@ describe("true and perceived attributes stay in sync", () => {
       expect(perceivedKeys).toContain(key);
     }
     // Non-scalar attributes are the only ones allowed to differ in shape.
-    const nonScalar = ["jumping", "surface_pref", "development_curve"];
+    const nonScalar = ["jumping", "surface_pref", "development_curve", "quirks"];
     expect(trueKeys.filter((k) => !nonScalar.includes(k)).sort()).toEqual(
       [...SCALAR_ATTRIBUTE_KEYS].sort(),
     );

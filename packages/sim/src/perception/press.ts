@@ -54,6 +54,7 @@ function markEstimate(horse: Horse, mark: number, runsCount: number): PerceivedA
   const at = (v: number): Estimate => ({ mean: round2(clamp(v, 1, 100)), sd: round2(sd) });
   const wide = { mean: 50, sd: 15 };
   return {
+    quirks: [],
     speed: at(level + shortTilt),
     stamina: at(level - shortTilt),
     acceleration: at(level),
@@ -92,6 +93,7 @@ function unracedEstimate(horse: Horse): PerceivedAttributes {
   const tilt = (i: number) => ((h >> (i * 3)) % 7) - 3; // −3..3 per attribute from the pedigree text
   const at = (i: number): Estimate => ({ mean: round2(clamp(level + tilt(i), 1, 100)), sd });
   return {
+    quirks: [],
     speed: at(0),
     stamina: at(1),
     acceleration: at(2),
@@ -160,6 +162,7 @@ function formEstimate(horse: Horse, runs: readonly Run[]): PerceivedAttributes {
         };
 
   return {
+    quirks: [],
     speed: at(level + shortTilt),
     stamina: at(level - shortTilt),
     acceleration: at(level),
