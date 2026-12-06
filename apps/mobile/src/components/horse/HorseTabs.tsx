@@ -59,6 +59,7 @@ import { verdictColour } from "../racing/AimRow";
 import { patternWord } from "../racing/PatternBadge";
 import { ConfidenceDots } from "./ConfidenceDots";
 import { RegimeSheet } from "./RegimeSheet";
+import { SellSheet } from "./SellSheet";
 
 /**
  * PROFILE: the estimate's attributes, confidence, and trip / going / surface /
@@ -537,6 +538,9 @@ export function FinanceTab({
   const won = horseEarnings(world, horse.id);
   const toYard = yardEarnings(world, horse.id);
   const own = horse.owner_id === stable.trainer_person;
+  const [selling, setSelling] = useState(false);
+  const listForSale = useWorldStore((s) => s.listForSale);
+  const withdrawListing = useWorldStore((s) => s.withdrawListing);
   return (
     <>
       <Pane paddingVertical={6} paddingHorizontal={14}>
@@ -569,7 +573,55 @@ export function FinanceTab({
         />
         <KeyValue label="Market value" value={formatMoney(horse.value)} />
       </Pane>
-      <Button label="List for sale" variant="secondary" disabled height={44} />
+      {/* Selling one of ours (DESIGN.md §12; 5 Dec 2026). */}
+      {!own ? (
+        <Caption>The owner's horse: theirs to sell, not ours.</Caption>
+      ) : horse.status === "for_sale" ? (
+        <Pane
+          paddingVertical={10}
+          paddingHorizontal={14}
+          leftBorder={colors.accent}
+          contentStyle={styles.sellPane}
+        >
+          <BodyText weight={700}>
+            Listed for sale · reserve {formatMoney(horse.state.reserve ?? horse.value)}
+          </BodyText>
+          <Caption>
+            Since {horse.state.listed_at ? formatShortDate(horse.state.listed_at) : "today"}. The
+            first bid at or above the reserve buys{" "}
+            {horse.sex === "filly" || horse.sex === "mare" ? "her" : "him"}.
+          </Caption>
+          <Button
+            label="Take it off the market"
+            variant="secondary"
+            height={40}
+            onPress={() => {
+              withdrawListing(horse.id);
+              showToast("Off the market", horse.name);
+            }}
+          />
+        </Pane>
+      ) : horse.status === "retired" ? null : (
+        <Button
+          label="List for sale"
+          variant="secondary"
+          height={44}
+          onPress={() => setSelling(true)}
+        />
+      )}
+      {own ? (
+        <SellSheet
+          horse={horse}
+          visible={selling}
+          onList={(reserve) => {
+            const r = listForSale(horse.id, reserve);
+            if (r.ok)
+              showToast("Listed for sale", `${horse.name} · reserve ${formatMoney(reserve)}`);
+            else showToast("Can't list", r.reason);
+          }}
+          onClose={() => setSelling(false)}
+        />
+      ) : null}
     </>
   );
 }
@@ -669,6 +721,7 @@ function Quote({ text, who, accent = false }: { text: string; who: string; accen
 }
 
 const styles = StyleSheet.create({
+  sellPane: { gap: 6 },
   breaking: { gap: 8 },
   noRuns: { paddingVertical: 8 },
   grid: { flexDirection: "row", flexWrap: "wrap", rowGap: 8, columnGap: 22 },

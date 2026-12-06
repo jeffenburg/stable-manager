@@ -101,7 +101,7 @@ function wonThisSeason(world: World, horseId: string, date: IsoDate): boolean {
 }
 
 /** Move a horse to a new yard, owned by that yard's trainer; the money follows inside the world. */
-function transfer(
+export function transfer(
   world: World,
   horse: Horse,
   to: Stable,

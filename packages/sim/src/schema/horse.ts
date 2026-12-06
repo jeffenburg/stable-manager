@@ -295,6 +295,8 @@ export const HorseStateSchema = z.strictObject({
   banned_until: IsoDateSchema.nullable().optional(),
   /** When an AI yard put the horse up for sale (DESIGN.md §12); unset when not listed. */
   listed_at: IsoDateSchema.optional(),
+  /** The reserve on one of ours listed for sale (DESIGN.md §12 "Selling one of ours"; 5 Dec 2026). */
+  reserve: z.number().min(0).optional(),
   /** The horse's last change of hands (a private sale or a claim), for the paper and the record. */
   last_sale: z
     .strictObject({

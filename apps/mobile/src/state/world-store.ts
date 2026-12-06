@@ -46,6 +46,7 @@ import {
   enterHorse as simEnterHorse,
   follow as simFollow,
   inspectLot as simInspectLot,
+  listForSale as simListForSale,
   makeOffer as simMakeOffer,
   markAllRead as simMarkAllRead,
   nameHorse as simNameHorse,
@@ -63,6 +64,7 @@ import {
   unfollow as simUnfollow,
   watchGallop as simWatchGallop,
   withdrawEntry as simWithdrawEntry,
+  withdrawListing as simWithdrawListing,
   startingOwners,
   startingSales,
   startPlayerStable,
@@ -237,6 +239,9 @@ export interface WorldState {
   enterHorse: (horseId: string, raceId: string) => { ok: true } | { ok: false; reason: string };
   /** Tactics, effort and position on one of our entries. */
   setInstructions: (entryId: string, patch: InstructionPatch) => void;
+  /** List one of ours for sale with a reserve, or take it down (DESIGN.md §12 "Selling one of ours"). */
+  listForSale: (horseId: string, reserve: number) => { ok: true } | { ok: false; reason: string };
+  withdrawListing: (horseId: string) => void;
   /** Ask a jockey for one of our entries; the agent answers overnight (DESIGN.md §7). */
   askJockey: (entryId: string, jockeyId: string) => void;
   /** A horse's usual instructions, applied at declaration (DESIGN.md §7); null clears them. */
@@ -888,6 +893,20 @@ export const useWorldStore = create<WorldState>((set, get) => {
     askJockey: (entryId, jockeyId) => {
       const { world } = get();
       if (world) commit(simAskJockey(world, entryId, jockeyId, world.current_date));
+    },
+
+    listForSale: (horseId, reserve) => {
+      const { world } = get();
+      if (!world) return { ok: false, reason: "no world" };
+      const r = simListForSale(world, horseId, reserve, world.current_date);
+      if (!r.ok) return r;
+      commit(r.world);
+      return { ok: true };
+    },
+
+    withdrawListing: (horseId) => {
+      const { world } = get();
+      if (world) commit(simWithdrawListing(world, horseId));
     },
 
     setUsualOrders: (horseId, orders) => {

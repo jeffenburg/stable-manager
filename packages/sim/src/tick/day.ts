@@ -21,6 +21,7 @@ import { moraleWeek } from "../racing/morale";
 import { answerOffers } from "../racing/offers";
 import { reputationWeek } from "../racing/reputation";
 import { runRace } from "../racing/results";
+import { playerSales } from "../racing/selling";
 import { createRng } from "../rng";
 import type { IsoDate, World } from "../schema";
 import { cropDay } from "../season/crop";
@@ -113,6 +114,8 @@ export function tickDay(world: World): DayTick {
   events.push(...inspected.events);
   // The owners answer yesterday's offers (DESIGN.md §12 "Offers").
   w = answerOffers(w, date, flow);
+  // Our horses up for sale: maybe a buyer today (DESIGN.md §12 "Selling one of ours").
+  w = playerSales(w, date, flow);
   // Tuesday: the handicapper reassesses everything that has run since last week
   // (DESIGN.md §7), before today's racing so a Tuesday run waits for next week.
   // Targets (DESIGN.md §6 "Aim at"): drop those gone by or missed, remind before entries close.
