@@ -124,6 +124,9 @@ export const entry = pgTable(
     position: text("position").$type<RidePosition>(),
     /** More instructions (DESIGN.md §7; brief 6.8, 5 Dec 2026). */
     more: jsonb("more").$type<MoreInstructions>(),
+    /** A jockey asked, the answer due overnight; riders who declined (brief 6.8, 5 Dec 2026). */
+    booking: jsonb("booking").$type<{ jockey_id: string; asked_on: string }>(),
+    declined_by: jsonb("declined_by").$type<string[]>(),
     withdrawn_reason: text("withdrawn_reason"),
     supplementary: boolean("supplementary").notNull(),
     fee: doublePrecision("fee").notNull(),

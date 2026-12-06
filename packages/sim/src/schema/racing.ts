@@ -49,6 +49,8 @@ export const RunnerSetupSchema = z.strictObject({
   headgear: z.array(HeadgearSchema),
   /** More instructions (DESIGN.md §7; 5 Dec 2026). */
   more: MoreInstructionsSchema.optional(),
+  /** Rides the jockey has had on this horse before: a rider who knows it errs less (DESIGN.md §7). */
+  knows_horse: z.number().int().min(0).optional(),
 });
 export type RunnerSetup = z.infer<typeof RunnerSetupSchema>;
 

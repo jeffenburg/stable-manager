@@ -35,6 +35,8 @@ export const MessageKindSchema = z.enum([
   /** The turf season's review, and the year end note (DESIGN.md §14; 5 Dec 2026). */
   "season_review",
   "year_end",
+  /** A jockey's agent: a booking accepted or declined, or the office booking one (brief 6.8). */
+  "booking",
 ]);
 export type MessageKind = z.infer<typeof MessageKindSchema>;
 

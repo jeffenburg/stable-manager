@@ -285,9 +285,11 @@ export function rowsToWorld(rows: WorldRowsInput): World {
       })),
     ),
     entries: sortById(
-      rows.entries.map(({ world_id: _w, more, ...e }) => ({
+      rows.entries.map(({ world_id: _w, more, booking, declined_by, ...e }) => ({
         ...e,
         ...(more ? { more } : {}),
+        ...(booking ? { booking } : {}),
+        ...(declined_by ? { declined_by } : {}),
         drawn: e.drawn ?? null,
         weight_lb: e.weight_lb ?? null,
         jockey_person: e.jockey_person ?? null,

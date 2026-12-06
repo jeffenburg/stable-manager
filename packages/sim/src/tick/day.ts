@@ -10,6 +10,7 @@ import {
 } from "../money/money";
 import { settleArrears } from "../money/owners";
 import { abandonFixtures } from "../racing/abandon";
+import { answerBookings, officeBookings } from "../racing/booking";
 import { closeEntries, type DayEvent, declareRunners } from "../racing/entries";
 import { followedDeclared } from "../racing/following";
 import { handicapperDay } from "../racing/handicapper";
@@ -81,6 +82,9 @@ export function tickDay(world: World): DayTick {
   w = cropDay(w, date);
   // The October sale: the catalogue on 15 September, the room's lots on their days.
   w = octoberDay(w, date);
+  // Jockeys (DESIGN.md §7 "Booking a jockey"): last night's answers, and the office books a rider
+  // for any of ours still without one as declarations close.
+  w = officeBookings(answerBookings(w, date), date);
 
   // Races are in id order, which is calendar order.
   for (const race of world.races) {

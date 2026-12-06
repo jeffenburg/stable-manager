@@ -39,6 +39,7 @@ import {
   acceptAim as simAcceptAim,
   acceptCounter as simAcceptCounter,
   answerRetirement as simAnswerRetirement,
+  askJockey as simAskJockey,
   bidInRing as simBidInRing,
   buyHorse as simBuyHorse,
   decideInjury as simDecideInjury,
@@ -236,6 +237,8 @@ export interface WorldState {
   enterHorse: (horseId: string, raceId: string) => { ok: true } | { ok: false; reason: string };
   /** Tactics, effort and position on one of our entries. */
   setInstructions: (entryId: string, patch: InstructionPatch) => void;
+  /** Ask a jockey for one of our entries; the agent answers overnight (DESIGN.md §7). */
+  askJockey: (entryId: string, jockeyId: string) => void;
   /** A horse's usual instructions, applied at declaration (DESIGN.md §7); null clears them. */
   setUsualOrders: (horseId: string, orders: Orders | null) => void;
   /** Take one of our runners out, any time before the off. */
@@ -881,6 +884,11 @@ export const useWorldStore = create<WorldState>((set, get) => {
     },
 
     closeTick: () => set({ tickOpen: false, tickError: null }),
+
+    askJockey: (entryId, jockeyId) => {
+      const { world } = get();
+      if (world) commit(simAskJockey(world, entryId, jockeyId, world.current_date));
+    },
 
     setUsualOrders: (horseId, orders) => {
       const { world } = get();

@@ -569,7 +569,9 @@ export function declareRunners(
   const elsewhere = new Set<string>();
   const raceFixture = new Map(world.races.map((r) => [r.id, r.fixture_id]));
   for (const e of world.entries) {
-    if (!e.declared || e.withdrawn_reason !== null || !e.jockey_person) continue;
+    // Our riders booked ahead count as taken that day too (DESIGN.md §7 "Booking a jockey").
+    const taken = e.declared || e.stable_id === world.player_stable_id;
+    if (!taken || e.withdrawn_reason !== null || !e.jockey_person) continue;
     const fixture = fixtureOf.get(raceFixture.get(e.race_id) ?? "");
     if (fixture && fixture.date === day && fixture.id !== ctx.fixture.id)
       elsewhere.add(e.jockey_person);
@@ -577,7 +579,16 @@ export function declareRunners(
   const free = jockeys.filter((j) => !elsewhere.has(j.id));
   const bookRng = rng.fork("jockeys");
   const booked = new Map<string, Jockey>();
+  // Our runners keep the rider we booked (DESIGN.md §7 "Booking a jockey"): taken first.
+  for (const { entry, horse } of ranked) {
+    if (entry.stable_id !== world.player_stable_id || !entry.jockey_person) continue;
+    const j = free.find((x) => x.id === entry.jockey_person);
+    if (!j) continue;
+    booked.set(horse.id, j);
+    free.splice(free.indexOf(j), 1);
+  }
   ranked.forEach(({ entry, horse }, rank) => {
+    if (booked.has(horse.id)) return;
     const stable = stables.get(entry.stable_id);
     const weak =
       (stable?.reputation ?? 50) < ENTRIES.weakYardReputation && rank >= ranked.length / 2;
@@ -668,6 +679,14 @@ export function setupFromEntries(world: World, race: Race): RaceSetup | null {
         (b.entry.weight_lb ?? 0) - (a.entry.weight_lb ?? 0) || (a.horse.id < b.horse.id ? -1 : 1),
     );
   if (declared.length < 2) return null;
+  // Who has ridden each runner before (DESIGN.md §7 "Same jockey, same horse").
+  const inRace = new Set(declared.map((d) => d.horse.id));
+  const ridden = new Map<string, number>();
+  for (const r of world.runs) {
+    if (!inRace.has(r.horse_id)) continue;
+    const key = `${r.horse_id}/${r.jockey_person}`;
+    ridden.set(key, (ridden.get(key) ?? 0) + 1);
+  }
   const runners: RunnerSetup[] = [];
   for (const [i, { entry, horse }] of declared.entries()) {
     const jockey = entry.jockey_person ? people.get(entry.jockey_person) : undefined;
@@ -687,6 +706,9 @@ export function setupFromEntries(world: World, race: Race): RaceSetup | null {
       position: entry.position,
       headgear: entry.headgear,
       ...(entry.more ? { more: entry.more } : {}),
+      ...(ridden.get(`${horse.id}/${jockey.id}`)
+        ? { knows_horse: ridden.get(`${horse.id}/${jockey.id}`) }
+        : {}),
     });
   }
   return {

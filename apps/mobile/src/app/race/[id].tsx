@@ -14,6 +14,7 @@ import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../components/PlayerHeader";
+import { BookingSheet } from "../../components/racing/BookingSheet";
 import { EntrySheet } from "../../components/racing/EntrySheet";
 import { PatternMasthead } from "../../components/racing/PatternMasthead";
 import { TargetSheet } from "../../components/racing/TargetSheet";
@@ -52,6 +53,7 @@ import {
 } from "../../lib/races";
 import { SURFACE_COLOUR, SURFACE_LABEL } from "../../lib/replay";
 import { usePlayerHorses, usePlayerStable } from "../../state/selectors";
+import { showToast } from "../../state/toast-store";
 import { useWorldStore } from "../../state/world-store";
 import {
   BodyText,
@@ -95,6 +97,8 @@ export default function RaceScreen() {
   const myHorses = usePlayerHorses();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [aimOpen, setAimOpen] = useState(false);
+  const [booking, setBooking] = useState<string | null>(null);
+  const askJockey = useWorldStore((s) => s.askJockey);
   const [sort, setSort] = useState<RacecardSort>(DEFAULT_RACECARD_SORT);
 
   const data = useMemo(() => {
@@ -384,6 +388,35 @@ export default function RaceScreen() {
               {ours.length > 1 ? `, on ${row.horse.name}` : ""}
             </BodyText>
           </BodyText>
+          {/* The jockey (DESIGN.md §7 "Booking a jockey"): booked, asked, or still to book. */}
+          {race.status === "scheduled" ||
+          race.status === "entries_open" ||
+          race.status === "entries_closed" ? (
+            <View style={styles.jockeyRow}>
+              <Caption style={styles.flex} numberOfLines={2}>
+                {(() => {
+                  const booked = row.entry.jockey_person
+                    ? world.people.find((p) => p.id === row.entry.jockey_person)
+                    : null;
+                  const asked = row.entry.booking
+                    ? world.people.find((p) => p.id === row.entry.booking?.jockey_id)
+                    : null;
+                  if (asked)
+                    return `Asked ${asked.first_name} ${asked.last_name}: the answer comes overnight`;
+                  if (booked) return `Jockey: ${booked.first_name} ${booked.last_name}`;
+                  return "Jockey: not booked. The office books one at declarations if you don't.";
+                })()}
+              </Caption>
+              {row.entry.booking ? null : (
+                <Button
+                  label={row.entry.jockey_person ? "Change" : "Book"}
+                  variant="secondary"
+                  height={32}
+                  onPress={() => setBooking(row.entry.id)}
+                />
+              )}
+            </View>
+          ) : null}
           {race.status !== "run" ? (
             <WithdrawLink
               entryId={row.entry.id}
@@ -412,6 +445,19 @@ export default function RaceScreen() {
       </Pane>
       <View style={{ height: space[2] }} />
 
+      {booking ? (
+        <BookingSheet
+          entryId={booking}
+          horseName={ours.find((r) => r.entry.id === booking)?.horse.name ?? ""}
+          visible
+          onAsk={(o) => {
+            askJockey(booking, o.jockey.id);
+            showToast(`Asked ${o.jockey.last_name}`, "The agent answers overnight");
+            setBooking(null);
+          }}
+          onClose={() => setBooking(null)}
+        />
+      ) : null}
       {canAim ? (
         <TargetSheet ctx={ctx} visible={aimOpen} onClose={() => setAimOpen(false)} />
       ) : null}
@@ -436,6 +482,8 @@ function describeCourse(handedness: "left" | "right" | "straight", straightF: nu
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1, minWidth: 0 },
+  jockeyRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6 },
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   back: {
     width: 44,

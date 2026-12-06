@@ -167,6 +167,10 @@ export const EntrySchema = z.strictObject({
   position: RidePositionSchema.nullable(),
   /** More instructions (DESIGN.md §7; 5 Dec 2026); absent means none. */
   more: MoreInstructionsSchema.optional(),
+  /** A rider asked for this entry, the agent's answer due overnight (DESIGN.md §7 "Booking a jockey"). */
+  booking: z.strictObject({ jockey_id: IdSchema, asked_on: IsoDateSchema }).optional(),
+  /** Riders whose agents said no for this entry. */
+  declined_by: z.array(IdSchema).optional(),
   withdrawn_reason: z.string().nullable(),
   /** Entered after the early closing date at the supplementary fee (pattern and Listed races). */
   supplementary: z.boolean(),

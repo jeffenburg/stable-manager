@@ -166,6 +166,8 @@ export const ENGINE = {
   /** Running green: the chance by runs before (0, 1, 2), and the lengths lost in the finish, × the rider's skill with green horses. */
   greenChance: [0.55, 0.3, 0.15],
   greenLengths: 2.5,
+  /** A rider who has ridden the horse before makes this share of the mistakes. */
+  knowsHorse: 0.85,
   /** The rider's starts move the slow-start roll: × (1 + this × (50 − starts) / 50). */
   startsScale: 0.5,
   /** Courage: speed bonus (or penalty) when within a length of another horse in the last two furlongs. */
@@ -289,7 +291,9 @@ export function rollRideErrors(
   const nerves = big
     ? Math.max(0.5, 1 + (ENGINE.nervesScale * (50 - j.big_race_temperament)) / 50)
     : 1;
-  const chance = (base: number, attr: number) => base * errorFactor(attr) * nerves;
+  // A rider who knows the horse makes fewer mistakes on it (DESIGN.md §7 "Booking a jockey").
+  const knows = (r.knows_horse ?? 0) > 0 ? ENGINE.knowsHorse : 1;
+  const chance = (base: number, attr: number) => base * errorFactor(attr) * nerves * knows;
   const runs = r.state.handicap_marks.find((m) => m.code === "flat")?.runs_count ?? 0;
   const style = r.instructions ?? null;
   const paceWeight = style === "make_all" || style === "hold_up" ? 1.5 : 1;

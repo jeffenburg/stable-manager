@@ -14,6 +14,7 @@ import type {
 } from "../schema";
 import { logCell } from "../schema";
 import { sortById } from "../schema/ordering";
+import { relationshipAfterRace } from "./booking";
 import { debriefFor, ownerLine, quirkText } from "./debrief";
 import { rideFacts, simulateRace } from "./engine";
 import { setupFromEntries } from "./entries";
@@ -405,7 +406,7 @@ export function runRace(
     theFlow,
   );
   // What the result does to names: the yards' reputation and the horses' value.
-  const reputed = applyResultReputation(claims.world, race, runs);
+  const reputed = relationshipAfterRace(applyResultReputation(claims.world, race, runs), runs);
   // The yard's morale moves with the day's weight (DESIGN.md §9, brief 6.3b §6).
   const cheered = applyResultMorale(reputed, ourMoments);
   return {
