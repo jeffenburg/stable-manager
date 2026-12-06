@@ -51,7 +51,8 @@ export function RetainSheet({
   const offer = useWorldStore((s) => s.offerRetainer);
   const takeCounter = useWorldStore((s) => s.acceptRetainerCounter);
   const { calls, why } = world ? retainerOptions(world, jockey.id) : { calls: [], why: null };
-  const [call, setCall] = useState<Call>(calls[0] ?? "second");
+  const firstCall: Call = calls[0] ?? "second";
+  const [call, setCall] = useState<Call>(firstCall);
   const band = retainerBand(jockey, call);
   const [fee, setFee] = useState<number>(band[1]);
   const [answer, setAnswer] = useState<
@@ -59,11 +60,10 @@ export function RetainSheet({
   >(null);
   useEffect(() => {
     if (!visible) return;
-    const c = calls[0] ?? "second";
-    setCall(c);
-    setFee(retainerBand(jockey, c)[1]);
+    setCall(firstCall);
+    setFee(retainerBand(jockey, firstCall)[1]);
     setAnswer(null);
-  }, [visible, jockey]);
+  }, [visible, jockey, firstCall]);
   if (!world) return null;
   const months = monthsLeft(world.current_date);
   const held = retainersOf(jockey, world.current_date).map((r) => {
