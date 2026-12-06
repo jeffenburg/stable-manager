@@ -23,6 +23,7 @@ import {
   TrainingTab,
 } from "../../components/horse/HorseTabs";
 import { NameSheet } from "../../components/horse/NameSheet";
+import { UsualSheet } from "../../components/horse/UsualSheet";
 import { BuySheet } from "../../components/market/BuySheet";
 import { OfferSheet } from "../../components/market/OfferSheet";
 import { FollowSheet } from "../../components/news/FollowSheet";
@@ -33,6 +34,7 @@ import { Silks } from "../../components/Silks";
 import { formatMoney, formatShortDate } from "../../lib/format";
 import { flatMark, ownerName } from "../../lib/horse";
 import { markArrow, recentMarkChange } from "../../lib/marks";
+import { usualWords } from "../../lib/orders";
 import { STATUS_LABEL } from "../../lib/perceived";
 import { upcomingRunners } from "../../lib/runners";
 import { aimedRaces } from "../../lib/targets";
@@ -46,6 +48,7 @@ import {
   colors,
   DisplayText,
   HeadlineStrip,
+  ListRow,
   Pane,
   Pill,
   Screen,
@@ -107,6 +110,8 @@ export default function HorseScreen() {
   const [followOpen, setFollowOpen] = useState(false);
   const [offerOpen, setOfferOpen] = useState(false);
   const [nameOpen, setNameOpen] = useState(false);
+  const [usualOpen, setUsualOpen] = useState(false);
+  const setUsualOrders = useWorldStore((s) => s.setUsualOrders);
   const retireOurs = useWorldStore((s) => s.retireOurs);
   const pendingOffer = useWorldStore((s) =>
     s.world?.player?.offers.find((o) => o.horse_id === id && o.outcome === "pending"),
@@ -343,6 +348,29 @@ export default function HorseScreen() {
 
       {activeTab === "profile" ? (
         <ProfileTab attributes={attributes} style={horse.running_style} press={!ours} />
+      ) : null}
+      {/* Usual instructions (DESIGN.md §7, 5 Dec 2026): applied at declaration. */}
+      {activeTab === "profile" && ours && horse.status !== "yearling" ? (
+        <Pane paddingVertical={2}>
+          <ListRow
+            title="Usual instructions"
+            subtitle={usualWords(horse)}
+            chevron
+            last
+            onPress={() => setUsualOpen(true)}
+          />
+        </Pane>
+      ) : null}
+      {ours ? (
+        <UsualSheet
+          horse={horse}
+          visible={usualOpen}
+          onSave={(o) => {
+            setUsualOrders(horse.id, o);
+            showToast(o ? "Usual instructions set" : "Usual instructions cleared", horse.name);
+          }}
+          onClose={() => setUsualOpen(false)}
+        />
       ) : null}
       {activeTab === "form" ? <FormTab horse={horse} world={world} ours={ours} /> : null}
       {activeTab === "training" ? <TrainingTab horse={horse} world={world} /> : null}

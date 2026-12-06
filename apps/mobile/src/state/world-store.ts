@@ -21,6 +21,7 @@ import {
   lotsInRing,
   makeCrop,
   markMessageRead,
+  type Orders,
   type PlanMode,
   type RaceLog,
   type Regime,
@@ -55,6 +56,7 @@ import {
   setSaleBrief as simSetSaleBrief,
   setTarget as simSetTarget,
   setTrainingPolicy as simSetTrainingPolicy,
+  setUsualOrders as simSetUsualOrders,
   startRace as simStartRace,
   toggleShortlist as simToggleShortlist,
   unfollow as simUnfollow,
@@ -234,6 +236,8 @@ export interface WorldState {
   enterHorse: (horseId: string, raceId: string) => { ok: true } | { ok: false; reason: string };
   /** Tactics, effort and position on one of our entries. */
   setInstructions: (entryId: string, patch: InstructionPatch) => void;
+  /** A horse's usual instructions, applied at declaration (DESIGN.md §7); null clears them. */
+  setUsualOrders: (horseId: string, orders: Orders | null) => void;
   /** Take one of our runners out, any time before the off. */
   withdraw: (entryId: string) => { ok: true } | { ok: false; reason: string };
   /** The stand-in's retirement advice answered: Retire, or Keep going (DESIGN.md §11). */
@@ -877,6 +881,11 @@ export const useWorldStore = create<WorldState>((set, get) => {
     },
 
     closeTick: () => set({ tickOpen: false, tickError: null }),
+
+    setUsualOrders: (horseId, orders) => {
+      const { world } = get();
+      if (world) commit(simSetUsualOrders(world, horseId, orders));
+    },
 
     setInstructions: (entryId, patch) => {
       const { world } = get();

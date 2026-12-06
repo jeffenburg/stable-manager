@@ -3,9 +3,13 @@ import {
   courseCharacterWords,
   type Effort,
   formatWeight,
+  type MoreInstructions,
+  PLAIN_ORDERS,
   type RidePosition,
   type RunningInstruction,
+  rideReading,
   silksFor,
+  suggestOrders,
   type World,
 } from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -13,6 +17,7 @@ import { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../../components/PlayerHeader";
+import { MoreOrders } from "../../../components/racing/MoreOrders";
 import { PatternMasthead } from "../../../components/racing/PatternMasthead";
 import { WithdrawLink } from "../../../components/racing/WithdrawLink";
 import { Silks } from "../../../components/Silks";
@@ -37,6 +42,7 @@ import {
   tripVerdict,
 } from "../../../lib/racecard";
 import { distanceLabel, prizeBreakdown, raceTitle, shortTrackName } from "../../../lib/races";
+import { adviserName } from "../../../lib/sale";
 import { useWorldStore } from "../../../state/world-store";
 import {
   BodyText,
@@ -94,6 +100,7 @@ export default function PreRaceScreen() {
   const raceDay = fixture.date <= world.current_date;
   const declared = race.status === "declared";
   const run = race.status === "run";
+  const adviser = adviserName(world);
   const courseNote = `${describeCourse(course.handedness, course.straight_length_f)} ${courseCharacterWords(course, race.distance_f, ctx.going)}`;
 
   const go = (mode: "watch" | "result") => {
@@ -235,12 +242,17 @@ export default function PreRaceScreen() {
         const trip = tripVerdict(row.horse, race.distance_f);
         const editable = declared;
         const set = (patch: {
-          instructions?: RunningInstruction;
+          instructions?: RunningInstruction | null;
           effort?: Effort;
           position?: RidePosition;
+          more?: MoreInstructions;
         }) => {
           if (editable) setInstructions(row.entry.id, patch);
         };
+        const more = row.entry.more ?? PLAIN_ORDERS;
+        // The assistant's suggestion and the jockey's reading (DESIGN.md §7, 5 Dec 2026).
+        const suggestion = suggestOrders(world, row.horse, course, row.jockey ?? null);
+        const reading = row.jockey ? rideReading(world, row.jockey, tactic, more) : "";
         return (
           <View key={row.entry.id} style={styles.block}>
             <SectionHeader
@@ -344,6 +356,7 @@ export default function PreRaceScreen() {
                   />
                 ))}
               </View>
+              <MoreOrders value={more} disabled={!editable} onChange={(m) => set({ more: m })} />
               <BodyText size={12} italic color={colors.textSoft}>
                 {instructionReading(
                   course,
@@ -352,6 +365,7 @@ export default function PreRaceScreen() {
                   position,
                   row.horse.running_style,
                 )}
+                {reading ? ` ${reading}` : ""}
               </BodyText>
               {!editable ? (
                 <Caption color={colors.faint}>
@@ -359,6 +373,33 @@ export default function PreRaceScreen() {
                 </Caption>
               ) : null}
             </Pane>
+            {editable ? (
+              <Pane
+                paddingVertical={10}
+                paddingHorizontal={12}
+                leftBorder={colors.accent}
+                contentStyle={styles.controls}
+              >
+                <Label>
+                  {adviser === "your eye" ? "The suggestion" : `${adviser}'s suggestion`}
+                </Label>
+                <BodyText size={13} italic>
+                  "{suggestion.reason}"
+                </BodyText>
+                <Button
+                  label="Use these instructions"
+                  variant="secondary"
+                  height={40}
+                  onPress={() =>
+                    set({
+                      instructions: suggestion.instructions,
+                      effort: suggestion.effort,
+                      more: suggestion.more,
+                    })
+                  }
+                />
+              </Pane>
+            ) : null}
             {!run ? (
               <WithdrawLink
                 entryId={row.entry.id}

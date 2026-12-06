@@ -31,6 +31,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 import { formatDayMonth, formatMoney, formatShortDate } from "../../lib/format";
 import { markArrow, markChangeAfter } from "../../lib/marks";
+import { quirkWords } from "../../lib/orders";
 import { signOff } from "../../lib/people";
 import { attributeRows, describeSurfaces, rangeText, STYLE_LABEL } from "../../lib/perceived";
 import { goingColour, goingShort } from "../../lib/racecard";
@@ -96,6 +97,7 @@ export function ProfileTab({
         <Fact label="Going" value={describeGoing(p)} />
         <Fact label="Surface" value={describeSurfaces(p)} />
         <Fact label="Style" value={STYLE_LABEL[style]} />
+        <Fact label="Quirks" value={quirkWords(p.quirks ?? [])} />
       </Pane>
     </>
   );
