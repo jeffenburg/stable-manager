@@ -58,16 +58,19 @@ export interface GallopLot {
   watched: boolean;
 }
 
-/** The lanes up the gallop, by how many go: slot 0 is the far side, 15 nearest the watcher. */
+/**
+ * The lanes up the gallop, by how many go: slot 0 is the far side, 15 nearest the watcher. Close
+ * together (5 Dec 2026, "the runners go together, not opposite sides of the track"): upsides.
+ */
 const LANES: Record<number, ReadonlyArray<readonly [string, number]>> = {
   2: [
-    ["Near side", 12],
-    ["Far side", 3],
+    ["Near side", 10],
+    ["Far side", 5],
   ],
   3: [
-    ["Near side", 13],
+    ["Near side", 11],
     ["Middle", 8],
-    ["Far side", 2],
+    ["Far side", 5],
   ],
 };
 

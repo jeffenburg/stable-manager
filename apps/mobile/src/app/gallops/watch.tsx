@@ -1,4 +1,22 @@
-import { silksHex } from "@stable/sim";
+import { type SilksColour, type SilksSpec, silksHex } from "@stable/sim";
+
+/** Helmets by lane: near side, then middle or far side. */
+const HELMETS: SilksColour[] = ["red", "yellow", "light blue"];
+const HELMET_WORDS = ["red helmet", "yellow helmet", "blue helmet"];
+
+/** What a work rider wears: a dark jacket and a coloured helmet cover. */
+function ridingGear(helmet: SilksColour): SilksSpec {
+  return {
+    body: "plain",
+    body_colour: "dark blue",
+    body_colour_2: "black",
+    sleeves: "plain",
+    sleeve_colour: "dark blue",
+    cap: "plain",
+    cap_colour: helmet,
+  };
+}
+
 import { useRouter } from "expo-router";
 import { useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -36,10 +54,11 @@ export default function WatchGallopScreen() {
   const showSprites = usePrefsStore((s) => s.showSprites);
   const view = useRef<RaceViewHandle>(null);
   const [done, setDone] = useState(false);
+  const [speed, setSpeed] = useState<1 | 2>(1);
 
   const data = useMemo(() => {
     if (!world || !gallop) return null;
-    const silks = world.player?.silks ?? null;
+    // Riding-out gear (5 Dec 2026): dark jackets, a different helmet colour in each lane.
     const horses = gallop.log.runners.map((id) => world.horses.find((h) => h.id === id));
     return {
       model: replayModel(gallop.log),
@@ -47,8 +66,8 @@ export default function WatchGallopScreen() {
       runners: horses.map((h, i) => ({
         number: i + 1,
         name: h?.name ?? "",
-        colour: silks ? silksHex(silks.body_colour) : colors.label,
-        silks,
+        colour: silksHex(HELMETS[i] ?? "white"),
+        silks: ridingGear(HELMETS[i] ?? "white"),
         coat: coatFor(h?.id ?? `No ${i + 1}`),
         variant: runnerVariant(
           h?.id ?? `No ${i + 1}`,
@@ -71,13 +90,21 @@ export default function WatchGallopScreen() {
           {done ? (
             <Button label="Back to the gallops" flex height={48} onPress={close} />
           ) : (
-            <Button
-              label="Skip to the top"
-              variant="secondary"
-              flex
-              height={48}
-              onPress={() => view.current?.skip()}
-            />
+            <>
+              <Button
+                label={speed === 1 ? "2×" : "1×"}
+                variant="secondary"
+                height={48}
+                onPress={() => setSpeed(speed === 1 ? 2 : 1)}
+              />
+              <Button
+                label="Skip to the top"
+                variant="secondary"
+                flex
+                height={48}
+                onPress={() => view.current?.skip()}
+              />
+            </>
           )}
         </View>
       }
@@ -112,7 +139,7 @@ export default function WatchGallopScreen() {
             gallops: true,
           }}
           playing
-          speed={1}
+          speed={speed}
           showSprites={showSprites}
           straightOff
           onLine={() => setDone(true)}
@@ -120,7 +147,7 @@ export default function WatchGallopScreen() {
         <View style={styles.legend}>
           {data.names.map((n, i) => (
             <Caption key={n}>
-              {gallop.lanes[i] ?? ""} · {n}
+              {gallop.lanes[i] ?? ""} · {HELMET_WORDS[i] ?? ""} · {n}
             </Caption>
           ))}
         </View>
