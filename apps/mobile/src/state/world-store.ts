@@ -64,6 +64,7 @@ import {
   setTrainingPolicy as simSetTrainingPolicy,
   setUsualOrders as simSetUsualOrders,
   startRace as simStartRace,
+  toggleFollowJockey as simToggleFollowJockey,
   toggleShortlist as simToggleShortlist,
   unfollow as simUnfollow,
   watchGallop as simWatchGallop,
@@ -254,6 +255,8 @@ export interface WorldState {
     | { kind: "declined"; reason: string };
   acceptRetainerCounter: (jockeyId: string, call: Call) => void;
   releaseRetainer: (jockeyId: string) => void;
+  /** Follow a jockey, or stop (DESIGN.md §9). */
+  toggleFollowJockey: (jockeyId: string) => void;
   /** List one of ours for sale with a reserve, or take it down (DESIGN.md §12 "Selling one of ours"). */
   listForSale: (horseId: string, reserve: number) => { ok: true } | { ok: false; reason: string };
   withdrawListing: (horseId: string) => void;
@@ -938,6 +941,11 @@ export const useWorldStore = create<WorldState>((set, get) => {
     acceptRetainerCounter: (jockeyId, call) => {
       const { world } = get();
       if (world) commit(simAcceptRetainerCounter(world, jockeyId, call));
+    },
+
+    toggleFollowJockey: (jockeyId) => {
+      const { world } = get();
+      if (world) commit(simToggleFollowJockey(world, jockeyId));
     },
 
     releaseRetainer: (jockeyId) => {

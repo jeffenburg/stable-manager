@@ -4,6 +4,7 @@ import {
   feeBand,
   feeWords,
   type Jockey,
+  jockeysTable,
   MOOD_WORDS,
   monthToDate,
   ourRetired,
@@ -13,10 +14,12 @@ import {
   type Retainer,
   retainersOf,
   seasonToDate,
+  standingOf,
   statementsOf,
   TIER_NAME,
   tierStanding,
   trainersTable,
+  unavailableOn,
   yardMood,
 } from "@stable/sim";
 import { useRouter } from "expo-router";
@@ -43,6 +46,7 @@ import {
   Label,
   ListRow,
   lines,
+  OptionPill,
   Pane,
   Screen,
   SectionHeader,
@@ -102,10 +106,35 @@ export default function OfficeScreen() {
     }
     return out.sort((a, b) => (a.retainer.call < b.retainer.call ? -1 : 1));
   }, [world, tab]);
+  const [tier, setTier] = useState<"all" | "elite" | "good" | "journeyman" | "apprentice">("all");
+  const [freeToday, setFreeToday] = useState(false);
+  const [sortBy, setSortBy] = useState<"wins" | "strike">("wins");
+  const champions = useMemo(
+    () =>
+      world && tab === "jockeys"
+        ? jockeysTable(world, Number(world.current_date.slice(0, 4))).slice(0, 10)
+        : [],
+    [world, tab],
+  );
   const jockeys = useMemo(
     () => (world && tab === "jockeys" ? jockeyRows(world) : []),
     [world, tab],
   );
+  const shown = useMemo(() => {
+    if (!world) return [];
+    const list = jockeys.filter(
+      (r) =>
+        (tier === "all" || standingOf(r.jockey) === tier) &&
+        (!freeToday || !unavailableOn(r.jockey, world.current_date)),
+    );
+    return sortBy === "wins"
+      ? list
+      : [...list].sort(
+          (a, b) =>
+            (b.record.rides >= 5 ? b.record.strike_rate : -1) -
+            (a.record.rides >= 5 ? a.record.strike_rate : -1),
+        );
+  }, [world, jockeys, tier, freeToday, sortBy]);
   const standing = useMemo(
     () => (world && tab === "standings" ? tierStanding(world, world.current_date) : null),
     [world, tab],
@@ -206,20 +235,70 @@ export default function OfficeScreen() {
               ))
             )}
           </Pane>
+          {/* The jockeys' championship (DESIGN.md §9; 5 Dec 2026): by winners this season. */}
+          <SectionHeader title="Jockeys' championship" right={<Caption>by winners</Caption>} />
+          <Pane paddingVertical={2}>
+            {champions.length === 0 ? (
+              <BodyText size={type.row} color={colors.textSoft} style={styles.historyEmpty}>
+                No winners yet this season.
+              </BodyText>
+            ) : (
+              champions.map((c, i) => (
+                <ListRow
+                  key={c.jockey.id}
+                  title={`${i + 1}. ${c.jockey.first_name} ${c.jockey.last_name}`}
+                  subtitle={`${c.record.wins} wins from ${c.record.rides} · ${formatMoney(c.record.prize)}`}
+                  chevron
+                  onPress={() => router.push(`/jockey/${c.jockey.id}`)}
+                  last={i === champions.length - 1}
+                />
+              ))
+            )}
+          </Pane>
           <SectionHeader
             title="Jockeys"
-            right={<Caption>{jockeys.length} riding · this season</Caption>}
+            right={
+              <Caption>
+                {shown.length} of {jockeys.length}
+              </Caption>
+            }
           />
+          <View style={styles.jFilters}>
+            {(["all", "elite", "good", "journeyman", "apprentice"] as const).map((k) => (
+              <OptionPill
+                key={k}
+                label={
+                  k === "all"
+                    ? "All"
+                    : k === "journeyman"
+                      ? "Journeymen"
+                      : `${k.charAt(0).toUpperCase()}${k.slice(1)}${k === "apprentice" ? "s" : ""}`
+                }
+                selected={tier === k}
+                onPress={() => setTier(k)}
+              />
+            ))}
+            <OptionPill
+              label="Free today"
+              selected={freeToday}
+              onPress={() => setFreeToday((x) => !x)}
+            />
+            <OptionPill
+              label={sortBy === "wins" ? "Sort: winners" : "Sort: strike rate"}
+              selected={false}
+              onPress={() => setSortBy((s) => (s === "wins" ? "strike" : "wins"))}
+            />
+          </View>
           <Pane paddingVertical={2}>
-            {jockeys.map((r, i) => (
+            {shown.map((r, i) => (
               <ListRow
                 key={r.jockey.id}
                 title={`${r.name}${r.claim ? ` ${r.claim}` : ""}`}
                 subtitle={`${r.record.wins} ${r.record.wins === 1 ? "win" : "wins"} from ${r.record.rides}${r.record.rides > 0 ? ` · ${r.record.strike_rate}%` : ""} · ${r.weight}`}
                 right={<StarRating value={r.stars} label={r.name} />}
                 chevron
-                onPress={() => setRetaining(r.jockey)}
-                last={i === jockeys.length - 1}
+                onPress={() => router.push(`/jockey/${r.jockey.id}`)}
+                last={i === shown.length - 1}
               />
             ))}
           </Pane>
@@ -612,6 +691,7 @@ function Line({
 }
 
 const styles = StyleSheet.create({
+  jFilters: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   licence: { gap: 2 },
   historyEmpty: { padding: 14 },
   tableRow: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 32 },

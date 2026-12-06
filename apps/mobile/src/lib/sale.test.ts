@@ -38,6 +38,7 @@ const base = {
     sale_inspected: [],
     reviews: [],
     tier: "licensed" as const,
+    following_jockeys: [],
   },
 };
 const lots = catalogue(base, 2026);
