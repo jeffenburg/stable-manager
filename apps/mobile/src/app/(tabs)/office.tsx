@@ -3,12 +3,15 @@ import {
   FEE,
   feeBand,
   feeWords,
+  type Jockey,
   MOOD_WORDS,
   monthToDate,
   ourRetired,
   overdraftLine,
   type Pnl,
   planOf,
+  type Retainer,
+  retainersOf,
   seasonToDate,
   statementsOf,
   TIER_NAME,
@@ -18,9 +21,10 @@ import {
 } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { MessageRow } from "../../components/MessageRow";
 import { ChampionshipTable, ordinal } from "../../components/office/ChampionshipTable";
+import { RetainSheet } from "../../components/office/RetainSheet";
 import { TopHorses } from "../../components/office/TopHorses";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { formatMoney, formatShortDate } from "../../lib/format";
@@ -86,6 +90,18 @@ export default function OfficeScreen() {
   const stable = usePlayerStable();
   const [tab, setTab] = useState<OfficeTab>("finances");
   const retired = useMemo(() => (world ? ourRetired(world) : []), [world]);
+  const [retaining, setRetaining] = useState<Jockey | null>(null);
+  const releaseRetainer = useWorldStore((s) => s.releaseRetainer);
+  const ourRiders = useMemo(() => {
+    if (!world || tab !== "jockeys") return [];
+    const out: { jockey: Jockey; retainer: Retainer }[] = [];
+    for (const p of world.people) {
+      if (p.role !== "jockey") continue;
+      for (const r of retainersOf(p, world.current_date))
+        if (r.stable_id === world.player_stable_id) out.push({ jockey: p, retainer: r });
+    }
+    return out.sort((a, b) => (a.retainer.call < b.retainer.call ? -1 : 1));
+  }, [world, tab]);
   const jockeys = useMemo(
     () => (world && tab === "jockeys" ? jockeyRows(world) : []),
     [world, tab],
@@ -147,6 +163,49 @@ export default function OfficeScreen() {
       {/* The jockeys (DESIGN.md §9, brief 6.8 §1): the public view, stars and records. */}
       {tab === "jockeys" ? (
         <>
+          {/* Our retained riders (DESIGN.md §7 retainers; 5 Dec 2026). */}
+          <SectionHeader title="Our riders" />
+          <Pane paddingVertical={2}>
+            {ourRiders.length === 0 ? (
+              <BodyText size={type.row} color={colors.textSoft} style={styles.historyEmpty}>
+                Nobody retained. Tap a rider below to offer first or second call to the end of the
+                year.
+              </BodyText>
+            ) : (
+              ourRiders.map(({ jockey: j, retainer: r }, i) => (
+                <ListRow
+                  key={j.id}
+                  title={`${j.first_name} ${j.last_name} · ${r.call} call`}
+                  subtitle={`${formatMoney(r.fee)} a season, ${formatMoney(Math.round(r.fee / 12 / 100) * 100)} a month · to 31 Dec`}
+                  right={
+                    <Button
+                      label="Release"
+                      variant="secondary"
+                      height={32}
+                      onPress={() =>
+                        Alert.alert(
+                          `Release ${j.last_name}?`,
+                          "The retainer ends today and the fee stops. The rider won't be pleased.",
+                          [
+                            { text: "Keep", style: "cancel" },
+                            {
+                              text: "Release",
+                              style: "destructive",
+                              onPress: () => {
+                                releaseRetainer(j.id);
+                                showToast("Released", j.last_name);
+                              },
+                            },
+                          ],
+                        )
+                      }
+                    />
+                  }
+                  last={i === ourRiders.length - 1}
+                />
+              ))
+            )}
+          </Pane>
           <SectionHeader
             title="Jockeys"
             right={<Caption>{jockeys.length} riding · this season</Caption>}
@@ -158,6 +217,8 @@ export default function OfficeScreen() {
                 title={`${r.name}${r.claim ? ` ${r.claim}` : ""}`}
                 subtitle={`${r.record.wins} ${r.record.wins === 1 ? "win" : "wins"} from ${r.record.rides}${r.record.rides > 0 ? ` · ${r.record.strike_rate}%` : ""} · ${r.weight}`}
                 right={<StarRating value={r.stars} label={r.name} />}
+                chevron
+                onPress={() => setRetaining(r.jockey)}
                 last={i === jockeys.length - 1}
               />
             ))}
@@ -476,6 +537,9 @@ export default function OfficeScreen() {
       <Caption color={colors.faint} style={shadow.text}>
         Today {formatShortDate(world.current_date)}
       </Caption>
+      {retaining ? (
+        <RetainSheet jockey={retaining} visible onClose={() => setRetaining(null)} />
+      ) : null}
     </Screen>
   );
 }

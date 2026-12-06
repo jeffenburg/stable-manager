@@ -3,6 +3,7 @@ import {
   archivedRaceIds,
   type BidRound,
   bidOnLot,
+  type Call,
   chooseFirstOwner,
   createRng,
   cropOf,
@@ -38,6 +39,7 @@ import {
   settleLot,
   acceptAim as simAcceptAim,
   acceptCounter as simAcceptCounter,
+  acceptRetainerCounter as simAcceptRetainerCounter,
   answerRetirement as simAnswerRetirement,
   askJockey as simAskJockey,
   bidInRing as simBidInRing,
@@ -50,6 +52,8 @@ import {
   makeOffer as simMakeOffer,
   markAllRead as simMarkAllRead,
   nameHorse as simNameHorse,
+  offerRetainer as simOfferRetainer,
+  releaseRetainer as simReleaseRetainer,
   retireHorse as simRetireHorse,
   setFee as simSetFee,
   setInstructions as simSetInstructions,
@@ -239,6 +243,17 @@ export interface WorldState {
   enterHorse: (horseId: string, raceId: string) => { ok: true } | { ok: false; reason: string };
   /** Tactics, effort and position on one of our entries. */
   setInstructions: (entryId: string, patch: InstructionPatch) => void;
+  /** Retainers (DESIGN.md §7): one round, answered at once; take a counter; release one. */
+  offerRetainer: (
+    jockeyId: string,
+    call: Call,
+    fee: number,
+  ) =>
+    | { kind: "accepted" }
+    | { kind: "counter"; fee: number; reason: string }
+    | { kind: "declined"; reason: string };
+  acceptRetainerCounter: (jockeyId: string, call: Call) => void;
+  releaseRetainer: (jockeyId: string) => void;
   /** List one of ours for sale with a reserve, or take it down (DESIGN.md §12 "Selling one of ours"). */
   listForSale: (horseId: string, reserve: number) => { ok: true } | { ok: false; reason: string };
   withdrawListing: (horseId: string) => void;
@@ -907,6 +922,27 @@ export const useWorldStore = create<WorldState>((set, get) => {
     withdrawListing: (horseId) => {
       const { world } = get();
       if (world) commit(simWithdrawListing(world, horseId));
+    },
+
+    offerRetainer: (jockeyId, call, fee) => {
+      const { world } = get();
+      if (!world) return { kind: "declined", reason: "No career open." };
+      const r = simOfferRetainer(world, jockeyId, call, fee);
+      if (r.kind === "accepted") {
+        commit(r.world);
+        return { kind: "accepted" };
+      }
+      return r;
+    },
+
+    acceptRetainerCounter: (jockeyId, call) => {
+      const { world } = get();
+      if (world) commit(simAcceptRetainerCounter(world, jockeyId, call));
+    },
+
+    releaseRetainer: (jockeyId) => {
+      const { world } = get();
+      if (world) commit(simReleaseRetainer(world, jockeyId, world.current_date, "released"));
     },
 
     setUsualOrders: (horseId, orders) => {
