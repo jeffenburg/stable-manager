@@ -254,10 +254,25 @@ export const RaceView = memo(
       },
     }));
 
+    // Out of the stalls the field starts from rest (each runner eases in over the first furlong),
+    // so the leader the camera and the screens follow does too; otherwise the camera runs off at
+    // the logged speed and the field drifts left behind it (5 Dec 2026).
+    const leadAt = (now: number): number => {
+      "worklet";
+      const t1 = model.times[1] ?? 0;
+      if (now > 0 && now < t1 && t1 > 0) {
+        let lead1 = 0;
+        for (const p of model.pos) lead1 = Math.max(lead1, p[1] ?? 0);
+        const u = now / t1;
+        return lead1 * u * u * (2 - u);
+      }
+      return leaderAt(model.pos, model.times, now);
+    };
+
     // The leader's position, running on past the line as it eases down.
     const leaderPosAt = (now: number): number => {
       "worklet";
-      const lead = leaderAt(model.pos, model.times, now);
+      const lead = leadAt(now);
       if (now <= total) return lead;
       const li = leaderIndexAt(model.pos, model.times, total);
       const v = li >= 0 ? speedAt(model.pos[li] ?? [], model.times, total) : 0;
@@ -310,7 +325,7 @@ export const RaceView = memo(
           : 0;
     });
 
-    const leader = useDerivedValue(() => leaderAt(model.pos, model.times, t.value));
+    const leader = useDerivedValue(() => leadAt(t.value));
     const fieldSpeed = useDerivedValue(() => fieldSpeedAt(model.pos, model.times, t.value));
 
     const boundary = useCallback((n: number) => onBoundary?.(n), [onBoundary]);
