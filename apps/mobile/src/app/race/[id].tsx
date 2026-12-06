@@ -332,7 +332,7 @@ export default function RaceScreen() {
           <Pane>
             <RacecardHeader
               hasLeading
-              hasOdds
+              hasOdds={declared}
               sort={sort}
               onSort={(key) => setSort((s) => nextRacecardSort(s, key))}
             />
@@ -359,7 +359,7 @@ export default function RaceScreen() {
                     {ageSex(row.horse, fixture.date)}
                   </Caption>
                 }
-                odds={priceLabel(row.price)}
+                odds={declared ? priceLabel(row.price) : undefined}
                 or={row.mark}
                 weight={row.weight_lb === null ? "" : formatWeight(row.weight_lb)}
                 draw={row.draw}
