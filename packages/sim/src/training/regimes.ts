@@ -20,6 +20,12 @@ import type {
 } from "../schema";
 import { isWinter } from "../season/turf";
 import { dayNumber, daysBetween, isoWeekday, racingAge } from "../time/date";
+import {
+  horsemanshipFactor,
+  managementShift,
+  perceptionScale,
+  yardAssistant,
+} from "./assistant-effects";
 import { injuryOptions, severityWords, treatmentCost } from "./injuries";
 import {
   backInTrainingNote,
@@ -660,7 +666,14 @@ export interface TrainingDay {
 }
 
 /** One day of a regime on one horse. Healing runs here too. */
-export function trainHorse(horse: Horse, regime: Regime, date: IsoDate, rng: Rng): TrainingDay {
+export function trainHorse(
+  horse: Horse,
+  regime: Regime,
+  date: IsoDate,
+  rng: Rng,
+  /** The day's injury risk × this: an assistant's horsemanship heads some off (brief 6.8 part B). */
+  riskMult = 1,
+): TrainingDay {
   const spec = REGIMES[regime.kind];
   const a = horse.true_attributes;
   const s = horse.state;
@@ -690,7 +703,7 @@ export function trainHorse(horse: Horse, regime: Regime, date: IsoDate, rng: Rng
   if (status === "injured" && injuries.length === 0) status = "in_training";
 
   // The roll.
-  const daily = dailyInjuryRisk(horse, regime, date);
+  const daily = dailyInjuryRisk(horse, regime, date) * riskMult;
   let injury: Injury | null = null;
   let trueAttributes = a;
   if (status === "in_training" && daily > 0 && rng.fork("injury").next() < daily) {
@@ -869,10 +882,16 @@ export function isReportDay(horse: Horse, date: IsoDate): boolean {
 }
 
 /** A gallop morning narrows the yard's bands a little; the gallop type decides what it shows. */
-export function learnFromWork(horse: Horse, regime: Regime, rng: Rng): Horse {
+export function learnFromWork(
+  horse: Horse,
+  regime: Regime,
+  rng: Rng,
+  /** The assistant's hand (brief 6.8 part B): the spread × scale, and their blind spot. */
+  opts: { scale?: number; bias?: { speed: number; stamina: number } } = {},
+): Horse {
   const t = horse.true_attributes;
   const p = horse.perceived_attributes;
-  const sd = TRAINING.workObsSd;
+  const sd = TRAINING.workObsSd * (opts.scale ?? 1);
   const next = { ...p };
   const keys: Array<"speed" | "stamina" | "cruising" | "gate" | "acceleration"> =
     regime.kind === "away_day"
@@ -883,7 +902,8 @@ export function learnFromWork(horse: Horse, regime: Regime, rng: Rng): Horse {
           ? ["stamina", "cruising"]
           : ["stamina", "cruising", "speed"];
   for (const key of keys) {
-    next[key] = updateEstimate(p[key], t[key], sd, rng.fork(key), 3, 1, 100);
+    const lean = key === "speed" || key === "stamina" ? (opts.bias?.[key] ?? 0) : 0;
+    next[key] = updateEstimate(p[key], t[key] + lean, sd, rng.fork(key), 3, 1, 100);
   }
   return { ...horse, perceived_attributes: next };
 }
@@ -1053,6 +1073,8 @@ export function applyTraining(
   let worked = 0;
 
   const index = regimeIndex(world, date);
+  // The yard's assistant (or the head lad standing in), for our horses (brief 6.8 part B).
+  const asst = yardAssistant(world);
   const horses = world.horses.map((horse) => {
     if (
       horse.stable_id === null ||
@@ -1064,8 +1086,20 @@ export function applyTraining(
     const ours = horse.stable_id === playerId;
     const regime = regimeFor(horse, world, date, index);
     const hrng = rng.fork(horse.id);
-    const day = trainHorse(horse, regime, date, hrng);
+    const day = trainHorse(horse, regime, date, hrng, ours ? horsemanshipFactor(asst) : 1);
     let next = day.horse;
+    // A delegated horse of ours: the assistant's management in its day (brief 6.8 part B).
+    if (ours && planOf(horse).mode === "assistant" && next.status === "in_training") {
+      const shift = managementShift(asst);
+      next = {
+        ...next,
+        state: {
+          ...next.state,
+          fatigue: Math.max(0, Math.min(100, next.state.fatigue + shift.fatigue)),
+          freshness: Math.max(0, Math.min(100, next.state.freshness + shift.freshness)),
+        },
+      };
+    }
 
     // Gone stale: the head lad says so, once, the morning the line is crossed.
     if (
@@ -1098,7 +1132,12 @@ export function applyTraining(
     }
 
     if (day.worked && isReportDay(horse, date)) {
-      next = learnFromWork(next, regime, hrng.fork("work"));
+      next = learnFromWork(
+        next,
+        regime,
+        hrng.fork("work"),
+        ours && asst ? { scale: perceptionScale(asst), bias: asst.bias } : {},
+      );
       next = { ...next, state: { ...next.state, last_work_report: date } };
       if (ours) {
         messages.push({
@@ -1153,7 +1192,7 @@ export function applyTraining(
     } else if (ours && horse.status === "injured" && next.status === "in_training") {
       const back = backInTrainingNote(world, next, date);
       if (back) messages.push({ ...back, id: `msg_${String(++msgNo).padStart(6, "0")}` });
-    } else if (ours && day.weekly_risk > TRAINING.warnWeeklyRiskAbove) {
+    } else if (ours && day.weekly_risk > TRAINING.warnWeeklyRiskAbove * horsemanshipFactor(asst)) {
       const last = horse.state.last_vet_warning;
       if (!last || daysBetween(last, date) >= TRAINING.reportEveryDays) {
         next = { ...next, state: { ...next.state, last_vet_warning: date } };

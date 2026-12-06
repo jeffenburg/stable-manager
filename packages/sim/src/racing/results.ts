@@ -14,6 +14,7 @@ import type {
 } from "../schema";
 import { logCell } from "../schema";
 import { sortById } from "../schema/ordering";
+import { perceptionScale, yardAssistant } from "../training/assistant-effects";
 import { relationshipAfterRace } from "./booking";
 import { debriefFor, ownerLine, quirkText } from "./debrief";
 import { rideFacts, simulateRace } from "./engine";
@@ -138,6 +139,8 @@ export function runRace(
   const log = simulateRace(setup, `${world.seed}/run`);
   // What each ride did beyond the log: the orders ridden, the quirks that showed (DESIGN.md §7).
   const facts = rideFacts(setup, `${world.seed}/run`);
+  // The yard's assistant: what we learn from our runs (brief 6.8 part B).
+  const asst = yardAssistant(world);
   // The market at the off: the starting price each runner is returned at.
   const spByHorse = new Map(
     marketFor(
@@ -197,7 +200,10 @@ export function runRace(
         distance_f: race.distance_f,
         going: setup.going,
         surface,
-        obsScale: 1 - RESULT.greenLearning * educated,
+        obsScale:
+          (1 - RESULT.greenLearning * educated) *
+          (runner && entry.stable_id === world.player_stable_id ? perceptionScale(asst) : 1),
+        ...(entry.stable_id === world.player_stable_id && asst ? { bias: asst.bias } : {}),
       },
       rng.fork(horse.id),
     );

@@ -6,6 +6,7 @@ import { createRng, type Rng } from "../rng";
 import type { Horse, IsoDate, Message, Race, Run, World } from "../schema";
 import { addDays } from "../time/date";
 import * as W from "./aftermath-words";
+import { ASSISTANT, yardAssistant } from "./assistant-effects";
 import { recoveryPerDay } from "./regimes";
 import { setTarget } from "./target";
 
@@ -72,6 +73,7 @@ export function suggestTarget(
     .sort((a, b) => a - b);
   const contexts = new Map<IsoDate, ReturnType<typeof eligibilityContext>>();
   const mark = perceivedMark(horse);
+  const asst = yardAssistant(world);
   let best: { s: Suggestion; score: number } | null = null;
   for (const race of world.races) {
     if (race.status !== "scheduled" && race.status !== "entries_open") continue;
@@ -106,8 +108,21 @@ export function suggestTarget(
         : 1 +
           Math.min(FIT.standardWindowLb, Math.max(0, mark - (standard - FIT.standardWindowLb))) /
             10;
+    // The assistant's judgement (brief 6.8 part B): a poorer one reads the fit with more noise.
+    const advice =
+      horse.stable_id === world.player_stable_id && asst
+        ? 1 +
+          ASSISTANT.adviceNoise *
+            ((100 - asst.judgement) / 100) *
+            createRng(`${world.seed}/advice:${horse.id}:${race.id}`).normal(0, 1)
+        : 1;
     const score =
-      fit.trip ** 3 * fit.going * fit.surface * closeness * Math.log10(10 + race.prize_fund);
+      fit.trip ** 3 *
+      fit.going *
+      fit.surface *
+      closeness *
+      Math.log10(10 + race.prize_fund) *
+      advice;
     if (!best || score > best.score + 1e-9) {
       best = {
         score,

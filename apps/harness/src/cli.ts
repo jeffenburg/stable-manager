@@ -11,6 +11,7 @@ import {
   type World,
 } from "@stable/sim";
 import { formatAgeing, runAgeing } from "./ageing";
+import { formatAssistant, runAssistant } from "./assistant";
 import { dbRoundtrip } from "./db-roundtrip";
 import { formatEcon, runEcon } from "./econ";
 import { loadEnv, requireEnv } from "./env";
@@ -45,6 +46,7 @@ Commands:
   tick            Run the day tick for N days: entries close, fields form, runners declared, races run
   handicap        Tick a world through N seasons: do official ratings track true ability without inflating? (exit 2 if not)
   jockeys         The ride's worth by tier: lb against a journeyman, errors per ride, the elite rider's win share (--races fields, default 2000; exit 2 outside the brief's table)
+  assistant       One career with an assistant of 30, 50 and 80: winners, injuries, the yard's error, fitness (--days, default 150)
   quirks          Each quirk under the right orders and the wrong (--races fields, default 600; exit 2 if a right order is worth under 1 lb)
   ageing          Development alone over N years (--seasons, default 6): ability and soundness by age, the 1 January step, each curve's peak
   db:roundtrip    Write a world to Postgres, read it back, compare, delete
@@ -139,6 +141,8 @@ async function main(argv: string[]): Promise<number> {
       return jockeys(values);
     case "quirks":
       return quirks(values);
+    case "assistant":
+      return assistant(values);
     case "db:roundtrip":
       return roundtrip(values);
     default:
@@ -167,6 +171,16 @@ function quirks(values: Values): number {
   const report = runQuirks(seed, fields);
   process.stdout.write(formatQuirks(report, fields));
   return report.ok ? 0 : 2;
+}
+
+/** The assistant's worth (DESIGN.md §9 "The assistant trainer"): one career, assistants of 30, 50 and 80. */
+function assistant(values: Values): number {
+  const seed = values.seed ?? "42";
+  const days = values.days !== undefined ? parseCount(values.days, "--days") : 150;
+  process.stdout.write(`assistant: seed "${seed}", ${days} days
+`);
+  process.stdout.write(formatAssistant(runAssistant(seed, days), days));
+  return 0;
 }
 
 /** The ageing check (DESIGN.md §5 "Ageing"): development alone over N years, one population ageing. */

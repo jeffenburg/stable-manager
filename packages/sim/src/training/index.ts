@@ -9,6 +9,14 @@ export {
   suggestTarget,
 } from "./aftermath";
 export {
+  ASSISTANT,
+  horsemanshipFactor,
+  managementShift,
+  perceptionScale,
+  type YardAssistant,
+  yardAssistant,
+} from "./assistant-effects";
+export {
   curveAt,
   DEVELOPMENT,
   type DevelopmentEvent,

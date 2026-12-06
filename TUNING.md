@@ -764,3 +764,16 @@ the small settling mistake): keen −0.17, slow to stride −0.45, dominates +8.
 `rideLbPer50` 3.4 → 3.0 and `rideLbCurve` 1.3 → 1.4 bring it to elite +3.53, good +1.99, journeyman 0, poor −2.34,
 claimer +4.18 net; an equal horse wins 17.7% with an elite rider, 10.2% with a journeyman. PASS, with good (1.99) and
 the poor rider's errors (24.6%) near the table's edges.
+
+## 2026-12-05 — what the assistant does (brief 6.8 part B §7)
+New constants (`ASSISTANT` in training/assistant-effects.ts): the yard's read spread × (1.25 − 0.5 × judgement/100); the
+advice noise 0.3 × (100 − judgement)/100 on a race's score, 1.2 stars on the booking sheet's order; a delegated horse's
+day: fatigue − 0.6 × (management − 50)/50, freshness + 0.3 × the same; injury risk and the vet's warning threshold ×
+(1 − 0.3 × (horsemanship − 50)/50), between 0.6 and 1.3; each assistant's blind spot on speed and stamina drawn at
+generation (normal, sd 3 points). Without an assistant trainer the head lad stands in at judgement 35 or below and
+management 40. `pnpm harness assistant` (seed 42, one career with twelve horses of its own, 150 days, the sensible
+policy choosing races and the assistant the training): assistants of 30 / 50 / 80 gave winners 26 / 23 / 25 from about
+180 runs, injuries 4 / 3 / 3, the yard's error on speed 2.20 / 1.84 / 1.65 points, fitness 81.1 / 81.9 / 82.3,
+freshness 48.4 / 53.0 / 64.1. The horses' condition and the yard's knowledge move in order; winners are within the
+noise of 150 days and a dozen horses (the brief's "about one decent horse over a season" is not separable here). First
+run without the policy's hand-set regimes taken off showed nothing, the management never applying.

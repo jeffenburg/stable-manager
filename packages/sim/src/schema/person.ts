@@ -173,6 +173,12 @@ export const StaffAttributesSchema = z.discriminatedUnion("staff_role", [
     staff_role: z.literal("assistant_trainer"),
     judgement: AttributeSchema,
     management: AttributeSchema,
+    /** Catching trouble early: warnings sooner, a few injuries headed off (brief 6.8 part B). */
+    horsemanship: AttributeSchema.default(50),
+    /** The style of their messages. */
+    voice: AttributeSchema.default(50),
+    /** Their blind spot: points they over- (or under-) rate speed and stamina by, found by experience. */
+    bias: z.strictObject({ speed: z.number(), stamina: z.number() }).optional(),
   }),
   z.strictObject({
     staff_role: z.literal("head_lad"),

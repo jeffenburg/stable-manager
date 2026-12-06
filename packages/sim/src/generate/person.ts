@@ -265,8 +265,22 @@ export function generatePerson(rng: Rng, role: Role, ctx: PersonGenContext): Per
 function staffAttributes(rng: Rng, staff_role: StaffRole): StaffAttributes {
   const a = () => normalClamped(rng, 50, 15, 1, 100);
   switch (staff_role) {
-    case "assistant_trainer":
-      return { staff_role, judgement: a(), management: a() };
+    case "assistant_trainer": {
+      const judgement = a();
+      const management = a();
+      // Drawn after the first two, so their draws stay as they were.
+      return {
+        staff_role,
+        judgement,
+        management,
+        horsemanship: a(),
+        voice: a(),
+        bias: {
+          speed: Math.round(rng.normal(0, 3) * 10) / 10,
+          stamina: Math.round(rng.normal(0, 3) * 10) / 10,
+        },
+      };
+    }
     case "head_lad":
       return { staff_role, horsemanship: a(), attention: a() };
     case "work_rider":

@@ -40,6 +40,8 @@ export interface RaceObservation {
    * horses educates a debutant and the yard learns more from the run (DESIGN.md §8; 5 Dec 2026).
    */
   obsScale?: number;
+  /** The assistant's blind spot on speed and stamina, in points (brief 6.8 part B). */
+  bias?: { speed: number; stamina: number };
 }
 
 export interface PerceptionChange {
@@ -85,9 +87,10 @@ export function learnFromRace(horse: Horse, obs: RaceObservation, rng: Rng): Lea
     floor: number = LEARN.floorSd,
   ) => {
     const before = p[key];
+    const lean = key === "speed" || key === "stamina" ? (obs.bias?.[key] ?? 0) : 0;
     const after = updateEstimate(
       before,
-      t[key],
+      t[key] + lean,
       obsSd * (obs.obsScale ?? 1),
       rng.fork(key),
       floor,

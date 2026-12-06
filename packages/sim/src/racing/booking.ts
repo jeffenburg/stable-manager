@@ -1,5 +1,6 @@
 import { createRng } from "../rng";
 import type { Entry, Horse, IsoDate, Jockey, Message, Race, World } from "../schema";
+import { ASSISTANT, yardAssistant } from "../training/assistant-effects";
 import { activeJockeys, jockeyStars, overallStars, unavailableOn } from "./jockeys";
 import { nextMessageId } from "./messages";
 import { passedOver, ridingForOwnYard } from "./retainers";
@@ -177,6 +178,7 @@ export function riderOptions(world: World, entryId: string): RiderOption[] {
   const trackName =
     world.tracks.find((t) => t.id === race.track_id)?.name.replace(/ \(.*\)$/, "") ?? "";
   const she = horse.sex === "filly" || horse.sex === "mare";
+  const asst = yardAssistant(world);
   const options = activeJockeys(world)
     .filter(
       (j) =>
@@ -189,8 +191,19 @@ export function riderOptions(world: World, entryId: string): RiderOption[] {
       const stars = overallStars(jockeyStars(world, j));
       const { chance } = acceptChance(world, entry, j);
       const claimHelps = handicap && j.attributes.claim > 0;
+      // The assistant's judgement in the order (brief 6.8 part B).
+      const noise = asst
+        ? ASSISTANT.riderNoise *
+          ((100 - asst.judgement) / 100) *
+          createRng(`${world.seed}/rider-pick:${entry.id}:${j.id}`).normal(0, 1)
+        : 0;
       const score =
-        stars + 0.6 * st.h[1] + 0.25 * Math.min(4, st.c[1]) + 1.5 * chance + (claimHelps ? 0.4 : 0);
+        stars +
+        0.6 * st.h[1] +
+        0.25 * Math.min(4, st.c[1]) +
+        1.5 * chance +
+        (claimHelps ? 0.4 : 0) +
+        noise;
       const reason =
         st.h[1] >= 2
           ? `Has won on ${she ? "her" : "him"} ${st.h[1] === 2 ? "twice" : `${st.h[1]} times`}.`
