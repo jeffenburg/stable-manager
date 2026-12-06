@@ -20,6 +20,7 @@ import {
   tierStanding,
   trainersTable,
   unavailableOn,
+  visibleApplicants,
   yardMood,
 } from "@stable/sim";
 import { useRouter } from "expo-router";
@@ -33,7 +34,7 @@ import { PlayerHeader } from "../../components/PlayerHeader";
 import { formatMoney, formatShortDate } from "../../lib/format";
 import { jockeyRows } from "../../lib/jockeys";
 import { nextTierWords, standingWords } from "../../lib/review";
-import { yardHand } from "../../lib/staff";
+import { staffRows, yardHand } from "../../lib/staff";
 import { usePlayerStable } from "../../state/selectors";
 import { showToast } from "../../state/toast-store";
 import { useWorldStore } from "../../state/world-store";
@@ -143,6 +144,7 @@ export default function OfficeScreen() {
     () => [...(world?.player?.reviews ?? [])].sort((a, b) => b.year - a.year),
     [world],
   );
+  const staffList = useMemo(() => (world && tab === "staff" ? staffRows(world) : []), [world, tab]);
   const pnl = useMemo(() => (world ? monthToDate(world) : null), [world]);
   const season = useMemo(() => (world ? seasonToDate(world) : null), [world]);
   const statements = useMemo(() => (world ? statementsOf(world) : []), [world]);
@@ -432,13 +434,58 @@ export default function OfficeScreen() {
             </Pane>
           </Pressable>
 
-          <SectionHeader title="The yard" />
+          <SectionHeader
+            title="Assistant trainer"
+            right={
+              world.player?.vacancy ? (
+                <Caption color={colors.accent}>
+                  advertised · closes {formatShortDate(world.player.vacancy.closes_on)}
+                </Caption>
+              ) : undefined
+            }
+          />
           <Pane>
             <ListRow
-              title="Staff"
-              subtitle={`Mood ${MOOD_WORDS[mood.mood]} (${mood.morale}) · hiring and contracts come with the next phase`}
+              title={
+                world.player?.vacancy
+                  ? "The vacancy"
+                  : hand?.standingIn
+                    ? "Hire an assistant"
+                    : "Look for a new assistant"
+              }
+              subtitle={
+                world.player?.vacancy
+                  ? `${visibleApplicants(world).length} applied so far · advertised at ${formatMoney(world.player.vacancy.wage)} a month`
+                  : hand?.standingIn
+                    ? "Advertise the job; applicants write in over the week"
+                    : "Advertise; hiring someone new lets the current one go on a month's notice"
+              }
+              chevron
+              onPress={() => router.push("/staff/vacancy")}
+              last
             />
-            <ListRow title="Owners" subtitle="Who sends you horses, and how they feel" last />
+          </Pane>
+
+          <SectionHeader
+            title="The yard"
+            right={
+              <Caption>
+                mood {MOOD_WORDS[mood.mood]} ({mood.morale})
+              </Caption>
+            }
+          />
+          <Pane>
+            {staffList.map((r, i) => (
+              <ListRow
+                key={r.id}
+                title={r.name}
+                subtitle={r.subtitle}
+                right={<Caption>{r.morale}</Caption>}
+                chevron
+                onPress={() => router.push({ pathname: "/staff/[id]", params: { id: r.id } })}
+                last={i === staffList.length - 1}
+              />
+            ))}
           </Pane>
         </>
       ) : null}

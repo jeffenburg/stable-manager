@@ -14,6 +14,8 @@ export const colors = {
   faint: "#8d857b",
   accent: "#f08a24",
   accentBright: "#ffa54a",
+  /** The accent ghosted: the far end of a band of stars (5 Dec 2026). */
+  accentGhost: "rgba(240,138,36,0.38)",
   /** Text on the accent gradient. */
   onAccent: "#12100e",
   good: "#4fc98a",

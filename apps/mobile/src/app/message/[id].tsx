@@ -1,9 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import {
   CATALOGUE_ACTION,
+  CV_ACTION,
   counterOf,
   currentInjury,
   type Injury,
+  MATCH_ACTION,
+  RENEW_ACTION,
   RETIRE_ACTION,
   REVIEW_ACTION,
   treatmentCost,
@@ -41,6 +44,8 @@ export default function MessageScreen() {
   const acceptAim = useWorldStore((s) => s.acceptAim);
   const answerRetirement = useWorldStore((s) => s.answerRetirement);
   const acceptCounter = useWorldStore((s) => s.acceptCounter);
+  const answerPoach = useWorldStore((s) => s.answerPoach);
+  const answerRenewal = useWorldStore((s) => s.answerRenewal);
   const message = useMemo(() => world?.messages.find((m) => m.id === id) ?? null, [world, id]);
   // The race a message names: its result once run, its card before (4 Dec 2026, when every race button opened a result).
   const race = useMemo(
@@ -154,6 +159,57 @@ export default function MessageScreen() {
                     ],
                   )
                 }
+              />
+            </>
+          ) : null}
+          {message.actions.includes(CV_ACTION) && message.from_person ? (
+            <Button
+              label="View CV"
+              flex
+              onPress={() =>
+                router.push({ pathname: "/staff/[id]", params: { id: message.from_person ?? "" } })
+              }
+            />
+          ) : null}
+          {message.actions.includes(MATCH_ACTION) ? (
+            <>
+              <Button
+                label="Let go"
+                variant="secondary"
+                flex
+                onPress={() => {
+                  answerPoach("let_go");
+                  showToast("Let go");
+                }}
+              />
+              <Button
+                label="Match"
+                flex
+                onPress={() => {
+                  answerPoach("match");
+                  showToast("Matched");
+                }}
+              />
+            </>
+          ) : null}
+          {message.actions.includes(RENEW_ACTION) ? (
+            <>
+              <Button
+                label="Let go"
+                variant="secondary"
+                flex
+                onPress={() => {
+                  answerRenewal("let_go");
+                  showToast("Not renewing");
+                }}
+              />
+              <Button
+                label="Renew"
+                flex
+                onPress={() => {
+                  answerRenewal("renew");
+                  showToast("Renewed");
+                }}
               />
             </>
           ) : null}

@@ -9,6 +9,7 @@ import {
   cropOf,
   type DayEvent,
   dayOne,
+  emptyFlow,
   type FirstOwnerOption,
   finishSales,
   type GallopPace,
@@ -17,6 +18,7 @@ import {
   type InjuryDecision,
   type InstructionPatch,
   isGameOver,
+  type JobAnswer,
   type LotResult,
   lotInRing,
   lotsInRing,
@@ -40,19 +42,29 @@ import {
   acceptAim as simAcceptAim,
   acceptCounter as simAcceptCounter,
   acceptRetainerCounter as simAcceptRetainerCounter,
+  acceptStaffCounter as simAcceptStaffCounter,
+  answerPoach as simAnswerPoach,
+  answerRenewal as simAnswerRenewal,
   answerRetirement as simAnswerRetirement,
+  approachAssistant as simApproachAssistant,
   askJockey as simAskJockey,
+  askQuestion as simAskQuestion,
   bidInRing as simBidInRing,
   buyHorse as simBuyHorse,
+  closeVacancy as simCloseVacancy,
   decideInjury as simDecideInjury,
   enterHorse as simEnterHorse,
+  fireAssistant as simFireAssistant,
   follow as simFollow,
   inspectLot as simInspectLot,
   listForSale as simListForSale,
   makeOffer as simMakeOffer,
   markAllRead as simMarkAllRead,
   nameHorse as simNameHorse,
+  offerJob as simOfferJob,
   offerRetainer as simOfferRetainer,
+  openVacancy as simOpenVacancy,
+  rejectStaffCounter as simRejectStaffCounter,
   releaseRetainer as simReleaseRetainer,
   retireHorse as simRetireHorse,
   setFee as simSetFee,
@@ -257,6 +269,17 @@ export interface WorldState {
   releaseRetainer: (jockeyId: string) => void;
   /** Follow a jockey, or stop (DESIGN.md §9). */
   toggleFollowJockey: (jockeyId: string) => void;
+  /** Staff (DESIGN.md §9 "The staff page, hiring…"; brief 6.8 part B). */
+  openVacancy: (wage: number) => void;
+  closeVacancy: () => void;
+  askQuestion: (personId: string, key: string) => void;
+  offerJob: (personId: string, wage: number, years: number) => JobAnswer | null;
+  acceptStaffCounter: (personId: string) => void;
+  rejectStaffCounter: (personId: string) => void;
+  approachAssistant: (personId: string) => void;
+  fireAssistant: () => void;
+  answerPoach: (answer: "match" | "let_go") => void;
+  answerRenewal: (answer: "renew" | "let_go") => void;
   /** List one of ours for sale with a reserve, or take it down (DESIGN.md §12 "Selling one of ours"). */
   listForSale: (horseId: string, reserve: number) => { ok: true } | { ok: false; reason: string };
   withdrawListing: (horseId: string) => void;
@@ -941,6 +964,59 @@ export const useWorldStore = create<WorldState>((set, get) => {
     acceptRetainerCounter: (jockeyId, call) => {
       const { world } = get();
       if (world) commit(simAcceptRetainerCounter(world, jockeyId, call));
+    },
+
+    openVacancy: (wage) => {
+      const { world } = get();
+      if (world) commit(simOpenVacancy(world, wage));
+    },
+
+    closeVacancy: () => {
+      const { world } = get();
+      if (world) commit(simCloseVacancy(world));
+    },
+
+    askQuestion: (personId, key) => {
+      const { world } = get();
+      if (world) commit(simAskQuestion(world, personId, key));
+    },
+
+    offerJob: (personId, wage, years) => {
+      const { world } = get();
+      if (!world) return null;
+      const r = simOfferJob(world, personId, wage, years, emptyFlow());
+      commit(r.world);
+      return r.answer;
+    },
+
+    acceptStaffCounter: (personId) => {
+      const { world } = get();
+      if (world) commit(simAcceptStaffCounter(world, personId, emptyFlow()));
+    },
+
+    rejectStaffCounter: (personId) => {
+      const { world } = get();
+      if (world) commit(simRejectStaffCounter(world, personId));
+    },
+
+    approachAssistant: (personId) => {
+      const { world } = get();
+      if (world) commit(simApproachAssistant(world, personId));
+    },
+
+    fireAssistant: () => {
+      const { world } = get();
+      if (world) commit(simFireAssistant(world, emptyFlow()));
+    },
+
+    answerPoach: (answer) => {
+      const { world } = get();
+      if (world) commit(simAnswerPoach(world, answer));
+    },
+
+    answerRenewal: (answer) => {
+      const { world } = get();
+      if (world) commit(simAnswerRenewal(world, answer));
     },
 
     toggleFollowJockey: (jockeyId) => {
