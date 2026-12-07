@@ -13,6 +13,7 @@ import {
   formFigures,
   lastRunWords,
   nextSort,
+  OWN_KEEP_PER_DAY,
   sortYard,
   YARD_VIEWS,
   type YardContext,
@@ -26,6 +27,7 @@ const ctx: YardContext = {
   world,
   ownerName: (h) => h.owner_id,
   feePerDay: 58,
+  trainerPerson: player.trainer_person,
   earnings: new Map(),
   regimes: regimeIndex(world, world.current_date),
 };
@@ -68,6 +70,22 @@ describe("yard views", () => {
       perceived_attributes: { ...horses[0]?.perceived_attributes, speed: { mean: 70, sd: 14 } },
     } as (typeof horses)[number];
     expect(COLUMNS.attributes[0]?.cell(wide, ctx).text).toBe("?");
+  });
+
+  it("shows the player's own horse as theirs on the owners view: You, its keep, Yours", () => {
+    const base = horses[0];
+    if (!base) throw new Error("no horse");
+    const own = { ...base, owner_id: player.trainer_person, status: "in_training" } as Horse;
+    const cell = (key: string, h: Horse) =>
+      COLUMNS.owners.find((c) => c.key === key)?.cell(h, ctx).text;
+    expect(cell("owner", own)).toBe("You");
+    expect(cell("fee", own)).toBe(`−£${Math.round(OWN_KEEP_PER_DAY)}`);
+    expect(cell("mood", own)).toBe("Yours");
+    expect(cell("mood", { ...own, status: "for_sale" } as Horse)).toBe("For sale");
+    // An owner's horse is unchanged: the fee in, the owner's mood.
+    const theirs = { ...base, owner_id: "someone_else" } as Horse;
+    expect(cell("fee", theirs)).toBe("£58");
+    expect(["Happy", "Fine", "Unhappy"]).toContain(cell("mood", theirs));
   });
 
   it("writes last-run words and form figures once a horse has run", () => {

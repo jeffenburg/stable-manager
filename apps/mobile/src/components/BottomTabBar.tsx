@@ -48,44 +48,36 @@ const ICONS: Record<
  * gold. `on` lights the active tile's face and fades to `deep` at its foot; `lip` is the
  * edge under it that makes it a button; `dim` colours a resting tile's icon and label.
  */
-export const TAB_COLOURS: Record<
-  string,
-  { on: string; deep: string; lip: string; dim: string; glow: readonly [string, string] }
-> = {
+export const TAB_COLOURS: Record<string, { on: string; deep: string; lip: string; dim: string }> = {
   index: {
     on: "#ffb24f",
     deep: "#d9791c",
     lip: "#7a420c",
     dim: "#a0783f",
-    glow: ["rgba(255,178,79,0.32)", "rgba(240,138,36,0.08)"],
   },
   yard: {
     on: "#7ddc98",
     deep: "#2f9a57",
     lip: "#175330",
     dim: "#4f9465",
-    glow: ["rgba(111,208,140,0.30)", "rgba(40,120,70,0.08)"],
   },
   racing: {
     on: "#ff7a6e",
     deep: "#cf3a3a",
     lip: "#6e1a1d",
     dim: "#a85656",
-    glow: ["rgba(255,107,107,0.30)", "rgba(180,50,50,0.08)"],
   },
   news: {
     on: "#f7ead0",
     deep: "#bfa978",
     lip: "#5e5136",
     dim: "#9c9279",
-    glow: ["rgba(243,228,194,0.28)", "rgba(200,180,140,0.06)"],
   },
   office: {
     on: "#f6dc72",
     deep: "#c49a22",
     lip: "#634d0f",
     dim: "#a08c45",
-    glow: ["rgba(240,211,106,0.32)", "rgba(200,160,40,0.08)"],
   },
 };
 
@@ -158,12 +150,6 @@ function TabTile({
       style={styles.tab}
     >
       <Animated.View style={tileStyle}>
-        {focused ? (
-          <View
-            pointerEvents="none"
-            style={[styles.halo, { backgroundColor: palette?.glow[0] ?? "transparent" }]}
-          />
-        ) : null}
         <Animated.View
           style={[
             styles.lip,
@@ -271,14 +257,6 @@ const styles = StyleSheet.create({
     backgroundColor: lines.header,
   },
   tab: { flex: 1, alignItems: "center", gap: 5, minHeight: 60 },
-  halo: {
-    position: "absolute",
-    left: -8,
-    right: -8,
-    top: -6,
-    bottom: -8,
-    borderRadius: 22,
-  },
   lip: { borderRadius: 14, paddingBottom: LIP },
   face: {
     width: TILE_W,

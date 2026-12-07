@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { earningsByHorse, regimeIndex } from "@stable/sim";
+import { earningsByHorse, gallopLots, regimeIndex } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -44,6 +44,7 @@ export default function YardScreen() {
             world,
             ownerName: (h) => ownerName(world, h),
             feePerDay: stable.fee_per_day,
+            trainerPerson: stable.trainer_person,
             earnings: earningsByHorse(world),
             regimes: regimeIndex(world, world.current_date),
           }
@@ -54,11 +55,15 @@ export default function YardScreen() {
     () => (ctx ? sortYard(horses, view, sorts[view], ctx) : []),
     [horses, view, sorts, ctx],
   );
+  const toWatch = useMemo(
+    () => (world ? gallopLots(world).some((lot) => !lot.watched) : false),
+    [world],
+  );
 
   if (!world || !stable || !ctx) return null;
 
   return (
-    <Screen header={<PlayerHeader />} topInset={false}>
+    <Screen header={<PlayerHeader />} topInset={false} background="stables">
       <View style={styles.titleRow}>
         <DisplayText
           size={type.screenTitle}
@@ -69,13 +74,6 @@ export default function YardScreen() {
         >
           Yard
         </DisplayText>
-        <Button
-          label="Gallops"
-          variant="secondary"
-          height={36}
-          icon={<Ionicons name="eye-outline" size={17} color={colors.text} />}
-          onPress={() => router.push("/gallops")}
-        />
         <View style={styles.boxes}>
           <NumberText value={horses.length} size={type.headline} style={shadow.text} />
           <DisplayText size={type.sectionTab} color={colors.label} style={shadow.text}>
@@ -83,6 +81,17 @@ export default function YardScreen() {
           </DisplayText>
         </View>
       </View>
+
+      {/* Only when this morning has a lot not yet watched (6 Dec 2026), above the horses. */}
+      {toWatch ? (
+        <Button
+          label="View gallops"
+          variant="secondary"
+          height={40}
+          icon={<Ionicons name="eye-outline" size={17} color={colors.text} />}
+          onPress={() => router.push("/gallops")}
+        />
+      ) : null}
 
       <TabStrip items={YARD_VIEWS} value={view} onChange={setView} />
 

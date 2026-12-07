@@ -2,9 +2,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
 import { ImageBackground, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SCREEN_BACKGROUNDS, type ScreenBackground } from "./assets";
 import { colors, gradients, space } from "./tokens";
-
-const background = require("../../assets/images/racing-bg.jpg");
 
 interface ScreenProps {
   /** Rendered above the scrolling content, outside the scroll view (the player header). */
@@ -18,6 +17,8 @@ interface ScreenProps {
   bottomInset?: boolean;
   /** "light" is Welcome's wash; everything else uses the standard one. */
   wash?: "standard" | "light";
+  /** The photo under the wash: the racecourse unless the screen names another. */
+  background?: ScreenBackground;
   children?: ReactNode;
 }
 
@@ -33,6 +34,7 @@ export function Screen({
   topInset = true,
   bottomInset = false,
   wash = "standard",
+  background = "course",
   children,
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
@@ -44,7 +46,7 @@ export function Screen({
     </View>
   );
   return (
-    <ImageBackground source={background} resizeMode="cover" style={styles.root}>
+    <ImageBackground source={SCREEN_BACKGROUNDS[background]} resizeMode="cover" style={styles.root}>
       <LinearGradient
         colors={wash === "light" ? gradients.washLight.colors : gradients.wash.colors}
         locations={wash === "light" ? gradients.washLight.locations : gradients.wash.locations}

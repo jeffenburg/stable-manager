@@ -4,6 +4,7 @@ import {
   formFor,
   type Horse,
   impliedMark,
+  MONEY,
   REGIMES,
   type RegimeIndex,
   regimeToday,
@@ -65,7 +66,14 @@ export interface YardContext {
   regimes: RegimeIndex;
   ownerName: (horse: Horse) => string;
   feePerDay: number;
+  /** The player's trainer: a horse with this owner is the player's own. */
+  trainerPerson: string;
 }
+
+/** What one of the yard's own horses costs a day: feed, and the month's vet and farrier spread. */
+export const OWN_KEEP_PER_DAY = MONEY.feedPerHorsePerDay + MONEY.routinePerHorsePerMonth / 30;
+
+const isOwn = (h: Horse, ctx: YardContext) => h.owner_id === ctx.trainerPerson;
 
 export interface SortState {
   key: string;
@@ -350,23 +358,31 @@ export const COLUMNS: Record<YardView, Column[]> = {
       defaultDir: "desc",
     },
   ],
+  // The player's own horses (6 Dec 2026, "most of it makes no sense if it's my horse"): the
+  // owner is You, the day's money is their keep going out rather than a fee coming in, and
+  // the owner's mood is whether the horse is staying or on the market.
   owners: [
     {
       key: "owner",
       label: "Owner",
       width: 78,
       align: "left",
-      cell: (h, ctx) => ({ text: ctx.ownerName(h) }),
-      sortValue: (h, ctx) => ctx.ownerName(h),
+      cell: (h, ctx) =>
+        isOwn(h, ctx) ? { text: "You", tone: "accent" } : { text: ctx.ownerName(h) },
+      // Yours first, ahead of the owners in name order.
+      sortValue: (h, ctx) => (isOwn(h, ctx) ? "" : ctx.ownerName(h)),
       defaultDir: "asc",
     },
     {
       key: "fee",
-      label: "Fee/d",
-      width: 36,
+      label: "£/day",
+      width: 40,
       align: "right",
-      cell: (_h, ctx) => ({ text: `£${Math.round(ctx.feePerDay)}` }),
-      sortValue: (_h, ctx) => ctx.feePerDay,
+      cell: (h, ctx) =>
+        isOwn(h, ctx)
+          ? { text: `−£${Math.round(OWN_KEEP_PER_DAY)}`, tone: "warn" }
+          : { text: `£${Math.round(ctx.feePerDay)}` },
+      sortValue: (h, ctx) => (isOwn(h, ctx) ? -OWN_KEEP_PER_DAY : ctx.feePerDay),
       defaultDir: "desc",
     },
     {
@@ -395,9 +411,19 @@ export const COLUMNS: Record<YardView, Column[]> = {
       label: "Owner",
       width: 56,
       align: "right",
-      cell: (h, ctx) => ({ ...ownerMood(ctx.world, h), pill: true }),
+      cell: (h, ctx) =>
+        isOwn(h, ctx)
+          ? h.status === "for_sale"
+            ? { text: "For sale", tone: "warn", pill: true }
+            : { text: "Yours", tone: "accent", pill: true }
+          : { ...ownerMood(ctx.world, h), pill: true },
+      // Owners by how they feel about the yard; yours after them, the ones for sale last.
       sortValue: (h, ctx) =>
-        ctx.world.people.find((p) => p.id === h.owner_id)?.relationship_to_player ?? 0,
+        isOwn(h, ctx)
+          ? h.status === "for_sale"
+            ? -1000
+            : -999
+          : (ctx.world.people.find((p) => p.id === h.owner_id)?.relationship_to_player ?? 0),
       defaultDir: "desc",
     },
   ],
