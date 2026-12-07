@@ -30,7 +30,16 @@ import {
   ourAssistant,
   vacancyDay,
 } from "./hiring";
-import { ourStaff, STAFF, staffAbout, staffRead } from "./read";
+import { ageOf, ourStaff, STAFF, staffAbout, staffRead } from "./read";
+
+describe("ageOf", () => {
+  it("gives a person's age in whole years, never a fraction", () => {
+    const p = { dob: "1968-06-15" } as Staff;
+    expect(ageOf(p, "2026-04-27")).toBe(57);
+    expect(ageOf(p, "2026-06-16")).toBe(58);
+    expect(Number.isInteger(ageOf(p, "2026-12-06"))).toBe(true);
+  });
+});
 
 const silks = {
   body: "plain",

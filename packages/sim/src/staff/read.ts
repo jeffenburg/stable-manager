@@ -202,8 +202,9 @@ export function ourStaff(world: World): Staff[] {
     );
 }
 
+/** Age in whole years, as a person gives it (6 Dec 2026: the staff page had shown "58.50…"). */
 export function ageOf(p: Staff, date: IsoDate): number {
-  return yearsOld(p.dob, date);
+  return Math.floor(yearsOld(p.dob, date));
 }
 
 function pickFrom(rng: Rng, pool: readonly string[]): string {
