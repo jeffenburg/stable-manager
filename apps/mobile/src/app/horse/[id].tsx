@@ -31,7 +31,7 @@ import { AimRow } from "../../components/racing/AimRow";
 import { RunnerRow } from "../../components/racing/RunnerRow";
 import { Silks } from "../../components/Silks";
 import { formatMoney, formatShortDate } from "../../lib/format";
-import { flatMark, ownerName } from "../../lib/horse";
+import { flatMark, ownerLine } from "../../lib/horse";
 import { markArrow, recentMarkChange } from "../../lib/marks";
 import { usualWords } from "../../lib/orders";
 import { STATUS_LABEL } from "../../lib/perceived";
@@ -221,10 +221,20 @@ export default function HorseScreen() {
           >
             {horse.name}
           </DisplayText>
-          <BodyText size={type.row} color={colors.textSoft} style={[shadow.text, styles.subtitle]}>
-            {age}yo {coatColour(horse.id)} {horse.sex} · {horse.sire_text} × {horse.dam_text} ·{" "}
-            {ownerName(world, horse)}
-            {!ours && trainerStable ? ` · ${trainerStable.name}` : ""}
+          {/* Three lines: what it is, its breeding, whose it is (7 Dec 2026). */}
+          <BodyText
+            size={type.row}
+            weight={700}
+            color={colors.text}
+            style={[shadow.text, styles.subtitle]}
+          >
+            {age}yo {coatColour(horse.id)} {horse.sex}
+          </BodyText>
+          <BodyText size={type.row} color={colors.textSoft} style={shadow.text}>
+            {horse.sire_text} × {horse.dam_text}
+          </BodyText>
+          <BodyText size={type.row} color={colors.textSoft} style={shadow.text}>
+            {ownerLine(world, horse)}
           </BodyText>
           {horse.retirement ? (
             <Caption color={colors.textSoft} style={shadow.text}>

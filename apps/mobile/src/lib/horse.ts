@@ -42,6 +42,19 @@ export function ownerName(world: World, horse: Horse): string {
   return owner ? `${owner.first_name.charAt(0)}. ${owner.last_name}` : "—";
 }
 
+/**
+ * The profile's owner line (7 Dec 2026): "Owned by you" for a horse the player owns, else
+ * "Owned by J. Smith", and for another yard's horse who trains it.
+ */
+export function ownerLine(world: World, horse: Horse): string {
+  const player = world.stables.find((s) => s.id === world.player_stable_id);
+  const mine = player !== undefined && horse.owner_id === player.trainer_person;
+  const owner = mine ? "Owned by you" : `Owned by ${ownerName(world, horse)}`;
+  if (horse.stable_id === world.player_stable_id || !horse.stable_id) return owner;
+  const trainer = world.stables.find((s) => s.id === horse.stable_id);
+  return trainer ? `${owner} · trained by ${trainer.name}` : owner;
+}
+
 export type NextRun =
   | { kind: "injured"; text: string }
   | { kind: "ran"; text: string; daysAgo: number }
