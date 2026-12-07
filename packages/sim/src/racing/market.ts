@@ -79,7 +79,7 @@ export function isMarketDay(date: IsoDate): boolean {
 }
 
 /** Each stable's trainer personality. */
-function personalities(world: World): Map<string, TrainerPersonality> {
+export function personalities(world: World): Map<string, TrainerPersonality> {
   const trainers = new Map(
     world.people.flatMap((p) => (p.role === "trainer" ? [[p.id, p.attributes.personality]] : [])),
   );
@@ -370,43 +370,147 @@ export function claimAfterRace(
     if (h.stable_id && h.status !== "retired")
       boxesUsed.set(h.stable_id, (boxesUsed.get(h.stable_id) ?? 0) + 1);
   }
+  // The player's own claims, lodged before the off (DESIGN.md §12 "Claimers and sellers").
+  const ourClaims = new Set(
+    (world.player?.race_orders ?? [])
+      .filter((o) => o.race_id === race.id && o.kind === "claim")
+      .map((o) => o.horse_id),
+  );
+  const money = `£${price.toLocaleString("en-GB")}`;
+  const tell = (horseId: string, subject: string, body: string) => {
+    if (playerId === null) return;
+    messages.push({
+      id: `msg_${String(++msgNo).padStart(6, "0")}`,
+      stable_id: playerId,
+      date,
+      kind: "market",
+      from_person: null,
+      subject,
+      body,
+      race_id: race.id,
+      horse_id: horseId,
+      actions: [],
+      read_at: null,
+    });
+  };
   for (const horseId of log.runners) {
     const horse = w.horses.find((h) => h.id === horseId);
     if (!horse || horse.stable_id === null) continue;
-    if (horse.value < price * MARKET.claimValueFactor) continue;
-    const hrng = rng.fork(horseId);
-    // Interested yards in id order, so the result is the same every time.
-    for (const stable of w.stables) {
-      if (stable.id === horse.stable_id || stable.id === playerId) continue;
-      if ((boxesUsed.get(stable.id) ?? 0) >= stable.box_count) continue;
-      if (stable.balance < price * MARKET.claimBalanceFactor) continue;
-      const kind = kinds.get(stable.id) ?? "balanced";
-      if (hrng.next() >= MARKET.claimChance[kind]) continue;
-      const from = horse.stable_id;
-      w = transfer(w, horse, stable, price, date, flow, `${horse.name}: claimed`);
-      boxesUsed.set(stable.id, (boxesUsed.get(stable.id) ?? 0) + 1);
-      boxesUsed.set(from, Math.max(0, (boxesUsed.get(from) ?? 1) - 1));
-      claimed++;
-      if (playerId !== null && from === playerId) {
-        const buyer = stables.get(stable.id);
-        messages.push({
-          id: `msg_${String(++msgNo).padStart(6, "0")}`,
-          stable_id: playerId,
-          date,
-          kind: "market",
-          from_person: null,
-          subject: `${horse.name} claimed for £${price.toLocaleString("en-GB")}`,
-          body: `${horse.name} was claimed out of the race by ${buyer?.name ?? "another yard"} for £${price.toLocaleString("en-GB")}. The money is in the account; the box is empty.`,
-          race_id: race.id,
-          horse_id: horse.id,
-          actions: [],
-          read_at: null,
-        });
+    const weClaim = ourClaims.has(horseId) && horse.stable_id !== playerId;
+    // The AI's claimant: the first interested yard in id order, drawn exactly as before the
+    // player could claim, so a race the player leaves alone comes out the same.
+    let rival: Stable | null = null;
+    if (horse.value >= price * MARKET.claimValueFactor) {
+      const hrng = rng.fork(horseId);
+      for (const stable of w.stables) {
+        if (stable.id === horse.stable_id || stable.id === playerId) continue;
+        if ((boxesUsed.get(stable.id) ?? 0) >= stable.box_count) continue;
+        if (stable.balance < price * MARKET.claimBalanceFactor) continue;
+        const kind = kinds.get(stable.id) ?? "balanced";
+        if (hrng.next() >= MARKET.claimChance[kind]) continue;
+        rival = stable;
+        break;
       }
-      break;
+    }
+    if (weClaim) {
+      // Two claims for one horse go to a draw, as on the racecourse.
+      const ourDraw = rival === null || rng.fork(`draw:${horseId}`).next() < 0.5;
+      if (ourDraw) {
+        const bought = buyForPlayer(w, horse, price, date, flow, `${horse.name}: claimed`);
+        if (bought.ok) {
+          w = bought.world;
+          boxesUsed.set(horse.stable_id, Math.max(0, (boxesUsed.get(horse.stable_id) ?? 1) - 1));
+          claimed++;
+          tell(
+            horse.id,
+            `You claimed ${horse.name} for ${money}`,
+            `${horse.name} is ours: claimed out of the race for ${money}${rival ? ", winning the draw against another claim" : ""}. Owned outright and in the assistant's hands from tomorrow.`,
+          );
+          continue;
+        }
+        tell(
+          horse.id,
+          `Your claim for ${horse.name} was void`,
+          `The claim for ${horse.name} at ${money} could not stand: ${bought.reason}.${rival ? "" : " Nobody else claimed it."}`,
+        );
+        if (!rival) continue;
+      } else {
+        tell(
+          horse.id,
+          `${horse.name}: lost the draw`,
+          `Another yard claimed ${horse.name} too and won the draw. ${rival?.name ?? "They"} have it for ${money}.`,
+        );
+      }
+    }
+    if (!rival) continue;
+    const from = horse.stable_id;
+    w = clearEntries(w, horse.id);
+    w = transfer(w, horse, rival, price, date, flow, `${horse.name}: claimed`);
+    boxesUsed.set(rival.id, (boxesUsed.get(rival.id) ?? 0) + 1);
+    boxesUsed.set(from, Math.max(0, (boxesUsed.get(from) ?? 1) - 1));
+    claimed++;
+    if (from === playerId) {
+      const buyer = stables.get(rival.id);
+      tell(
+        horse.id,
+        `${horse.name} claimed for ${money}`,
+        `${horse.name} was claimed out of the race by ${buyer?.name ?? "another yard"} for ${money}. The money is in the account; the box is empty.`,
+      );
     }
   }
   return { world: w, claimed, messages };
+}
+
+/**
+ * A horse changing hands after a race leaves its other entries: marked withdrawn with no
+ * penalty (the horse is no longer the yard's to run), so nothing it was entered for waits on it.
+ */
+export function clearEntries(world: World, horseId: string): World {
+  const done = new Set(
+    world.races.filter((r) => r.status === "run" || r.status === "abandoned").map((r) => r.id),
+  );
+  return {
+    ...world,
+    entries: world.entries.map((e) =>
+      e.horse_id === horseId && e.withdrawn_reason === null && !done.has(e.race_id)
+        ? { ...e, withdrawn_reason: "withdrawn" }
+        : e,
+    ),
+  };
+}
+
+/**
+ * The player buys a horse at a race (a claim, or the seller's auction): a free box and the
+ * bank's leave, then the horse is theirs outright. Its entries go, without the penalty.
+ */
+export function buyForPlayer(
+  world: World,
+  horse: Horse,
+  price: number,
+  date: IsoDate,
+  flow: MoneyFlow,
+  note: string,
+): BuyResult {
+  const playerId = world.player_stable_id;
+  const buyer = world.stables.find((s) => s.id === playerId);
+  if (!buyer) return { ok: false, reason: "no stable" };
+  const inYard = world.horses.filter(
+    (h) => h.stable_id === playerId && h.status !== "retired",
+  ).length;
+  if (inYard >= buyer.box_count) return { ok: false, reason: "no box was free" };
+  if (buyer.balance - price < -buyer.overdraft_limit) {
+    return { ok: false, reason: "the bank would not stand it" };
+  }
+  const w = transfer(clearEntries(world, horse.id), horse, buyer, price, date, flow, note);
+  return {
+    ok: true,
+    world: {
+      ...w,
+      horses: w.horses.map((h) =>
+        h.id === horse.id ? { ...h, state: { ...h.state, plan: undefined } } : h,
+      ),
+    },
+  };
 }
 
 export interface TrainerRow {

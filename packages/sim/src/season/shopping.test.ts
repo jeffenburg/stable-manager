@@ -38,6 +38,7 @@ const world: World = {
     applicants: [],
     poach: null,
     renewal: null,
+    race_orders: [],
     following_jockeys: [],
   },
 };

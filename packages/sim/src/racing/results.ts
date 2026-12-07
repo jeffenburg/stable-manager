@@ -16,6 +16,7 @@ import { logCell } from "../schema";
 import { sortById } from "../schema/ordering";
 import { perceptionScale, yardAssistant } from "../training/assistant-effects";
 import { relationshipAfterRace } from "./booking";
+import { clearOrders, sellerAuction } from "./claims";
 import { debriefFor, ownerLine, quirkText } from "./debrief";
 import { rideFacts, simulateRace } from "./engine";
 import { setupFromEntries } from "./entries";
@@ -413,9 +414,23 @@ export function runRace(
     createRng(`${world.seed}/claim:${race.id}`),
     theFlow,
   );
+  // A selling race: the winner goes under the hammer. Then the player's orders on the race go.
+  // Each step numbers its messages after the ones before it, so they are written in as they go.
+  const auction = sellerAuction(
+    { ...claims.world, messages: [...claims.world.messages, ...claims.messages] },
+    race,
+    log,
+    date,
+    createRng(`${world.seed}/auction:${race.id}`),
+    theFlow,
+  );
+  const settled = clearOrders(
+    { ...auction.world, messages: [...auction.world.messages, ...auction.messages] },
+    race.id,
+  );
   // What the result does to names: the yards' reputation and the horses' value.
   const reputed = ridersAfterRace(
-    relationshipAfterRace(applyResultReputation(claims.world, race, runs), runs),
+    relationshipAfterRace(applyResultReputation(settled, race, runs), runs),
     race,
     runs,
     date,
@@ -423,7 +438,7 @@ export function runRace(
   // The yard's morale moves with the day's weight (DESIGN.md §9, brief 6.3b §6).
   const cheered = applyResultMorale(reputed, ourMoments);
   return {
-    world: { ...cheered, messages: [...cheered.messages, ...claims.messages] },
+    world: cheered,
     log,
     event: {
       type: "race_run",

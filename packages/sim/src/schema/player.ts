@@ -37,6 +37,21 @@ export const OfferSchema = z.strictObject({
 });
 export type Offer = z.infer<typeof OfferSchema>;
 
+/**
+ * An order on a claiming or selling race, lodged before the off and settled when it is run
+ * (DESIGN.md §12 "Claimers and sellers"; 6 Dec 2026): claim a runner at the race's price, bid
+ * up to a limit for the winner of a seller, or let one of ours go if it wins a seller.
+ */
+export const RaceOrderSchema = z.strictObject({
+  race_id: IdSchema,
+  horse_id: IdSchema,
+  kind: z.enum(["claim", "bid", "let_go"]),
+  /** A bid's limit; null for a claim (the race's price) and for letting go. */
+  limit: z.number().positive().nullable(),
+  lodged: IsoDateSchema,
+});
+export type RaceOrder = z.infer<typeof RaceOrderSchema>;
+
 /** What the player is after at a sale (DESIGN.md §11 "Shopping with a brief", part 2). */
 /** The yard's licence tier, from its record against the other yards (DESIGN.md §9; 5 Dec 2026). */
 export const TierSchema = z.enum(["licensed", "established", "leading", "champion"]);
@@ -143,6 +158,8 @@ export const PlayerSchema = z.strictObject({
   /** A bigger yard's approach for our assistant, and a contract up for renewal. */
   poach: PoachSchema.nullable().default(null),
   renewal: RenewalSchema.nullable().default(null),
+  /** Claims and seller bids lodged for races not yet run (6 Dec 2026). Absent in older saves. */
+  race_orders: z.array(RaceOrderSchema).default([]),
 });
 export type Player = z.infer<typeof PlayerSchema>;
 

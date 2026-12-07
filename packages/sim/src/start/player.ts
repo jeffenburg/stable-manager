@@ -56,6 +56,7 @@ export function registerPlayer(world: World, input: PlayerRegistration): World {
     applicants: [],
     poach: null,
     renewal: null,
+    race_orders: [],
     following_jockeys: [],
   };
   return {

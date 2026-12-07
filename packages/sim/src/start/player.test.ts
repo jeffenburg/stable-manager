@@ -49,6 +49,7 @@ describe("registerPlayer", () => {
       applicants: [],
       poach: null,
       renewal: null,
+      race_orders: [],
     });
     const stable = after.stables.find((s) => s.id === after.player_stable_id);
     expect(stable?.name).toBe("Knight Lodge");

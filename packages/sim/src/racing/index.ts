@@ -23,6 +23,19 @@ export {
   standingOf,
 } from "./booking";
 export {
+  type AuctionResult,
+  claimRisk,
+  clearOrders,
+  lodgeOrder,
+  type OrderResult,
+  orderBlocked,
+  orderOn,
+  ordersFor,
+  SELLER,
+  sellerAuction,
+  withdrawOrder,
+} from "./claims";
+export {
   type CommentaryLine,
   commentaryMarks,
   formatLengths,
