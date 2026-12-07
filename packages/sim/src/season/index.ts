@@ -62,6 +62,7 @@ export {
   yearNumbers,
 } from "./review";
 export {
+  addSpringTurf,
   archiveBefore,
   archivedRaceIds,
   archiveIfDue,
@@ -96,4 +97,23 @@ export {
   tierTable,
 } from "./tier";
 export { isWinter, turfStartDate, WINTER } from "./turf";
-export { winterPlans } from "./winter";
+export {
+  backFromTheWinter,
+  PADDOCK_SUBJECT,
+  paddockWeek,
+  TURN_OUT_ACTION,
+  turnOutForWinter,
+  winterPlans,
+} from "./winter";
+export {
+  acceptYearAhead,
+  YEAR_AHEAD,
+  YEAR_AHEAD_ACTION,
+  YEAR_AHEAD_SUBJECT,
+  type YearAheadHorse,
+  type YearAheadMeeting,
+  type YearAheadRace,
+  type YearAheadView,
+  yearAhead,
+  yearAheadView,
+} from "./year-ahead";
