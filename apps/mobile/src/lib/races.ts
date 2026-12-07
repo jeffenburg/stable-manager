@@ -287,6 +287,11 @@ export function conditionsLine(race: Race): string {
     parts.push(`novices (≤${race.conditions.novice_max_wins} wins)`);
   }
   if (race.race_type === "maiden") parts.push("maidens");
+  // Claimers and sellers say what happens after the race (6 Dec 2026).
+  if (race.race_type === "claimer" && race.conditions.claiming_price) {
+    parts.push(`claiming £${race.conditions.claiming_price.toLocaleString("en-GB")}`);
+  }
+  if (race.race_type === "seller") parts.push("winner sold at auction");
   return parts.join(" · ");
 }
 

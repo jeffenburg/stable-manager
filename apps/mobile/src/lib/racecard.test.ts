@@ -5,6 +5,7 @@ import {
   assistantsView,
   DEFAULT_RACECARD_SORT,
   drawVerdict,
+  entriesLine,
   feeToday,
   goingShort,
   goingVerdict,
@@ -73,7 +74,14 @@ describe("racecardRows", () => {
     for (let i = 1; i < rows.length; i++) {
       expect(rows[i]?.mark ?? -1).toBeLessThanOrEqual(rows[i - 1]?.mark ?? -1);
     }
-    expect(raceStatusLine(open, rows)).toMatch(/^1 entered · 1 of ours · entries close /);
+    expect(raceStatusLine(open, rows)).toBe("1 entered · 1 of ours");
+    expect(entriesLine(open, start.current_date)).toMatch(/^Entries close \d+ \w+$/);
+    // Past the closing day it says closed, not the date; a declared field says nothing.
+    expect(entriesLine(open, "2099-01-01")).toBe("Entries closed");
+    expect(entriesLine({ ...open, status: "entries_closed" }, start.current_date)).toBe(
+      "Entries closed",
+    );
+    expect(entriesLine({ ...open, status: "declared" }, start.current_date)).toBeNull();
     expect(acceptsEntries(open, start.current_date)).toBe(true);
     const ctx = raceContext(result.world, open.id);
     if (!ctx) throw new Error("context");

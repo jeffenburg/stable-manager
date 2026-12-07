@@ -131,7 +131,7 @@ function RaceRow({
           : !open
             ? today < opens
               ? { text: `Opens ${formatDayMonth(opens)}`, color: colors.muted }
-              : { text: "No entry", color: colors.faint }
+              : { text: "Closed", color: colors.faint }
             : eligible > 0
               ? { text: `${eligible} eligible`, color: colors.accent }
               : { text: entered > 0 ? `${entered} entered` : "", color: colors.muted };
@@ -162,6 +162,9 @@ function RaceRow({
         <Caption numberOfLines={1}>
           {distanceLabel(race)} · {patternWord(race.pattern_level) ?? `Cl ${race.class}`} ·{" "}
           {formatMoneyCompact(race.prize_fund)}
+          {race.race_type === "claimer" && race.conditions.claiming_price
+            ? ` · claim ${formatMoneyCompact(race.conditions.claiming_price)}`
+            : ""}
           {!declared && entered > 0 && (open || eligible === 0) ? ` · ${entered} entered` : ""}
         </Caption>
       </View>

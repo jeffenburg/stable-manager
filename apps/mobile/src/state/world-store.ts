@@ -27,6 +27,7 @@ import {
   type Orders,
   type PlanMode,
   type RaceLog,
+  type RaceOrder,
   type Regime,
   type Region,
   registerPlayer,
@@ -58,6 +59,7 @@ import {
   follow as simFollow,
   inspectLot as simInspectLot,
   listForSale as simListForSale,
+  lodgeOrder as simLodgeOrder,
   makeOffer as simMakeOffer,
   markAllRead as simMarkAllRead,
   nameHorse as simNameHorse,
@@ -82,6 +84,7 @@ import {
   watchGallop as simWatchGallop,
   withdrawEntry as simWithdrawEntry,
   withdrawListing as simWithdrawListing,
+  withdrawOrder as simWithdrawOrder,
   startingOwners,
   startingSales,
   startPlayerStable,
@@ -334,6 +337,14 @@ export interface WorldState {
   makeOffer: (horseId: string, amount: number) => { ok: true } | { ok: false; reason: string };
   /** Take a counter offer from its message. */
   acceptCounter: (messageId: string) => { ok: true } | { ok: false; reason: string };
+  /** Claim a runner, bid for a seller's winner, or let ours go (DESIGN.md §12; 6 Dec 2026). */
+  lodgeOrder: (
+    raceId: string,
+    horseId: string,
+    kind: RaceOrder["kind"],
+    limit?: number | null,
+  ) => { ok: true } | { ok: false; reason: string };
+  withdrawOrder: (raceId: string, horseId: string) => void;
   /** Take the assistant's suggested target from a message (DESIGN.md §6 "After a race"). */
   acceptAim: (messageId: string) => void;
   /** Follow a horse with a note (DESIGN.md §12), or stop following it. */
@@ -1175,6 +1186,19 @@ export const useWorldStore = create<WorldState>((set, get) => {
       if (!r.ok) return r;
       commit(r.world);
       return { ok: true };
+    },
+    lodgeOrder: (raceId, horseId, kind, limit = null) => {
+      const { world } = get();
+      if (!world) return { ok: false, reason: "no career open" };
+      const r = simLodgeOrder(world, raceId, horseId, kind, limit);
+      if (!r.ok) return r;
+      commit(r.world);
+      return { ok: true };
+    },
+    withdrawOrder: (raceId, horseId) => {
+      const { world } = get();
+      if (!world) return;
+      commit(simWithdrawOrder(world, raceId, horseId));
     },
     acceptCounter: (messageId) => {
       const { world } = get();

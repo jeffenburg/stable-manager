@@ -75,6 +75,7 @@ export function PatternMasthead({
   when,
   where,
   line,
+  entries,
   winnerPrize,
 }: {
   race: Race;
@@ -85,6 +86,8 @@ export function PatternMasthead({
   where: string;
   /** The screen's own facts line: runners and going, or conditions and status. */
   line: string;
+  /** "Entries close 23 Jun" or "Entries closed", bold on its own line under the facts. */
+  entries?: string | null;
   winnerPrize: number;
 }) {
   const look = LOOK[level];
@@ -138,6 +141,11 @@ export function PatternMasthead({
       <BodyText size={12} align="center" color={look.text} style={styles.line}>
         {line}
       </BodyText>
+      {entries ? (
+        <BodyText size={13} weight={700} align="center" color={look.text}>
+          {entries}
+        </BodyText>
+      ) : null}
     </View>
   );
 }

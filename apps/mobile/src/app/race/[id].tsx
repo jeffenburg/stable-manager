@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import {
   courseCharacterWords,
   eligibilityContext,
@@ -11,12 +10,13 @@ import {
 } from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { BookingSheet } from "../../components/racing/BookingSheet";
 import { EntrySheet } from "../../components/racing/EntrySheet";
 import { PatternMasthead } from "../../components/racing/PatternMasthead";
+import { RaceOrders } from "../../components/racing/RaceOrders";
 import { TargetSheet } from "../../components/racing/TargetSheet";
 import { WithdrawLink } from "../../components/racing/WithdrawLink";
 import { Silks } from "../../components/Silks";
@@ -33,6 +33,7 @@ import {
   acceptsEntries,
   assistantsView,
   DEFAULT_RACECARD_SORT,
+  entriesLine,
   feeToday,
   goingColour,
   goingShort,
@@ -131,6 +132,7 @@ export default function RaceScreen() {
   const beforeOpen = world.current_date < opens;
   const fee = feeToday(ctx, world.current_date);
   const supplementary = open && world.current_date > race.entries_close_at;
+  const entries = entriesLine(race, world.current_date);
   // Something left to enter: one of ours that is eligible and not already in.
   const inRace = new Set(rows.map((r) => r.horse.id));
   const canEnter =
@@ -228,15 +230,8 @@ export default function RaceScreen() {
         </View>
       }
     >
+      {/* No back chevron (6 Dec 2026): the phone's Back does it. */}
       <View style={styles.titleRow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back to race finder"
-          onPress={() => router.back()}
-          style={styles.back}
-        >
-          <Ionicons name="chevron-back" size={24} color={colors.label} />
-        </Pressable>
         <View style={styles.titleText}>
           {race.pattern_level === null ? (
             <>
@@ -265,9 +260,15 @@ export default function RaceScreen() {
                 color={colors.textSoft}
                 style={[shadow.text, styles.subtitle]}
               >
-                {conditionsLine(race)} · {formatMoney(race.prize_fund)} ·{" "}
-                {raceStatusLine(race, rows)}
+                {[conditionsLine(race), formatMoney(race.prize_fund), raceStatusLine(race, rows)]
+                  .filter(Boolean)
+                  .join(" · ")}
               </BodyText>
+              {entries ? (
+                <BodyText size={type.row} weight={700} style={shadow.text}>
+                  {entries}
+                </BodyText>
+              ) : null}
             </>
           ) : null}
         </View>
@@ -278,7 +279,8 @@ export default function RaceScreen() {
           level={race.pattern_level}
           when={`${formatShortDate(fixture.date)} · ${race.off_time}`}
           where={meetingWords(fixture) ? `${track.name} · ${meetingWords(fixture)}` : track.name}
-          line={`${conditionsLine(race)} · ${raceStatusLine(race, rows)}`}
+          line={[conditionsLine(race), raceStatusLine(race, rows)].filter(Boolean).join(" · ")}
+          entries={entries}
           winnerPrize={prizes[0]?.amount ?? 0}
         />
       ) : null}
@@ -374,6 +376,8 @@ export default function RaceScreen() {
         </>
       ) : null}
 
+      <RaceOrders race={race} rows={rows} />
+
       {ours.map((row) => (
         <Pane
           key={row.entry.id}
@@ -439,9 +443,6 @@ export default function RaceScreen() {
             </DisplayText>
           </View>
         ))}
-        <View style={styles.kv}>
-          <Label>Trainer 10% · jockey 7% deducted from each share</Label>
-        </View>
       </Pane>
       <View style={{ height: space[2] }} />
 
@@ -485,13 +486,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   jockeyRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6 },
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
-  back: {
-    width: 44,
-    height: 44,
-    marginLeft: -12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   titleText: { flex: 1, minWidth: 0 },
   subtitle: { marginTop: 4 },
   kv: {

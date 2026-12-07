@@ -1,4 +1,11 @@
-import { eligibilityContext, type Horse, isEligible, type SilksSpec, silksFor } from "@stable/sim";
+import {
+  claimRisk,
+  eligibilityContext,
+  type Horse,
+  isEligible,
+  type SilksSpec,
+  silksFor,
+} from "@stable/sim";
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -133,6 +140,26 @@ export function EntrySheet({ ctx, fee, entered, visible, onClose }: EntrySheetPr
                   value={`${formatDayMonth(ctx.race.decs_close_at)} · fee refunded only if balloted out`}
                 />
               </View>
+              {/* Claimers and sellers (6 Dec 2026): what running here can cost you. */}
+              {ctx.race.race_type === "claimer" && ctx.race.conditions.claiming_price ? (
+                <BodyText
+                  size={type.row}
+                  color={claimRisk(pending, ctx.race) ? colors.warn : colors.textSoft}
+                >
+                  {`Any yard can claim ${pending.name} for ${formatMoney(ctx.race.conditions.claiming_price)} after the race. `}
+                  {claimRisk(pending, ctx.race) === "worth_more"
+                    ? `Worth ${formatMoney(pending.value)}: expect a claim.`
+                    : claimRisk(pending, ctx.race) === "about"
+                      ? `Worth about that (${formatMoney(pending.value)}): a claim is possible.`
+                      : `Worth ${formatMoney(pending.value)}: a claim is unlikely.`}
+                </BodyText>
+              ) : ctx.race.race_type === "seller" ? (
+                <BodyText size={type.row} color={colors.textSoft}>
+                  {pending.owner_id === stable?.trainer_person
+                    ? `If ${pending.name} wins, the horse goes to auction. You buy back up to its market value (${formatMoney(pending.value)}) unless you choose to let it go on the race card.`
+                    : `If ${pending.name} wins, the horse goes to auction and the owner buys it back.`}
+                </BodyText>
+              ) : null}
               <View style={styles.buttons}>
                 <Button
                   label="Back"

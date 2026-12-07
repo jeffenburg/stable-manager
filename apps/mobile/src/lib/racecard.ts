@@ -205,8 +205,8 @@ function pricesFor(
   return rows.map((row) => prices.find((p) => p.horse_id === row.horse.id) ?? null);
 }
 
-/** "11 declared", "14 entered · declarations 25 Jun", "entries close 23 Jun". */
-export function raceStatusLine(race: Race, rows: readonly RacecardRow[]): string {
+/** "11 declared", "14 entered · declarations 25 Jun", "3 entered"; null with nobody in yet. */
+export function raceStatusLine(race: Race, rows: readonly RacecardRow[]): string | null {
   const ours = rows.filter((r) => r.ours).length;
   const oursText = ours > 0 ? ` · ${ours} of ours` : "";
   if (race.status === "declared") return `${rows.length} declared${oursText}`;
@@ -215,8 +215,18 @@ export function raceStatusLine(race: Race, rows: readonly RacecardRow[]): string
   if (race.status === "entries_closed") {
     return `${rows.length} entered${oursText} · declarations ${formatDayMonth(race.decs_close_at)}`;
   }
-  const entered = rows.length > 0 ? `${rows.length} entered${oursText} · ` : "";
-  return `${entered}entries close ${formatDayMonth(race.entries_close_at)}`;
+  return rows.length > 0 ? `${rows.length} entered${oursText}` : null;
+}
+
+/**
+ * The entries line, on its own under the facts (6 Dec 2026): "Entries close 23 Jun" while
+ * they are open, "Entries closed" once that day has passed. Null once the field is declared.
+ */
+export function entriesLine(race: Race, today: string): string | null {
+  if (race.status !== "scheduled" && race.status !== "entries_closed") return null;
+  return race.status === "entries_closed" || today > race.entries_close_at
+    ? "Entries closed"
+    : `Entries close ${formatDayMonth(race.entries_close_at)}`;
 }
 
 /** The fee an entry made today would cost: supplementary after an early close. */
