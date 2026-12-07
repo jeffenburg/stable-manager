@@ -314,6 +314,23 @@ export function recoveryPerDay(constitution: number): number {
   return 2 + constitution / 25;
 }
 
+/**
+ * The state a horse in the trainer's hands takes on the day its last injury heals, when it is
+ * still on box rest (7 Dec 2026: it stayed there until the trainer changed it, and its aim's
+ * build-up showed months of box rest). With a target it goes to the assistant, whose build-up
+ * runs from the target; without one, easy canters, still in the trainer's hands. Else nothing.
+ */
+export function healedOffBoxRest(
+  horse: Horse,
+  statusNow: Horse["status"],
+): Partial<Horse["state"]> {
+  const s = horse.state;
+  if (horse.status !== "injured" || statusNow !== "in_training") return {};
+  if (planOf(horse).mode !== "manual" || s.regime?.kind !== "box_rest") return {};
+  if (s.plan?.target_race_id) return { plan: { ...planOf(horse), mode: "assistant" } };
+  return { regime: { kind: "easy", gallop: null } };
+}
+
 /** The day's injury probability for a horse on a regime. */
 export function dailyInjuryRisk(horse: Horse, regime: Regime, date?: IsoDate): number {
   const spec = REGIMES[regime.kind];
@@ -547,8 +564,13 @@ export function buildRegime(
       ? { regime: { kind: "work", gallop }, reason: "building" }
       : { regime: DEFAULT_REGIME, reason: "ready" };
   }
-  if (daysTo !== null && daysTo <= TARGET.buildDays) {
-    const need = daysOfWorkNeeded(fitness, target);
+  // The window is the usual eight weeks, or longer for a horse that needs longer: one back
+  // from the paddock at 30 needs nine (7 Dec 2026: it came in a week late and was short).
+  const need = daysOfWorkNeeded(fitness, target);
+  if (
+    daysTo !== null &&
+    daysTo <= Math.max(TARGET.buildDays, TARGET.finalDays + need + TARGET.slackDays)
+  ) {
     return daysTo - TARGET.finalDays - need <= TARGET.slackDays
       ? { regime: { kind: "work", gallop }, reason: "building" }
       : { regime: DEFAULT_REGIME, reason: "waiting" };
@@ -768,6 +790,9 @@ export function trainHorse(
         injuries,
         ...(history !== s.injury_history ? { injury_history: history } : {}),
         regime: injury ? { kind: "box_rest", gallop: null } : (s.regime ?? regime),
+        // Sound again (7 Dec 2026): a horse in the trainer's hands comes off the box rest the
+        // injury put it on: to the assistant for its target's build-up, else easy canters.
+        ...healedOffBoxRest(horse, status),
       },
     },
     injury,
@@ -837,6 +862,28 @@ const PERMANENT = {
   soundness: [2, 6] as const,
   speed: [0, 2] as const,
 } as const;
+/**
+ * What can happen to a horse out in the paddock (7 Dec 2026; the user's filly, turned out for the
+ * winter and doing no work at all, drew "a strained suspensory" and 109 days off). A horse in a
+ * field gets kicked, cuts itself, bruises a foot, picks up an abscess, a temperature or colic;
+ * the fast-work injuries (tendons, ligaments, sore shins, tying up, bleeding) are not on this
+ * list. Mostly short; a kick that cracks a splint bone is the rare bad one.
+ */
+export const PADDOCK_DIAGNOSES: ReadonlyArray<[Injury["type"], string, number, number, number]> = [
+  ["knock", "a kick in the paddock", 10, 1, 2],
+  ["knock", "a cut leg on the fence", 6, 1, 2],
+  ["knock", "a knock on a joint", 6, 1, 1],
+  ["foot", "a bruised foot", 6, 1, 2],
+  ["foot", "an abscess in a foot", 5, 1, 2],
+  ["foot", "a lost shoe and a sore foot", 3, 1, 1],
+  ["muscle", "a pulled muscle", 3, 1, 2],
+  ["illness", "a temperature", 3, 1, 1],
+  ["illness", "a virus", 2, 1, 2],
+  ["illness", "ringworm", 1, 1, 1],
+  ["illness", "a bout of colic", 1, 2, 3],
+  ["fracture", "a kick that cracked a splint bone", 0.4, 3, 3],
+];
+
 const DAYS_OUT: Record<number, [number, number]> = {
   1: [7, 14],
   2: [14, 35],
@@ -846,10 +893,12 @@ const DAYS_OUT: Record<number, [number, number]> = {
 };
 
 export function rollInjury(rng: Rng, date: IsoDate, regime: Regime): Injury {
-  const total = DIAGNOSES.reduce((n, k) => n + k[2], 0);
+  // Out in the paddock, the paddock's own list (7 Dec 2026).
+  const table = regime.kind === "turned_out" ? PADDOCK_DIAGNOSES : DIAGNOSES;
+  const total = table.reduce((n, k) => n + k[2], 0);
   let r = rng.next() * total;
-  let picked = DIAGNOSES[0] as (typeof DIAGNOSES)[number];
-  for (const k of DIAGNOSES) {
+  let picked = table[0] as (typeof table)[number];
+  for (const k of table) {
     r -= k[2];
     if (r < 0) {
       picked = k;

@@ -89,7 +89,8 @@ function priceLabel(price: { fraction: string; favourite: string | null } | null
 }
 
 export default function RaceScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `horse`: opened from that horse's Find a race; its sheets offer it alone (7 Dec 2026).
+  const { id, horse: fromHorse } = useLocalSearchParams<{ id: string; horse?: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const world = useWorldStore((s) => s.world);
@@ -124,6 +125,9 @@ export default function RaceScreen() {
   const { race, fixture, track, course, jurisdiction } = ctx;
   const declared = race.status === "declared" || race.status === "run";
   const ours = rows.filter((r) => r.ours);
+  // Opened from a horse (7 Dec 2026): the button names it and goes straight to its entry.
+  const fromHorseName = fromHorse ? world.horses.find((h) => h.id === fromHorse)?.name : undefined;
+  const fromHorseIn = fromHorse ? ours.some((r) => r.horse.id === fromHorse) : false;
   const prizes = prizeBreakdown(race.prize_fund, jurisdiction.rules.prize_distribution);
   const courseNote = `${describeCourse(course.handedness, course.straight_length_f)} ${courseCharacterWords(course, race.distance_f, ctx.going)}`;
   const raceDay = fixture.date === world.current_date;
@@ -214,15 +218,19 @@ export default function RaceScreen() {
                 label={
                   beforeOpen
                     ? `Entries open ${formatDayMonth(opens)}`
-                    : ours.length > 0
-                      ? canEnter
-                        ? `Entered ${ours.length} · enter another`
-                        : `Entered ${ours.length}`
-                      : "Enter a horse"
+                    : fromHorseName
+                      ? fromHorseIn
+                        ? `Entered · ${fromHorseName}`
+                        : `Enter ${fromHorseName}`
+                      : ours.length > 0
+                        ? canEnter
+                          ? `Entered ${ours.length} · enter another`
+                          : `Entered ${ours.length}`
+                        : "Enter a horse"
                 }
-                variant={ours.length > 0 ? "secondary" : "primary"}
+                variant={(fromHorseName ? fromHorseIn : ours.length > 0) ? "secondary" : "primary"}
                 flex
-                disabled={!canEnter}
+                disabled={!canEnter || fromHorseIn}
                 onPress={() => setSheetOpen(true)}
               />
             </>
@@ -460,7 +468,12 @@ export default function RaceScreen() {
         />
       ) : null}
       {canAim ? (
-        <TargetSheet ctx={ctx} visible={aimOpen} onClose={() => setAimOpen(false)} />
+        <TargetSheet
+          ctx={ctx}
+          visible={aimOpen}
+          onClose={() => setAimOpen(false)}
+          onlyHorseId={fromHorse}
+        />
       ) : null}
       {!declared ? (
         <EntrySheet
@@ -469,6 +482,7 @@ export default function RaceScreen() {
           entered={new Set(rows.map((r) => r.horse.id))}
           visible={sheetOpen}
           onClose={() => setSheetOpen(false)}
+          onlyHorseId={fromHorse}
         />
       ) : null}
     </Screen>

@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { askForRace, entriesOpenAt, type Horse, type Suggestion, targetOf } from "@stable/sim";
+import { type Chance, entriesOpenAt, type Horse, targetOf, whereCanWin } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -31,6 +31,7 @@ import {
   colors,
   DisplayText,
   Label,
+  lines,
   Pane,
   Screen,
   shadow,
@@ -71,8 +72,8 @@ export function RaceFinder({
     horseId: horseId ?? null,
   });
   const [sheetOpen, setSheetOpen] = useState(false);
-  // Ask the assistant (5 Dec 2026): undefined not asked, null nothing suitable.
-  const [asked, setAsked] = useState<Suggestion | null | undefined>(undefined);
+  // Where can she win? (7 Dec 2026; was one race from "Ask for a race"): undefined not asked.
+  const [asked, setAsked] = useState<Chance[] | undefined>(undefined);
   const [view, setView] = useState<"races" | "entries" | "season" | "market">(
     initialView ?? "races",
   );
@@ -151,22 +152,20 @@ export function RaceFinder({
           title rather than beside it; no count of the races it could run in. */}
       {horse ? <AimPane horse={horse} /> : null}
       {horse && asked !== undefined ? (
-        <AskedPane
+        <ChancesPane
           horse={horse}
-          suggestion={asked}
+          chances={asked}
           adviser={adviser === "your eye" ? "" : adviser}
-          onOpen={(id) => router.push({ pathname: "/race/[id]", params: { id } })}
+          onOpen={(id) => router.push({ pathname: "/race/[id]", params: { id, horse: horse.id } })}
           onClose={() => setAsked(undefined)}
         />
       ) : horse ? (
         <Button
-          label={
-            adviser === "your eye" ? "Ask the assistant for a race" : `Ask ${adviser} for a race`
-          }
+          label={`Where can ${horse.sex === "filly" || horse.sex === "mare" ? "she" : "he"} win?`}
           variant="secondary"
           height={40}
           icon={<Ionicons name="chatbubble-ellipses-outline" size={17} color={colors.text} />}
-          onPress={() => setAsked(askForRace(world, horse))}
+          onPress={() => setAsked(whereCanWin(world, horse))}
         />
       ) : (
         <TabStrip items={views} value={view} onChange={setView} align="left" />
@@ -190,6 +189,8 @@ export function RaceFinder({
           groups={showMonths ? monthGroups : groups}
           header={header}
           goingTerms={goingTerms}
+          // The horse the list is narrowed to, from its page or the filter (7 Dec 2026).
+          horseId={filters.horseId ?? undefined}
         />
       ) : view === "market" ? (
         <ScrollView contentContainerStyle={styles.marketScroll}>
@@ -260,7 +261,9 @@ function AimPane({ horse }: { horse: Horse }) {
       <Label color={colors.accent}>Aimed at</Label>
       <Pressable
         accessibilityRole="button"
-        onPress={() => router.push({ pathname: "/race/[id]", params: { id: race.id } })}
+        onPress={() =>
+          router.push({ pathname: "/race/[id]", params: { id: race.id, horse: horse.id } })
+        }
       >
         <DisplayText size={type.headline} weight={800}>
           {raceTitle(race)}
@@ -296,27 +299,39 @@ function AimPane({ horse }: { horse: Horse }) {
   );
 }
 
-/** The assistant's pick for the horse: the race, when and where, and why; or nothing yet. */
-function AskedPane({
+const CHANCE_WORDS: Record<Chance["chance"], string> = {
+  good: "A good chance",
+  fair: "A chance",
+  long: "Needs things to go right",
+};
+
+/**
+ * Where can she win? (DESIGN.md §6; 7 Dec 2026): the yard's best two or three chances in the
+ * next six weeks, each with how good a chance and the placing angles that make it one, and the
+ * race card on tap. A nudge, not a plan: the player still enters.
+ */
+function ChancesPane({
   horse,
-  suggestion,
+  chances,
   adviser,
   onOpen,
   onClose,
 }: {
   horse: Horse;
-  suggestion: Suggestion | null;
+  chances: Chance[];
   adviser: string;
   onOpen: (raceId: string) => void;
   onClose: () => void;
 }) {
   const she = horse.sex === "filly" || horse.sex === "mare";
   const sign = adviser ? ` — ${adviser}` : "";
-  if (!suggestion) {
+  if (chances.length === 0) {
     const words =
-      horse.status !== "in_training"
-        ? `${horse.name} isn't fit to run just now.`
-        : `Nothing in the next six weeks I'd want to run ${she ? "her" : "him"} in. Give it a week or two.`;
+      horse.status === "injured"
+        ? `Nothing that suits once ${she ? "she's" : "he's"} sound and fit. Ask again nearer the time.`
+        : horse.status !== "in_training"
+          ? `${horse.name} isn't in training just now.`
+          : `Nothing in the next six weeks I'd want to run ${she ? "her" : "him"} in. Give it a week or two.`;
     return (
       <Pane
         paddingVertical={10}
@@ -334,7 +349,6 @@ function AskedPane({
       </Pane>
     );
   }
-  const why = suggestion.why.charAt(0).toUpperCase() + suggestion.why.slice(1);
   return (
     <Pane
       paddingVertical={12}
@@ -342,29 +356,53 @@ function AskedPane({
       leftBorder={colors.accent}
       contentStyle={styles.asked}
     >
-      <Label color={colors.accent}>{adviser ? `${adviser}'s pick` : "The pick"}</Label>
-      <DisplayText size={type.headline} weight={800}>
-        {suggestion.race.name}
-      </DisplayText>
-      <Caption>
-        {formatShortDate(suggestion.date)} · {suggestion.track.replace(/ (.*)$/, "")}
-      </Caption>
-      <BodyText size={13} italic>
-        "{why}."
-        <BodyText size={13} color={colors.muted}>
-          {sign}
-        </BodyText>
+      <Label color={colors.accent}>
+        {adviser ? `Where ${adviser} would run ${she ? "her" : "him"}` : "Where to run"}
+      </Label>
+      {chances.map((c, i) => (
+        <Pressable
+          key={c.race.id}
+          accessibilityRole="button"
+          accessibilityLabel={`${c.race.name}, ${CHANCE_WORDS[c.chance]}, the race card`}
+          onPress={() => onOpen(c.race.id)}
+          style={[styles.chance, i > 0 && styles.chanceDivider]}
+        >
+          <View style={styles.chanceHead}>
+            <DisplayText size={type.numberMd} weight={800} numberOfLines={1} style={styles.flex}>
+              {c.race.name}
+            </DisplayText>
+            <Caption
+              color={
+                c.chance === "good" ? colors.good : c.chance === "fair" ? colors.text : colors.muted
+              }
+            >
+              {CHANCE_WORDS[c.chance]}
+            </Caption>
+          </View>
+          <Caption>
+            {formatShortDate(c.date)} · {c.track.replace(/ (.*)$/, "")}
+          </Caption>
+          {c.angles.slice(0, 3).map((a) => (
+            <BodyText key={a} size={13} color={colors.textSoft}>
+              · {a}
+            </BodyText>
+          ))}
+        </Pressable>
+      ))}
+      <BodyText size={12} color={colors.muted}>
+        Tap a race for its card.{sign}
       </BodyText>
-      <View style={styles.askedButtons}>
-        <Button label="Not that one" variant="secondary" flex height={40} onPress={onClose} />
-        <Button label="Open the race" flex height={40} onPress={() => onOpen(suggestion.race.id)} />
-      </View>
+      <Button label="Thanks" variant="secondary" height={38} onPress={onClose} />
     </Pane>
   );
 }
 
 const styles = StyleSheet.create({
   asked: { gap: 6 },
+  chance: { gap: 2, paddingVertical: 6 },
+  chanceDivider: { borderTopWidth: 1, borderTopColor: lines.row },
+  chanceHead: { flexDirection: "row", alignItems: "center", gap: 8 },
+  flex: { flex: 1, minWidth: 0 },
   aim: { gap: 8 },
   aimButton: { marginTop: 8, marginBottom: 4 },
   askedButtons: { flexDirection: "row", gap: 8, marginTop: 4 },

@@ -30,10 +30,12 @@ interface RaceListProps {
   header?: ReactElement;
   /** Going terms by surface family, for the meeting sub-header. */
   goingTerms: { turf: readonly string[]; aw: readonly string[] };
+  /** The horse the list is for: its race cards open with it alone in their sheets. */
+  horseId?: string;
 }
 
 /** Upcoming races: a prominent date header, a sub-header per meeting, 44px rows. */
-export function RaceList({ groups, header, goingTerms }: RaceListProps) {
+export function RaceList({ groups, header, goingTerms, horseId }: RaceListProps) {
   const router = useRouter();
   return (
     <FlatList
@@ -63,7 +65,10 @@ export function RaceList({ groups, header, goingTerms }: RaceListProps) {
               onPress={(id, run) =>
                 run
                   ? router.push({ pathname: "/race/live/[id]", params: { id, mode: "result" } })
-                  : router.push({ pathname: "/race/[id]", params: { id } })
+                  : router.push({
+                      pathname: "/race/[id]",
+                      params: horseId ? { id, horse: horseId } : { id },
+                    })
               }
             />
           ))}

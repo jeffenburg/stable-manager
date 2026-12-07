@@ -169,3 +169,26 @@ describe("the finder's months", () => {
     expect(shownMonth([], "2026-11")).toBeNull();
   });
 });
+
+describe("an injured horse in the race finder (7 Dec 2026)", () => {
+  it("lists the same races as when it is sound", () => {
+    const h = horses[0];
+    if (!h) throw new Error("no horse");
+    const knock = {
+      type: "knock" as const,
+      name: "a kick in the paddock",
+      severity: 1,
+      started: world.current_date,
+      days_out: 20,
+      recurrence_risk: 0.1,
+      permanent_effects: {},
+    };
+    const hurt = { ...h, status: "injured" as const, state: { ...h.state, injuries: [knock] } };
+    const ids = (hs: typeof horses) =>
+      upcomingRaces(world, world.current_date, hs)
+        .filter((x) => x.eligibleIds.includes(h.id))
+        .map((x) => x.race.id);
+    expect(ids([hurt]).length).toBeGreaterThan(0);
+    expect(ids([hurt])).toEqual(ids([h]));
+  });
+});

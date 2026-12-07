@@ -1,5 +1,5 @@
 import type { Horse, IsoDate, Race, World } from "../schema";
-import { racingAge } from "../time/date";
+import { addDays, racingAge } from "../time/date";
 
 /**
  * Can this horse run in this race? Pure, public-record only: age, sex,
@@ -43,6 +43,17 @@ const LOWLY: ReadonlySet<Race["race_type"]> = new Set([
   "auction",
   "median_auction",
 ]);
+
+/**
+ * The horse as it will be on a race day, for planning (7 Dec 2026, the user: an injured filly's
+ * race finder showed nothing): an injured horse whose injuries have all healed by then counts as
+ * in training. Entering still waits until it is sound; this is for finding and aiming only.
+ */
+export function plannedFor(horse: Horse, raceDate: IsoDate, today: IsoDate): Horse {
+  if (horse.status !== "injured") return horse;
+  const heal = Math.max(0, ...horse.state.injuries.map((i) => i.days_out));
+  return raceDate >= addDays(today, heal) ? { ...horse, status: "in_training" } : horse;
+}
 
 export function isEligible(horse: Horse, race: Race, ctx: EligibilityContext): Eligibility {
   const reasons: string[] = [];

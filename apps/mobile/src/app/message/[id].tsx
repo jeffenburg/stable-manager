@@ -8,7 +8,10 @@ import {
   RENEW_ACTION,
   RETIRE_ACTION,
   REVIEW_ACTION,
+  TURN_OUT_ACTION,
   treatmentCost,
+  YEAR_AHEAD_ACTION,
+  YEAR_AHEAD_SUBJECT,
 } from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo } from "react";
@@ -41,6 +44,7 @@ export default function MessageScreen() {
   const markRead = useWorldStore((s) => s.markRead);
   const decideInjury = useWorldStore((s) => s.decideInjury);
   const acceptAim = useWorldStore((s) => s.acceptAim);
+  const turnOutForWinter = useWorldStore((s) => s.turnOutForWinter);
   const answerRetirement = useWorldStore((s) => s.answerRetirement);
   const acceptCounter = useWorldStore((s) => s.acceptCounter);
   const answerPoach = useWorldStore((s) => s.answerPoach);
@@ -83,29 +87,46 @@ export default function MessageScreen() {
       footer={
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
           {message.kind === "injury" && message.actions.length > 0 ? (
-            <>
-              <Button
-                label="Rest"
-                variant="secondary"
-                flex
-                onPress={() => decideInjury(message.id, "rest")}
-              />
-              <Button
-                label={
-                  horse && currentInjury(horse)
-                    ? `Treat · ${formatMoney(treatmentCost(currentInjury(horse) as Injury))}`
-                    : "Treat"
-                }
-                flex
-                onPress={() => decideInjury(message.id, "treat")}
-              />
+            // Two rows (7 Dec 2026: five buttons in one row were unreadable): rest or treat,
+            // then retiring, which asks first.
+            <View style={styles.injuryButtons}>
+              <View style={styles.injuryRow}>
+                <Button
+                  label="Rest"
+                  variant="secondary"
+                  flex
+                  onPress={() => decideInjury(message.id, "rest")}
+                />
+                <Button
+                  label={
+                    horse && currentInjury(horse)
+                      ? `Treat · ${formatMoney(treatmentCost(currentInjury(horse) as Injury))}`
+                      : "Treat"
+                  }
+                  flex
+                  onPress={() => decideInjury(message.id, "treat")}
+                />
+              </View>
               <Button
                 label="Retire"
                 variant="secondary"
-                flex
-                onPress={() => decideInjury(message.id, "retire")}
+                height={40}
+                onPress={() =>
+                  Alert.alert(
+                    `Retire ${horse?.name ?? "the horse"}?`,
+                    "It leaves the yard for good. Its record is kept under Office, History.",
+                    [
+                      { text: "Not yet", style: "cancel" },
+                      {
+                        text: "Retire",
+                        style: "destructive",
+                        onPress: () => decideInjury(message.id, "retire"),
+                      },
+                    ],
+                  )
+                }
               />
-            </>
+            </View>
           ) : null}
           {horse &&
           !(message.kind === "injury" && message.actions.length > 0) &&
@@ -127,7 +148,7 @@ export default function MessageScreen() {
               }}
             />
           ) : null}
-          {message.actions.includes(RETIRE_ACTION) ? (
+          {message.kind !== "injury" && message.actions.includes(RETIRE_ACTION) ? (
             <>
               <Button
                 label="Keep going"
@@ -219,6 +240,23 @@ export default function MessageScreen() {
               onPress={() => router.push(`/review/${message.date.slice(0, 4)}`)}
             />
           ) : null}
+          {message.actions.includes(YEAR_AHEAD_ACTION) || message.subject === YEAR_AHEAD_SUBJECT ? (
+            <Button
+              label="Open the year ahead"
+              flex
+              onPress={() => router.push({ pathname: "/year-ahead", params: { id: message.id } })}
+            />
+          ) : null}
+          {message.actions.includes(TURN_OUT_ACTION) ? (
+            <Button
+              label="Turn them out"
+              flex
+              onPress={() => {
+                turnOutForWinter(message.id);
+                showToast("Turned out for the winter");
+              }}
+            />
+          ) : null}
           {message.actions.includes(CATALOGUE_ACTION) ? (
             <Button label="Open the catalogue" flex onPress={() => router.push("/sale")} />
           ) : null}
@@ -306,6 +344,8 @@ export default function MessageScreen() {
 }
 
 const styles = StyleSheet.create({
+  injuryButtons: { flex: 1, gap: 8 },
+  injuryRow: { flexDirection: "row", gap: 8 },
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   titleText: { flex: 1, minWidth: 0 },
   para: { marginTop: 12 },

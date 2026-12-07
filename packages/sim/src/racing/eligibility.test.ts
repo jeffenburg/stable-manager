@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { generateWorld } from "../generate/world";
 import type { Horse, Race, RaceConditions } from "../schema";
-import { isEligible } from "./eligibility";
+import { isEligible, plannedFor } from "./eligibility";
 
 const world = generateWorld("42");
 const baseHorse: Horse = (() => {
@@ -162,5 +162,33 @@ describe("isEligible", () => {
       ),
     );
     expect(anyEligible).toBe(true);
+  });
+});
+
+describe("plannedFor (7 Dec 2026)", () => {
+  it("counts an injured horse as in training on a day after it heals", () => {
+    const w = generateWorld("42", { horses: 120, stables: 6 });
+    const h = w.horses.find((x) => x.status === "in_training");
+    if (!h) throw new Error("no horse");
+    const hurt = {
+      ...h,
+      status: "injured" as const,
+      state: {
+        ...h.state,
+        injuries: [
+          {
+            type: "knock" as const,
+            severity: 1,
+            started: "2026-05-01",
+            days_out: 10,
+            recurrence_risk: 0.1,
+            permanent_effects: {},
+          },
+        ],
+      },
+    };
+    expect(plannedFor(hurt, "2026-05-05", "2026-05-01").status).toBe("injured");
+    expect(plannedFor(hurt, "2026-05-11", "2026-05-01").status).toBe("in_training");
+    expect(plannedFor(h, "2026-05-05", "2026-05-01")).toBe(h);
   });
 });

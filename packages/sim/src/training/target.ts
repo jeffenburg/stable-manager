@@ -1,6 +1,7 @@
 import { entriesOpenAt } from "../racing/entries";
 import { nextMessageId } from "../racing/messages";
 import type { Horse, IsoDate, Message, RegimeKind, World } from "../schema";
+import { isWinter } from "../season/turf";
 import { addDays, dayNumber, daysBetween, parseIsoDate } from "../time/date";
 import {
   buildRegime,
@@ -11,6 +12,7 @@ import {
   regimeIndex,
   regimeOf,
   TARGET,
+  winterHoliday,
 } from "./regimes";
 
 /**
@@ -83,18 +85,38 @@ export function buildUp(
   if (!yard) return null;
   const policy = yard.policy;
   const gallop = gallopFor(horse, yard.facilities);
-  const manual = planOf(horse).mode === "manual" ? regimeOf(horse).kind : null;
+  let manual = planOf(horse).mode === "manual" ? regimeOf(horse).kind : null;
   const today = dayNumber(date);
   const daysToGo = target.day - today;
   let fitness = horse.state.fitness;
+  // Injured: box rest until the last injury heals (days_out counts down a day at a time), and
+  // then the build-up, a horse in the trainer's hands going to the assistant for it (7 Dec 2026).
+  const sound =
+    horse.status === "injured" ? Math.max(0, ...horse.state.injuries.map((i) => i.days_out)) : 0;
+  // The winter runs on from today to its end, and the assistant turns out who it would.
+  let winter = index.winter;
+  const wintering = winterHoliday(horse, yard);
   const days: { date: IsoDate; kind: RegimeKind }[] = [];
   for (let d = 0; d < daysToGo; d++) {
+    const day = addDays(date, d);
+    if (winter && d > 0) winter = isWinter(world, day);
+    const built = buildRegime(
+      fitness,
+      0,
+      daysToGo - d,
+      index.runningSoon.has(horse.id),
+      policy,
+      gallop,
+    );
+    // A horse turned out by hand comes in when its build-up must start (7 Dec 2026): the
+    // tick hands it to the assistant that day (`bringInForTarget`).
+    if (manual === "turned_out" && built && built.reason !== "waiting") manual = null;
+    if (d === sound && sound > 0 && manual === "box_rest") manual = null;
     const kind: RegimeKind =
-      manual ??
-      buildRegime(fitness, 0, daysToGo - d, index.runningSoon.has(horse.id), policy, gallop)?.regime
-        .kind ??
-      "routine";
-    days.push({ date: addDays(date, d), kind });
+      d < sound
+        ? "box_rest"
+        : (manual ?? built?.regime.kind ?? (winter && wintering ? "turned_out" : "routine"));
+    days.push({ date: day, kind });
     const spec = REGIMES[kind];
     if (fitness < spec.ceiling) fitness = Math.min(spec.ceiling, fitness + spec.upPerWeek / 7);
     else if (fitness > spec.ceiling)
@@ -143,7 +165,7 @@ const MONTHS = [
   "November",
   "December",
 ];
-function dayWords(iso: IsoDate): string {
+export function dayWords(iso: IsoDate): string {
   const d = parseIsoDate(iso);
   return `${d.day} ${MONTHS[d.month - 1] ?? ""}`;
 }
@@ -235,6 +257,15 @@ export function targetsDay(world: World, date: IsoDate): { world: World; event: 
       );
       return clear();
     }
+    // Turned out by hand, aimed at a race: in from the paddock when the build-up must start,
+    // and into the assistant's hands for it (7 Dec 2026).
+    if (bringInForTarget(h, fixture.date, date, index)) {
+      note(
+        `${h.name}: in from the paddock`,
+        `${h.name} has come in from the paddock to start the build-up for the ${race.name} at ${track} on ${dayWords(fixture.date)}. The assistant has ${she(h) ? "her" : "him"} from here.`,
+      );
+      return { ...h, state: { ...h.state, plan: { ...planOf(h), mode: "assistant" as const } } };
+    }
     if (!isEntered && date === entriesOpenAt(race, fixture.date)) {
       const b = buildUp(h, world, date, index);
       event.reminded++;
@@ -256,6 +287,31 @@ export function targetsDay(world: World, date: IsoDate): { world: World; event: 
   });
   w = { ...w, horses, messages: [...w.messages, ...messages] };
   return { world: w, event };
+}
+
+/**
+ * Whether a horse turned out by hand must come in today to be ready for its target: the day the
+ * assistant's build-up would stop waiting (7 Dec 2026, the user could not aim a turned-out filly
+ * at an April race: the projection kept her in the paddock until the day).
+ */
+export function bringInForTarget(
+  horse: Horse,
+  raceDate: IsoDate,
+  date: IsoDate,
+  index: RegimeIndex,
+): boolean {
+  if (planOf(horse).mode !== "manual" || regimeOf(horse).kind !== "turned_out") return false;
+  const yard = horse.stable_id ? index.yards.get(horse.stable_id) : undefined;
+  if (!yard) return false;
+  const built = buildRegime(
+    horse.state.fitness,
+    horse.state.fatigue,
+    daysBetween(date, raceDate),
+    index.runningSoon.has(horse.id),
+    yard.policy,
+    gallopFor(horse, yard.facilities),
+  );
+  return built !== null && built.reason !== "waiting";
 }
 
 /**

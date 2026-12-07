@@ -4,7 +4,14 @@ import { conservationGap, emptyFlow } from "../money/money";
 import { createRng } from "../rng";
 import type { Horse, Injury, Message, World } from "../schema";
 import { decideInjury, INJURY_CARE, injuryOptions, severityWords, treatmentCost } from "./injuries";
-import { dailyInjuryRisk, recurrenceMultiplier, rollInjury, TRAINING } from "./regimes";
+import {
+  DIAGNOSES,
+  dailyInjuryRisk,
+  PADDOCK_DIAGNOSES,
+  recurrenceMultiplier,
+  rollInjury,
+  TRAINING,
+} from "./regimes";
 
 const generated = generateWorld("42", { horses: 300, stables: 10 });
 const player = generated.stables[0];
@@ -135,5 +142,32 @@ describe("the rolls", () => {
     const later = dailyInjuryRisk(healed, { kind: "work", gallop: "sustained" }, "2027-06-01");
     expect(later).toBeCloseTo(base, 12);
     expect(TRAINING.recurrenceDays).toBeGreaterThan(30);
+  });
+});
+
+describe("out in the paddock (7 Dec 2026)", () => {
+  it("draws a paddock injury, never a fast-work one, and mostly a short one", () => {
+    const names = new Set<string>();
+    let long = 0;
+    const n = 2000;
+    for (let i = 0; i < n; i++) {
+      const inj = rollInjury(createRng(`paddock-${i}`), start.current_date, {
+        kind: "turned_out",
+        gallop: null,
+      });
+      names.add(inj.name ?? "");
+      expect(["tendon", "ligament", "respiratory"]).not.toContain(inj.type);
+      expect(inj.name).not.toMatch(/work|shins|suspensory|tendon|tying/);
+      if (inj.days_out > 60) long++;
+    }
+    expect([...names].every((x) => PADDOCK_DIAGNOSES.some((d) => d[1] === x))).toBe(true);
+    // Colic and the cracked splint bone are the only long ones: a few in a hundred.
+    expect(long / n).toBeLessThan(0.06);
+    // Anywhere else, the full list as before.
+    const worked = rollInjury(createRng("paddock-0"), start.current_date, {
+      kind: "work",
+      gallop: "sustained",
+    });
+    expect(DIAGNOSES.some((d) => d[1] === worked.name)).toBe(true);
   });
 });

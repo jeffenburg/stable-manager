@@ -44,6 +44,7 @@ import {
   acceptCounter as simAcceptCounter,
   acceptRetainerCounter as simAcceptRetainerCounter,
   acceptStaffCounter as simAcceptStaffCounter,
+  acceptYearAhead as simAcceptYearAhead,
   answerPoach as simAnswerPoach,
   answerRenewal as simAnswerRenewal,
   answerRetirement as simAnswerRetirement,
@@ -80,6 +81,7 @@ import {
   startRace as simStartRace,
   toggleFollowJockey as simToggleFollowJockey,
   toggleShortlist as simToggleShortlist,
+  turnOutForWinter as simTurnOutForWinter,
   unfollow as simUnfollow,
   watchGallop as simWatchGallop,
   withdrawEntry as simWithdrawEntry,
@@ -347,6 +349,10 @@ export interface WorldState {
   withdrawOrder: (raceId: string, horseId: string) => void;
   /** Take the assistant's suggested target from a message (DESIGN.md §6 "After a race"). */
   acceptAim: (messageId: string) => void;
+  /** The winter plans' Turn them out (7 Dec 2026). */
+  turnOutForWinter: (messageId: string) => void;
+  /** The year ahead's Aim (one horse) or Aim them all (no horse) (7 Dec 2026). */
+  acceptYearAhead: (messageId: string, horseId?: string) => void;
   /** Follow a horse with a note (DESIGN.md §12), or stop following it. */
   follow: (horseId: string, note: string, reason: string | null) => void;
   unfollow: (horseId: string) => void;
@@ -1207,6 +1213,18 @@ export const useWorldStore = create<WorldState>((set, get) => {
       if (!r.ok) return r;
       commit(r.world);
       return { ok: true };
+    },
+
+    acceptYearAhead: (messageId, horseId) => {
+      const { world } = get();
+      if (!world) return;
+      commit(simAcceptYearAhead(world, messageId, horseId));
+    },
+
+    turnOutForWinter: (messageId) => {
+      const { world } = get();
+      if (!world) return;
+      commit(simTurnOutForWinter(world, messageId));
     },
 
     acceptAim: (messageId) => {

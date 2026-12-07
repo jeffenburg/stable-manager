@@ -9,6 +9,7 @@ import {
   buildRegime,
   DEFAULT_POLICY,
   daysOfWorkNeeded,
+  healedOffBoxRest,
   regimeIndex,
   regimeToday,
   setPlanMode,
@@ -163,5 +164,105 @@ describe("a build-up before aiming (5 Dec 2026)", () => {
     };
     const soon = raceAhead(2, 6);
     expect(previewBuildUp(unfit, mine.id, soon)?.verdict).toBe("short");
+  });
+});
+
+describe("aiming a horse turned out by hand (7 Dec 2026)", () => {
+  const raceId = raceAhead(90, 130);
+  const low = {
+    ...start,
+    horses: start.horses.map((h) =>
+      h.id === mine.id ? { ...h, state: { ...h.state, fitness: 30, fatigue: 0 } } : h,
+    ),
+  };
+  const out = setRegime(low, mine.id, { kind: "turned_out", gallop: null });
+
+  it("projects her in from the paddock when the build-up must start, and fit on the day", () => {
+    const preview = previewBuildUp(out, mine.id, raceId);
+    expect(preview?.verdict).toBe("on_course");
+    const kinds = preview?.days.map((d) => d.kind) ?? [];
+    expect(kinds[0]).toBe("turned_out");
+    const firstWork = kinds.indexOf("work");
+    expect(firstWork).toBeGreaterThan(0);
+    // Out until then, never back out after.
+    expect(kinds.slice(0, firstWork).every((k) => k === "turned_out")).toBe(true);
+    expect(kinds.slice(firstWork).includes("turned_out")).toBe(false);
+  });
+
+  it("the build-up window stretches for a horse that needs longer than eight weeks", () => {
+    const need = daysOfWorkNeeded(30, DEFAULT_POLICY.target_fitness);
+    expect(need).toBeGreaterThan(TARGET.buildDays);
+    expect(
+      buildRegime(30, 0, need + TARGET.finalDays, false, DEFAULT_POLICY, "sprint")?.reason,
+    ).toBe("building");
+    expect(buildRegime(30, 0, need + 30, false, DEFAULT_POLICY, "sprint")).toBeNull();
+  });
+
+  it("the tick brings her in that day, with a note, into the assistant's hands", () => {
+    let w = setTarget(out, mine.id, raceId);
+    for (let i = 0; i < 130; i++) {
+      if (find(w, mine.id).state.plan?.mode === "assistant") break;
+      const next = addDays(w.current_date, 1);
+      w = targetsDay({ ...w, current_date: next }, next).world;
+    }
+    expect(find(w, mine.id).state.plan?.mode).toBe("assistant");
+    expect(targetOf(find(w, mine.id))).toBe(raceId);
+    expect(w.messages.some((m) => m.subject.includes("in from the paddock"))).toBe(true);
+    const projected = previewBuildUp(out, mine.id, raceId);
+    const cameIn = projected?.days.find((d) => d.kind !== "turned_out")?.date;
+    expect(w.current_date).toBe(cameIn);
+  });
+});
+
+describe("an injured horse with an aim (7 Dec 2026)", () => {
+  const raceId = raceAhead(95, 120);
+  const knock = {
+    type: "knock" as const,
+    name: "a kick in the paddock",
+    severity: 1,
+    started: start.current_date,
+    days_out: 11,
+    recurrence_risk: 0.1,
+    permanent_effects: {},
+  };
+  const hurt: World = {
+    ...start,
+    horses: start.horses.map((h) =>
+      h.id === mine.id
+        ? {
+            ...h,
+            status: "injured" as const,
+            state: {
+              ...h.state,
+              fitness: 14,
+              injuries: [knock],
+              regime: { kind: "box_rest" as const, gallop: null },
+              plan: { mode: "manual" as const, target_race_id: null },
+            },
+          }
+        : h,
+    ),
+  };
+
+  it("projects box rest until the injury heals, then the build-up: fit on the day", () => {
+    const preview = previewBuildUp(hurt, mine.id, raceId);
+    const kinds = preview?.days.map((d) => d.kind) ?? [];
+    expect(kinds.slice(0, 11).every((k) => k === "box_rest")).toBe(true);
+    expect(kinds.slice(11).includes("box_rest")).toBe(false);
+    expect(preview?.verdict).not.toBe("short");
+  });
+
+  it("on healing, a horse in the trainer's hands comes off box rest: to the assistant with an aim, else easy", () => {
+    const h = find(setTarget(hurt, mine.id, raceId), mine.id);
+    expect(healedOffBoxRest(h, "in_training")).toEqual({
+      plan: { ...h.state.plan, mode: "assistant" },
+    });
+    expect(healedOffBoxRest(find(hurt, mine.id), "in_training")).toEqual({
+      regime: { kind: "easy", gallop: null },
+    });
+    // Still hurt, or in the assistant's hands: nothing.
+    expect(healedOffBoxRest(h, "injured")).toEqual({});
+    const delegated = find(setPlanMode(hurt, mine.id, "assistant"), mine.id);
+    expect(healedOffBoxRest(delegated, "in_training")).toEqual({});
   });
 });

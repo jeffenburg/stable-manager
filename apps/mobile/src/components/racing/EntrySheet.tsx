@@ -6,7 +6,7 @@ import {
   type SilksSpec,
   silksFor,
 } from "@stable/sim";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatDayMonth, formatMoney, formatShortDate } from "../../lib/format";
@@ -40,6 +40,11 @@ interface EntrySheetProps {
   entered: ReadonlySet<string>;
   visible: boolean;
   onClose: () => void;
+  /**
+   * Opened from a horse's Find a race (7 Dec 2026, the user: "in a big stable it can be confusing
+   * which one you were wanting to enter"): that horse only, eligible or not, with a link to the rest.
+   */
+  onlyHorseId?: string;
 }
 
 /**
@@ -47,7 +52,8 @@ interface EntrySheetProps {
  * tappable, with the fee and the balance after it. The sim does the checks;
  * this only shows its answer.
  */
-export function EntrySheet({ ctx, fee, entered, visible, onClose }: EntrySheetProps) {
+export function EntrySheet({ ctx, fee, entered, visible, onClose, onlyHorseId }: EntrySheetProps) {
+  const [showAll, setShowAll] = useState(false);
   const insets = useSafeAreaInsets();
   const horses = usePlayerHorses();
   const stable = usePlayerStable();
@@ -60,17 +66,28 @@ export function EntrySheet({ ctx, fee, entered, visible, onClose }: EntrySheetPr
   const supplementary = ctx.race.pattern_level !== null && currentDate > ctx.race.entries_close_at;
 
   // Only horses that can run, plus any already in: the sheet is for choosing, not auditing.
-  const rows = horses
-    .map((horse) => ({
+  const all = horses.map((horse) => ({
+    horse,
+    entered: entered.has(horse.id),
+    result: isEligible(
       horse,
-      entered: entered.has(horse.id),
-      result: isEligible(
-        horse,
-        ctx.race,
-        world ? eligibilityContext(world, ctx.fixture.date) : { raceDate: ctx.fixture.date },
-      ),
-    }))
-    .filter((r) => r.result.eligible || r.entered);
+      ctx.race,
+      world ? eligibilityContext(world, ctx.fixture.date) : { raceDate: ctx.fixture.date },
+    ),
+  }));
+  const rows = all.filter((r) => r.result.eligible || r.entered);
+  // From a horse's page: that horse, with why if it cannot run.
+  const shown = onlyHorseId && !showAll ? all.filter((r) => r.horse.id === onlyHorseId) : rows;
+
+  // From a horse's page: straight to its confirmation when it can run (7 Dec 2026, the user:
+  // "may as well just have the button straight up say Enter X"); otherwise the sheet shows why.
+  const direct = onlyHorseId
+    ? all.find((r) => r.horse.id === onlyHorseId && r.result.eligible && !r.entered)?.horse
+    : undefined;
+  useEffect(() => {
+    if (visible && direct) setPending(direct);
+    if (!visible) setShowAll(false);
+  }, [visible, direct]);
 
   const onPick = (horse: Horse) => {
     setMessage(null);
@@ -186,12 +203,12 @@ export function EntrySheet({ ctx, fee, entered, visible, onClose }: EntrySheetPr
             </Caption>
           </View>
           <ScrollView style={[styles.list, pending ? styles.hidden : undefined]} bounces={false}>
-            {rows.length === 0 ? (
+            {shown.length === 0 ? (
               <BodyText color={colors.muted} style={styles.empty}>
                 None of your horses can run in this race.
               </BodyText>
             ) : null}
-            {rows.map(({ horse, entered: already, result }, i) => {
+            {shown.map(({ horse, entered: already, result }, i) => {
               const can = result.eligible && !already;
               return (
                 <Pressable
@@ -204,7 +221,7 @@ export function EntrySheet({ ctx, fee, entered, visible, onClose }: EntrySheetPr
                   style={({ pressed }) => [
                     styles.row,
                     pressed && styles.pressed,
-                    i === rows.length - 1 && styles.last,
+                    i === shown.length - 1 && styles.last,
                   ]}
                 >
                   {/* The silks and the type chip (4 Dec 2026): the horse at a glance, as on the Yard. */}
@@ -245,6 +262,11 @@ export function EntrySheet({ ctx, fee, entered, visible, onClose }: EntrySheetPr
               );
             })}
           </ScrollView>
+          {onlyHorseId && !showAll && rows.length > shown.length ? (
+            <Pressable accessibilityRole="button" onPress={() => setShowAll(true)} hitSlop={6}>
+              <Caption style={styles.showAll}>Show every horse</Caption>
+            </Pressable>
+          ) : null}
           {message ? (
             <BodyText size={type.row} color={colors.warn}>
               {message}
@@ -271,6 +293,7 @@ function ConfirmRow({ label, value, tone }: { label: string; value: string; tone
 }
 
 const styles = StyleSheet.create({
+  showAll: { textAlign: "center", textDecorationLine: "underline" },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)" },
   // The strip beside and below the sheet is dimmed like the backdrop above it.
   sheet: { paddingHorizontal: space[3], backgroundColor: "rgba(0,0,0,0.55)" },

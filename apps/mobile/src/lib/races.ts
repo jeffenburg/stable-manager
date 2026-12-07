@@ -158,7 +158,15 @@ export function upcomingRaces(
     const track = tracks.get(race.track_id);
     if (!fixture || !track || fixture.date < from || race.status === "abandoned") continue;
     const eligibleIds = horses
-      .filter((h) => isEligible(h, race, { raceDate: fixture.date, patternWinners }).eligible)
+      // Listed whatever the horse's fitness or injury (7 Dec 2026, the user: "I don't care if
+      // she's fit to see a list"); entering still checks.
+      .filter(
+        (h) =>
+          isEligible(h.status === "injured" ? { ...h, status: "in_training" } : h, race, {
+            raceDate: fixture.date,
+            patternWinners,
+          }).eligible,
+      )
       .map((h) => h.id);
     const count = entered.get(race.id) ?? { all: 0, ours: 0 };
     out.push({

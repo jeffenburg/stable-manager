@@ -56,6 +56,7 @@ export {
   eligibilityContext,
   isEligible,
   patternWinnerIds,
+  plannedFor,
 } from "./eligibility";
 export {
   ENGINE,

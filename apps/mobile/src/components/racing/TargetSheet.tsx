@@ -2,11 +2,12 @@ import {
   eligibilityContext,
   type Horse,
   isEligible,
+  plannedFor,
   previewBuildUp,
   targetOf,
   VERDICT_WORDS,
 } from "@stable/sim";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatShortDate } from "../../lib/format";
@@ -34,6 +35,8 @@ interface TargetSheetProps {
   ctx: RaceContext;
   visible: boolean;
   onClose: () => void;
+  /** Opened from a horse's Find a race: that horse only, with a link to the rest (7 Dec 2026). */
+  onlyHorseId?: string;
 }
 
 /**
@@ -41,7 +44,8 @@ interface TargetSheetProps {
  * a tap on one already aimed here drops it. No money moves; entering is still the
  * player's, when the time comes.
  */
-export function TargetSheet({ ctx, visible, onClose }: TargetSheetProps) {
+export function TargetSheet({ ctx, visible, onClose, onlyHorseId }: TargetSheetProps) {
+  const [showAll, setShowAll] = useState(false);
   const insets = useSafeAreaInsets();
   const horses = usePlayerHorses();
   const currentDate = useWorldStore((s) => s.world?.current_date ?? "");
@@ -57,8 +61,9 @@ export function TargetSheet({ ctx, visible, onClose }: TargetSheetProps) {
               horse,
               here: targetOf(horse) === ctx.race.id,
               elsewhere: targetOf(horse) !== null && targetOf(horse) !== ctx.race.id,
+              // An injured horse can be aimed at a race it will be sound for (7 Dec 2026).
               result: isEligible(
-                horse,
+                world ? plannedFor(horse, ctx.fixture.date, world.current_date) : horse,
                 ctx.race,
                 world
                   ? eligibilityContext(world, ctx.fixture.date)
@@ -69,9 +74,10 @@ export function TargetSheet({ ctx, visible, onClose }: TargetSheetProps) {
                 ? (previewBuildUp(world, horse.id, ctx.race.id)?.verdict ?? null)
                 : null,
             }))
-            .filter((r) => r.result.eligible || r.here),
-    [visible, horses, world, ctx],
+            .filter((r) => r.result.eligible || r.here || r.horse.id === onlyHorseId),
+    [visible, horses, world, ctx, onlyHorseId],
   );
+  const shown = onlyHorseId && !showAll ? rows.filter((r) => r.horse.id === onlyHorseId) : rows;
 
   const pick = (horse: Horse, here: boolean) => {
     setTarget(horse.id, here ? null : ctx.race.id);
@@ -98,12 +104,12 @@ export function TargetSheet({ ctx, visible, onClose }: TargetSheetProps) {
             </Caption>
           </View>
           <ScrollView style={styles.list} bounces={false}>
-            {rows.length === 0 ? (
+            {shown.length === 0 ? (
               <BodyText color={colors.muted} style={styles.empty}>
                 None of your horses can run in this race.
               </BodyText>
             ) : null}
-            {rows.map(({ horse, here, elsewhere, verdict }, i) => {
+            {shown.map(({ horse, here, elsewhere, verdict }, i) => {
               const short = verdict === "short" && !here;
               return (
                 <Pressable
@@ -115,7 +121,7 @@ export function TargetSheet({ ctx, visible, onClose }: TargetSheetProps) {
                   style={({ pressed }) => [
                     styles.row,
                     pressed && styles.pressed,
-                    i === rows.length - 1 && styles.last,
+                    i === shown.length - 1 && styles.last,
                   ]}
                 >
                   <View style={styles.text}>
@@ -143,6 +149,11 @@ export function TargetSheet({ ctx, visible, onClose }: TargetSheetProps) {
               );
             })}
           </ScrollView>
+          {onlyHorseId && !showAll && rows.length > shown.length ? (
+            <Pressable accessibilityRole="button" onPress={() => setShowAll(true)} hitSlop={6}>
+              <Caption style={styles.showAll}>Show every horse</Caption>
+            </Pressable>
+          ) : null}
           <Button label="Close" variant="secondary" height={44} onPress={onClose} />
         </Pane>
       </View>
@@ -151,6 +162,7 @@ export function TargetSheet({ ctx, visible, onClose }: TargetSheetProps) {
 }
 
 const styles = StyleSheet.create({
+  showAll: { textAlign: "center", textDecorationLine: "underline" },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)" },
   // The strip beside and below the sheet is dimmed like the backdrop above it.
   sheet: { paddingHorizontal: space[3], backgroundColor: "rgba(0,0,0,0.55)" },
