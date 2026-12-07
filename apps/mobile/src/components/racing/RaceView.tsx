@@ -106,6 +106,12 @@ interface RaceViewProps {
   showSprites?: boolean;
   /** Straight off, no canter to the start and no stalls (the gallops, 5 Dec 2026). */
   straightOff?: boolean;
+  /**
+   * The camera's base zoom, on top of its own (the gallops 2, 7 Dec 2026, the user: "easier to
+   * see who's cruising"): the window narrows, the horses draw larger, and on the gallops the
+   * strip deepens to hold them.
+   */
+  zoom?: number;
 }
 
 // The picture, top to bottom (DESIGN.md §8 "Third pass"): sky, the far layer (trees and
@@ -125,8 +131,11 @@ const SPRITE_BOTTOM = NEAR_RAIL_Y - 4;
  * runners upsides within it.
  */
 const GALLOP_STRIP = 46;
-const GALLOP_SPRITE_TOP = FAR_RAIL_Y + 12;
-const GALLOP_SPRITE_BOTTOM = FAR_RAIL_Y + GALLOP_STRIP - 4;
+
+/** The gallop strip's depth at a zoom: deeper as the horses draw larger, within the view. */
+function gallopStrip(zoom: number): number {
+  return Math.min(VIEW_H - FAR_RAIL_Y - 8, Math.round(GALLOP_STRIP * zoom));
+}
 /** The discs' band. */
 const DISC_TOP = FAR_RAIL_Y + 14;
 const DISC_BOTTOM = NEAR_RAIL_Y - 12;
@@ -196,6 +205,7 @@ export const RaceView = memo(
       onStage,
       showSprites = true,
       straightOff = false,
+      zoom = 1,
     },
     ref,
   ) {
@@ -208,7 +218,7 @@ export const RaceView = memo(
     const speedSv = useSharedValue(speed);
     /** The eased camera, the zoom, and the kick-for-home shake, all driven per frame. */
     const cam = useSharedValue(Number.NaN);
-    const scale = useSharedValue(startAtLine ? VIEW.zoomMax : 1);
+    const scale = useSharedValue((startAtLine ? VIEW.zoomMax : 1) * zoom);
     const shake = useSharedValue(0);
     /**
      * Ready once the scene has drawn its first frame (4 Dec 2026): until then a dark "Going in"
@@ -310,7 +320,7 @@ export const RaceView = memo(
       }
       // Zoom and camera ease toward their targets; the first frame snaps.
       const left = model.distance_f - lead;
-      const targetZoom = zoomAt(left);
+      const targetZoom = zoomAt(left) * zoom;
       const target =
         t.value > total
           ? cameraLeftAfterLine(lead, w, scale.value)
@@ -375,6 +385,7 @@ export const RaceView = memo(
     const flashStyle = useAnimatedStyle(() => ({ opacity: flash.value * 0.85 }));
 
     const gallops = scene?.gallops ?? false;
+    const strip = gallopStrip(zoom);
     const sceneSpec = useMemo(
       () => sceneFor(scene ?? { seed: "plain", prestige, crowd: 0 }),
       [scene, prestige],
@@ -400,7 +411,7 @@ export const RaceView = memo(
             style={[
               styles.track,
               { backgroundColor: surfaceColour },
-              gallops ? { height: GALLOP_STRIP + RAIL } : null,
+              gallops ? { height: strip + RAIL } : null,
             ]}
           >
             {width > 0 ? <TrackTextureMemo camLeft={cam} scale={scale} width={width} /> : null}
@@ -410,7 +421,7 @@ export const RaceView = memo(
               pointerEvents="none"
             />
           </View>
-          {gallops ? <View style={styles.heath} /> : null}
+          {gallops ? <View style={[styles.heath, { top: FAR_RAIL_Y + strip + RAIL }]} /> : null}
           <View style={[styles.rail, { top: FAR_RAIL_Y }]} />
           {gallops ? null : <View style={[styles.rail, { top: NEAR_RAIL_Y }]} />}
           {width > 0
@@ -426,6 +437,7 @@ export const RaceView = memo(
                   runners={model.pos.length}
                   sprites={showSprites}
                   gallops={scene?.gallops ?? false}
+                  strip={strip}
                 />
               ))
             : null}
@@ -446,6 +458,8 @@ export const RaceView = memo(
                   ping={ping}
                   pingPhase={pingPhase}
                   gallops={gallops}
+                  strip={strip}
+                  zoom={zoom}
                 />
               ))
             : null}
@@ -691,6 +705,7 @@ function FurlongMarker({
   runners,
   sprites,
   gallops = false,
+  strip = GALLOP_STRIP,
 }: {
   furlong: number;
   distance: number;
@@ -702,6 +717,8 @@ function FurlongMarker({
   sprites: boolean;
   /** The gallops: no stalls and no winning post; the top of the gallop instead. */
   gallops?: boolean;
+  /** The gallop strip's depth. */
+  strip?: number;
 }) {
   const isPost = Math.abs(furlong - distance) < 1e-9;
   const isStart = furlong === 0;
@@ -720,7 +737,7 @@ function FurlongMarker({
           styles.markerLine,
           isPost && styles.postLine,
           isStart && styles.startLine,
-          gallops ? { bottom: VIEW_H - FAR_RAIL_Y - GALLOP_STRIP } : null,
+          gallops ? { bottom: VIEW_H - FAR_RAIL_Y - strip } : null,
         ]}
       />
       {isStart && !gallops ? <Stalls t={t} runners={runners} sprites={sprites} /> : null}
@@ -733,10 +750,7 @@ function FurlongMarker({
       ) : null}
       <Label
         color={isPost ? colors.accent : "rgba(255,255,255,0.75)"}
-        style={[
-          styles.markerLabel,
-          gallops ? { bottom: VIEW_H - FAR_RAIL_Y - GALLOP_STRIP + 3 } : null,
-        ]}
+        style={[styles.markerLabel, gallops ? { bottom: VIEW_H - FAR_RAIL_Y - strip + 3 } : null]}
       >
         {isPost
           ? gallops
@@ -765,6 +779,8 @@ function RunnerMarker({
   ping,
   pingPhase,
   gallops = false,
+  strip = GALLOP_STRIP,
+  zoom = 1,
 }: {
   index: number;
   runner: RaceViewRunner;
@@ -779,6 +795,9 @@ function RunnerMarker({
   pingPhase: SharedValue<number>;
   /** The gallops: the runners within the thin strip. */
   gallops?: boolean;
+  /** The gallop strip's depth, and the base zoom: larger horses sit lower in a deeper strip. */
+  strip?: number;
+  zoom?: number;
 }) {
   const size = runner.ours ? VIEW.ourDisc : VIEW.disc;
   const half = size / 2;
@@ -802,8 +821,8 @@ function RunnerMarker({
   const lineTime = model.lineTimes[index] ?? model.total;
   const afterV = model.afterV[index] ?? 0;
   const strideF = VIEW.strideLengthF * strideScale;
-  const top = gallops ? GALLOP_SPRITE_TOP : sprites ? SPRITE_TOP : DISC_TOP;
-  const bottom = gallops ? GALLOP_SPRITE_BOTTOM : sprites ? SPRITE_BOTTOM : DISC_BOTTOM;
+  const top = gallops ? FAR_RAIL_Y + Math.round(12 * zoom) : sprites ? SPRITE_TOP : DISC_TOP;
+  const bottom = gallops ? FAR_RAIL_Y + strip - 4 : sprites ? SPRITE_BOTTOM : DISC_BOTTOM;
 
   // Everything a frame needs about this runner, computed once per frame on the UI thread.
   const frame = useDerivedValue(() => {
@@ -1130,7 +1149,6 @@ const styles = StyleSheet.create({
   /** Below the gallop strip: open heath, a shade darker than the turf. */
   heath: {
     position: "absolute",
-    top: FAR_RAIL_Y + GALLOP_STRIP + RAIL,
     left: 0,
     right: 0,
     bottom: 0,

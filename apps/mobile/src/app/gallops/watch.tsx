@@ -142,6 +142,8 @@ export default function WatchGallopScreen() {
           speed={speed}
           showSprites={showSprites}
           straightOff
+          // Twice the size (7 Dec 2026): who's cruising, who's being pushed along.
+          zoom={2}
           onLine={() => setDone(true)}
         />
         <View style={styles.legend}>
