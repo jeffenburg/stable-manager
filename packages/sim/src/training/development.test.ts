@@ -10,9 +10,11 @@ import {
   DEVELOPMENT,
   developHorse,
   developWorld,
+  growthBands,
   isDevelopmentDay,
   newYearAgeing,
   pullOf,
+  readDriftAt,
   trainOnOf,
 } from "./development";
 
@@ -250,6 +252,46 @@ describe("ageing across the years (brief 6.4)", () => {
     // Never past the cap.
     let x = w;
     for (let i = 0; i < 20; i++) x = newYearAgeing(x, date);
+    expect(x.horses[0]?.perceived_attributes.speed.sd).toBeLessThanOrEqual(
+      DEVELOPMENT.newYearWidenCap,
+    );
+  });
+
+  it("loosens and lifts the read on a growing horse each week, from its age alone (7 Dec 2026)", () => {
+    const date = "2026-07-06";
+    const two = start.horses.find((h) => racingAge(h.dob, date) === 2);
+    const old = start.horses.find((h) => yearsOld(h.dob, date) > 6);
+    if (!two || !old) throw new Error("no horses");
+    const tight = (h: Horse): Horse => ({
+      ...h,
+      perceived_attributes: {
+        ...h.perceived_attributes,
+        speed: { mean: 55, sd: 2.5 },
+        stamina: { mean: 50, sd: 2.5 },
+      },
+    });
+    const w = { ...start, horses: [tight(two), tight(old)] };
+    const after = growthBands(w, date);
+    const [t, o] = after.horses;
+    const drift = readDriftAt(yearsOld(two.dob, date));
+    expect(drift.sd).toBeGreaterThan(DEVELOPMENT.readDrift.older);
+    expect(drift.sd).toBeLessThanOrEqual(DEVELOPMENT.readDrift.two);
+    expect(drift.growth).toBeGreaterThan(0);
+    expect(t?.perceived_attributes.speed.sd).toBeCloseTo(Math.sqrt(2.5 ** 2 + drift.sd ** 2), 2);
+    expect(t?.perceived_attributes.speed.mean).toBeCloseTo(55 + drift.growth, 2);
+    expect(t?.perceived_attributes.soundness).toEqual(two.perceived_attributes.soundness);
+    // A grown horse's read is left alone; so is everything on a day that changes nothing.
+    expect(readDriftAt(yearsOld(old.dob, date))).toEqual({ sd: 0, growth: 0 });
+    expect(o).toEqual(tight(old));
+    // Same in, same out; it never reads the truth (a different true horse, the same read).
+    expect(growthBands(w, date)).toEqual(after);
+    const other = { ...tight(two), true_attributes: old.true_attributes };
+    expect(growthBands({ ...w, horses: [other] }, date).horses[0]?.perceived_attributes).toEqual(
+      t?.perceived_attributes,
+    );
+    // Never past the cap.
+    let x = w;
+    for (let i = 0; i < 400; i++) x = growthBands(x, date);
     expect(x.horses[0]?.perceived_attributes.speed.sd).toBeLessThanOrEqual(
       DEVELOPMENT.newYearWidenCap,
     );

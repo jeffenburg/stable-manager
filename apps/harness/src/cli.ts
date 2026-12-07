@@ -21,6 +21,7 @@ import { formatJockeys, runJockeys } from "./jockeys";
 import { formatQuirks, runQuirks } from "./quirks";
 import { formatRaceCard, formatResult, formatRunningOrder } from "./race-print";
 import { runStats } from "./race-stats";
+import { formatReads, runReads } from "./reads";
 import { worldStats } from "./stats";
 
 /**
@@ -48,6 +49,7 @@ Commands:
   jockeys         The ride's worth by tier: lb against a journeyman, errors per ride, the elite rider's win share (--races fields, default 2000; exit 2 outside the brief's table)
   assistant       One career with an assistant of 30, 50 and 80: winners, injuries, the yard's error, fitness (--days, default 150)
   quirks          Each quirk under the right orders and the wrong (--races fields, default 600; exit 2 if a right order is worth under 1 lb)
+  reads           The yard's reads against the truth by age through a season (--days, default 220; exit 2 if over 10% of two-year-old readings sit outside ±2 sd)
   ageing          Development alone over N years (--seasons, default 6): ability and soundness by age, the 1 January step, each curve's peak
   db:roundtrip    Write a world to Postgres, read it back, compare, delete
 
@@ -137,6 +139,8 @@ async function main(argv: string[]): Promise<number> {
       return handicap(values);
     case "ageing":
       return ageing(values);
+    case "reads":
+      return reads(values);
     case "jockeys":
       return jockeys(values);
     case "quirks":
@@ -181,6 +185,20 @@ function assistant(values: Values): number {
 `);
   process.stdout.write(formatAssistant(runAssistant(seed, days), days));
   return 0;
+}
+
+/** The reads check (DESIGN.md §8): does the yard's read keep up with a growing horse? */
+function reads(values: Values): number {
+  const seed = values.seed ?? "42";
+  const days = values.days !== undefined ? parseCount(values.days, "--days") : 220;
+  const t0 = performance.now();
+  process.stdout.write(`reads: seed "${seed}", ${days} days
+`);
+  const report = runReads(seed, days);
+  process.stdout.write(formatReads(report));
+  process.stdout.write(`(${((performance.now() - t0) / 1000).toFixed(1)} s)
+`);
+  return report.ok ? 0 : 2;
 }
 
 /** The ageing check (DESIGN.md §5 "Ageing"): development alone over N years, one population ageing. */

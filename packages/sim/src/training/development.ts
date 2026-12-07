@@ -91,6 +91,22 @@ export const DEVELOPMENT = {
   /** On 1 January the yard's bands on a horse past its peak widen by this much, to the cap. */
   newYearWiden: 1.5,
   newYearWidenCap: 12,
+  /**
+   * A growing horse's read loosens each week (7 Dec 2026): the yard knows a young horse is
+   * changing, so its bands on the performance attributes widen by this σ a week (added in
+   * quadrature), and the next run or gallop moves the read further. By age alone, since the
+   * curve and the potential are hidden: `two` up to `youngUntil`, `older` from `olderFrom` to
+   * the normal peak, nothing once grown. Without it a two-year-old's band narrowed to ±2–3
+   * after a few runs while the horse kept improving, and a quarter of their reads were out by
+   * more than two bands by December.
+   */
+  readDrift: { two: 1.0, older: 0.4 },
+  /**
+   * And the yard expects a growing horse to improve: the read's mean moves up this much a week,
+   * by age as the drift, so a juvenile's read does not trail its growth by a few points all
+   * season (the crop's typical growth; the next run corrects any horse that did not grow).
+   */
+  readGrowth: { two: 0.2, older: 0.05 },
 } as const;
 
 /** Where a curve is at a fractional age: growth share, noise, decline and years past the peak. */
@@ -303,6 +319,49 @@ const AT_REST: Regime = { kind: "box_rest", gallop: null };
 
 /** The performance bands that widen on a horse past its peak each January. */
 const WIDEN = ["speed", "stamina", "acceleration", "cruising"] as const;
+
+/**
+ * How far a horse of this age may have changed in a week, as the yard sees it: σ on each
+ * performance attribute and the typical growth, from the age alone (the curve is hidden). Grows in with the spring the
+ * horse turns two, the two-year-old's figure to `youngUntil`, the older one's from `olderFrom`,
+ * tapering to nothing at the normal peak.
+ */
+export function readDriftAt(age: number): { sd: number; growth: number } {
+  const d = DEVELOPMENT;
+  const youth = clamp((d.olderFrom - age) / (d.olderFrom - d.youngUntil), 0, 1);
+  const growing =
+    clamp((d.peakAge.normal - age) / d.rampYears, 0, 1) *
+    clamp((age - d.growthFrom) / d.growthRamp, 0, 1);
+  const by = (x: { two: number; older: number }) => (x.older + (x.two - x.older) * youth) * growing;
+  return { sd: by(d.readDrift), growth: by(d.readGrowth) };
+}
+
+/**
+ * The development day's loosening of the yard's reads on growing horses (7 Dec 2026,
+ * `DEVELOPMENT.readDrift`): each performance band widens by the week's drift in quadrature,
+ * to the cap, and the mean moves up by the crop's typical growth for the age. No draw.
+ */
+export function growthBands(world: World, date: IsoDate): World {
+  let changed = false;
+  const horses = world.horses.map((horse) => {
+    if (horse.status === "retired") return horse;
+    const { sd: q, growth } = readDriftAt(yearsOld(horse.dob, date));
+    if (q <= 0) return horse;
+    const p = horse.perceived_attributes;
+    const next = { ...p };
+    for (const k of WIDEN) {
+      const e = p[k];
+      const sd = Math.min(DEVELOPMENT.newYearWidenCap, Math.sqrt(e.sd ** 2 + q ** 2));
+      next[k] = {
+        mean: round2(clamp(e.mean + growth, 1, 100)),
+        sd: Math.max(e.sd, round2(sd)),
+      };
+    }
+    changed = true;
+    return { ...horse, perceived_attributes: next };
+  });
+  return changed ? { ...world, horses } : world;
+}
 
 /**
  * 1 January (DESIGN.md §5 "Ageing", brief 6.4): the yard's estimates are not reset, but for a

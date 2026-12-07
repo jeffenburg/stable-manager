@@ -37,7 +37,12 @@ import { contractsDay, poachMonth, restingMorale } from "../staff/contracts";
 import { vacancyDay } from "../staff/hiring";
 import { addDays } from "../time/date";
 import { raceAftermath } from "../training/aftermath";
-import { developWorld, isDevelopmentDay, newYearAgeing } from "../training/development";
+import {
+  developWorld,
+  growthBands,
+  isDevelopmentDay,
+  newYearAgeing,
+} from "../training/development";
 import { applyTraining, regimeFor, regimeIndex } from "../training/regimes";
 import { targetsDay } from "../training/target";
 
@@ -188,7 +193,8 @@ export function tickDay(world: World): DayTick {
     const developed = developWorld(w, date, rng.fork("development"), (h) =>
       regimeFor(h, w, date, index),
     );
-    const rep = reputationWeek(developed.world);
+    // The yard's reads on growing horses loosen with the week's growth (7 Dec 2026).
+    const rep = reputationWeek(growthBands(developed.world, date));
     w = jockeyWeek(
       moraleWeek(rep, (p) => restingMorale(rep, p)),
       date,
