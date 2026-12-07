@@ -25,7 +25,7 @@ import {
 } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Alert, Pressable, StyleSheet, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import { MessageRow } from "../../components/MessageRow";
 import { ChampionshipTable, ordinal } from "../../components/office/ChampionshipTable";
 import { RetainSheet } from "../../components/office/RetainSheet";
@@ -405,35 +405,9 @@ export default function OfficeScreen() {
 
       {tab === "staff" ? (
         <>
-          <SectionHeader
-            title="The assistant"
-            right={
-              <Caption>
-                {hand?.standingIn ? `${hand.first}, standing in` : "standing rules"}
-              </Caption>
-            }
-          />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Open the assistant's rules"
-            onPress={() => router.push("/assistant")}
-          >
-            <Pane paddingVertical={10} paddingHorizontal={14} contentStyle={styles.tableRow}>
-              <View style={styles.flex}>
-                <DisplayText size={type.numberMd} weight={800}>
-                  {assisted} of {inTraining.length} in{" "}
-                  {hand ? `${hand.first}'s` : "the assistant's"} hands
-                </DisplayText>
-                <Caption>
-                  {inTraining.length - assisted === 0
-                    ? `${hand ? hand.first : "The assistant"} sets every regime; you set the rules`
-                    : `${inTraining.length - assisted} trained by you`}
-                </Caption>
-              </View>
-              <Caption color={colors.accent}>Rules ›</Caption>
-            </Pane>
-          </Pressable>
-
+          {/* One section for the assistant's job (6 Dec 2026, the user: "says the assistant, then
+              again under it, then again… there should be a mention that there is no assistant
+              trainer"): who holds it, the rules they train to, and hiring. */}
           <SectionHeader
             title="Assistant trainer"
             right={
@@ -446,17 +420,39 @@ export default function OfficeScreen() {
           />
           <Pane>
             <ListRow
+              title={!hand || hand.standingIn ? "No assistant trainer" : hand.full}
+              subtitle={
+                !hand
+                  ? "Nobody to stand in: you train every horse yourself"
+                  : hand.standingIn
+                    ? `${hand.full}, your head lad, is standing in until you hire one`
+                    : "Your assistant trainer"
+              }
+            />
+            <ListRow
+              title="Training rules"
+              subtitle={
+                inTraining.length === 0
+                  ? "No horses in training yet"
+                  : assisted === inTraining.length
+                    ? `${hand ? hand.first : "The assistant"} sets every regime to your rules`
+                    : `${assisted} of ${inTraining.length} set by ${hand ? hand.first : "the assistant"}, ${inTraining.length - assisted} by you`
+              }
+              chevron
+              onPress={() => router.push("/assistant")}
+            />
+            <ListRow
               title={
                 world.player?.vacancy
                   ? "The vacancy"
-                  : hand?.standingIn
+                  : !hand || hand.standingIn
                     ? "Hire an assistant"
                     : "Look for a new assistant"
               }
               subtitle={
                 world.player?.vacancy
                   ? `${visibleApplicants(world).length} applied so far · advertised at ${formatMoney(world.player.vacancy.wage)} a month`
-                  : hand?.standingIn
+                  : !hand || hand.standingIn
                     ? "Advertise the job; applicants write in over the week"
                     : "Advertise; hiring someone new lets the current one go on a month's notice"
               }
