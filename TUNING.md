@@ -794,3 +794,29 @@ sd 11; acceptance logistic in wage over expectation (pivot 0.97, slope 12); a po
 +0.6% a point; morale resting at 70 ± 10 for the wage against worth, less 1.5 a horse per head over eight; low
 morale (under 55) takes 0.6 points of judgement from advice per point. The assistant harness above is unchanged by
 them (its assistant is paid the default and the yard is twelve horses to two staff).
+
+## 2026-12-07 — the read follows a growing horse
+Constant: `training/development.ts` `DEVELOPMENT.readDrift` (new) { two 1.0, older 0.4 } σ a week, and
+`DEVELOPMENT.readGrowth` (new) { two 0.2, older 0.05 } points a week, applied each Monday by `growthBands` to
+speed, acceleration, cruising and stamina, by age alone (the curve and the potential are hidden).
+Why: the user's G1-winning two-year-old read speed 55 (52–59). A juvenile's band narrowed to ±2–3 after a few runs
+and then barely moved while the horse kept growing, so improving two-year-olds read several points low with a
+confident band. The weekly widening lets runs and gallops move the read again; the growth term is what a yard
+expects of a juvenile, and the next run corrects a horse that did not grow.
+Harness: `pnpm harness reads --seed 42` (new; 220 days, horses with 3+ runs, 3 Dec): two-year-olds true − read
+3.5 → 0.5, band sd 3.2 → 4.3, outside ±1 sd 59% → 27%, outside ±2 sd 28% → 3%; three-year-olds 1.5 → 0.7,
+43% → 33%, 12% → 6%; four and up unchanged (0.1 → −0.2, 35% → 34%, 7% → 6%). Widening alone (no growth term)
+gave two-year-olds 3.0, 42%, 9%. Seed b052-harrier with both: two-year-olds 0.3, 29%, 3%.
+
+## 2026-12-07 — the paper reads make-up; make-up bars
+Constant: `perception/press.ts` `SHAPE` (new): style tilt 8 (cruising up, acceleration down, for always racing
+up with the pace), finish tilt 6 (stamina for staying on), stalls 20 per share from the front and 45 off per share
+slowly away, temperament 40 off per share pulling hard and 1.5 a lb of form scatter over 6 (from 4 runs),
+soundness 12 off per absence over 90 days within a year and constitution 30 per share of runs within 14 days
+(from 5 runs), widths 9 − 0.6 a run to 5. `perception/makeup.ts` `MAKEUP` (new): unknown at sd ≥ 10, a full bar
+at 10 points from the horse's own level (running) or 22 from 50 (the rest), a word from 0.4 of a bar.
+Why: on the market every horse looked the same (the paper copied one level into every running attribute and
+wrote 50 for the rest). First values, set by reasoning against the December world (seed b052-harrier): yard reads
+give lines such as "Quick, a turn of foot; doesn't stay"; 34 of the 81 horses for sale have runs in the record
+and now show a shape, the other 47 are unraced and read "Little known yet". The market prices on the level alone
+(`shape: false`), so `pnpm harness stats` and the odds are unchanged.

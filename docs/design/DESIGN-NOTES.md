@@ -47,7 +47,26 @@ Everything else sits in a panel.
 | bad | `#e05a4f` | Injury, live indicator |
 | silksBlue | `#1e40af` | Mrs Hartley's silks only; owners' silks never reuse the accent |
 
-Attribute number colours (only the number is coloured, never a tile):
+Make-up bars (7 Dec 2026, replacing the level bars below the same day): the profile opens with
+the make-up line in 13px semibold on the photo ("Quick, sharp from the stalls; doesn't stay"), then two
+sections, each the app's section header over its own pane (the user, same day: "proper section
+headers like we use around the app"): **Running** (speed, acceleration, cruising, stamina, against
+the horse's own level) and **Make-up** (stalls, courage, temperament, balance, soundness,
+constitution, against a typical horse), two columns each, a label over each bar. A bar is 10px on the dim track with a
+centre hairline (`lines.highlightStrong`): a strength grows right in the accent (`bars.strong`),
+a weakness left in blue (`bars.weak`, the one place a second colour is allowed besides the type
+codes), each fading toward the centre; under 3% either way draws nothing (typical); unknown is an
+empty track. The market's rows carry the same line under the age and OR, in soft 12px text.
+
+*Superseded the same day:* Attribute bars (7 Dec 2026, replacing the coloured numbers; the user, the same day, after a first
+drab off-white version with a soft edge for the band: "more colorful and thicker bars", no range): the
+profile and the press card show each attribute as a 10px rounded bar on the dim track (`lines.track`),
+filled to the yard's best guess in that level's band colour below, from half strength at the start to the
+full colour at the end (`bars` in tokens). No number, no range and no legend; how sure the yard is shows
+only in the five confidence dots. An unknown attribute (or the press at maximum uncertainty) is an empty
+track. No number or range anywhere, the dev screen included (its switch went too, 7 Dec 2026).
+
+Attribute band colours (the bars' fill, never a tile):
 
 | Band | Colour |
 | --- | --- |
@@ -130,14 +149,17 @@ Secondary button (glass):
   (the fitness change after a run, 12px, green or amber), the label stays one word (the horse profile: three, mark ·
   fitness or age · form figures, 3 Dec 2026), separated by hairlines,
   label underneath in 10px uppercase.
-- **Attribute table**: two columns of `label … number`, 6px row padding,
-  hairline separators, numbers 20px condensed and colour-banded.
+- **Attribute table**: two columns, each row a label over its bar (see "Attribute bars"),
+  6px row padding, 6px between label and bar, no hairlines.
 - **List row** (Yard): 40px, one line: name first, then the columns of the current view
   (General · Fitness · Attributes · Form · Owners from the tab strip). Column headers are
   the 10px labels and sort on tap, with a ▲/▾ on the active one. Numbers that are
-  attributes take the band colour; a day-on-day change shows as a small arrow after the
+  attributes take the band colour, their columns centred, header and figure (7 Dec 2026);
+  a day-on-day change shows as a small arrow after the
   number, green when the change is good news and red when it is not (fatigue falling is
-  green; everything else rising is green). 20+ rows must fit comfortably.
+  green; everything else rising is green). 20+ rows must fit comfortably. The Fitness view lists
+  the horses turned out for the winter in their own table below, under a "Turned out" section
+  header with "N away for the winter" on the right (7 Dec 2026).
 - **Racecard row**: 44px: number · the silks at 26px · runner (17px condensed) with
   jockey and age underneath · OR · weight · draw, the numeric columns centred under
   their headers, which sort on tap (No, OR, Wt, Dr) with an arrow on the active one.
@@ -212,8 +234,9 @@ Secondary button (glass):
   (critical tint).
 
 ### Lot (bidding)
-- Press card at maximum uncertainty: "?" in the faint colour for unknown
-  attributes, ranges with a question mark for trip.
+- Press card: speed and stamina as make-up bars against the horse's own level (an empty
+  track while the paper cannot say, 7 Dec 2026; was "?" in the faint colour), ranges with a
+  question mark for trip.
 - Assistant's view with a price ceiling in his voice.
 - Bidding panel: current bid 40px condensed, "who else is in" line, −/+ stepper
   (52px glass buttons) around "Your bid", budget-left and keep-per-month line,
@@ -316,6 +339,11 @@ Secondary button (glass):
   save to read (secondary) and Back to careers (primary). In read-only the header's play
   button becomes a padlock, disabled.
 
+### Horse profile header (7 Dec 2026)
+- The name, then three lines of 13px text: "2yo grey colt" in bold full-strength text; then, soft, the breeding
+  ("Sire (GB) × Dam"); and the owner, "Owned by you" when the player owns it, else
+  "Owned by J. Smith", with "· trained by <yard>" on another yard's horse.
+
 ### Form tab (horse profile)
 - Each run row carries, before the chevron, the mark the handicapper set on the back of it
   (numberMd) over its move as a caption: ▲n in amber, ▼n in green, "new" in the accent for a
@@ -342,8 +370,8 @@ Secondary button (glass):
 
 ## Rules
 
-- Only the number is coloured in attribute tables; no coloured tiles.
-- No charts on the horse profile. Trip, going, surface and style are words.
+- Attributes are make-up bars from a centre line, never numbers or tiles (7 Dec 2026).
+- No charts on the horse profile beyond the attribute bars. Trip, going, surface and style are words.
 - Owners' silks never use the accent colour.
 - Type codes: SP sprinter · SM sprinter-miler · M miler · MD middle-distance ·
   ST stayer · AW all-weather specialist · ? unknown. Shown as solid coloured pills,
