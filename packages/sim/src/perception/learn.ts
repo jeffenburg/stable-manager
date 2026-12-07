@@ -65,7 +65,18 @@ export function updateEstimate(
   min: number,
   max: number,
 ): Estimate {
-  const reading = truth + rng.normal(0, obsSd);
+  return updateWithReading(e, truth + rng.normal(0, obsSd), obsSd, floorSd, min, max);
+}
+
+/** The same update from a reading already taken (the spring report needs the reading itself). */
+export function updateWithReading(
+  e: Estimate,
+  reading: number,
+  obsSd: number,
+  floorSd: number,
+  min: number,
+  max: number,
+): Estimate {
   const k = e.sd ** 2 / (e.sd ** 2 + obsSd ** 2);
   const mean = Math.min(max, Math.max(min, e.mean + k * (reading - e.mean)));
   // A band already narrower than the floor is left where it is.
@@ -140,8 +151,32 @@ export function learnFromRace(horse: Horse, obs: RaceObservation, rng: Rng): Lea
 }
 
 /**
- * The yard's post-race note in plain words: the one or two biggest shifts in
- * belief, and how much the race took out of the horse. Null when nothing moved.
+ * How much a race took out of a horse, in the fatigue it added (7 Dec 2026, the user: "that's a
+ * lot of 'hard races'"). Measured over a season's runs (seed 42 to March, 37,790 runs): the
+ * median adds 29, the 85th percentile 36, the 95th 40, the 10th 24. Before, 30 and up was "a hard
+ * race", 43% of all runs, and under 30 "hardly blew", the rest: only the ends are worth a word.
+ */
+export const EFFORT = {
+  plenty: 40,
+  hard: 36,
+  easy: 24,
+} as const;
+
+/** The effort in words, or null for an ordinary race. */
+export function effortWords(fatigueAdded: number, object: string): string | null {
+  return fatigueAdded >= EFFORT.plenty
+    ? `took plenty out of ${object}`
+    : fatigueAdded >= EFFORT.hard
+      ? "a hard race"
+      : fatigueAdded < EFFORT.easy
+        ? "hardly blew"
+        : null;
+}
+
+/**
+ * The yard's post-race note in plain words: the one or two biggest shifts in belief, and how
+ * much the race took out of the horse when it was out of the ordinary. Null when nothing moved
+ * and the race was an ordinary one.
  */
 export function raceNote(
   horse: Horse,
@@ -198,14 +233,9 @@ export function raceNote(
         break;
     }
   }
-  if (parts.length === 0 && fatigueAdded < 30) return null;
-  const effort =
-    fatigueAdded >= 40
-      ? `took plenty out of ${object}`
-      : fatigueAdded >= 30
-        ? `a hard race`
-        : `hardly blew`;
-  const text = [...parts, effort].join("; ");
+  const effort = effortWords(fatigueAdded, object);
+  if (parts.length === 0 && (effort === null || effort === "hardly blew")) return null;
+  const text = [...parts, ...(effort ? [effort] : [])].join("; ");
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 }
 

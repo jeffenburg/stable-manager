@@ -2,9 +2,16 @@ import { loadWfa } from "./content";
 import { overallAbility, ratingFromAbility } from "./generate/ability";
 import { legacyValueFromAbility, valueFromAbility } from "./generate/horse";
 import { MONEY } from "./money/money";
+import { EFFORT } from "./perception/learn";
+import { nextMessageId } from "./racing/messages";
 import { allotWeights } from "./racing/weights";
-import type { Horse, World } from "./schema";
-import { racingAge } from "./time/date";
+import { createRng } from "./rng";
+import type { Horse, Injury, Message, World } from "./schema";
+import { addSpringTurf } from "./season/roll";
+import { PADDOCK_SUBJECT } from "./season/winter";
+import { addDays, racingAge } from "./time/date";
+import { INJURY_CARE } from "./training/injuries";
+import { PADDOCK_DIAGNOSES, REGIMES, rollInjury } from "./training/regimes";
 
 /**
  * Upgrading an older save (DESIGN.md §15 "Local saves"; written 4 Dec 2026 for the ratings
@@ -74,8 +81,132 @@ function isRecord(x: unknown): x is Record<string, unknown> {
   return typeof x === "object" && x !== null && !Array.isArray(x);
 }
 
+/** Every upgrade, in order; each is idempotent, so a current save comes back as it went in. */
 export function upgradeWorld(world: World): World {
-  return upgradeEconomy(upgradeRatings(world));
+  // The spring turf (7 Dec 2026): a year whose spring weeks have no turf yet gets them.
+  return retellEffort(regradePaddockInjuries(addSpringTurf(upgradeEconomy(upgradeRatings(world)))));
+}
+
+/**
+ * The effort words in earlier runs' notes (7 Dec 2026, the user: "that's a lot of 'hard
+ * races'"): "a hard race" off a run that added under `EFFORT.hard`, and "hardly blew" off one
+ * that added `EFFORT.easy` or more, as the notes now say. A note left with nothing goes.
+ * Idempotent; the same world back when nothing needs it. Pure.
+ */
+function retellEffort(world: World): World {
+  let changed = false;
+  const runs = world.runs.map((r) => {
+    const note = r.staff_note;
+    if (!note) return r;
+    let parts = note.replace(/.$/, "").split("; ");
+    const was = parts.length;
+    parts = parts.filter(
+      (p) =>
+        !(/^a hard race$/i.test(p) && r.fatigue_added < EFFORT.hard) &&
+        !(/^hardly blew$/i.test(p) && r.fatigue_added >= EFFORT.easy),
+    );
+    if (parts.length === was) return r;
+    changed = true;
+    const text = parts.join("; ");
+    return {
+      ...r,
+      staff_note: text ? `${text.charAt(0).toUpperCase()}${text.slice(1)}.` : null,
+    };
+  });
+  return changed ? { ...world, runs } : world;
+}
+
+/**
+ * A one-off correction (7 Dec 2026, agreed with the user): before then a horse out in the
+ * paddock could draw a fast-work injury (the user's filly, turned out and doing no work, drew "a
+ * strained suspensory" and 109 days). A current injury of ours that is not on the paddock's list,
+ * started in the winter (November to February), on a horse that was out in the paddock when it
+ * happened (named in that week's "In the paddock" note, or, on the day itself, at the paddock's
+ * fitness the morning before), is drawn again from the paddock's list: its permanent damage
+ * undone, treatment's shortening kept, and a second look from the vet. Idempotent: the new
+ * injury is on the paddock's list. Pure.
+ */
+function regradePaddockInjuries(world: World): World {
+  const playerId = world.player_stable_id;
+  if (!playerId) return world;
+  const paddockNames = new Set(PADDOCK_DIAGNOSES.map((d) => d[1]));
+  const notes = world.messages.filter(
+    (m) => m.kind === "yard_note" && m.subject === PADDOCK_SUBJECT,
+  );
+  let w = world;
+  for (const horse of world.horses) {
+    if (horse.stable_id !== playerId || horse.status !== "injured") continue;
+    const injury = horse.state.injuries.at(-1);
+    if (!injury || paddockNames.has(injury.name ?? "")) continue;
+    const md = injury.started.slice(5);
+    if (md > "02-28" && md < "11-01") continue;
+    const named = notes.some(
+      (m) =>
+        m.date <= injury.started &&
+        m.date >= addDays(injury.started, -7) &&
+        m.body.includes(`${horse.name}: `),
+    );
+    const sameDay =
+      world.current_date === injury.started &&
+      (horse.state.yesterday?.fitness ?? 100) <= REGIMES.turned_out.ceiling + 1;
+    if (!named && !sameDay) continue;
+    const vetMessage = world.messages.find(
+      (m) => m.kind === "injury" && m.horse_id === horse.id && m.date === injury.started,
+    );
+    const treated = vetMessage?.body.includes("Treated at") ?? false;
+    const drawn = rollInjury(
+      createRng(`${world.seed}/paddock-regrade:${horse.id}:${injury.started}`),
+      injury.started,
+      { kind: "turned_out", gallop: null },
+    );
+    const fresh: Injury = treated
+      ? {
+          ...drawn,
+          days_out: Math.max(1, Math.round(drawn.days_out * INJURY_CARE.treatedDaysFactor)),
+          recurrence_risk:
+            Math.round(drawn.recurrence_risk * INJURY_CARE.treatedRecurrenceFactor * 100) / 100,
+        }
+      : drawn;
+    // Undo the old injury's permanent damage, and land the new one's (if any).
+    const attrs = { ...horse.true_attributes } as Record<string, unknown>;
+    const shift = (effects: Injury["permanent_effects"], sign: number) => {
+      for (const [key, delta] of Object.entries(effects)) {
+        const cur = attrs[key];
+        if (typeof cur === "number" && typeof delta === "number")
+          attrs[key] = Math.min(100, Math.max(1, cur + sign * delta));
+      }
+    };
+    shift(injury.permanent_effects, -1);
+    shift(fresh.permanent_effects, 1);
+    const weeks = (days: number) => Math.max(1, Math.round(days / 7));
+    const note: Message = {
+      id: nextMessageId(w),
+      stable_id: playerId,
+      date: world.current_date,
+      kind: "yard_note",
+      from_person: vetMessage?.from_person ?? null,
+      subject: `${horse.name}: a second look`,
+      body: `I've had another look at ${horse.name}. It isn't ${injury.name ?? "what I thought"}: it's ${fresh.name ?? "a knock"}, picked up in the paddock. About ${weeks(fresh.days_out)} ${weeks(fresh.days_out) === 1 ? "week" : "weeks"} off, not ${weeks(injury.days_out)}.`,
+      race_id: null,
+      horse_id: horse.id,
+      actions: [],
+      read_at: null,
+    };
+    w = {
+      ...w,
+      horses: w.horses.map((h) =>
+        h.id === horse.id
+          ? {
+              ...h,
+              true_attributes: attrs as Horse["true_attributes"],
+              state: { ...h.state, injuries: [...h.state.injuries.slice(0, -1), fresh] },
+            }
+          : h,
+      ),
+      messages: [...w.messages, note],
+    };
+  }
+  return w;
 }
 
 /**

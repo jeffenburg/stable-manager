@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { overallAbility, ratingFromAbility } from "./generate/ability";
 import { legacyValueFromAbility } from "./generate/horse";
+import { startPlayerStable } from "./generate/player";
 import { generateWorld } from "./generate/world";
-import type { World } from "./schema";
+import type { Injury, Message, World } from "./schema";
+import { PADDOCK_SUBJECT } from "./season/winter";
 import { racingAge } from "./time/date";
+import { PADDOCK_DIAGNOSES } from "./training/regimes";
 import { RATING_SCALE, rescaleMark, upgradeWorld } from "./upgrade";
 
 const world = generateWorld("42", { horses: 600, stables: 20 });
@@ -79,5 +82,130 @@ describe("upgrading an older save", () => {
     // Idempotent, and a world already on the scale is returned as it is.
     expect(upgradeWorld(up)).toBe(up);
     expect(upgradeWorld(world)).toBe(world);
+  });
+});
+
+describe("the paddock injury correction (7 Dec 2026)", () => {
+  const w0 = startPlayerStable(generateWorld("42"));
+  const playerId = w0.player_stable_id as string;
+  const src = w0.horses.find((h) => h.stable_id !== playerId && h.status === "in_training");
+  if (!src) throw new Error("no horse");
+  const started = "2027-01-14";
+  const suspensory: Injury = {
+    type: "ligament",
+    name: "a strained suspensory",
+    severity: 3,
+    started,
+    days_out: 109,
+    recurrence_risk: 0.3,
+    permanent_effects: { soundness: -4 },
+  };
+  const hurt = {
+    ...src,
+    stable_id: playerId,
+    status: "injured" as const,
+    true_attributes: { ...src.true_attributes, soundness: src.true_attributes.soundness - 4 },
+    state: {
+      ...src.state,
+      injuries: [suspensory],
+      regime: { kind: "box_rest" as const, gallop: null },
+    },
+  };
+  const paddockNote: Message = {
+    id: "message_99990",
+    stable_id: playerId,
+    date: "2027-01-11",
+    kind: "yard_note",
+    from_person: null,
+    subject: PADDOCK_SUBJECT,
+    body: `${hurt.name}: as fresh as paint. In your hands.`,
+    race_id: null,
+    horse_id: null,
+    actions: [],
+    read_at: null,
+  };
+  const world: World = {
+    ...w0,
+    current_date: "2027-01-15",
+    horses: w0.horses.map((h) => (h.id === src.id ? hurt : h)),
+    messages: [...w0.messages, paddockNote],
+  };
+
+  it("draws a horse's winter injury from the paddock list when it was out in the paddock", () => {
+    const up = upgradeWorld(world);
+    const h = up.horses.find((x) => x.id === src.id);
+    const inj = h?.state.injuries.at(-1);
+    expect(PADDOCK_DIAGNOSES.some((d) => d[1] === inj?.name)).toBe(true);
+    expect(inj?.started).toBe(started);
+    expect(h?.true_attributes.soundness).toBe(src.true_attributes.soundness);
+    expect(up.messages.at(-1)?.subject).toBe(`${hurt.name}: a second look`);
+    expect(upgradeWorld(up)).toEqual(up);
+  });
+
+  it("leaves an injury with no sign of the paddock, and one in the summer", () => {
+    const noNote = { ...world, messages: w0.messages };
+    expect(upgradeWorld(noNote).horses.find((x) => x.id === src.id)?.state.injuries).toEqual([
+      suspensory,
+    ]);
+    const summer = {
+      ...world,
+      horses: world.horses.map((h) =>
+        h.id === src.id
+          ? {
+              ...hurt,
+              state: { ...hurt.state, injuries: [{ ...suspensory, started: "2026-07-14" }] },
+            }
+          : h,
+      ),
+      messages: [...w0.messages, { ...paddockNote, date: "2026-07-13" }],
+    };
+    expect(
+      upgradeWorld(summer)
+        .horses.find((x) => x.id === src.id)
+        ?.state.injuries.at(-1)?.name,
+    ).toBe("a strained suspensory");
+  });
+});
+
+describe("the effort words in earlier notes (7 Dec 2026)", () => {
+  it("drops 'a hard race' and 'hardly blew' where the run was ordinary, once", () => {
+    const w0 = generateWorld("42", { horses: 120, stables: 6 });
+    const base = {
+      id: "run_x",
+      race_id: "race_00001",
+      horse_id: w0.horses[0]?.id ?? "",
+      stable_id: w0.stables[0]?.id ?? "",
+      jockey_person: "person_00001",
+      date: "2026-04-27",
+      track_id: "track_ascot",
+      course_id: "course_x",
+      distance_f: 8,
+      going: 4 as const,
+      surface: "turf" as const,
+      class: 4,
+      race_type: "handicap" as const,
+      pattern_level: null,
+      position: 3,
+      runners: 10,
+      lengths_behind: 2,
+      weight_lb: 130,
+      phrase: "kept on",
+      fitness_change: 1,
+      stewards_flag: false,
+    };
+    const runs = [
+      { ...base, id: "run_a", fatigue_added: 30, staff_note: "A hard race." },
+      { ...base, id: "run_b", fatigue_added: 38, staff_note: "A hard race." },
+      { ...base, id: "run_c", fatigue_added: 27, staff_note: "Stamina looked thin; hardly blew." },
+      { ...base, id: "run_d", fatigue_added: 20, staff_note: "Stamina looked thin; hardly blew." },
+    ];
+    const up = upgradeWorld({ ...w0, runs });
+    expect(up.runs.map((r) => r.staff_note)).toEqual([
+      null,
+      "A hard race.",
+      "Stamina looked thin.",
+      "Stamina looked thin; hardly blew.",
+    ]);
+    expect(upgradeWorld(up)).toEqual(up);
   });
 });
