@@ -263,7 +263,9 @@ export function publicRatings(
     const horse = horses.get(r.horse_id);
     if (!horse) return 0;
     // The paper's view of the horse, at the race's trip, going and weight.
-    const believed = pointEstimate(pressEstimate(horse, world.runs));
+    // The horse's own runs, grouped once: the same reading as from every run, without scanning
+    // the season's runs for each runner (7 Dec 2026).
+    const believed = pointEstimate(pressEstimate(horse, runsByHorse.get(horse.id) ?? []));
     const rating = effectiveRating(
       {
         true_attributes: believed,

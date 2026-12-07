@@ -1,7 +1,7 @@
 import { createRng } from "../rng";
 import type { Entry, Horse, IsoDate, Jockey, Message, Race, World } from "../schema";
 import { ASSISTANT, yardAssistant } from "../training/assistant-effects";
-import { activeJockeys, jockeyStars, overallStars, unavailableOn } from "./jockeys";
+import { activeJockeys, jockeyStarsFromRides, overallStars, unavailableOn } from "./jockeys";
 import { nextMessageId } from "./messages";
 import { passedOver, ridingForOwnYard } from "./retainers";
 
@@ -88,23 +88,53 @@ function betterRides(world: World, race: Race, horse: Horse): number {
   }).length;
 }
 
+/**
+ * What every rider's answer for one entry shares: the race, the horse, who is riding elsewhere
+ * that day and the better rides in the race. Worked out once per entry, not once per rider
+ * (7 Dec 2026: per rider, the rebooking scanned every entry and run of the season for each of
+ * hundreds of riders, and a December day took seconds).
+ */
+export interface RideContext {
+  race: Race;
+  horse: Horse;
+  away: Map<string, string>;
+  /** Rivals rated well above ours; computed on first need. */
+  better: () => number;
+}
+
+export function rideContext(world: World, entry: Entry): RideContext | null {
+  const race = world.races.find((r) => r.id === entry.race_id);
+  const horse = world.horses.find((h) => h.id === entry.horse_id);
+  if (!race || !horse) return null;
+  let better: number | null = null;
+  return {
+    race,
+    horse,
+    away: elsewhere(world, race),
+    better: () => {
+      better ??= betterRides(world, race, horse);
+      return better;
+    },
+  };
+}
+
 /** The chance the rider's agent says yes to this ride, and the reason if they would say no. */
 export function acceptChance(
   world: World,
   entry: Entry,
   jockey: Jockey,
+  context: RideContext | null = rideContext(world, entry),
 ): { chance: number; no: string } {
-  const race = world.races.find((r) => r.id === entry.race_id);
-  const horse = world.horses.find((h) => h.id === entry.horse_id);
-  if (!race || !horse) return { chance: 0, no: "Not this time." };
-  const away = elsewhere(world, race).get(jockey.id);
+  if (!context) return { chance: 0, no: "Not this time." };
+  const { race, horse } = context;
+  const away = context.away.get(jockey.id);
   if (away) return { chance: 0, no: `Riding at ${away} that day.` };
   // A retained rider rides for their own yard when it has a runner in the race.
   const own = ridingForOwnYard(world, jockey, race.id);
   if (own) return { chance: 0, no: `Rides for ${own} in that one.` };
   const standing = standingOf(jockey);
   const chance = publicChance(horse, race);
-  const better = standing === "elite" || standing === "good" ? betterRides(world, race, horse) : 0;
+  const better = standing === "elite" || standing === "good" ? context.better() : 0;
   const tier = world.player?.tier ?? "licensed";
   let p =
     BOOKING.base[standing] +
@@ -158,8 +188,10 @@ export function riderOptions(world: World, entryId: string): RiderOption[] {
   const entry = world.entries.find((e) => e.id === entryId);
   const race = entry ? world.races.find((r) => r.id === entry.race_id) : undefined;
   const horse = entry ? world.horses.find((h) => h.id === entry.horse_id) : undefined;
-  if (!entry || !race || !horse) return [];
-  const away = elsewhere(world, race);
+  const context = entry ? rideContext(world, entry) : null;
+  if (!entry || !race || !horse || !context) return [];
+  const away = context.away;
+  const day = fixtureDate(world, race);
   const weight = entry.weight_lb ?? 133;
   const year = world.current_date.slice(0, 4);
   const handicap = race.race_type === "handicap";
@@ -167,6 +199,8 @@ export function riderOptions(world: World, entryId: string): RiderOption[] {
     string,
     { s: [number, number]; h: [number, number]; c: [number, number] }
   >();
+  // Rides for the player's yard, which narrow the stars (as `jockeyStars` counts them).
+  const ridesForUs = new Map<string, number>();
   for (const r of world.runs) {
     const x = stats.get(r.jockey_person) ?? { s: [0, 0], h: [0, 0], c: [0, 0] };
     const won = r.position === 1 ? 1 : 0;
@@ -174,6 +208,9 @@ export function riderOptions(world: World, entryId: string): RiderOption[] {
     if (r.horse_id === horse.id) x.h = [x.h[0] + 1, x.h[1] + won];
     if (r.track_id === race.track_id) x.c = [x.c[0] + 1, x.c[1] + won];
     stats.set(r.jockey_person, x);
+    if (r.stable_id === world.player_stable_id) {
+      ridesForUs.set(r.jockey_person, (ridesForUs.get(r.jockey_person) ?? 0) + 1);
+    }
   }
   const trackName =
     world.tracks.find((t) => t.id === race.track_id)?.name.replace(/ \(.*\)$/, "") ?? "";
@@ -181,15 +218,12 @@ export function riderOptions(world: World, entryId: string): RiderOption[] {
   const asst = yardAssistant(world);
   const options = activeJockeys(world)
     .filter(
-      (j) =>
-        j.attributes.riding_weight <= weight &&
-        !away.has(j.id) &&
-        !unavailableOn(j, fixtureDate(world, race)),
+      (j) => j.attributes.riding_weight <= weight && !away.has(j.id) && !unavailableOn(j, day),
     )
     .map((j) => {
       const st = stats.get(j.id) ?? { s: [0, 0], h: [0, 0], c: [0, 0] };
-      const stars = overallStars(jockeyStars(world, j));
-      const { chance } = acceptChance(world, entry, j);
+      const stars = overallStars(jockeyStarsFromRides(world.seed, j, ridesForUs.get(j.id) ?? 0));
+      const { chance } = acceptChance(world, entry, j, context);
       const claimHelps = handicap && j.attributes.claim > 0;
       // The assistant's judgement in the order (brief 6.8 part B).
       const noise = asst

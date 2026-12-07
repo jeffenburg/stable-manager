@@ -97,9 +97,20 @@ export function tickDay(world: World): DayTick {
   // Retainers: a twelfth of each fee and the agent's tip on the 1st; the season's end on 31 Dec.
   w = retainersYearEnd(retainerMonth(w, date, flow), date);
 
-  // Races are in id order, which is calendar order.
+  // Races are in id order, which is calendar order. Looked up by id in a map rebuilt only when
+  // the races change (7 Dec 2026: a `find` per race was quadratic, and slow once next year's
+  // calendar doubles the list on 1 October).
+  let racesSeen: World["races"] | null = null;
+  let racesById = new Map<string, World["races"][number]>();
+  const raceNow = (id: string) => {
+    if (racesSeen !== w.races) {
+      racesSeen = w.races;
+      racesById = new Map(w.races.map((r) => [r.id, r]));
+    }
+    return racesById.get(id);
+  };
   for (const race of world.races) {
-    let current = w.races.find((r) => r.id === race.id) ?? race;
+    let current = raceNow(race.id) ?? race;
     if (
       (current.status === "scheduled" || current.status === "entries_open") &&
       current.entries_close_at <= date
@@ -107,7 +118,7 @@ export function tickDay(world: World): DayTick {
       const closed = closeEntries(w, race.id, rng.fork(`close:${race.id}`), date, flow);
       w = closed.world;
       if (closed.event) events.push(closed.event);
-      current = w.races.find((r) => r.id === race.id) ?? current;
+      current = raceNow(race.id) ?? current;
     }
     if (current.status === "entries_closed" && current.decs_close_at <= date) {
       const declared = declareRunners(w, race.id, rng.fork(`declare:${race.id}`), date);

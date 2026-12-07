@@ -1,7 +1,7 @@
 import { createRng } from "../rng";
 import type { Entry, IsoDate, Jockey, Message, Race, Run, World } from "../schema";
 import { addDays } from "../time/date";
-import { acceptChance, riderOptions } from "./booking";
+import { acceptChance, rideContext, riderOptions } from "./booking";
 import { unavailableOn } from "./jockeys";
 import { nextMessageId } from "./messages";
 
@@ -121,12 +121,13 @@ export function rebookUnavailable(world: World, date: IsoDate): World {
       (o) => !o.declined && o.jockey.id !== j.id && !unavailableOn(o.jockey, day),
     );
     const rng = createRng(`${w.seed}/rebook:${e.id}:${date}`);
-    const pick =
-      e.stable_id === w.player_stable_id
-        ? (options.find(
-            (o, i) => rng.fork(`${i}`).next() < acceptChance(w, current, o.jockey).chance,
-          ) ?? options[options.length - 1])
-        : options[0];
+    const ours = e.stable_id === w.player_stable_id;
+    const context = ours ? rideContext(w, current) : null;
+    const pick = ours
+      ? (options.find(
+          (o, i) => rng.fork(`${i}`).next() < acceptChance(w, current, o.jockey, context).chance,
+        ) ?? options[options.length - 1])
+      : options[0];
     w = {
       ...w,
       entries: w.entries.map((x) =>

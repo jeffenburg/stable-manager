@@ -119,10 +119,19 @@ export function jockeyStars(world: World, jockey: Jockey): Record<StarredAttribu
   const rides = world.runs.filter(
     (r) => r.jockey_person === jockey.id && r.stable_id === world.player_stable_id,
   ).length;
+  return jockeyStarsFromRides(world.seed, jockey, rides);
+}
+
+/** `jockeyStars` with the rides for the player's yard already counted (for many riders at once). */
+export function jockeyStarsFromRides(
+  seed: string,
+  jockey: Jockey,
+  rides: number,
+): Record<StarredAttribute, number> {
   const sd = JOCKEYS.starSd / Math.sqrt(1 + rides / JOCKEYS.starRidesHalf);
   const out = {} as Record<StarredAttribute, number>;
   for (const key of JOCKEYS.starred) {
-    out[key] = starsFor(jockey.attributes[key] + z(world.seed, jockey.id, key) * sd);
+    out[key] = starsFor(jockey.attributes[key] + z(seed, jockey.id, key) * sd);
   }
   return out;
 }
