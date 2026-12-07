@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import {
   bandsOf,
   HIRING,
@@ -9,7 +8,7 @@ import {
 } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Alert, Pressable, StyleSheet, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { formatMoney, formatShortDate } from "../../lib/format";
 import { starsWords } from "../../lib/staff";
@@ -52,17 +51,12 @@ export default function VacancyScreen() {
   );
   if (!world?.player) return null;
   const vacancy = world.player.vacancy;
-  const close = () => (router.canGoBack() ? router.back() : router.replace("/(tabs)/office"));
   const current = ourAssistant(world);
   const applicants = visibleApplicants(world);
   const pending = new Set(world.player.applicants.map((a) => a.person_id));
 
   return (
     <Screen header={<PlayerHeader />} topInset={false}>
-      <Pressable accessibilityRole="button" onPress={close} style={styles.back} hitSlop={8}>
-        <Ionicons name="chevron-back" size={18} color={colors.accent} />
-        <Caption color={colors.accent}>Back</Caption>
-      </Pressable>
       <DisplayText size={type.screenTitle} weight={800} uppercase style={shadow.text}>
         Assistant trainer
       </DisplayText>
@@ -221,13 +215,6 @@ export default function VacancyScreen() {
 }
 
 const styles = StyleSheet.create({
-  back: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-    alignSelf: "flex-start",
-    paddingTop: 4,
-  },
   gap: { gap: 8 },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
 });

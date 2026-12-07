@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { reviewOf, type SeasonReview, type YearNumbers } from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type { ReactNode } from "react";
@@ -29,7 +28,6 @@ import {
   Screen,
   shadow,
   space,
-  tapTarget,
   type,
 } from "../../ui";
 
@@ -70,15 +68,6 @@ export default function SeasonReviewScreen() {
       }
     >
       <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          onPress={close}
-          hitSlop={8}
-          style={styles.back}
-        >
-          <Ionicons name="chevron-back" size={24} color={colors.label} />
-        </Pressable>
         <View>
           <DisplayText
             size={13}
@@ -273,13 +262,6 @@ function Numbers({ review }: { review: SeasonReview }) {
 
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 6, paddingTop: 4 },
-  back: {
-    width: tapTarget,
-    height: tapTarget,
-    alignItems: "center",
-    justifyContent: "center",
-    marginLeft: -12,
-  },
   gap: { gap: 6 },
   tier: { gap: 2, marginTop: 6 },
   grid: { flexDirection: "row", flexWrap: "wrap", rowGap: 12 },

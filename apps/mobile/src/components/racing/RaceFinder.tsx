@@ -1,10 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
-import { askForRace, type Horse, type Suggestion } from "@stable/sim";
+import { askForRace, entriesOpenAt, type Horse, type Suggestion, targetOf } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { formatShortDate } from "../../lib/format";
+import { formatDayMonth, formatMoney, formatShortDate } from "../../lib/format";
+import { feeToday, raceContext } from "../../lib/racecard";
 import {
+  acceptsEntries,
   activeFilterCount,
   DEFAULT_FILTERS,
   distancesIn,
@@ -12,12 +14,15 @@ import {
   groupByDate,
   monthsIn,
   type RaceFilters,
+  raceTitle,
+  shortTrackName,
   shownMonth,
   tracksIn,
   upcomingRaces,
 } from "../../lib/races";
 import { adviserName } from "../../lib/sale";
 import { usePlayerHorses } from "../../state/selectors";
+import { showToast } from "../../state/toast-store";
 import { useWorldStore } from "../../state/world-store";
 import {
   BodyText,
@@ -44,14 +49,12 @@ import { SeasonView } from "./SeasonView";
 /**
  * The race finder (DESIGN.md §14 "Race finder"): the Racing tab's body, and on its own
  * stack screen when opened from a horse's profile, narrowed to the races that horse can
- * run in and with a way back to the horse. Four weeks ahead would be the real window; for
- * now the whole season.
+ * run in. Four weeks ahead would be the real window; for now the whole season.
  */
 export function RaceFinder({
   fixtureId,
   initialView,
   horseId,
-  back,
 }: {
   /** Home's "Local this week": the finder narrowed to one meeting. */
   fixtureId?: string;
@@ -59,8 +62,6 @@ export function RaceFinder({
   initialView?: "races" | "entries" | "season" | "market";
   /** From a horse's profile: only the races this horse could run in. */
   horseId?: string;
-  /** Where the back arrow goes when the finder is its own screen. */
-  back?: { label: string; onPress: () => void };
 }) {
   const world = useWorldStore((s) => s.world);
   const router = useRouter();
@@ -118,17 +119,6 @@ export function RaceFinder({
     <View style={styles.header}>
       <View style={styles.titleRow}>
         <View style={styles.titleBlock}>
-          {back ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Back to ${back.label}`}
-              onPress={back.onPress}
-              style={styles.back}
-            >
-              <Ionicons name="chevron-back" size={18} color={colors.accent} />
-              <Caption color={colors.accent}>{back.label}</Caption>
-            </Pressable>
-          ) : null}
           <DisplayText
             size={type.screenTitle}
             weight={800}
@@ -140,15 +130,6 @@ export function RaceFinder({
           </DisplayText>
         </View>
         <View style={styles.right}>
-          {horse ? (
-            <Button
-              label={adviser === "your eye" ? "Ask assistant" : `Ask ${adviser}`}
-              variant="secondary"
-              height={40}
-              icon={<Ionicons name="chatbubble-ellipses-outline" size={17} color={colors.text} />}
-              onPress={() => setAsked(askForRace(world, horse))}
-            />
-          ) : null}
           {view === "races" ? (
             <Button
               label={active > 0 ? `Filter · ${active}` : "Filter"}
@@ -166,6 +147,9 @@ export function RaceFinder({
           ) : null}
         </View>
       </View>
+      {/* From a horse (6 Dec 2026): its aim, then asking the assistant for a race, under the
+          title rather than beside it; no count of the races it could run in. */}
+      {horse ? <AimPane horse={horse} /> : null}
       {horse && asked !== undefined ? (
         <AskedPane
           horse={horse}
@@ -174,11 +158,16 @@ export function RaceFinder({
           onOpen={(id) => router.push({ pathname: "/race/[id]", params: { id } })}
           onClose={() => setAsked(undefined)}
         />
-      ) : null}
-      {horse ? (
-        <Caption style={shadow.text}>
-          {filtered.length} {filtered.length === 1 ? "race" : "races"} {horse.name} could run in
-        </Caption>
+      ) : horse ? (
+        <Button
+          label={
+            adviser === "your eye" ? "Ask the assistant for a race" : `Ask ${adviser} for a race`
+          }
+          variant="secondary"
+          height={40}
+          icon={<Ionicons name="chatbubble-ellipses-outline" size={17} color={colors.text} />}
+          onPress={() => setAsked(askForRace(world, horse))}
+        />
       ) : (
         <TabStrip items={views} value={view} onChange={setView} align="left" />
       )}
@@ -228,6 +217,82 @@ export function RaceFinder({
         onClose={() => setSheetOpen(false)}
       />
     </Screen>
+  );
+}
+
+/**
+ * The race the horse is aimed at, top of its finder (6 Dec 2026, the user: "I have an aim but
+ * am not yet entered in the race. I should see that as an option to enter"): the race, and
+ * Enter with the fee while entries are open, or when they open, or that it is entered.
+ */
+function AimPane({ horse }: { horse: Horse }) {
+  const world = useWorldStore((s) => s.world);
+  const enterHorse = useWorldStore((s) => s.enterHorse);
+  const router = useRouter();
+  const raceId = targetOf(horse);
+  const ctx = useMemo(() => (world && raceId ? raceContext(world, raceId) : null), [world, raceId]);
+  if (!world || !ctx) return null;
+  const { race, fixture, track } = ctx;
+  if (race.status === "run" || race.status === "abandoned") return null;
+  const today = world.current_date;
+  const entered = world.entries.some(
+    (e) => e.race_id === race.id && e.horse_id === horse.id && e.withdrawn_reason === null,
+  );
+  const open = acceptsEntries(race, today, fixture.date);
+  const opens = entriesOpenAt(race, fixture.date);
+  const fee = feeToday(ctx, today);
+  const enter = () => {
+    const r = enterHorse(horse.id, race.id);
+    if (r.ok) {
+      showToast(
+        `Entered · ${horse.name}`,
+        `${raceTitle(race)} · ${shortTrackName(track.name)} ${formatShortDate(fixture.date)} · fee ${formatMoney(fee)}`,
+      );
+    } else showToast(`Can't enter ${horse.name}`, r.reason);
+  };
+  return (
+    <Pane
+      paddingVertical={12}
+      paddingHorizontal={14}
+      leftBorder={colors.accent}
+      contentStyle={styles.aim}
+    >
+      <Label color={colors.accent}>Aimed at</Label>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push({ pathname: "/race/[id]", params: { id: race.id } })}
+      >
+        <DisplayText size={type.headline} weight={800}>
+          {raceTitle(race)}
+        </DisplayText>
+        <Caption>
+          {formatShortDate(fixture.date)} · {race.off_time} · {shortTrackName(track.name)} ·{" "}
+          {entered
+            ? "entered"
+            : open
+              ? `entries close ${formatDayMonth(race.entries_close_at)}`
+              : today < opens
+                ? `entries open ${formatDayMonth(opens)}`
+                : "entries closed"}
+        </Caption>
+      </Pressable>
+      {entered ? null : (
+        <View style={styles.aimButton}>
+          <Button
+            label={
+              open
+                ? `Enter · ${formatMoney(fee)}`
+                : today < opens
+                  ? `Entries open ${formatDayMonth(opens)}`
+                  : "Entries closed"
+            }
+            height={44}
+            disabled={!open}
+            onPress={enter}
+          />
+        </View>
+      )}
+    </Pane>
   );
 }
 
@@ -300,11 +365,12 @@ function AskedPane({
 
 const styles = StyleSheet.create({
   asked: { gap: 6 },
+  aim: { gap: 8 },
+  aimButton: { marginTop: 8, marginBottom: 4 },
   askedButtons: { flexDirection: "row", gap: 8, marginTop: 4 },
   header: { paddingBottom: space[3], gap: space[3] },
   marketScroll: { gap: space[3], paddingBottom: space[4] },
   titleRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
   titleBlock: { gap: 2 },
-  back: { flexDirection: "row", alignItems: "center", gap: 2, alignSelf: "flex-start" },
   right: { alignItems: "flex-end", gap: 6 },
 });

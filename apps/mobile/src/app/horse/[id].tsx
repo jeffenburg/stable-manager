@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import {
   coatColour,
   daysBetween,
@@ -212,14 +211,6 @@ export default function HorseScreen() {
         />
       ) : null}
       <View style={styles.titleRow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          onPress={() => router.back()}
-          style={styles.back}
-        >
-          <Ionicons name="chevron-back" size={24} color={colors.label} />
-        </Pressable>
         <View style={styles.titleText}>
           <DisplayText
             size={type.horseName}
@@ -411,13 +402,6 @@ export default function HorseScreen() {
 const styles = StyleSheet.create({
   retire: { alignSelf: "center", paddingVertical: 12, paddingHorizontal: 16 },
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
-  back: {
-    width: 44,
-    height: 44,
-    marginLeft: -12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   titleText: { flex: 1, minWidth: 0 },
   subtitle: { marginTop: 5 },
   pills: { flexDirection: "row", gap: 6, marginTop: 8, flexWrap: "wrap" },

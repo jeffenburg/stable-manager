@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import {
   CATALOGUE_ACTION,
   CV_ACTION,
@@ -13,7 +12,7 @@ import {
 } from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo } from "react";
-import { Alert, Pressable, StyleSheet, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { formatMoney, formatPersonShort, formatShortDate } from "../../lib/format";
@@ -252,14 +251,6 @@ export default function MessageScreen() {
       }
     >
       <View style={styles.titleRow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          onPress={() => router.back()}
-          style={styles.back}
-        >
-          <Ionicons name="chevron-back" size={24} color={colors.label} />
-        </Pressable>
         <View style={styles.titleText}>
           <DisplayText
             size={15}
@@ -316,7 +307,6 @@ export default function MessageScreen() {
 
 const styles = StyleSheet.create({
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
-  back: { width: 44, height: 44, marginLeft: -12, alignItems: "center", justifyContent: "center" },
   titleText: { flex: 1, minWidth: 0 },
   para: { marginTop: 12 },
   sign: { marginTop: 10 },

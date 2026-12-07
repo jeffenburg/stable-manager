@@ -93,10 +93,6 @@ export default function StaffScreen() {
 
   const header = (
     <>
-      <Pressable accessibilityRole="button" onPress={close} style={styles.back} hitSlop={8}>
-        <Ionicons name="chevron-back" size={18} color={colors.accent} />
-        <Caption color={colors.accent}>Back</Caption>
-      </Pressable>
       <DisplayText
         size={type.screenTitle}
         weight={800}
@@ -364,13 +360,6 @@ export default function StaffScreen() {
 }
 
 const styles = StyleSheet.create({
-  back: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-    alignSelf: "flex-start",
-    paddingTop: 4,
-  },
   flex: { flex: 1, minWidth: 0 },
   gap: { gap: 8 },
   facts: { flexDirection: "row", justifyContent: "space-between" },

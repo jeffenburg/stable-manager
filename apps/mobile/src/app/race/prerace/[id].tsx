@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import {
   courseCharacterWords,
   type Effort,
@@ -160,14 +159,6 @@ export default function PreRaceScreen() {
       }
     >
       <View style={styles.titleRow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          onPress={() => router.back()}
-          style={styles.back}
-        >
-          <Ionicons name="chevron-back" size={24} color={colors.label} />
-        </Pressable>
         <View style={styles.titleText}>
           {race.pattern_level === null ? (
             <>
@@ -515,7 +506,6 @@ function ordinalWord(n: number): string {
 
 const styles = StyleSheet.create({
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
-  back: { width: 44, height: 44, marginLeft: -12, alignItems: "center", justifyContent: "center" },
   titleText: { flex: 1, minWidth: 0 },
   subtitle: { marginTop: 4 },
   field: { gap: 10, paddingHorizontal: 2 },

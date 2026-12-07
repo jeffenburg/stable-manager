@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { GALLOP, gallopLots } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { showToast } from "../../state/toast-store";
 import { useWorldStore } from "../../state/world-store";
 import {
@@ -15,7 +15,6 @@ import {
   Pane,
   Screen,
   shadow,
-  tapTarget,
   type,
 } from "../../ui";
 
@@ -30,21 +29,11 @@ export default function GallopsScreen() {
   const watchGallop = useWorldStore((s) => s.watchGallop);
   const lots = useMemo(() => (world ? gallopLots(world) : []), [world]);
   if (!world) return null;
-  const close = () => (router.canGoBack() ? router.back() : router.replace("/(tabs)/yard"));
   const name = (id: string) => world.horses.find((h) => h.id === id)?.name ?? "—";
 
   return (
     <Screen>
       <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          onPress={close}
-          hitSlop={8}
-          style={styles.back}
-        >
-          <Ionicons name="chevron-back" size={24} color={colors.label} />
-        </Pressable>
         <View style={styles.flex}>
           <DisplayText
             size={13}
@@ -100,13 +89,6 @@ export default function GallopsScreen() {
 
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 6, paddingTop: 4 },
-  back: {
-    width: tapTarget,
-    height: tapTarget,
-    alignItems: "center",
-    justifyContent: "center",
-    marginLeft: -12,
-  },
   flex: { flex: 1, minWidth: 0 },
   gap: { gap: 6 },
 });

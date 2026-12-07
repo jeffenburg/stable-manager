@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { gallopLots, inbox, paperPieces } from "@stable/sim";
+import { gallopLots, inbox } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -58,14 +58,6 @@ export default function HomeScreen() {
     () => (world ? nextMeeting(world, winter ? 120 : 21) : null),
     [world, winter],
   );
-  // The paper's shortcut (DESIGN.md §14): how many pieces the latest edition carries.
-  const stories = useMemo(() => {
-    if (!world) return 0;
-    let last: string | null = null;
-    for (const r of world.runs) if (last === null || r.date > last) last = r.date;
-    return last ? paperPieces(world, last).length : 0;
-  }, [world]);
-
   // The day's weather, top right (DESIGN.md §14; brief 6.3b §5).
   const weather = useMemo(() => (world ? dayWeather(world, world.current_date) : null), [world]);
   const ahead = useMemo(() => (world ? entriesAhead(world, { withResults: true }) : []), [world]);
@@ -198,19 +190,6 @@ export default function HomeScreen() {
         </>
       ) : null}
 
-      {stories > 0 ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Open the paper"
-          onPress={() => router.push("/(tabs)/news")}
-          style={styles.paperLine}
-        >
-          <Caption color={colors.textSoft} style={shadow.text}>
-            The paper · {stories} {stories === 1 ? "story" : "stories"} ›
-          </Caption>
-        </Pressable>
-      ) : null}
-
       <SectionHeader
         title="Inbox"
         right={unread > 0 ? <Caption color={colors.accent}>{unread} unread</Caption> : undefined}
@@ -275,7 +254,6 @@ const styles = StyleSheet.create({
   inboxText: { flex: 1, gap: 3 },
   emptyRow: { padding: 14 },
   more: { paddingHorizontal: 10, paddingVertical: 6 },
-  paperLine: { paddingHorizontal: 4, paddingVertical: 2 },
   devLine: { alignSelf: "flex-start", paddingHorizontal: 4, paddingVertical: 6 },
   weather: { alignItems: "flex-end", gap: 2 },
   weatherTop: { flexDirection: "row", alignItems: "center", gap: 6 },

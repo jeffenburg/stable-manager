@@ -1,8 +1,7 @@
-import { Ionicons } from "@expo/vector-icons";
 import { JOCKEYS, type Jockey, jockeyStars, overallStars } from "@stable/sim";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { RetainSheet } from "../../components/office/RetainSheet";
 import { PlayerHeader } from "../../components/PlayerHeader";
 import { formatMoney, formatShortDate } from "../../lib/format";
@@ -48,7 +47,6 @@ const TABS = [
  */
 export default function JockeyScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const router = useRouter();
   const world = useWorldStore((s) => s.world);
   const toggleFollow = useWorldStore((s) => s.toggleFollowJockey);
   const [tab, setTab] = useState<Tab>("profile");
@@ -60,7 +58,6 @@ export default function JockeyScreen() {
   const stars = jockeyStars(world, j);
   const followed = (world.player?.following_jockeys ?? []).includes(j.id);
   const withUs = ridesWithUs(world, j);
-  const close = () => (router.canGoBack() ? router.back() : router.replace("/(tabs)/office"));
   const line = (
     label: string,
     r: { rides: number; wins: number; strike_rate: number; prize: number },
@@ -69,10 +66,6 @@ export default function JockeyScreen() {
 
   return (
     <Screen header={<PlayerHeader />} topInset={false}>
-      <Pressable accessibilityRole="button" onPress={close} style={styles.back} hitSlop={8}>
-        <Ionicons name="chevron-back" size={18} color={colors.accent} />
-        <Caption color={colors.accent}>Back</Caption>
-      </Pressable>
       <View style={styles.head}>
         <View style={styles.flex}>
           <DisplayText
@@ -217,13 +210,6 @@ export default function JockeyScreen() {
 }
 
 const styles = StyleSheet.create({
-  back: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-    alignSelf: "flex-start",
-    paddingTop: 4,
-  },
   head: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   flex: { flex: 1, minWidth: 0 },
   buttons: { flexDirection: "row", gap: 8 },

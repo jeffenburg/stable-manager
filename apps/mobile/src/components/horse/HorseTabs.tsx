@@ -47,6 +47,7 @@ import {
   Caption,
   colors,
   DisplayText,
+  HeadlineStrip,
   Label,
   lines,
   Pane,
@@ -55,6 +56,15 @@ import {
   StatBar,
   type,
 } from "../../ui";
+
+/** "2nd", "11th", "23rd". */
+function ordinal(n: number): string {
+  const v = n % 100;
+  if (v >= 11 && v <= 13) return `${n}th`;
+  const s = n % 10;
+  return `${n}${s === 1 ? "st" : s === 2 ? "nd" : s === 3 ? "rd" : "th"}`;
+}
+
 import { verdictColour } from "../racing/AimRow";
 import { patternWord } from "../racing/PatternBadge";
 import { ConfidenceDots } from "./ConfidenceDots";
@@ -193,11 +203,6 @@ export function FormTab({ horse, world, ours }: { horse: Horse; world: World; ou
               {runPrize(world, run) > 0 ? (
                 <Caption color={colors.good} style={styles.prize}>
                   {formatMoney(runPrize(world, run))}
-                  {run.moment?.tier === "career_day"
-                    ? " · a career day"
-                    : run.moment?.tier === "big_day"
-                      ? " · a big day"
-                      : ""}
                 </Caption>
               ) : run.moment && run.moment.blow >= 3 ? (
                 <Caption color={colors.bad} style={styles.prize}>
@@ -215,14 +220,25 @@ export function FormTab({ horse, world, ours }: { horse: Horse; world: World; ou
           </Pressable>
         ))}
       </Pane>
-      <Pane paddingVertical={10} paddingHorizontal={14} contentStyle={styles.spread}>
-        <Fact
-          label="Best"
-          value={best ? `${placingWords(best.position, best.runners)} Cl ${best.class}` : "—"}
+      {/* Only once it has run (6 Dec 2026): for an unraced horse it was three dashes. In the
+          header's big-number strip, the best placing with its class beside it. */}
+      {runs.length > 0 ? (
+        <HeadlineStrip
+          items={[
+            best
+              ? {
+                  value: best.position === 1 ? "Won" : ordinal(best.position),
+                  note: patternWord(best.pattern_level) ?? `Cl ${best.class}`,
+                  noteColor: colors.muted,
+                  label: "Best",
+                  color: best.position === 1 ? colors.accent : undefined,
+                }
+              : { value: "—", label: "Best" },
+            { value: String(runs.length), label: "Runs" },
+            { value: runs[0] ? formatDayMonth(runs[0].date) : "—", label: "Last" },
+          ]}
         />
-        <Fact label="Runs" value={String(runs.length)} />
-        <Fact label="Last" value={runs[0] ? formatDayMonth(runs[0].date) : "—"} />
-      </Pane>
+      ) : null}
     </>
   );
 }

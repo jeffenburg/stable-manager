@@ -311,10 +311,11 @@ export default function LiveRaceScreen() {
   );
   const asideName = assistant ? assistant.first_name : "the yard";
 
-  // Commentary: the off line, then a line each half furlong as the leader reaches it.
+  // Commentary: the off line, then a line each half furlong as the leader reaches it. Nothing
+  // while they go in (6 Dec 2026: the off line had been read out before the stalls opened).
   const leaderCovered = finished ? log.distance_f : leaderAt(model.pos, model.times, time);
   const spoken = commentary
-    .slice(0, 1 + marksPassed(log, leaderCovered))
+    .slice(0, stage === "going_in" && !finished ? 0 : 1 + marksPassed(log, leaderCovered))
     .map((line, idx) => ({ ...line, idx }))
     .filter((line) => line.text.length > 0);
   const recent = spoken.slice(-COMMENTARY_LINES).reverse();
@@ -392,14 +393,6 @@ export default function LiveRaceScreen() {
       }
     >
       <View style={styles.titleRow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back to race card"
-          onPress={() => router.back()}
-          style={styles.back}
-        >
-          <Ionicons name="chevron-back" size={24} color={colors.label} />
-        </Pressable>
         <View style={styles.titleText}>
           <DisplayText
             size={15}
@@ -481,7 +474,6 @@ export default function LiveRaceScreen() {
               onStage={onStage}
             />
             <View style={styles.bandFooter}>
-              <Caption>{ourHorse ? `Orange ring = ${ourHorse.name}` : ""}</Caption>
               <Caption>{course.name}</Caption>
             </View>
           </Pane>
@@ -878,7 +870,6 @@ function formatClock(seconds: number): string {
 const styles = StyleSheet.create({
   pressed: { backgroundColor: "rgba(255,255,255,0.04)" },
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  back: { width: 44, height: 44, marginLeft: -12, alignItems: "center", justifyContent: "center" },
   titleText: { flex: 1, minWidth: 0 },
   liveRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 },
   liveDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.bad },
@@ -886,7 +877,7 @@ const styles = StyleSheet.create({
   controls: { flexDirection: "row", gap: 6, alignItems: "center" },
   bandFooter: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    justifyContent: "flex-end",
     alignItems: "center",
     marginTop: 6,
     paddingHorizontal: 4,

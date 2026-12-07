@@ -1,8 +1,7 @@
-import { Ionicons } from "@expo/vector-icons";
 import { formatLengths, silksFor } from "@stable/sim";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PlayerHeader } from "../../../components/PlayerHeader";
@@ -81,14 +80,6 @@ export default function UnsaddlingScreen() {
       }
     >
       <View style={styles.titleRow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back to the result"
-          onPress={() => router.back()}
-          style={styles.back}
-        >
-          <Ionicons name="chevron-back" size={24} color={colors.label} />
-        </Pressable>
         <View style={styles.titleText}>
           <DisplayText
             size={15}
@@ -214,7 +205,6 @@ export default function UnsaddlingScreen() {
 
 const styles = StyleSheet.create({
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 4, paddingVertical: 6 },
-  back: { paddingVertical: 4, paddingRight: 4 },
   titleText: { flex: 1, gap: 2 },
   block: { gap: space[2], marginBottom: space[2] },
   hero: { gap: space[3] },

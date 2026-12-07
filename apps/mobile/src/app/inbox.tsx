@@ -1,8 +1,7 @@
-import { Ionicons } from "@expo/vector-icons";
 import { inbox } from "@stable/sim";
 import { useRouter } from "expo-router";
-import { useMemo } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { useMemo, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { MessageRow } from "../components/MessageRow";
 import { PlayerHeader } from "../components/PlayerHeader";
 import { showToast } from "../state/toast-store";
@@ -15,20 +14,23 @@ export default function InboxScreen() {
   const world = useWorldStore((s) => s.world);
   const markAllRead = useWorldStore((s) => s.markAllRead);
   const messages = useMemo(() => (world ? inbox(world) : []), [world]);
+  const people = useMemo(() => new Map((world?.people ?? []).map((p) => [p.id, p])), [world]);
+  const [page, setPage] = useState(0);
   if (!world) return null;
   const unread = messages.filter((m) => m.read_at === null).length;
+  // Pages of PAGE_SIZE, newest first (6 Dec 2026); a page past the end (messages gone) clamps.
+  const pages = Math.max(1, Math.ceil(messages.length / PAGE_SIZE));
+  const current = Math.min(page, pages - 1);
+  const shown = messages.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
+  const pager =
+    pages > 1 ? (
+      <Pager page={current} pages={pages} total={messages.length} onChange={setPage} />
+    ) : null;
 
   return (
-    <Screen header={<PlayerHeader />} topInset={false}>
+    // Keyed by page, so turning one starts at the top of the list.
+    <Screen key={current} header={<PlayerHeader />} topInset={false}>
       <View style={styles.titleRow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          onPress={() => router.back()}
-          style={styles.back}
-        >
-          <Ionicons name="chevron-back" size={24} color={colors.label} />
-        </Pressable>
         <View style={styles.titleText}>
           <DisplayText
             size={type.screenTitle}
@@ -57,6 +59,7 @@ export default function InboxScreen() {
           />
         ) : null}
       </View>
+      {pager}
       <Pane>
         {messages.length === 0 ? (
           <View style={styles.empty}>
@@ -65,23 +68,64 @@ export default function InboxScreen() {
             </BodyText>
           </View>
         ) : null}
-        {messages.map((m, i) => (
+        {shown.map((m, i) => (
           <MessageRow
             key={m.id}
             message={m}
-            from={m.from_person ? (world.people.find((p) => p.id === m.from_person) ?? null) : null}
-            last={i === messages.length - 1}
+            from={m.from_person ? (people.get(m.from_person) ?? null) : null}
+            last={i === shown.length - 1}
             onPress={() => router.push({ pathname: "/message/[id]", params: { id: m.id } })}
           />
         ))}
       </Pane>
+      {pager}
     </Screen>
+  );
+}
+
+const PAGE_SIZE = 25;
+
+/** Newer and Older either side of where the page sits: "26–50 of 212". */
+function Pager({
+  page,
+  pages,
+  total,
+  onChange,
+}: {
+  page: number;
+  pages: number;
+  total: number;
+  onChange: (page: number) => void;
+}) {
+  const from = page * PAGE_SIZE + 1;
+  const to = Math.min(total, (page + 1) * PAGE_SIZE);
+  return (
+    <View style={styles.pager}>
+      <Button
+        label="‹ Newer"
+        variant="secondary"
+        height={36}
+        disabled={page === 0}
+        onPress={() => onChange(page - 1)}
+      />
+      <Caption align="center" style={[styles.pagerText, shadow.text]}>
+        {from}–{to} of {total}
+      </Caption>
+      <Button
+        label="Older ›"
+        variant="secondary"
+        height={36}
+        disabled={page >= pages - 1}
+        onPress={() => onChange(page + 1)}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   titleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  back: { width: 44, height: 44, marginLeft: -12, alignItems: "center", justifyContent: "center" },
   titleText: { flex: 1, minWidth: 0 },
   empty: { padding: 14 },
+  pager: { flexDirection: "row", alignItems: "center", gap: 10 },
+  pagerText: { flex: 1 },
 });

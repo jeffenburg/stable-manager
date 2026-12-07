@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import {
   type Horse,
   planOf,
@@ -61,14 +60,6 @@ export default function AssistantScreen() {
   return (
     <Screen header={<PlayerHeader />} topInset={false}>
       <View style={styles.titleRow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/office"))}
-          style={styles.back}
-        >
-          <Ionicons name="chevron-back" size={24} color={colors.label} />
-        </Pressable>
         <View style={styles.titleText}>
           <DisplayText
             size={type.screenTitle}
@@ -256,7 +247,6 @@ function HorseRow({
 
 const styles = StyleSheet.create({
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 4, paddingVertical: 6 },
-  back: { paddingVertical: 4, paddingRight: 4 },
   titleText: { flex: 1, gap: 2 },
   rules: { gap: 14 },
   rule: { gap: 6 },
