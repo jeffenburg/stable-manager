@@ -3,6 +3,7 @@ import {
   generateWorld,
   type Horse,
   regimeIndex,
+  setRegime,
   tickDay,
   type World,
 } from "@stable/sim";
@@ -15,6 +16,7 @@ import {
   nextSort,
   OWN_KEEP_PER_DAY,
   sortYard,
+  splitTurnedOut,
   YARD_VIEWS,
   type YardContext,
 } from "./yard-views";
@@ -33,6 +35,18 @@ const ctx: YardContext = {
 };
 
 describe("yard views", () => {
+  it("splits the turned-out horses into their own list, keeping the order (7 Dec 2026)", () => {
+    const first = horses[0];
+    if (!first) throw new Error("no horse");
+    const w = setRegime(world, first.id, { kind: "turned_out", gallop: null });
+    const c = { ...ctx, world: w, regimes: regimeIndex(w, w.current_date) };
+    const mine = w.horses.filter((h) => h.stable_id === player.id);
+    const { here, away } = splitTurnedOut(mine, c);
+    expect(away.map((h) => h.id)).toEqual([first.id]);
+    expect(here.length + away.length).toBe(mine.length);
+    expect(here.map((h) => h.id)).toEqual(mine.filter((h) => h.id !== first.id).map((h) => h.id));
+  });
+
   it("renders a cell for every column of every view without throwing", () => {
     for (const { key } of YARD_VIEWS) {
       for (const column of COLUMNS[key]) {

@@ -93,7 +93,8 @@ function attribute(
     key,
     label,
     width: 32,
-    align: "right",
+    // Centred, header and figure (7 Dec 2026).
+    align: "center",
     cell: (h) => {
       const e = h.perceived_attributes[key];
       return e.sd >= WIDE_SD
@@ -443,6 +444,23 @@ export function nextSort(current: SortState, column: Column | "name"): SortState
   const key = column === "name" ? "name" : column.key;
   if (current.key === key) return { key, dir: current.dir === "asc" ? "desc" : "asc" };
   return { key, dir: column === "name" ? "asc" : column.defaultDir };
+}
+
+/**
+ * The Fitness view's two lists (7 Dec 2026, the user: "so we know who's away for the winter"):
+ * the horses in training, then those turned out on today's regime, each keeping the sort.
+ */
+export function splitTurnedOut(
+  horses: readonly Horse[],
+  ctx: YardContext,
+): { here: Horse[]; away: Horse[] } {
+  const here: Horse[] = [];
+  const away: Horse[] = [];
+  for (const h of horses) {
+    const r = regimeToday(h, ctx.world, ctx.world.current_date, ctx.regimes).regime;
+    (r.kind === "turned_out" ? away : here).push(h);
+  }
+  return { here, away };
 }
 
 /** Sort by a column (or the name), nulls last, ties by name then id. */

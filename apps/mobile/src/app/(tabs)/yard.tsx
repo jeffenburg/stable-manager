@@ -10,6 +10,7 @@ import {
   DEFAULT_SORT,
   type SortState,
   sortYard,
+  splitTurnedOut,
   YARD_VIEWS,
   type YardContext,
   type YardView,
@@ -23,6 +24,7 @@ import {
   DisplayText,
   NumberText,
   Screen,
+  SectionHeader,
   shadow,
   TabStrip,
   type,
@@ -54,6 +56,11 @@ export default function YardScreen() {
   const sorted = useMemo(
     () => (ctx ? sortYard(horses, view, sorts[view], ctx) : []),
     [horses, view, sorts, ctx],
+  );
+  // Fitness: who is away for the winter goes in its own section below (7 Dec 2026).
+  const split = useMemo(
+    () => (ctx && view === "fitness" ? splitTurnedOut(sorted, ctx) : null),
+    [sorted, ctx, view],
   );
   const toWatch = useMemo(
     () => (world ? gallopLots(world).some((lot) => !lot.watched) : false),
@@ -96,12 +103,28 @@ export default function YardScreen() {
       <TabStrip items={YARD_VIEWS} value={view} onChange={setView} />
 
       <YardList
-        horses={sorted}
+        horses={split ? split.here : sorted}
         view={view}
         sort={sorts[view]}
         onSort={(next) => setSorts((s) => ({ ...s, [view]: next }))}
         ctx={ctx}
       />
+
+      {split && split.away.length > 0 ? (
+        <>
+          <SectionHeader
+            title="Turned out"
+            right={<Caption style={shadow.text}>{split.away.length} away for the winter</Caption>}
+          />
+          <YardList
+            horses={split.away}
+            view={view}
+            sort={sorts[view]}
+            onSort={(next) => setSorts((s) => ({ ...s, [view]: next }))}
+            ctx={ctx}
+          />
+        </>
+      ) : null}
 
       <Caption style={[styles.legend, shadow.text]}>
         {view === "general"
@@ -109,7 +132,7 @@ export default function YardScreen() {
           : view === "attributes"
             ? "Perceived means, banded by colour · ? where the yard's band is still wide · tap a header to sort"
             : view === "fitness"
-              ? "Arrows show the change since this morning · BR box rest · EA easy · RC routine · WK work · SW strong · SM swimming · AD away day"
+              ? "Arrows show the change since this morning · BR box rest · EA easy · RC routine · WK work · SW strong · SM swimming · AD away day · TO turned out"
               : "Tap a column header to sort, again to reverse"}
       </Caption>
     </Screen>
