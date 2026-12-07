@@ -1,37 +1,16 @@
-import type { Estimate, Horse, PerceivedAttributes, RunningStyle } from "@stable/sim";
+import { type Horse, makeUp, type PerceivedAttributes, type RunningStyle } from "@stable/sim";
 
 /**
  * Perceived-attribute presentation. Everything here reads
  * `horse.perceived_attributes`; the hidden attributes never reach the app.
  */
 
-export interface AttributeRow {
-  key: keyof PerceivedAttributes;
-  label: string;
-  estimate: Estimate;
-}
-
-/** The ten attributes of the profile table, in the mockup's order (left column then right). */
-export function attributeRows(p: PerceivedAttributes): AttributeRow[] {
-  return [
-    { key: "speed", label: "Speed", estimate: p.speed },
-    { key: "acceleration", label: "Acceleration", estimate: p.acceleration },
-    { key: "cruising", label: "Cruising", estimate: p.cruising },
-    { key: "stamina", label: "Stamina", estimate: p.stamina },
-    { key: "constitution", label: "Constitution", estimate: p.constitution },
-    { key: "gate", label: "Stalls", estimate: p.gate },
-    { key: "soundness", label: "Soundness", estimate: p.soundness },
-    { key: "courage", label: "Courage", estimate: p.courage },
-    { key: "balance", label: "Balance", estimate: p.balance },
-    { key: "temperament", label: "Temperament", estimate: p.temperament },
-  ];
-}
-
-/** "64–78": one standard deviation either side, clamped to the 1–100 scale. */
-export function rangeText(e: Estimate): string {
-  const lo = Math.max(1, Math.round(e.mean - e.sd));
-  const hi = Math.min(100, Math.round(e.mean + e.sd));
-  return `${lo}–${hi}`;
+/** One running attribute's make-up bar (−1 to 1 against the horse's own level), null when unknown. */
+export function makeUpOf(
+  p: PerceivedAttributes,
+  key: "speed" | "acceleration" | "cruising" | "stamina",
+): number | null {
+  return makeUp(p).running.find((r) => r.key === key)?.value ?? null;
 }
 
 /** "Turf · AW": surfaces the staff think the horse handles (perceived mean ≥ 0.6). */

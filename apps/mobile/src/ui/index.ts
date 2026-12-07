@@ -1,6 +1,5 @@
 // The design system (docs/design/DESIGN-NOTES.md). Screens compose these and
 // never restyle them inline.
-export { type AttributeItem, AttributeTable } from "./AttributeTable";
 export {
   APP_ASSETS,
   SCREEN_BACKGROUNDS,
@@ -12,6 +11,7 @@ export { useAppFonts } from "./fonts";
 export { GroupHeader, SubHeader } from "./GroupHeader";
 export { type HeadlineItem, HeadlineStrip } from "./HeadlineStrip";
 export { ListRow } from "./ListRow";
+export { MakeUpBar, MakeUpBars, type MakeUpItem, type MakeUpSection } from "./MakeUpBars";
 export { OptionPill, Swatch } from "./Option";
 export { Pane } from "./Pane";
 export { Pill } from "./Pill";

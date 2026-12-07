@@ -22,11 +22,12 @@ import {
 import { useMemo, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatMoney } from "../../lib/format";
+import { makeUpOf } from "../../lib/perceived";
 import { adviserIntro, pedigreeReading, pedigreeTripWords, startReport } from "../../lib/sale";
 import { showToast } from "../../state/toast-store";
 import { useWorldStore } from "../../state/world-store";
 import { Caption, colors, Screen } from "../../ui";
-import { BiddingPanel, HammerPane, PressCard, pressNumber, SaleTitle } from "../sale/SaleParts";
+import { BiddingPanel, HammerPane, PressCard, SaleTitle } from "../sale/SaleParts";
 import { InspectionPane } from "../sale/Shopping";
 
 /**
@@ -86,8 +87,8 @@ export function LotScreen({ lot, onBack }: { lot: SaleLot; onBack: () => void })
 
       <PressCard
         caption={pressCaption(lot)}
-        speed={pressNumber(press.speed)}
-        stamina={pressNumber(press.stamina)}
+        speed={makeUpOf(press, "speed")}
+        stamina={makeUpOf(press, "stamina")}
         trip={unraced && lot.pedigree ? pedigreeTripWords(lot.pedigree) : lotTrip(press)}
         going={lotGoing(press)}
         reading={

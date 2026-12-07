@@ -13,6 +13,7 @@ import {
   gradients,
   Label,
   lines,
+  MakeUpBar,
   Pane,
   shadow,
   space,
@@ -25,9 +26,6 @@ import { Silks } from "../Silks";
  * the career-start sale and the October sale (5 Dec 2026, when the October screens had been
  * built apart and looked like another game). Presentational only: each screen brings its data.
  */
-
-/** The wide band at which a press number shows "?" (as in the Yard). */
-export const UNKNOWN_SD = 10;
 
 /** Back chevron, the gold kicker, the big title, and on a lot its subtitle and glass tags. */
 export function SaleTitle({
@@ -220,7 +218,11 @@ export const TAG = {
   quiet: { background: "rgba(255,255,255,0.08)", colour: colors.muted },
 } as const;
 
-/** The press card: four numbers or "?" and a line of reading. */
+/**
+ * The press card: speed and stamina as make-up bars (DESIGN-NOTES "Make-up bars", 7 Dec 2026), a
+ * strength or weakness against the horse's own level, empty while the paper cannot say; trip and
+ * going in words; a line of reading.
+ */
 export function PressCard({
   caption,
   speed,
@@ -230,8 +232,9 @@ export function PressCard({
   reading,
 }: {
   caption: string;
-  speed: string;
-  stamina: string;
+  /** −1 to 1 against the horse's own level (`makeUp`), null when unknown. */
+  speed: number | null;
+  stamina: number | null;
   trip: string;
   going: string;
   reading: string;
@@ -241,11 +244,11 @@ export function PressCard({
       <Label>{caption}</Label>
       <View style={styles.pressGrid}>
         <View style={styles.pressColumn}>
-          <PressRow label="Speed" value={speed} divider />
+          <PressBar label="Speed" value={speed} />
           <PressRow label="Trip" value={trip} />
         </View>
         <View style={styles.pressColumn}>
-          <PressRow label="Stamina" value={stamina} divider />
+          <PressBar label="Stamina" value={stamina} />
           <PressRow label="Going" value={going} />
         </View>
       </View>
@@ -254,9 +257,16 @@ export function PressCard({
   );
 }
 
-/** A press number: "?" while the band is wide. */
-export function pressNumber(e: { mean: number; sd: number }): string {
-  return e.sd >= UNKNOWN_SD ? "?" : String(Math.round(e.mean));
+/** A press attribute as a make-up bar, empty while the paper knows nothing. */
+function PressBar({ label, value }: { label: string; value: number | null }) {
+  return (
+    <View style={[styles.pressBar, styles.pressDivider]}>
+      <BodyText size={type.row} color={colors.label}>
+        {label}
+      </BodyText>
+      <MakeUpBar value={value} />
+    </View>
+  );
 }
 
 function PressRow({ label, value, divider }: { label: string; value: string; divider?: boolean }) {
@@ -525,6 +535,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 5,
   },
+  pressBar: { paddingVertical: 6, gap: 5 },
   pressDivider: { borderBottomWidth: 1, borderBottomColor: lines.row },
   bidding: { gap: 10 },
   biddingHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },

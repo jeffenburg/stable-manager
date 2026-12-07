@@ -5,9 +5,6 @@ export type RaceSpeed = 1 | 2 | 4;
 
 /** Player preferences, kept on the device across restarts (DESIGN.md §14). */
 export interface PrefsState {
-  /** Show the numeric band (mean ± sd) beside perceived attributes (DESIGN.md §5, §19). */
-  showRanges: boolean;
-  setShowRanges: (value: boolean) => void;
   /** Experiment (DESIGN.md §8): an energy bar under each runner in the running order. */
   showEnergy: boolean;
   setShowEnergy: (value: boolean) => void;
@@ -19,8 +16,9 @@ export interface PrefsState {
   setRaceSpeed: (value: RaceSpeed) => void;
 }
 
-type Saved = Pick<PrefsState, "showRanges" | "showEnergy" | "showSprites" | "raceSpeed">;
-const DEFAULTS: Saved = { showRanges: true, showEnergy: true, showSprites: true, raceSpeed: 1 };
+// The attribute ranges' switch went with the numbers (7 Dec 2026); a stored value is ignored.
+type Saved = Pick<PrefsState, "showEnergy" | "showSprites" | "raceSpeed">;
+const DEFAULTS: Saved = { showEnergy: true, showSprites: true, raceSpeed: 1 };
 const KEY = "prefs";
 
 /**
@@ -47,7 +45,6 @@ function load(): Saved {
     if (!raw) return DEFAULTS;
     const parsed = JSON.parse(raw) as Partial<Saved>;
     return {
-      showRanges: typeof parsed.showRanges === "boolean" ? parsed.showRanges : DEFAULTS.showRanges,
       showEnergy: typeof parsed.showEnergy === "boolean" ? parsed.showEnergy : DEFAULTS.showEnergy,
       showSprites:
         typeof parsed.showSprites === "boolean" ? parsed.showSprites : DEFAULTS.showSprites,
@@ -64,7 +61,6 @@ function load(): Saved {
 function save(state: PrefsState): void {
   try {
     const saved: Saved = {
-      showRanges: state.showRanges,
       showEnergy: state.showEnergy,
       showSprites: state.showSprites,
       raceSpeed: state.raceSpeed,
@@ -82,7 +78,6 @@ export const usePrefsStore = create<PrefsState>((set, get) => {
   };
   return {
     ...DEFAULTS,
-    setShowRanges: (showRanges) => update({ showRanges }),
     setShowEnergy: (showEnergy) => update({ showEnergy }),
     setShowSprites: (showSprites) => update({ showSprites }),
     setRaceSpeed: (raceSpeed) => update({ raceSpeed }),

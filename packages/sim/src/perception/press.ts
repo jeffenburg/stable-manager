@@ -27,17 +27,38 @@ export const PRESS = {
   lbPerDoubling: 10,
 } as const;
 
-export function pressEstimate(horse: Horse, runs: readonly Run[]): PerceivedAttributes {
+/**
+ * The press estimate. With `shape` (the default) the paper also reads the horse's make-up from
+ * its form-book comments and its calendar (`readShape`, 7 Dec 2026); the betting market prices
+ * on the level alone (`shape: false`), as it did before, so odds are unchanged.
+ */
+export function pressEstimate(
+  horse: Horse,
+  runs: readonly Run[],
+  options: { shape?: boolean } = {},
+): PerceivedAttributes {
   const mine = runs
     .filter((r) => r.horse_id === horse.id)
     .sort((a, b) => a.date.localeCompare(b.date));
-  if (mine.length > 0) return formEstimate(horse, mine);
+  const shape = options.shape !== false;
+  if (mine.length > 0) {
+    const level = formEstimate(horse, mine);
+    return shape ? readShape(level, mine) : level;
+  }
   // A horse with an official rating and runs behind it from before the record begins
   // (generated history): the paper reads it from the rating (3 Dec 2026).
   const record = horse.state.handicap_marks.find((m) => m.code === "flat");
-  if (record?.mark != null && record.runs_count > 0)
-    return markEstimate(horse, record.mark, record.runs_count);
-  return unracedEstimate(horse);
+  const level =
+    record?.mark != null && record.runs_count > 0
+      ? markEstimate(horse, record.mark, record.runs_count)
+      : unracedEstimate(horse);
+  return shape ? unknownMakeUp(level) : level;
+}
+
+/** The make-up the paper cannot see without a record: wide, so it shows as unknown. */
+function unknownMakeUp(p: PerceivedAttributes): PerceivedAttributes {
+  const wide = (e: Estimate): Estimate => ({ mean: e.mean, sd: Math.max(e.sd, PRESS.unracedSd) });
+  return { ...p, gate: wide(p.gate), courage: wide(p.courage) };
 }
 
 /**
@@ -187,6 +208,100 @@ function formEstimate(horse: Horse, runs: readonly Run[]): PerceivedAttributes {
     },
     development_curve: { early: 0.34, normal: 0.33, late: 0.33 },
   };
+}
+
+/**
+ * What the form book shows of a horse's make-up (7 Dec 2026, the user: on the market "I can't
+ * tell any differences between them"). Before, the paper copied one level into every running
+ * attribute and wrote 50 for the rest, so every horse for sale looked the same. Now, from the
+ * public record only:
+ * - **cruising against acceleration** from where it races: up with the pace ("made all", "led",
+ *   "prominent") against held up and finishing ("ran on", "stayed on");
+ * - **stamina** a little up for staying on, down for weakening or fading (on top of the trip tilt);
+ * - **stalls** from early pace and slow starts;
+ * - **temperament** from pulling hard and from how erratic its form is;
+ * - **soundness** from long absences in a season, **constitution** from quick turnarounds.
+ * Courage, balance and anything with too little record stay wide (unknown). The running tilts
+ * are balanced (cruising up as much as acceleration down), so the level is unchanged.
+ */
+export const SHAPE = {
+  /** Fewest runs before the paper reads anything of the make-up. */
+  minRuns: 2,
+  /** Points of cruising (and minus acceleration) for a horse that always races up with the pace. */
+  styleTilt: 8,
+  /** Points of stamina for always staying on (and minus for always weakening). */
+  finishTilt: 6,
+  /** Stalls: points per share of runs from the front, and off per share slowly away. */
+  gateFront: 20,
+  gateSlow: 45,
+  /** Temperament: points off per share of runs pulling hard, and per lb of form scatter over 6. */
+  tempPulled: 40,
+  tempScatter: 1.5,
+  tempFrom: 4,
+  /** Soundness: a gap of this many days between runs inside a season reads as a setback. */
+  absenceDays: 90,
+  absencePoints: 12,
+  soundFrom: 5,
+  /** Constitution: points per share of runs within a fortnight of the last. */
+  quickDays: 14,
+  quickPoints: 30,
+  /** Widths: what a read of make-up starts at, and how far each run narrows it. */
+  firstSd: 9,
+  perRunSd: 0.6,
+  floorSd: 5,
+} as const;
+
+function readShape(base: PerceivedAttributes, runs: readonly Run[]): PerceivedAttributes {
+  const n = runs.length;
+  if (n < SHAPE.minRuns) return base;
+  const has = (r: Run, ...words: string[]) => words.some((w) => r.phrase.includes(w));
+  const share = (f: (r: Run) => boolean) => runs.filter(f).length / n;
+  const front = share((r) => has(r, "made all", "led", "prominent"));
+  const back = share((r) => has(r, "held up", "ran on", "stayed on"));
+  const stays = share((r) => has(r, "stayed on", "kept on strongly", "ran on"));
+  const tires = share((r) => has(r, "weakened", "faded"));
+  const slow = share((r) => has(r, "slowly away"));
+  const pulled = share((r) => has(r, "pulled hard"));
+  const sd = round2(Math.max(SHAPE.floorSd, SHAPE.firstSd - SHAPE.perRunSd * (n - SHAPE.minRuns)));
+  const tilt = clamp((front - back) * SHAPE.styleTilt, -SHAPE.styleTilt, SHAPE.styleTilt);
+  const staying = clamp((stays - tires) * SHAPE.finishTilt, -SHAPE.finishTilt, SHAPE.finishTilt);
+  const shifted = (e: Estimate, by: number): Estimate => ({
+    mean: round2(clamp(e.mean + by, 1, 100)),
+    sd: e.sd,
+  });
+  const read = (mean: number): Estimate => ({ mean: round2(clamp(mean, 1, 100)), sd });
+  const out: PerceivedAttributes = {
+    ...unknownMakeUp(base),
+    cruising: shifted(base.cruising, tilt),
+    acceleration: shifted(base.acceleration, -tilt),
+    stamina: shifted(base.stamina, staying),
+    speed: shifted(base.speed, -staying),
+    gate: read(50 + SHAPE.gateFront * (front - 0.3) - SHAPE.gateSlow * slow),
+  };
+  if (n >= SHAPE.tempFrom) {
+    const marks = runs.map(impliedMark);
+    const mean = marks.reduce((a, b) => a + b, 0) / n;
+    const scatter = Math.sqrt(marks.reduce((a, b) => a + (b - mean) ** 2, 0) / n);
+    out.temperament = read(
+      60 - SHAPE.tempPulled * pulled - SHAPE.tempScatter * Math.max(0, scatter - 6),
+    );
+  }
+  if (n >= SHAPE.soundFrom) {
+    let absences = 0;
+    let quick = 0;
+    for (let i = 1; i < n; i++) {
+      const prev = runs[i - 1];
+      const run = runs[i];
+      if (!prev || !run) continue;
+      const days = (Date.parse(run.date) - Date.parse(prev.date)) / 86_400_000;
+      // A winter off is the calendar, not a setback: only gaps within one year count.
+      if (days > SHAPE.absenceDays && prev.date.slice(0, 4) === run.date.slice(0, 4)) absences++;
+      if (days <= SHAPE.quickDays) quick++;
+    }
+    out.soundness = read(60 - SHAPE.absencePoints * absences);
+    out.constitution = read(45 + (SHAPE.quickPoints * quick) / (n - 1));
+  }
+  return out;
 }
 
 /** The mark a run reads as: the race's par for a winner, less a length's worth per length beaten. */

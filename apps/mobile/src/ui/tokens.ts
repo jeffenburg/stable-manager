@@ -91,7 +91,7 @@ export const gradients = {
   },
 } as const satisfies Record<string, Gradient>;
 
-/** Attribute number colours by band. Only the number is coloured, never a tile. */
+/** Attribute band colours: the fill of an attribute bar (7 Dec 2026; were the numbers' colours). */
 export const bands = [
   { max: 40, color: "#8d7f72" },
   { max: 55, color: "#d8c3a8" },
@@ -104,6 +104,21 @@ export function bandColor(value: number): string {
   for (const b of bands) if (value <= b.max) return b.color;
   return bands[bands.length - 1]?.color ?? colors.text;
 }
+
+/**
+ * Attribute bars (DESIGN-NOTES "Attribute bars", 7 Dec 2026): filled to the yard's best guess
+ * in the attribute's band colour (`bands`), from a dimmer start to the full colour at the end.
+ */
+export const bars = {
+  height: 10,
+  /** Hex alpha of the band colour where the fill starts. */
+  startAlpha: "80",
+  /** Make-up bars: a strength in the accent, a weakness in a cool blue (the user wanted colour). */
+  strong: "#f08a24",
+  weak: "#4f9ee8",
+  /** Below this half-width (percent) a make-up bar draws nothing: typical. */
+  minHalf: 3,
+} as const;
 
 /** 4-pt grid. */
 export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32 } as const;

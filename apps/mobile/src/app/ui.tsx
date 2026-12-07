@@ -3,7 +3,6 @@ import { Link } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import {
-  AttributeTable,
   BodyText,
   Button,
   Caption,
@@ -11,6 +10,7 @@ import {
   DisplayText,
   HeadlineStrip,
   ListRow,
+  MakeUpBars,
   NumberText,
   Pane,
   Pill,
@@ -75,19 +75,28 @@ export default function UiGallery() {
         ]}
       />
 
-      <SectionHeader title="Attribute table" />
-      <AttributeTable
-        items={[
-          { label: "Speed", value: 71 },
-          { label: "Acceleration", value: 67 },
-          { label: "Cruising", value: 62 },
-          { label: "Stamina", value: 57 },
-          { label: "Constitution", value: 55 },
-          { label: "Stalls", value: 76 },
-          { label: "Soundness", value: 73 },
-          { label: "Courage", value: 64 },
-          { label: "Balance", value: 60 },
-          { label: "Temperament", value: null },
+      <MakeUpBars
+        sections={[
+          {
+            title: "Running",
+            items: [
+              { label: "Speed", value: 0.9 },
+              { label: "Acceleration", value: 0.3 },
+              { label: "Cruising", value: -0.1 },
+              { label: "Stamina", value: -0.8 },
+            ],
+          },
+          {
+            title: "Make-up",
+            items: [
+              { label: "Stalls", value: 0.6 },
+              { label: "Courage", value: 0 },
+              { label: "Temperament", value: -0.4 },
+              { label: "Balance", value: null },
+              { label: "Soundness", value: 0.2 },
+              { label: "Constitution", value: null },
+            ],
+          },
         ]}
       />
 

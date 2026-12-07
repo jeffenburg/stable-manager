@@ -1,4 +1,4 @@
-import { formatDistance, horseTypeCode, pressEstimate, racingAge } from "@stable/sim";
+import { formatDistance, horseTypeCode, makeUpLine, pressEstimate, racingAge } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -30,15 +30,24 @@ export function PrivateSales() {
   const rows = useMemo(() => {
     if (!world) return [];
     const stables = new Map(world.stables.map((s) => [s.id, s.name]));
-    return world.horses
-      .filter((h) => h.status === "for_sale" && h.stable_id !== world.player_stable_id)
-      .map((h) => ({
-        horse: h,
-        yard: stables.get(h.stable_id ?? "") ?? "",
-        age: racingAge(h.dob, world.current_date),
-        or: flatMark(h),
-        code: horseTypeCode(pressEstimate(h, world.runs)),
-      }))
+    const forSale = world.horses.filter(
+      (h) => h.status === "for_sale" && h.stable_id !== world.player_stable_id,
+    );
+    const wanted = new Set(forSale.map((h) => h.id));
+    const runs = world.runs.filter((r) => wanted.has(r.horse_id));
+    return forSale
+      .map((h) => {
+        const press = pressEstimate(h, runs);
+        return {
+          horse: h,
+          yard: stables.get(h.stable_id ?? "") ?? "",
+          age: racingAge(h.dob, world.current_date),
+          or: flatMark(h),
+          code: horseTypeCode(press),
+          // The paper's read of its make-up in a line (7 Dec 2026).
+          line: makeUpLine(press),
+        };
+      })
       .sort((a, b) => a.horse.value - b.horse.value || a.horse.name.localeCompare(b.horse.name));
   }, [world]);
   if (!world) return null;
@@ -51,7 +60,7 @@ export function PrivateSales() {
             Nothing is up for sale this week.
           </BodyText>
         ) : null}
-        {rows.map(({ horse, yard, age, or, code }, i) => (
+        {rows.map(({ horse, yard, age, or, code, line }, i) => (
           <Pressable
             key={horse.id}
             accessibilityRole="button"
@@ -80,6 +89,9 @@ export function PrivateSales() {
                 {age}yo {horse.sex} · {or === null ? "no OR" : `OR ${or}`} ·{" "}
                 {formatDistance(horse.perceived_attributes.optimal_trip.mean)}
               </Caption>
+              <BodyText size={type.label + 1} color={colors.textSoft} numberOfLines={2}>
+                {line}
+              </BodyText>
               <Caption numberOfLines={1} color={colors.faint}>
                 {yard}
               </Caption>

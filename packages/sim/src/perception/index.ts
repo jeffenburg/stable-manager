@@ -9,8 +9,16 @@ export {
   raceNote,
   updateEstimate,
 } from "./learn";
+export {
+  MAKEUP,
+  MAKEUP_LABEL,
+  type MakeUp,
+  type MakeUpRow,
+  makeUp,
+  makeUpLine,
+} from "./makeup";
 export { confidenceDots, type StaffOpinion, staffOpinion } from "./opinion";
-export { impliedMark, PRESS, pressEstimate } from "./press";
+export { impliedMark, PRESS, pressEstimate, SHAPE } from "./press";
 export {
   describeGoing,
   describeTrip,

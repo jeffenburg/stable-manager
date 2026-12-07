@@ -20,15 +20,10 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  BiddingPanel,
-  HammerPane,
-  PressCard,
-  pressNumber,
-  SaleTitle,
-} from "../../components/sale/SaleParts";
+import { BiddingPanel, HammerPane, PressCard, SaleTitle } from "../../components/sale/SaleParts";
 import { InspectionPane } from "../../components/sale/Shopping";
 import { formatShortDate } from "../../lib/format";
+import { makeUpOf } from "../../lib/perceived";
 import {
   adviserName,
   estimateWords,
@@ -138,8 +133,8 @@ export default function SaleLotScreen() {
 
       <PressCard
         caption="Press view · a yearling, no form"
-        speed={pressNumber(press.speed)}
-        stamina={pressNumber(press.stamina)}
+        speed={makeUpOf(press, "speed")}
+        stamina={makeUpOf(press, "stamina")}
         trip={lot.pedigree ? pedigreeTripWords(lot.pedigree) : lotTrip(press)}
         going={lotGoing(press)}
         reading={`${lot.pedigree ? `${pedigreeReading(lot.pedigree, lot.horse.sire_text)} Fee ${saleMoney(lot.sire_fee)}. ` : ""}The catalogue: ${lot.note}`}

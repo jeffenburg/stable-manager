@@ -54,8 +54,6 @@ export default function DevScreen() {
   const newCareer = useWorldStore((s) => s.newCareer);
   const saveNow = useWorldStore((s) => s.saveNow);
 
-  const showRanges = usePrefsStore((s) => s.showRanges);
-  const setShowRanges = usePrefsStore((s) => s.setShowRanges);
   const showEnergy = usePrefsStore((s) => s.showEnergy);
   const showSprites = usePrefsStore((s) => s.showSprites);
   const setShowSprites = usePrefsStore((s) => s.setShowSprites);
@@ -328,16 +326,6 @@ export default function DevScreen() {
       </View>
 
       <Text style={styles.section}>Display</Text>
-      <View style={styles.row}>
-        <Text style={[styles.body, { flex: 1 }]}>Show ± ranges beside perceived attributes</Text>
-        <Switch
-          accessibilityLabel="Show attribute ranges"
-          onValueChange={setShowRanges}
-          thumbColor={showRanges ? "#f08a24" : "#8d857b"}
-          trackColor={{ false: "rgba(255,255,255,0.15)", true: "rgba(240,138,36,0.4)" }}
-          value={showRanges}
-        />
-      </View>
       <View style={styles.row}>
         <Text style={[styles.body, { flex: 1 }]}>
           Energy bars in the running order under the race view (experiment)

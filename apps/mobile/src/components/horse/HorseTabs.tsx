@@ -10,6 +10,8 @@ import {
   type Horse,
   horseEarnings,
   MONEY,
+  makeUp,
+  makeUpLine,
   type PerceivedAttributes,
   planOf,
   REASON_WORDS,
@@ -33,15 +35,13 @@ import { formatDayMonth, formatMoney, formatShortDate } from "../../lib/format";
 import { markArrow, markChangeAfter } from "../../lib/marks";
 import { quirkWords } from "../../lib/orders";
 import { signOff } from "../../lib/people";
-import { attributeRows, describeSurfaces, rangeText, STYLE_LABEL } from "../../lib/perceived";
+import { describeSurfaces, STYLE_LABEL } from "../../lib/perceived";
 import { goingColour, goingShort } from "../../lib/racecard";
 import { shortTrackName } from "../../lib/races";
 import { placingWords } from "../../lib/tick-log";
-import { usePrefsStore } from "../../state/prefs-store";
 import { showToast } from "../../state/toast-store";
 import { useWorldStore } from "../../state/world-store";
 import {
-  AttributeTable,
   BodyText,
   Button,
   Caption,
@@ -50,10 +50,12 @@ import {
   HeadlineStrip,
   Label,
   lines,
+  MakeUpBars,
   Pane,
   Pill,
   SectionHeader,
   StatBar,
+  shadow,
   type,
 } from "../../ui";
 
@@ -72,8 +74,9 @@ import { RegimeSheet } from "./RegimeSheet";
 import { SellSheet } from "./SellSheet";
 
 /**
- * PROFILE: the estimate's attributes, confidence, and trip / going / surface /
- * style in words. For our horses the estimate is the yard's; for everyone
+ * PROFILE: the horse's make-up in a line and as bars (7 Dec 2026: strengths and weaknesses
+ * against its own level and a typical horse; class is the OR), confidence, and trip / going /
+ * surface / style in words. For our horses the estimate is the yard's; for everyone
  * else's it is the press estimate (DESIGN.md §5 "Public estimates").
  */
 export function ProfileTab({
@@ -85,16 +88,18 @@ export function ProfileTab({
   style: Horse["running_style"];
   press: boolean;
 }) {
-  const showRanges = usePrefsStore((s) => s.showRanges);
   const p = attributes;
+  const shape = makeUp(p);
   return (
     <>
-      <AttributeTable
-        items={attributeRows(p).map((row) => ({
-          label: row.label,
-          value: Math.round(row.estimate.mean),
-          range: showRanges ? rangeText(row.estimate) : undefined,
-        }))}
+      <BodyText size={type.body} weight={600} style={[shadow.text, styles.makeUpLine]}>
+        {makeUpLine(p)}
+      </BodyText>
+      <MakeUpBars
+        sections={[
+          { title: "Running", items: shape.running },
+          { title: "Make-up", items: shape.character },
+        ]}
       />
       {press ? (
         <Caption style={styles.pressNote}>
@@ -737,6 +742,7 @@ function Quote({ text, who, accent = false }: { text: string; who: string; accen
 }
 
 const styles = StyleSheet.create({
+  makeUpLine: { paddingHorizontal: 2 },
   sellPane: { gap: 6 },
   breaking: { gap: 8 },
   noRuns: { paddingVertical: 8 },

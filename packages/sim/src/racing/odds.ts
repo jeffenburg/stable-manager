@@ -263,9 +263,12 @@ export function publicRatings(
     const horse = horses.get(r.horse_id);
     if (!horse) return 0;
     // The paper's view of the horse, at the race's trip, going and weight.
-    // The horse's own runs, grouped once: the same reading as from every run, without scanning
-    // the season's runs for each runner (7 Dec 2026).
-    const believed = pointEstimate(pressEstimate(horse, runsByHorse.get(horse.id) ?? []));
+    // The level alone (`shape: false`), as before the paper read make-up (7 Dec 2026), from the
+    // horse's own runs, grouped once: the same reading as from every run, without scanning the
+    // season's runs for each runner (7 Dec 2026).
+    const believed = pointEstimate(
+      pressEstimate(horse, runsByHorse.get(horse.id) ?? [], { shape: false }),
+    );
     const rating = effectiveRating(
       {
         true_attributes: believed,
