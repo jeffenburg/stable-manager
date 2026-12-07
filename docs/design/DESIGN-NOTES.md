@@ -17,7 +17,9 @@ bottom lip, soft drop shadow). Dense, data-first, but playful.
 ## Background
 
 `racing-bg.jpg` behind every screen, `cover`, anchored at 30% from the top, with a
-dark wash that gets heavier down the screen:
+dark wash that gets heavier down the screen. A screen may name another photo (6 Dec 2026):
+the Yard tab sits on `racing-stables-bg.jpg`, the yard from above; the choices are listed
+in `SCREEN_BACKGROUNDS` (`apps/mobile/src/ui/assets.ts`) and every one takes the same wash:
 
     linear-gradient(180deg, rgba(10,16,12,0.30) 0%, rgba(10,16,12,0.50) 40%, rgba(9,12,10,0.72) 100%)
 
@@ -171,11 +173,12 @@ Secondary button (glass):
   `rgba(9,12,10,0)` at 45% to `rgba(9,12,10,0.88)` at 100%; nothing of the old wash.
   The course photo stays as the in-game background.
 - Title: "STABLE MANAGER" on two lines, Barlow Condensed 800 at 60px, line height 56,
-  0.6px tracking, built from layered text: a hard drop 3px down in burnt orange `#c96a1c`,
+  0.6px tracking, built from layered text: a hard drop in burnt orange `#c96a1c` extruded
+  solid 8px down (one copy per pixel; 6 Dec 2026, was 3px),
   a 2px outline in `#1a1410` (eight offset copies), and the face in bone-gold `#f4e6c6`.
   The masked bone-to-gold gradient face is the full treatment once a mask view is in the
-  project; the solid face is the stated fallback, never a flat title. Eyebrow "A racing
-  life" in the accent, 16px condensed caps, 0.18em tracking; promise line 14px body; 96px
+  project; the solid face is the stated fallback, never a flat title. No eyebrow (the
+  "A racing life" line went, 6 Dec 2026); promise line 14px body; 96px
   crest slot above the title, empty.
 - Entrance: hero from 1.06 to 1.0 over 1.2 s (ease-out cubic); title up 12px and in at
   0.3 s over 0.52 s; buttons and meta in at 0.8 s over 0.42 s. Reduced motion drops the
