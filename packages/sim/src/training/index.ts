@@ -4,9 +4,13 @@ export {
   acceptAim,
   aftermathNote,
   askForRace,
+  CHANCES,
+  type Chance,
+  type ChanceWord,
   raceAftermath,
   type Suggestion,
   suggestTarget,
+  whereCanWin,
 } from "./aftermath";
 export {
   ASSISTANT,
@@ -17,6 +21,7 @@ export {
   type YardAssistant,
   yardAssistant,
 } from "./assistant-effects";
+export { CHANCES_SUBJECT, chancesWeek } from "./chances-note";
 export {
   curveAt,
   DEVELOPMENT,
@@ -72,6 +77,7 @@ export {
   injuryWords,
   isReportDay,
   learnFromWork,
+  PADDOCK_DIAGNOSES,
   planOf,
   policyOf,
   REASON_WORDS,
@@ -104,6 +110,7 @@ export {
   YARD_STYLE,
   type YardShape,
 } from "./regimes";
+export { SPRING, SPRING_SUBJECT, springReports, springWords } from "./spring";
 export {
   type BuildUp,
   type BuildVerdict,

@@ -32,11 +32,13 @@ import { octoberDay } from "../season/october";
 import { injuryRetirements, retirementPass } from "../season/retire";
 import { seasonReviewDay, yearEndNote } from "../season/review";
 import { archiveIfDue, rollIfDue } from "../season/roll";
-import { winterPlans } from "../season/winter";
+import { backFromTheWinter, paddockWeek, winterPlans } from "../season/winter";
+import { yearAhead } from "../season/year-ahead";
 import { contractsDay, poachMonth, restingMorale } from "../staff/contracts";
 import { vacancyDay } from "../staff/hiring";
 import { addDays } from "../time/date";
 import { raceAftermath } from "../training/aftermath";
+import { chancesWeek } from "../training/chances-note";
 import {
   developWorld,
   growthBands,
@@ -44,6 +46,7 @@ import {
   newYearAgeing,
 } from "../training/development";
 import { applyTraining, regimeFor, regimeIndex } from "../training/regimes";
+import { springReports } from "../training/spring";
 import { targetsDay } from "../training/target";
 
 /**
@@ -207,6 +210,8 @@ export function tickDay(world: World): DayTick {
     w = market.world;
     events.push(market.event);
   }
+  // February and March Mondays: the spring report on a three-year-old's first proper work (7 Dec 2026).
+  w = springReports(w, date);
   const trained = applyTraining(w, date, rng.fork("training"), racing);
   w = trained.world;
   events.push(trained.event);
@@ -218,6 +223,14 @@ export function tickDay(world: World): DayTick {
   // The turf season's review the day after its last meeting, and the year end note on
   // 31 December (DESIGN.md §14).
   w = winterPlans(yearEndNote(seasonReviewDay(w, date), date), date);
+  // 1 February: any of the trainer's own still out with nothing in view (7 Dec 2026).
+  w = backFromTheWinter(w, date);
+  // Early January: the year ahead, its big meetings and a first race for each horse (7 Dec 2026).
+  w = yearAhead(w, date);
+  // Mondays: how the horses out in the paddock are doing (7 Dec 2026).
+  w = paddockWeek(w, date);
+  // Mondays: where an idle horse of ours could win, a nudge for two at most (7 Dec 2026).
+  w = chancesWeek(w, date);
 
   // Staff (DESIGN.md §9, brief 6.8 part B): applicants writing in, the vacancy closing, a
   // bigger yard's deadline, our assistant's contract.

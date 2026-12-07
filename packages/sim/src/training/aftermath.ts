@@ -7,7 +7,7 @@ import type { Horse, IsoDate, Message, Race, Run, World } from "../schema";
 import { addDays } from "../time/date";
 import * as W from "./aftermath-words";
 import { ASSISTANT, yardAssistant } from "./assistant-effects";
-import { recoveryPerDay } from "./regimes";
+import { daysOfWorkNeeded, policyOf, recoveryPerDay, TARGET } from "./regimes";
 import { setTarget } from "./target";
 
 /**
@@ -57,6 +57,29 @@ export function suggestTarget(
   from: IsoDate,
   window: { from: number; to: number } = { from: AFTERMATH.windowFrom, to: AFTERMATH.windowTo },
 ): Suggestion | null {
+  let best: Candidate | null = null;
+  for (const c of candidates(world, horse, from, window)) {
+    if (!best || c.score > best.score + 1e-9) best = c;
+  }
+  return best?.s ?? null;
+}
+
+/** A race the horse could run in, with the yard's reading of it. */
+interface Candidate {
+  s: Suggestion;
+  score: number;
+  fit: ReturnType<typeof raceFit>;
+  standard: number | null;
+  mark: number;
+}
+
+/** Every race the assistant would consider for the horse in the window, in race order. */
+function candidates(
+  world: World,
+  horse: Horse,
+  from: IsoDate,
+  window: { from: number; to: number },
+): Candidate[] {
   const tired = horse.state.fatigue > AFTERMATH.tiredAbove;
   const start = addDays(from, window.from + (tired ? AFTERMATH.tiredExtraDays : 0));
   const end = addDays(from, window.to + (tired ? AFTERMATH.tiredExtraDays : 0));
@@ -74,7 +97,7 @@ export function suggestTarget(
   const contexts = new Map<IsoDate, ReturnType<typeof eligibilityContext>>();
   const mark = perceivedMark(horse);
   const asst = yardAssistant(world);
-  let best: { s: Suggestion; score: number } | null = null;
+  const out: Candidate[] = [];
   for (const race of world.races) {
     if (race.status !== "scheduled" && race.status !== "entries_open") continue;
     if (entered.has(race.id)) continue;
@@ -123,19 +146,169 @@ export function suggestTarget(
       closeness *
       Math.log10(10 + race.prize_fund) *
       advice;
-    if (!best || score > best.score + 1e-9) {
-      best = {
-        score,
-        s: {
-          race,
-          date: fixture.date,
-          track: track.name,
-          why: whyWords(race, fit.trip, fit.going, standard, mark, pronouns(horse).him),
-        },
-      };
-    }
+    out.push({
+      score,
+      fit,
+      standard,
+      mark,
+      s: {
+        race,
+        date: fixture.date,
+        track: track.name,
+        why: whyWords(race, fit.trip, fit.going, standard, mark, pronouns(horse).him),
+      },
+    });
   }
-  return best?.s ?? null;
+  return out;
+}
+
+/** How the yard rates a horse's chance in a race it could win. */
+export type ChanceWord = "good" | "fair" | "long";
+
+/** One race the horse could win, why, and how good a chance the yard gives it. */
+export interface Chance extends Suggestion {
+  chance: ChanceWord;
+  /** The placing angles, in the assistant's words, most telling first. */
+  angles: string[];
+  /** The yard's edge in lb: over the mark in a handicap, over the race's standard otherwise. */
+  edge: number;
+}
+
+export const CHANCES = {
+  /**
+   * Edges (lb) for a good chance, and for a fair one. Official marks sit within about −7 to +12 lb
+   * of the truth for most horses, so a good chance is a horse well out in that tail.
+   */
+  good: 8,
+  fair: 3,
+  /** The yard's edge is read with noise: σ = (100 − advice) / this, in lb (a stand-in's ±7). */
+  edgeNoise: 10,
+  /** The yard rates the horse this far over its mark before calling it well handicapped. */
+  wellIn: 3,
+  /** A mark this far under the one it last won off is worth saying. */
+  markDown: 3,
+  /** In a claimer or seller, this far over the standard and the horse is among the best in it. */
+  dropIn: 5,
+  /** At most this many chances, on different days. */
+  limit: 3,
+  /**
+   * Calling a horse well handicapped is a judgement: a stand-in, or an assistant advising below
+   * this, does not make it (the user, 7 Dec 2026: help, but "shouldn't give the game away").
+   */
+  wellInAdvice: 50,
+  /** The Monday note: horses idle this many days (no run, no entry, no target), at most two. */
+  idleDays: 21,
+  noteHorses: 2,
+} as const;
+
+/**
+ * Where can she win? (DESIGN.md §6 "Where can she win?"; 7 Dec 2026, the user: "I guess my aim
+ * is to improve them (how do I actually achieve that?)" of a moderate all-weather string.)
+ * Training barely moves a horse's ability; placing wins races. From the races the assistant
+ * would consider (`candidates`), the best chances to win rather than the richest: ranked by
+ * the yard's edge (its own rating over the official mark in a handicap, over the race's
+ * standard otherwise) and the fit, each with the placing angles that make it a chance: well
+ * handicapped, a mark come down below the one it last won off, a drop in class, a claimer or
+ * seller where it would be among the best (at the risk of losing it), an apprentice's
+ * allowance in a handicap. At most three, on different days. Reads perceived figures and the
+ * public record only. Pure.
+ */
+export function whereCanWin(
+  world: World,
+  horse: Horse,
+  window: { from: number; to: number } = { from: AFTERMATH.askFrom, to: AFTERMATH.askTo },
+): Chance[] {
+  if (horse.status !== "in_training" && horse.status !== "injured") return [];
+  // From the first day the horse could run (7 Dec 2026, the user: an injured filly got "isn't fit
+  // to run"): once its injury has healed and it has had the work to be fit, at the yard's target.
+  const heal =
+    horse.status === "injured" ? Math.max(0, ...horse.state.injuries.map((i) => i.days_out)) : 0;
+  const target = policyOf(world.stables.find((s) => s.id === horse.stable_id)).target_fitness;
+  const need = daysOfWorkNeeded(horse.state.fitness, target);
+  const ready = heal + (need > 0 ? need + TARGET.finalDays : 0);
+  const shifted =
+    ready > window.from ? { from: ready, to: ready + (window.to - window.from) } : window;
+  // Judged as if sound: the races it could run in once it is.
+  const asSound: Horse = horse.status === "injured" ? { ...horse, status: "in_training" } : horse;
+  const official = horse.state.handicap_marks.find((m) => m.code === "flat")?.mark ?? null;
+  const wonOff =
+    [...(horse.state.handicap_marks.find((m) => m.code === "flat")?.history ?? [])]
+      .reverse()
+      .find((c) => c.reason === "won" && c.from !== null)?.from ?? null;
+  const recent = world.runs
+    .filter((r) => r.horse_id === horse.id)
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 3);
+  const usualClass =
+    recent.length > 0 ? Math.min(...recent.map((r) => (r.pattern_level ? 1 : r.class))) : null;
+  const p = pronouns(horse);
+  const asst = yardAssistant(world);
+  const judges = asst !== null && !asst.standIn && asst.advice >= CHANCES.wellInAdvice;
+  const noiseSd = (100 - (asst?.advice ?? 30)) / CHANCES.edgeNoise;
+  const ranked = candidates(world, asSound, world.current_date, shifted)
+    .map((c) => {
+      const race = c.s.race;
+      const handicap = race.race_type === "handicap";
+      // The yard's edge, as its eye reads it: a poorer assistant reads it with more noise.
+      const edge =
+        (handicap && official !== null
+          ? c.mark - official
+          : c.standard !== null
+            ? c.mark - c.standard
+            : 0) +
+        noiseSd * createRng(`${world.seed}/chance:${horse.id}:${race.id}`).normal(0, 1);
+      const angles: string[] = [];
+      if (judges && handicap && official !== null && edge >= CHANCES.wellIn)
+        angles.push(
+          `Well handicapped: we rate ${p.him} ${Math.round(edge)} lb better than ${p.his} mark of ${official}`,
+        );
+      if (handicap && official !== null && wonOff !== null && official <= wonOff - CHANCES.markDown)
+        angles.push(`${p.His} mark's down to ${official}; ${p.he} won off ${wonOff}`);
+      if (
+        usualClass !== null &&
+        !race.pattern_level &&
+        race.class > usualClass &&
+        race.race_type !== "claimer" &&
+        race.race_type !== "seller"
+      )
+        angles.push(`Down in class: Class ${race.class}, after running in Class ${usualClass}`);
+      if (
+        (race.race_type === "claimer" || race.race_type === "seller") &&
+        c.standard !== null &&
+        c.mark >= c.standard + CHANCES.dropIn
+      )
+        angles.push(
+          race.race_type === "claimer"
+            ? `A claimer: on our figures ${p.he}'d be among the best in it, but ${p.he} could be claimed`
+            : `A seller: on our figures ${p.he}'d be among the best in it, but the winner goes to auction`,
+        );
+      if (handicap && edge < CHANCES.good)
+        angles.push(`An apprentice's allowance would take a few pounds off`);
+      angles.push(capital(c.s.why));
+      const chance: ChanceWord =
+        edge >= CHANCES.good ? "good" : edge >= CHANCES.fair ? "fair" : "long";
+      // Winning, not prize money: the edge first, then how well the race suits.
+      const rank = (edge + 10) * c.fit.trip ** 3 * c.fit.going * c.fit.surface;
+      return { chance: { ...c.s, chance, angles, edge: Math.round(edge) }, rank };
+    })
+    .sort((a, b) => b.rank - a.rank || a.chance.date.localeCompare(b.chance.date));
+  // Different races: not the same day, nor the same course and trip a week later.
+  const days = new Set<IsoDate>();
+  const kinds = new Set<string>();
+  const out: Chance[] = [];
+  for (const { chance } of ranked) {
+    const kind = `${chance.race.track_id}/${chance.race.distance_f}`;
+    if (days.has(chance.date) || kinds.has(kind)) continue;
+    days.add(chance.date);
+    kinds.add(kind);
+    out.push(chance);
+    if (out.length >= CHANCES.limit) break;
+  }
+  return out;
+}
+
+function capital(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 /**
@@ -175,6 +348,7 @@ function pronouns(horse: Horse) {
     him: she ? "her" : "him",
     He: she ? "She" : "He",
     his: she ? "her" : "his",
+    His: she ? "Her" : "His",
   };
 }
 
