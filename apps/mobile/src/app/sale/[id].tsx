@@ -134,8 +134,6 @@ export default function SaleLotScreen() {
           ...(lot.pedigree ? [capital(lot.pedigree.typeWords)] : []),
           `Est ${estimateWords(lot)}`,
         ]}
-        onBack={back}
-        backLabel="Back to the catalogue"
       />
 
       <PressCard

@@ -28,7 +28,6 @@ import {
   Screen,
   shadow,
   space,
-  tapTarget,
   type,
 } from "../../ui";
 import { Silks } from "../Silks";
@@ -39,13 +38,7 @@ import { Silks } from "../Silks";
  * pre-selected. Go to the sales opens the catalogue; Pick your first owner
  * confirms in a sheet and lands on Day one.
  */
-export function HowYouStartScreen({
-  onBack,
-  onCatalogue,
-}: {
-  onBack: () => void;
-  onCatalogue: () => void;
-}) {
+export function HowYouStartScreen({ onCatalogue }: { onCatalogue: () => void }) {
   const insets = useSafeAreaInsets();
   const start = useWorldStore((s) => s.start);
   const takeFirstOwner = useWorldStore((s) => s.takeFirstOwner);
@@ -58,15 +51,6 @@ export function HowYouStartScreen({
   return (
     <Screen>
       <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          onPress={onBack}
-          hitSlop={8}
-          style={styles.back}
-        >
-          <Ionicons name="chevron-back" size={24} color={colors.label} />
-        </Pressable>
         <View>
           <DisplayText
             size={13}
@@ -277,13 +261,6 @@ function Row({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 6, paddingTop: 4 },
-  back: {
-    width: tapTarget,
-    height: tapTarget,
-    alignItems: "center",
-    justifyContent: "center",
-    marginLeft: -12,
-  },
   card: { gap: 8 },
   cardHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   cardFoot: {

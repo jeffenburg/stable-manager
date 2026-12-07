@@ -151,11 +151,7 @@ export default function SaleCatalogueScreen() {
         ) : undefined
       }
     >
-      <SaleTitle
-        kicker={`${saleName()} · Newmarket`}
-        title="Catalogue"
-        onBack={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))}
-      />
+      <SaleTitle kicker={`${saleName()} · Newmarket`} title="Catalogue" />
 
       <Pane paddingHorizontal={14} paddingVertical={10} contentStyle={styles.money}>
         <View style={styles.moneyHead}>

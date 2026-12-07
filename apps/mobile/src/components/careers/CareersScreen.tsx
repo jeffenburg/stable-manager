@@ -23,15 +23,7 @@ import {
  * confirmation, and a career from another version offered a new career
  * instead of a crash.
  */
-export function CareersScreen({
-  now,
-  onBack,
-  onNew,
-}: {
-  now: string;
-  onBack: () => void;
-  onNew: () => void;
-}) {
+export function CareersScreen({ now, onNew }: { now: string; onNew: () => void }) {
   const careers = useWorldStore((s) => s.careers);
   const careersError = useWorldStore((s) => s.careersError);
   const openError = useWorldStore((s) => s.openError);
@@ -53,15 +45,6 @@ export function CareersScreen({
   return (
     <Screen>
       <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          onPress={onBack}
-          hitSlop={8}
-          style={styles.back}
-        >
-          <Ionicons name="chevron-back" size={24} color={colors.label} />
-        </Pressable>
         <View>
           <DisplayText size={13} weight={700} uppercase tracking={0.12} color={colors.accent}>
             Stable Manager
@@ -181,13 +164,6 @@ function CareerRowView({
 
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 6, paddingTop: 4 },
-  back: {
-    width: tapTarget,
-    height: tapTarget,
-    alignItems: "center",
-    justifyContent: "center",
-    marginLeft: -12,
-  },
   errorBody: { gap: 8 },
   errorButtons: { flexDirection: "row", gap: 8, marginTop: 4 },
   empty: { padding: 14 },

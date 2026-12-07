@@ -17,16 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatShortDate } from "../../lib/format";
 import { heroPlacement, WELCOME_HERO } from "../../lib/hero";
 import { type CareerRow, lastPlayedWords } from "../../lib/saves";
-import {
-  APP_ASSETS,
-  BodyText,
-  Button,
-  Caption,
-  colors,
-  DisplayText,
-  fontFamily,
-  shadow,
-} from "../../ui";
+import { APP_ASSETS, BodyText, Button, Caption, colors, fontFamily, shadow } from "../../ui";
 
 /** The entrance (DESIGN.md §14 "Welcome", 3 Dec 2026): a slow push-out, the title, then the buttons. */
 const ENTRANCE = {
@@ -55,7 +46,7 @@ export function stampCrest(_progress: SharedValue<number>, _reducedMotion: boole
 
 /**
  * Welcome (DESIGN.md §14 "New career flow"): the first screen on every cold start. The
- * hero under a bottom-heavy gradient, the eyebrow, the chrome title, one line of promise,
+ * hero under a bottom-heavy gradient, the chrome title, one line of promise,
  * New career and Continue · <last stable>, then the meta line.
  */
 export function WelcomeScreen({
@@ -164,9 +155,6 @@ export function WelcomeScreen({
         <Animated.View style={[styles.titleBlock, titleStyle]}>
           {/* Room for the game crest when the artwork lands: a 96 px square, empty for now. */}
           <View style={styles.logoSlot} accessibilityElementsHidden />
-          <DisplayText size={16} weight={700} uppercase tracking={0.18} color={colors.accent}>
-            A racing life
-          </DisplayText>
           <ChromeTitle lines={["Stable", "Manager"]} />
           <BodyText color={colors.textSoft} style={[styles.promise, shadow.text]}>
             Twelve boxes, a rented yard and a licence. Everything else you have to earn.
@@ -218,8 +206,10 @@ const CHROME = {
   outline: "#1a1410",
   drop: "#c96a1c",
   outlinePx: 2,
-  dropPx: 3,
+  /** How far the drop reaches down: a solid extrusion, one copy per pixel (6 Dec 2026, was 3). */
+  dropPx: 8,
 } as const;
+const DROP_OFFSETS: readonly number[] = Array.from({ length: CHROME.dropPx }, (_, i) => i + 1);
 const OUTLINE_OFFSETS: ReadonlyArray<readonly [number, number]> = [
   [-1, -1],
   [0, -1],
@@ -233,20 +223,23 @@ const OUTLINE_OFFSETS: ReadonlyArray<readonly [number, number]> = [
 
 /**
  * "STABLE MANAGER" as a display treatment built from layered text: the face over a dark
- * outline (eight offset copies) over a hard drop shadow two to three pixels down in the
- * burnt orange. A masked gradient face is the full treatment once a mask view is in the
+ * outline (eight offset copies) over a hard drop in the burnt orange, extruded solid
+ * eight pixels down. A masked gradient face is the full treatment once a mask view is in the
  * project; the solid bone-gold face is the design's stated fallback, never a flat title.
  */
 function ChromeTitle({ lines }: { lines: readonly string[] }) {
   const text = lines.join("\n").toUpperCase();
   return (
     <View style={styles.chrome} accessibilityRole="header" accessibilityLabel={lines.join(" ")}>
-      <Text
-        style={[styles.chromeText, styles.chromeLayer, { color: CHROME.drop, top: CHROME.dropPx }]}
-        aria-hidden
-      >
-        {text}
-      </Text>
+      {DROP_OFFSETS.map((dy) => (
+        <Text
+          key={`drop${dy}`}
+          style={[styles.chromeText, styles.chromeLayer, { color: CHROME.drop, top: dy }]}
+          aria-hidden
+        >
+          {text}
+        </Text>
+      ))}
       {OUTLINE_OFFSETS.map(([dx, dy]) => (
         <Text
           key={`${dx},${dy}`}
@@ -272,7 +265,8 @@ const styles = StyleSheet.create({
   spacer: { flex: 1 },
   titleBlock: { gap: 6 },
   logoSlot: { width: 96, height: 96, marginBottom: 14 },
-  chrome: { alignSelf: "flex-start" },
+  // The drop hangs below the face's box; pad by what it gained so the promise keeps its gap.
+  chrome: { alignSelf: "flex-start", paddingBottom: CHROME.dropPx - 3 },
   chromeText: {
     fontFamily: fontFamily.displayHeavy,
     fontSize: 60,

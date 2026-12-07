@@ -82,8 +82,6 @@ export function LotScreen({ lot, onBack }: { lot: SaleLot; onBack: () => void })
           ...lotTags(lot, date).filter(Boolean),
           ...(unraced && lot.pedigree ? [capital(lot.pedigree.typeWords)] : []),
         ]}
-        onBack={onBack}
-        backLabel="Back to the catalogue"
       />
 
       <PressCard

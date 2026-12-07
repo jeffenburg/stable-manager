@@ -87,10 +87,6 @@ export function FrontDoor() {
     // owners will come to the yard as its reputation grows, later. Back drops the world.
     return (
       <CatalogueScreen
-        onBack={() => {
-          abandonStart();
-          setView("new");
-        }}
         onOpenLot={(lot) => {
           setOpenLot(lot);
           setView("lot");
@@ -115,17 +111,13 @@ export function FrontDoor() {
   }
 
   if (view === "new") {
-    return <WhoYouAreScreen onBack={() => setView("welcome")} />;
+    return <WhoYouAreScreen />;
   }
 
   if (view === "careers") {
     return (
       <CareersScreen
         now={now}
-        onBack={() => {
-          clearOpenError();
-          setView("welcome");
-        }}
         onNew={() => {
           clearOpenError();
           setView("new");

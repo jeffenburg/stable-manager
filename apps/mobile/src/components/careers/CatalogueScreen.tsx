@@ -41,13 +41,7 @@ import { SaleIntro } from "./SaleIntro";
  * budget as a bar, the ten lots as one-liners with where each stands, and
  * Lot n · bid now / Leave with n. Leaving with no horses asks once.
  */
-export function CatalogueScreen({
-  onBack,
-  onOpenLot,
-}: {
-  onBack: () => void;
-  onOpenLot: (lot: SaleLot) => void;
-}) {
+export function CatalogueScreen({ onOpenLot }: { onOpenLot: (lot: SaleLot) => void }) {
   const insets = useSafeAreaInsets();
   const start = useWorldStore((s) => s.start);
   const leaveSale = useWorldStore((s) => s.leaveSale);
@@ -61,7 +55,6 @@ export function CatalogueScreen({
     return (
       <SaleIntro
         start={start}
-        onBack={onBack}
         onContinue={() => {
           introSeen();
           if (start.world.player?.sale_brief == null) setBriefOpen(true);
@@ -144,7 +137,6 @@ export function CatalogueScreen({
       <SaleTitle
         kicker={sale.title}
         title="Catalogue"
-        onBack={onBack}
         right={
           ring && !over ? (
             <Button

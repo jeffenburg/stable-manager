@@ -14,15 +14,7 @@ const ART = require("../../../assets/images/sales-intro.png");
  * what is about to happen, before the brief and the catalogue. A player arriving cold
  * learns it is sale day, what there is to spend, and how the ring works.
  */
-export function SaleIntro({
-  start,
-  onBack,
-  onContinue,
-}: {
-  start: StartState;
-  onBack: () => void;
-  onContinue: () => void;
-}) {
+export function SaleIntro({ start, onContinue }: { start: StartState; onContinue: () => void }) {
   const insets = useSafeAreaInsets();
   const { world, sale } = start;
   const adviser = adviserIntro(world);
@@ -35,7 +27,7 @@ export function SaleIntro({
         </View>
       }
     >
-      <SaleTitle kicker={sale.title} title="Sale day" onBack={onBack} />
+      <SaleTitle kicker={sale.title} title="Sale day" />
       <Pane padding={0} contentStyle={styles.art}>
         {/* A box the art's shape, the art filling it from the centre: the whole ring in view. */}
         <View style={styles.frame}>
@@ -54,7 +46,8 @@ export function SaleIntro({
           or two behind them.
         </BodyText>
         <BodyText size={type.row} color={colors.textSoft}>
-          You have {formatMoney(sale.budget)} to spend and boxes for {START.maxBought}.
+          You have {formatMoney(sale.budget)} to spend and boxes for up to {START.maxBought}, but
+          you don't have to fill them: one good horse is a fine start.
           {adviser === "You"
             ? " Look through the catalogue first and set a brief: the lots that fit get marked."
             : ` Look through the catalogue first and tell ${adviser}, what you're after: the lots that fit get marked.`}{" "}

@@ -16,7 +16,6 @@ import {
   Pane,
   shadow,
   space,
-  tapTarget,
   type,
 } from "../../ui";
 import { Silks } from "../Silks";
@@ -36,16 +35,12 @@ export function SaleTitle({
   title,
   subtitle,
   tags,
-  onBack,
-  backLabel = "Back",
   right,
 }: {
   kicker: string;
   title: string;
   subtitle?: string;
   tags?: readonly string[];
-  onBack: () => void;
-  backLabel?: string;
   /** Beside the title (the career-start catalogue's Leave). */
   right?: ReactNode;
 }) {
@@ -53,15 +48,6 @@ export function SaleTitle({
   const full = !!subtitle || (tags?.length ?? 0) > 0;
   return (
     <View style={[styles.header, full ? styles.headerTop : styles.headerCentre]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={backLabel}
-        onPress={onBack}
-        hitSlop={8}
-        style={styles.back}
-      >
-        <Ionicons name="chevron-back" size={24} color={colors.label} />
-      </Pressable>
       <View style={[styles.titleBlock, full && styles.titleGap]}>
         <DisplayText
           size={13}
@@ -484,13 +470,6 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", gap: 6, paddingTop: 4 },
   headerTop: { alignItems: "flex-start" },
   headerCentre: { alignItems: "center" },
-  back: {
-    width: tapTarget,
-    height: tapTarget,
-    alignItems: "center",
-    justifyContent: "center",
-    marginLeft: -12,
-  },
   titleBlock: { flex: 1, minWidth: 0 },
   titleGap: { gap: 4 },
   right: { alignSelf: "center" },
