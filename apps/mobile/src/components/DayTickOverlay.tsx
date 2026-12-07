@@ -151,9 +151,16 @@ export function DayTickOverlay() {
             <View style={styles.actions}>
               {log.ourRuns.map((run) => (
                 <View key={run.race_id} style={styles.runBlock}>
-                  <Caption>
-                    {run.horse_names.join(" and ")} · {run.track} {run.off_time}
-                  </Caption>
+                  {run.pending ? (
+                    // The one place a runner still to race is named (7 Dec 2026): larger.
+                    <BodyText size={type.body} weight={600}>
+                      {run.horse_names.join(" and ")} · {run.track} {run.off_time}
+                    </BodyText>
+                  ) : (
+                    <Caption>
+                      {run.horse_names.join(" and ")} · {run.track} {run.off_time}
+                    </Caption>
+                  )}
                   {run.pending ? (
                     <Button
                       label="Go to the race"

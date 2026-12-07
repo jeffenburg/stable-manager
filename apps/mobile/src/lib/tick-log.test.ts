@@ -49,9 +49,10 @@ describe("tickLogLines", () => {
       const pending = t.events.find((e) => e.type === "race_pending" && e.race_id === race.id);
       if (pending) {
         const log = tickLogLines(world, t.events);
-        const line = log.lines.find((l) => l.startsWith("Our runner: "));
-        expect(line).toContain(horse.name);
+        // Named once, over the button, not in the log as well (7 Dec 2026).
+        expect(log.lines.find((l) => l.startsWith("Our runner: "))).toBeUndefined();
         expect(log.ourRuns).toHaveLength(1);
+        expect(log.ourRuns[0]?.horse_names).toEqual([horse.name]);
         expect(log.ourRuns[0]?.pending).toBe(true);
         // Left unstarted, it runs at the next Continue and the log says how it went.
         const next = tickDay(world);

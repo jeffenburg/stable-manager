@@ -149,7 +149,7 @@ export function tickLogLines(world: World, events: readonly DayEvent[]): TickLog
       ).length,
       pending: true,
     });
-    lines.push(`Our runner: ${names.join(" and ")}, ${track} ${race?.off_time ?? ""}`);
+    // No log line: the overlay names the runner over its Go to the race button (7 Dec 2026).
   }
   for (const e of run) {
     if (e.our_horse_ids.length === 0) continue;
