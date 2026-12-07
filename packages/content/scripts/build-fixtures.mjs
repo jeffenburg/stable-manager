@@ -1,7 +1,7 @@
 // Builds the ordinary meetings of fixtures/year.json from the spec below (DESIGN.md §3
 // "Size of the vertical slice", 3 Dec 2026; the racing year, brief 6.4, 4 Dec 2026). Weeks
 // are calendar weeks: week 1 is the week of the first Monday in January, the turf runs weeks
-// 17 to 44 (late April to early November), the all-weather all year.
+// 13 to 44 (late March to early November; from week 17 until 7 Dec 2026), the all-weather all year.
 //
 // The hand-written fixtures (the festivals with their fixed-name pattern races and
 // the first six weekly meetings) are kept as they are; every fixture whose id ends
@@ -20,8 +20,12 @@ const here = dirname(fileURLToPath(import.meta.url));
 const fixturesPath = join(here, "../src/fixtures/year.json");
 const tracksPath = join(here, "../src/tracks.json");
 
-/** The turf season in calendar weeks: the last Monday of April to the first week of November. */
-const TURF_FIRST = 17;
+/**
+ * The turf season in calendar weeks: the end of March to the first week of November. Week 13
+ * since 7 Dec 2026 (it was 17, late April, which left no turf and no Classic trials before the
+ * Guineas; the user: "aren't there some prep possibilities in April?").
+ */
+const TURF_FIRST = 13;
 const TURF_LAST = 44;
 /** The all-weather winter: the weeks either side of the turf (brief 6.4: about twelve meetings a week). */
 const WINTER = [

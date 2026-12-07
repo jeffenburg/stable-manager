@@ -1,8 +1,9 @@
 import { loadWfa, loadYearTemplate } from "../content";
-import { generateCalendar, racingYearOf } from "../generate/calendar";
+import { generateCalendar, racingYearOf, TURF_WEEKS, weekMonday } from "../generate/calendar";
 import { createRng } from "../rng";
 import type { IsoDate, World } from "../schema";
 import { sortById } from "../schema/ordering";
+import { addDays } from "../time/date";
 
 /**
  * The racing year turns (DESIGN.md §4 "The racing year"; brief 6.4, 4 Dec 2026). The next
@@ -81,4 +82,83 @@ export function archiveIfDue(world: World, date: IsoDate): World {
     race_logs: world.race_logs.filter((l) => !old.has(l.id)),
     entries: world.entries.filter((e) => !old.has(e.race_id)),
   };
+}
+
+/**
+ * The spring turf in a save made before it existed (7 Dec 2026). The turf used to start in week
+ * 17 (late April), so a world whose next year was instantiated before then has no turf and no
+ * Classic trials from late March; the user's career was in January with a G1 filly and nothing
+ * to run her in before May. For each calendar year the world holds, when its spring weeks
+ * (13 to 16) have no turf meeting and are still at least a week away, their turf meetings from
+ * the current template are added: ids after the world's, every other fixture and race left
+ * alone. Idempotent: once a year has spring turf it is never touched again. Pure.
+ */
+export function addSpringTurf(world: World): World {
+  const jurisdiction = world.jurisdictions[0];
+  if (!jurisdiction) return world;
+  const from = addDays(world.current_date, 7);
+  const turfTrack = new Set(
+    world.tracks.filter((t) => t.courses.every((c) => c.surface === "turf")).map((t) => t.id),
+  );
+  let w = world;
+  for (let year = racingYearOf(world.current_date); year <= latestCalendarYear(world); year++) {
+    const start = weekMonday(year, TURF_WEEKS.first);
+    const end = weekMonday(year, SPRING_UNTIL_WEEK);
+    if (end <= from) continue;
+    const inWindow = (date: IsoDate) => date >= start && date < end && date >= from;
+    if (w.fixtures.some((f) => f.date >= start && f.date < end && turfTrack.has(f.track_id)))
+      continue;
+    const taken = new Set(w.fixtures.map((f) => `${f.track_id}/${f.date}`));
+    const made = generateCalendar(
+      createRng(`${w.seed}/calendar-spring:${year}`),
+      loadYearTemplate(),
+      {
+        year,
+        // The later of the two (ISO dates sort as strings).
+        from: [from, start].sort()[1] ?? start,
+        rules: jurisdiction.rules,
+        tracks: w.tracks,
+        default_penalties: loadWfa().pattern_penalties_lb,
+      },
+    );
+    const fixtures = made.fixtures.filter(
+      (f) => inWindow(f.date) && turfTrack.has(f.track_id) && !taken.has(`${f.track_id}/${f.date}`),
+    );
+    if (fixtures.length === 0) continue;
+    // Renumber after the world's own: fixtures in date order, their races in card order.
+    const fixtureId = new Map<string, string>();
+    fixtures.forEach((f, i) => {
+      fixtureId.set(f.id, `fixture_${String(maxIndex(w.fixtures) + i + 1).padStart(5, "0")}`);
+    });
+    const raceBase = maxIndex(w.races);
+    const races = made.races
+      .filter((r) => fixtureId.has(r.fixture_id))
+      .map((r, i) => ({
+        ...r,
+        id: `race_${String(raceBase + i + 1).padStart(5, "0")}`,
+        fixture_id: fixtureId.get(r.fixture_id) as string,
+      }));
+    w = {
+      ...w,
+      fixtures: sortById([
+        ...w.fixtures,
+        ...fixtures.map((f) => ({ ...f, id: fixtureId.get(f.id) as string })),
+      ]),
+      races: sortById([...w.races, ...races]),
+    };
+  }
+  return w;
+}
+
+/** The week the turf began before 7 Dec 2026: the spring added to older saves runs up to it. */
+const SPRING_UNTIL_WEEK = 17;
+
+/** The highest numeric suffix of `prefix_00042`-style ids (0 when none). */
+function maxIndex(items: readonly { id: string }[]): number {
+  let max = 0;
+  for (const { id } of items) {
+    const n = Number(id.slice(id.lastIndexOf("_") + 1));
+    if (Number.isFinite(n) && n > max) max = n;
+  }
+  return max;
 }

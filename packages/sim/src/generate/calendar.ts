@@ -167,8 +167,11 @@ function weatherFor(
   };
 }
 
-/** The turf season in the racing year's weeks: the last Monday of April to the first week of November. */
-export const TURF_WEEKS = { first: 17, last: 44 } as const;
+/**
+ * The turf season in the racing year's weeks: the end of March to the first week of November
+ * (week 13 since 7 Dec 2026; it was 17, late April, with no trials before the Guineas).
+ */
+export const TURF_WEEKS = { first: 13, last: 44 } as const;
 
 /** The first Monday of a calendar year: week 1 of the racing year starts here. */
 export function firstMonday(year: number): IsoDate {

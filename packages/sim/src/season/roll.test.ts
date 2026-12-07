@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { generateWorld } from "../generate";
-import { firstMonday, racingYearOf } from "../generate/calendar";
-import { WorldSchema, worldOrderingViolations } from "../schema";
+import { firstMonday, racingYearOf, TURF_WEEKS, weekMonday } from "../generate/calendar";
+import { type World, WorldSchema, worldOrderingViolations } from "../schema";
 import { tickDay } from "../tick/day";
-import { isoWeekday } from "../time/date";
+import { addDays, isoWeekday } from "../time/date";
 import {
+  addSpringTurf,
   archivedRaceIds,
   archiveIfDue,
   lastFixtureDate,
@@ -69,4 +70,49 @@ describe("the racing year turns", () => {
     expect(w.current_date.slice(5)).toBe("10-01");
     expect(latestCalendarYear(w)).toBe(latestCalendarYear(world) + 1);
   }, 120_000);
+});
+
+describe("the spring turf in an older save (7 Dec 2026)", () => {
+  const world = rollSeason(generateWorld("42"));
+  const year = latestCalendarYear(world);
+  const start = weekMonday(year, TURF_WEEKS.first);
+  const end = weekMonday(year, 17);
+  const turf = new Set(
+    world.tracks.filter((t) => t.courses.every((c) => c.surface === "turf")).map((t) => t.id),
+  );
+  const isSpringTurf = (f: { date: string; track_id: string }) =>
+    f.date >= start && f.date < end && turf.has(f.track_id);
+  // A save made before the spring existed: next year's calendar without its spring turf.
+  const gone = new Set(world.fixtures.filter(isSpringTurf).map((f) => f.id));
+  const old: World = {
+    ...world,
+    current_date: `${year}-01-02`,
+    fixtures: world.fixtures.filter((f) => !gone.has(f.id)),
+    races: world.races.filter((r) => !gone.has(r.fixture_id)),
+  };
+
+  it("a world on the current template already has it, and is left alone", () => {
+    expect(gone.size).toBeGreaterThan(30);
+    const now = { ...world, current_date: `${year}-01-02` };
+    expect(addSpringTurf(now)).toBe(now);
+  });
+
+  it("adds the spring meetings to an older save, after its ids, once", () => {
+    const up = addSpringTurf(old);
+    const added = up.fixtures.filter(isSpringTurf);
+    expect(added.length).toBe(gone.size);
+    expect(up.races.length - old.races.length).toBe(world.races.length - old.races.length);
+    expect(up.races.some((r) => r.name === "Rowley Classic Trial")).toBe(true);
+    // Nothing that was there moves; the new ids come after the old.
+    expect(up.fixtures.slice(0, old.fixtures.length)).toEqual(old.fixtures);
+    expect(up.races.slice(0, old.races.length)).toEqual(old.races);
+    expect(worldOrderingViolations(up)).toEqual([]);
+    expect(WorldSchema.safeParse(up).success).toBe(true);
+    expect(addSpringTurf(up)).toBe(up);
+  });
+
+  it("leaves a spring that is under a week away or gone by", () => {
+    const late = { ...old, current_date: addDays(end, -3) };
+    expect(addSpringTurf(late)).toBe(late);
+  });
 });

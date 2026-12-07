@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { TURF_WEEKS } from "../generate/calendar";
 import { loadJurisdiction, loadJurisdictions, loadTracks, loadYearTemplate } from "./index";
 
 const EXPECTED_TRACKS = [
@@ -117,7 +118,7 @@ describe("fixtures/year.json", () => {
     expect(season.fixtures.length).toBeGreaterThan(100);
   });
 
-  it("races turf from late April to early November and the all-weather all year, busy in winter", () => {
+  it("races turf from late March to early November and the all-weather all year, busy in winter", () => {
     const perWeek = new Map<number, { turf: number; aw: number }>();
     for (const f of season.fixtures) {
       for (const w of f.weeks) {
@@ -128,7 +129,8 @@ describe("fixtures/year.json", () => {
     }
     for (let w = 1; w <= 52; w++) {
       const row = perWeek.get(w) ?? { turf: 0, aw: 0 };
-      if (w < 17 || w > 44) {
+      // The turf weeks (13 to 44 since 7 Dec 2026; 17 to 44 before).
+      if (w < TURF_WEEKS.first || w > TURF_WEEKS.last) {
         expect(row.turf, `week ${w}`).toBe(0);
         // The all-weather winter: about twelve meetings a week or more (brief 6.4).
         expect(row.aw, `week ${w}`).toBeGreaterThanOrEqual(12);
