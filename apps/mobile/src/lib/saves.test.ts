@@ -1,4 +1,11 @@
-import { generateWorld, SCHEMA_VERSION, startPlayerStable, tickDay } from "@stable/sim";
+import {
+  generateWorld,
+  openVacancy,
+  registerPlayer,
+  SCHEMA_VERSION,
+  startPlayerStable,
+  tickDay,
+} from "@stable/sim";
 import { describe, expect, it } from "vitest";
 import {
   careerCaption,
@@ -31,6 +38,32 @@ describe("saves", () => {
     if (!record) return;
     expect(deserialiseRaceLog(JSON.stringify(record.log))).toEqual(record.log);
     expect(deserialiseRaceLog("{nope")).toBeNull();
+  });
+
+  it("opens a save with an applicant's CV years written as a fraction (7 Dec 2026)", () => {
+    const career = registerPlayer(world, {
+      name: "Test Trainer",
+      stable_name: "Test Lodge",
+      region: "newmarket",
+      silks: {
+        body: "plain",
+        body_colour: "royal blue",
+        body_colour_2: "white",
+        sleeves: "plain",
+        sleeve_colour: "royal blue",
+        cap: "plain",
+        cap_colour: "white",
+      },
+    });
+    const opened = openVacancy(career, 3200, career.current_date);
+    const applicants = opened.player?.applicants ?? [];
+    expect(applicants.length).toBeGreaterThan(0);
+    const broken = JSON.parse(serialiseWorld(opened));
+    broken.player.applicants[0].cv.years = 13.72;
+    const outcome = deserialiseWorld(JSON.stringify(broken), SCHEMA_VERSION);
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(outcome.world.player?.applicants[0]?.cv.years).toBe(13);
   });
 
   it("a version mismatch is reported, never parsed", () => {

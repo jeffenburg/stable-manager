@@ -3,7 +3,7 @@ import { startPlayerStable } from "../generate/player";
 import { generateWorld } from "../generate/world";
 import { conservationGap, emptyFlow } from "../money/money";
 import { createRng } from "../rng";
-import type { Staff, World } from "../schema";
+import { type Staff, type World, WorldSchema } from "../schema";
 import { chooseFirstOwner, registerPlayer, startingOwners } from "../start";
 import { tickDay } from "../tick/day";
 import { addDays } from "../time/date";
@@ -122,6 +122,10 @@ describe("hiring an assistant", () => {
       expect(a.cv.reference.length).toBeGreaterThan(5);
       for (const b of Object.values(a.read)) expect(b.sd).toBe(STAFF.applicantSd);
     }
+    // A CV's years in racing are whole, and a world with applicants survives a save
+    // (7 Dec 2026: a fraction here made every save with a vacancy fail to open).
+    for (const a of w.player?.applicants ?? []) expect(Number.isInteger(a.cv.years)).toBe(true);
+    expect(WorldSchema.safeParse(JSON.parse(JSON.stringify(w))).success).toBe(true);
     // The vacancy closes after a fortnight; nobody hired, they withdraw.
     const closed = vacancyDay(w, addDays(date, HIRING.openDays));
     expect(closed.player?.vacancy).toBeNull();

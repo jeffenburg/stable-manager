@@ -15,4 +15,4 @@ export * from "./start";
 export * from "./tick";
 export * from "./time/date";
 export * from "./training";
-export { ECONOMY_VERSION, RATING_SCALE, rescaleMark, upgradeWorld } from "./upgrade";
+export { ECONOMY_VERSION, RATING_SCALE, repairSaved, rescaleMark, upgradeWorld } from "./upgrade";

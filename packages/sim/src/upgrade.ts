@@ -47,6 +47,33 @@ function rescaleHorse(horse: Horse, onDate: string): Horse {
   };
 }
 
+/**
+ * Repairs to a saved World's raw JSON before it is parsed, for values an earlier build wrote
+ * that the schema never allowed. Each is a known bug, fixed at its source; this lets the saves
+ * it touched open. Pure; returns the input untouched when there is nothing to mend.
+ *
+ * - 7 Dec 2026: an applicant's CV years were a fraction (from an exact age), where the schema
+ *   holds whole years, so every save with a vacancy failed to open. Rounded down.
+ */
+export function repairSaved(json: unknown): unknown {
+  if (!isRecord(json) || !isRecord(json.player) || !Array.isArray(json.player.applicants)) {
+    return json;
+  }
+  let mended = false;
+  const applicants = json.player.applicants.map((a: unknown) => {
+    if (!isRecord(a) || !isRecord(a.cv)) return a;
+    const years = a.cv.years;
+    if (typeof years !== "number" || Number.isInteger(years)) return a;
+    mended = true;
+    return { ...a, cv: { ...a.cv, years: Math.max(0, Math.floor(years)) } };
+  });
+  return mended ? { ...json, player: { ...json.player, applicants } } : json;
+}
+
+function isRecord(x: unknown): x is Record<string, unknown> {
+  return typeof x === "object" && x !== null && !Array.isArray(x);
+}
+
 export function upgradeWorld(world: World): World {
   return upgradeEconomy(upgradeRatings(world));
 }

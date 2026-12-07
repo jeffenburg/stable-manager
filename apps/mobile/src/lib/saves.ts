@@ -1,6 +1,7 @@
 import {
   type RaceLog,
   RaceLogSchema,
+  repairSaved,
   SCHEMA_VERSION,
   upgradeWorld,
   type World,
@@ -65,7 +66,8 @@ export type LoadOutcome =
   | { ok: false; reason: "version" | "parse"; detail: string };
 
 /**
- * Loading is `WorldSchema.parse`, then `upgradeWorld` for a save built before the current
+ * Loading is `repairSaved` (values an earlier build wrote wrongly), `WorldSchema.parse`, then
+ * `upgradeWorld` for a save built before the current
  * ratings scale (DESIGN.md §15; 4 Dec 2026). Never throws.
  */
 export function deserialiseWorld(blob: string, schemaVersion: number): LoadOutcome {
@@ -82,7 +84,7 @@ export function deserialiseWorld(blob: string, schemaVersion: number): LoadOutco
   } catch (e) {
     return { ok: false, reason: "parse", detail: e instanceof Error ? e.message : String(e) };
   }
-  const parsed = WorldSchema.safeParse(json);
+  const parsed = WorldSchema.safeParse(repairSaved(json));
   if (!parsed.success) {
     const first = parsed.error.issues[0];
     const where = first ? `${first.path.join(".")}: ${first.message}` : "unknown issue";

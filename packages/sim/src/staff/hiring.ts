@@ -235,7 +235,11 @@ function buildApplicant(
   const yards = cvYards(world, p, rng.fork("yards"));
   const referee = trainerOf(world, yards[0]);
   const ref = referenceFor(p, referee, rng.fork("reference"));
-  const years = Math.max(2, Math.min(30, yearsOld(p.dob, arrives_on) - 20 - rng.int(0, 3)));
+  // Whole years: the schema holds an integer, and a fraction here broke every save (7 Dec 2026).
+  const years = Math.max(
+    2,
+    Math.min(30, Math.floor(yearsOld(p.dob, arrives_on)) - 20 - rng.int(0, 3)),
+  );
   const wanted = expectedWage(p);
   const expects = opts.approached
     ? Math.round(
