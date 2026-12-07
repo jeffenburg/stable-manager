@@ -820,3 +820,37 @@ wrote 50 for the rest). First values, set by reasoning against the December worl
 give lines such as "Quick, a turn of foot; doesn't stay"; 34 of the 81 horses for sale have runs in the record
 and now show a shape, the other 47 are unraced and read "Little known yet". The market prices on the level alone
 (`shape: false`), so `pnpm harness stats` and the odds are unchanged.
+
+## 2026-12-07 — the spring report (has it trained on?)
+Constant: `training/spring.ts` `SPRING` (new): one reading per running attribute at σ 5 × (1.5 − advice / 100),
+bands not narrower than 3; the mean gap between readings and the yard's read earns "done really well" from 5
+points, "trained on" from 2, "much as he was" inside ±2, "hasn't come on" to −5, "not sure he's trained on"
+below; ±4 points of stamina over speed adds a word on the trip.
+Why: the user asked for the train-on to be revealed; the winter's re-draw of a two-year-old's potential was
+invisible. Checked on seed 42 run to 1 March 2027 with every three-year-old reported on: the words split 20% /
+17% / 38% / 15% / 9%, and the true attributes stood above the yard's read before the report by 7.0 / 2.1 / 0.2 /
+−1.7 / −4.8 points on average in each group, so the words follow the horse. By March only about half the
+train-on has landed (its spread so far is about 2.3 points), so the report says how the horse works now against
+what the yard expected, the winter's change included, rather than the change alone.
+
+## 2026-12-07 — where can she win?
+Constant: `training/aftermath.ts` `CHANCES` (new): a good chance from an edge of 8 lb, a fair one from 3 (the yard's
+figure over the official mark in a handicap, over the race's standard otherwise), the edge read with noise σ =
+(100 − advice) / 10 lb (a stand-in's ±6.5, a good assistant's ±1.5); "well handicapped" said only by a real
+assistant advising 50 or more, from 3 lb; "mark's down" from 3 lb under the mark it last won off; a claimer or
+seller named from 5 lb over the standard; three chances at most, no two on a day or at one course and trip;
+the Monday note for horses idle 21 days, two at most.
+Why: the user asked how to improve a moderate all-weather string; training barely moves ability, placing wins
+races, and the game did not say so. Checked on seed 42 (every horse) and b052-harrier (the player's): the yard's
+figure against the official mark has a median of 0 to +1 lb across all rated horses (10th to 90th percentile −8
+to +12, the truth −7 to +12), so a good chance is a horse well out in the tail, not every handicapper. The
+policy career's Warden, official 59, true 79, read 74, comes out a good chance in 6f handicaps, as he should.
+
+## 2026-12-07 — how hard a race was, in the yard's note
+Constant: `perception/learn.ts` `EFFORT` (new; the note's thresholds were inline): "took plenty out of him" 40 →
+40, "a hard race" 30 → 36, "hardly blew" under 30 → under 24; between 24 and 36 the note says nothing of effort,
+and a run that taught the yard nothing and was ordinary has no note.
+Why: the user: "that's a lot of 'hard races'". Seed 42 run to March 2027, 37,790 runs: fatigue added has median
+29, 10th percentile 24, 85th 36, 95th 40; 43% of runs were "a hard race" and "A hard race." was 10,393 of 22,791
+notes. Now about 10% are a hard race, 5% took plenty out, 10% hardly blew. Earlier runs' stored notes are
+re-told once on load to the same rule.

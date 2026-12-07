@@ -326,10 +326,46 @@ Secondary button (glass):
   lean +12°. Pre-race: canter to post 3 s at 45% speed, 0.02 f stride, facing left; stalls
   1.5 s; ease after the line 2.5 s; result after 2.6 s (3.2 s tight).
 
+### Year ahead (7 Dec 2026)
+- Opened from January's short note. The accent eyebrow "The year ahead" over the year in the
+  screen-title size; "The spring" section header (right: "Turf from 29 Mar") over a pane of
+  the named meetings, one row each: name in 13px semibold with the course under it, the dates
+  right in condensed numerals; "Your horses" over a pane, one row per horse: the name in
+  condensed caps (the horse page on tap), the race in mind in 13px semibold with "course ·
+  date · grade · trip · prize" under it (the race card on tap), and on the right a secondary
+  **Aim** button, or an accent "Aimed" pill once aimed. **Aim them all · N** in the footer
+  while any are open.
+
+### Where can she win? (race finder, 7 Dec 2026)
+- From a horse's race finder, a secondary button "Where can she win?" (he for a colt or
+  gelding) opens a pane with the accent left border: the label "Where <adviser> would run
+  her", then up to three races, hairlines between, each tappable to its card: the name in
+  condensed 18px with the chance on the right ("A good chance" in the good green, "A chance"
+  in text colour, "Needs things to go right" muted), date and course under it, then up to three
+  angles as 13px soft lines starting "· ". "Tap a race for its card. — <adviser>" and a
+  secondary **Thanks** close it.
+
+### Entering from a horse (7 Dec 2026)
+- A race opened from a horse's Find a race (or with the filter on one horse) carries the horse:
+  its Enter and Aim sheets list that horse alone, eligible or not (with why), and a centred,
+  underlined "Show every horse" caption under the list brings the rest back.
+- On such a race card the entry button names the horse, **Enter <name>** ("Entered · <name>"
+  once in), and opens straight on its confirmation when it can run; when it cannot, the
+  sheet shows it with why.
+
+### Watching a gallop (7 Dec 2026)
+- The gallop plays in the race view at twice the zoom (`zoom={2}`, the user: "easier to see
+  who's cruising"): the camera window half as wide, the horses drawn twice the size, and the
+  gallop strip twice as deep (46 to 92 px, within the 172 px view) so the larger horses keep
+  their lanes. Races stay at the normal zoom, still closing in over the last two furlongs.
+
 ### Day-tick overlay
 - Dimmed screen, date rolling, one log line per tick step from the sim's events,
   stops only when something needs the player ("Our runner today" with Watch /
   Skip to result), otherwise closes itself. 600 ms minimum display.
+- A runner of ours still to race is named once, over its **Go to the race** button, in
+  15px semibold, and not in the log lines above as well (7 Dec 2026). A race already run
+  keeps its "Our runner: … — won" log line, with the small caption over Watch / Skip.
 
 ### Game over
 - Full screen, no header: the date in the critical colour as the eyebrow, "The bank has
