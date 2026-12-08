@@ -90,7 +90,7 @@ export {
 } from "./person";
 export { choosePlayerStable, PLAYER_START, startPlayerStable } from "./player";
 export { drawQuirks, QUIRKS } from "./quirks";
-export { drawSilks, generateSilks, silksFor } from "./silks";
+export { drawSilks, generateSilks, silksFor, trainerSilks } from "./silks";
 export { generateStable, type StableGenContext } from "./stable";
 export {
   allocateProportionally,

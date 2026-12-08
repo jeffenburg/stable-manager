@@ -1,4 +1,4 @@
-import type { Rng } from "../rng";
+import { createRng, type Rng } from "../rng";
 import {
   type BodyDesign,
   type CapDesign,
@@ -120,5 +120,17 @@ export function silksFor(world: World, horse: Horse): SilksSpec | null {
     if (stable && horse.owner_id === stable.trainer_person) return world.player.silks;
   }
   const owner = world.people.find((p) => p.id === horse.owner_id);
-  return owner?.role === "owner" ? owner.silks : null;
+  if (owner?.role === "owner") return owner.silks;
+  // A trainer's own horse races in the trainer's colours (7 Dec 2026, the user: "a lot of
+  // runners with no silks": a fifth of the horses in yards are their trainer's).
+  if (owner?.role === "trainer") return trainerSilks(world.seed, owner.id);
+  return null;
+}
+
+/**
+ * A trainer's own colours: drawn once from the world's seed and the trainer's id, by the same
+ * rules as an owner's, so they never change and need nothing stored. Pure.
+ */
+export function trainerSilks(seed: string, trainerId: string): SilksSpec {
+  return drawSilks(createRng(`${seed}/trainer-silks:${trainerId}`));
 }

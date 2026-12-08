@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "../rng";
 import { SilksSpecSchema, silksKey, silksProblems } from "../schema";
-import { drawSilks, generateSilks, silksFor } from "./silks";
+import { drawSilks, generateSilks, silksFor, trainerSilks } from "./silks";
 import { generateWorld } from "./world";
 
 describe("generateSilks", () => {
@@ -34,5 +34,21 @@ describe("generateSilks", () => {
     if (!horse) throw new Error("no horses");
     const owner = owners.find((o) => o.id === horse.owner_id);
     expect(silksFor(world, horse)).toEqual(owner?.role === "owner" ? owner.silks : null);
+  });
+});
+
+describe("a trainer's own horses (7 Dec 2026)", () => {
+  it("race in the trainer's colours, the same every time", () => {
+    const world = generateWorld("42", { horses: 400, stables: 12 });
+    const trainer = world.people.find((p) => p.role === "trainer");
+    const horse = world.horses.find((h) => h.stable_id !== null);
+    if (!trainer || !horse) throw new Error("setup");
+    // One the yard bought or claimed: its owner is now the trainer.
+    const theirs = { ...horse, owner_id: trainer.id };
+    const spec = silksFor(world, theirs);
+    expect(spec).not.toBeNull();
+    expect(spec).toEqual(trainerSilks(world.seed, trainer.id));
+    expect(silksProblems(spec as NonNullable<typeof spec>)).toEqual([]);
+    expect(trainerSilks(world.seed, trainer.id)).toEqual(spec);
   });
 });
