@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { generateWorld } from "../generate/world";
 import { emptyFlow } from "../money/money";
 import { type SilksSpec, type World, WorldSchema, worldOrderingViolations } from "../schema";
-import { isoWeekday } from "../time/date";
+import { addDays, isoWeekday } from "../time/date";
 import { cropOf, makeCrop, sendYearlings } from "./crop";
 import {
   bidInRing,
@@ -12,6 +12,7 @@ import {
   OCTOBER,
   octoberDay,
   roomBids,
+  SALE_NOTES,
   saleBidProblem,
   saleDays,
   toggleShortlist,
@@ -202,5 +203,39 @@ describe("the October sale (brief 6.4 step 4)", () => {
     const m = w.messages.at(-1);
     expect(m?.subject).toContain(OCTOBER.sale);
     expect(m?.body).toContain(String(lots.length));
+  });
+});
+
+describe("the sale's reminders (7 Dec 2026)", () => {
+  const first = days[0] as string;
+  const pick = lots.find((l) => l.day === first);
+  if (!pick) throw new Error("no day-one lot");
+  const starred = toggleShortlist(withCrop, pick.horse.id);
+  const reminderDay = addDays(first, -SALE_NOTES.reminderDays);
+
+  it("the secretary writes three days before, naming the starred lots and their day", () => {
+    const w = octoberDay({ ...starred, current_date: reminderDay }, reminderDay);
+    const note = w.messages.at(-1);
+    expect(note?.subject).toMatch(/^The sale starts /);
+    expect(note?.body).toContain(`lot ${pick.number}`);
+    expect(note?.body).toContain("Day 1");
+    // Nothing starred: still a reminder, saying so.
+    const none = octoberDay({ ...withCrop, current_date: reminderDay }, reminderDay);
+    expect(none.messages.at(-1)?.body).toContain("Nothing is starred yet");
+    // Not the day before or after.
+    const before = addDays(reminderDay, -1);
+    expect(octoberDay({ ...starred, current_date: before }, before).messages).toEqual(
+      starred.messages,
+    );
+  });
+
+  it("on a sale day with starred lots in the ring, a note that opens the sale", () => {
+    const w = octoberDay({ ...starred, current_date: first }, first);
+    const note = w.messages.at(-1);
+    expect(note?.subject).toBe(`In the ring today: lot ${pick.number}`);
+    expect(note?.actions).toContain("catalogue");
+    // No note without a starred lot in the ring.
+    const plain = octoberDay({ ...withCrop, current_date: first }, first);
+    expect(plain.messages.some((m) => m.subject.startsWith("In the ring today"))).toBe(false);
   });
 });

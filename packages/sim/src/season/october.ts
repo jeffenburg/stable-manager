@@ -14,8 +14,9 @@ import { secretaryOf } from "../money/bank";
 import { emptyFlow, type MoneyFlow, move } from "../money/money";
 import { nextMessageId } from "../racing/messages";
 import { createRng } from "../rng";
-import type { Horse, IsoDate, Owner, SilksColour, Trainer, World } from "../schema";
+import type { Horse, IsoDate, Message, Owner, SilksColour, Trainer, World } from "../schema";
 import { addDays, isoWeekday } from "../time/date";
+import { SHOPPING } from "./shopping";
 
 /**
  * The October Yearling Sale (DESIGN.md §11 "The yearling sale", brief 6.4 step 4). The crop's
@@ -382,7 +383,11 @@ export function lotView(world: World, lot: OctoberLot): { ceiling: number; words
   const eye = trainer?.attributes.eye_for_a_horse ?? 50;
   const rng = createRng(`${world.seed}/october-view:${lot.horse.id}`);
   const sd = OCTOBER.eyeSdBase + OCTOBER.eyeSdPerPoint * (100 - eye);
-  const ceiling = toStep(yearlingValue(lot.horse.true_attributes.potential + rng.normal(0, sd)));
+  // Never more than the look's cap over the catalogue's estimate (7 Dec 2026).
+  const ceiling = Math.min(
+    toStep(yearlingValue(lot.horse.true_attributes.potential + rng.normal(0, sd))),
+    toStep(lot.estimate_high * SHOPPING.ceilingOverEstimate),
+  );
   const c = `£${ceiling.toLocaleString("en-GB")}`;
   const words = [
     `I'd go to ${c} and not a penny more.`,
@@ -533,6 +538,9 @@ export function octoberDay(world: World, date: IsoDate): World {
   const year = saleYearOf(date);
   if (date.slice(5) === OCTOBER.catalogueOn) w = catalogueNote(w, date);
   const days = saleDays(year);
+  // Three days out, the secretary's reminder (7 Dec 2026, the user: "there are no sale
+  // reminders. I missed it again").
+  if (date === addDays(days[0] as IsoDate, -SALE_NOTES.reminderDays)) w = saleReminder(w, date);
   if (date < (days[0] as IsoDate) || date > addDays(days[2] as IsoDate, 1)) return w;
   const lots = catalogue(w, year);
   if (lots.length === 0) return w;
@@ -545,7 +553,86 @@ export function octoberDay(world: World, date: IsoDate): World {
     if (!overdue && !today) continue;
     w = sellLot(w, lot, null, date, emptyFlow(), pool).world;
   }
+  // A sale day with starred lots of ours in the ring: a note that opens the sale.
+  if (days.includes(date)) w = ringNote(w, date);
   return w;
+}
+
+export const SALE_NOTES = {
+  /** The reminder comes this many days before the first day. */
+  reminderDays: 3,
+} as const;
+
+function dayMonth(d: IsoDate): string {
+  const m = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return `${Number(d.slice(8, 10))} ${m[Number(d.slice(5, 7)) - 1]}`;
+}
+
+function lotName(lot: OctoberLot): string {
+  const kind = lot.horse.sex === "filly" ? "filly" : "colt";
+  return `lot ${lot.number}, ${pedigreeName(lot.horse.sire_text)}'s ${kind}`;
+}
+
+/** The secretary three days out: the days, and what of ours is starred for which. */
+function saleReminder(world: World, date: IsoDate): World {
+  const playerId = world.player_stable_id;
+  if (!playerId) return world;
+  const year = saleYearOf(date);
+  const lots = catalogue(world, year);
+  if (lots.length === 0) return world;
+  const days = saleDays(year);
+  const first = days[0] as IsoDate;
+  const shortlist = new Set(world.player?.sale_shortlist ?? []);
+  const starred = lots.filter((l) => shortlist.has(l.horse.id) && !l.horse.sale);
+  const byDay = days
+    .map((d, i) => {
+      const on = starred.filter((l) => l.day === d);
+      return on.length > 0 ? `Day ${i + 1}, ${dayMonth(d)}: ${on.map(lotName).join("; ")}.` : null;
+    })
+    .filter((x): x is string => x !== null);
+  const body =
+    starred.length > 0
+      ? `${saleName()} starts on ${dayMonth(first)}. Your starred lots come into the ring on their day; miss the day and they go to the room.\n\n${byDay.join("\n")}`
+      : `${saleName()} starts on ${dayMonth(first)}, three days at Newmarket. Nothing is starred yet: star a lot in the catalogue and it comes into the ring for you on its day.`;
+  const message: Message = {
+    id: nextMessageId(world),
+    stable_id: playerId,
+    date,
+    kind: "reminder",
+    from_person: secretaryOf(world)?.id ?? null,
+    subject: `The sale starts ${dayMonth(first)}`,
+    body,
+    race_id: null,
+    horse_id: null,
+    actions: [CATALOGUE_ACTION],
+    read_at: null,
+  };
+  return { ...world, messages: [...world.messages, message] };
+}
+
+/** A sale day: which of our starred lots are in the ring today. Nothing when none are. */
+function ringNote(world: World, date: IsoDate): World {
+  const playerId = world.player_stable_id;
+  const ring = lotsInRing(world, date);
+  if (!playerId || ring.length === 0) return world;
+  const n = ring.length;
+  const message: Message = {
+    id: nextMessageId(world),
+    stable_id: playerId,
+    date,
+    kind: "reminder",
+    from_person: secretaryOf(world)?.id ?? null,
+    subject:
+      n === 1
+        ? `In the ring today: lot ${ring[0]?.number}`
+        : `In the ring today: ${n} of your starred lots`,
+    body: `${ring.map(lotName).join("; ")}. Bid today: tomorrow ${n === 1 ? "it goes" : "they go"} to the room.`,
+    race_id: null,
+    horse_id: null,
+    actions: [CATALOGUE_ACTION],
+    read_at: null,
+  };
+  return { ...world, messages: [...world.messages, message] };
 }
 
 function catalogueNote(world: World, date: IsoDate): World {

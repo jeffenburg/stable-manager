@@ -1,4 +1,4 @@
-import { reviewToday } from "@stable/sim";
+import { lotsInRing, reviewToday } from "@stable/sim";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -53,7 +53,9 @@ export function DayTickOverlay() {
   // The turf season's review came today: the log waits for See the season (DESIGN.md §14).
   const review =
     world && lastTick && world.current_date === lastTick.date ? reviewToday(world) : null;
-  const needsPlayer = (log?.ourRuns.length ?? 0) > 0 || review !== null;
+  // Starred lots in the ring today (7 Dec 2026): the overlay waits for Go to the sale.
+  const ring = world && lastTick && world.current_date === lastTick.date ? lotsInRing(world) : [];
+  const needsPlayer = (log?.ourRuns.length ?? 0) > 0 || review !== null || ring.length > 0;
 
   // One timer per step: the next line while lines remain, then the close. `shown` is a
   // dependency on purpose, so each line schedules the one after it.
@@ -186,6 +188,22 @@ export function DayTickOverlay() {
                   )}
                 </View>
               ))}
+              {ring.length > 0 ? (
+                <View style={styles.runBlock}>
+                  <BodyText size={type.body} weight={600}>
+                    In the ring today · {ring.length} of your starred{" "}
+                    {ring.length === 1 ? "lot" : "lots"}
+                  </BodyText>
+                  <Button
+                    label="Go to the sale"
+                    height={44}
+                    onPress={() => {
+                      closeTick();
+                      router.push("/sale");
+                    }}
+                  />
+                </View>
+              ) : null}
               {review ? (
                 <View style={styles.runBlock}>
                   <Caption>That's the turf done for {review.year}.</Caption>

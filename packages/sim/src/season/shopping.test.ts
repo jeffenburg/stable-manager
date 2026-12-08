@@ -147,3 +147,35 @@ describe("shopping with a brief (5 Dec 2026)", () => {
     expect(agree / sample.length).toBeGreaterThan(0.7);
   });
 });
+
+describe("the look's ceiling (7 Dec 2026)", () => {
+  const lot = lots[0];
+  if (!lot) throw new Error("no lot");
+  const look = (w: World, price: (r: number) => number) =>
+    inspectionReport(w, lot.horse, { basis: "potential", price, estimateHigh: 135_000 });
+
+  it("is never more than 2.5 times the top of the estimate; under-priced still says so", () => {
+    const r = look(world, () => 2_945_000);
+    expect(r.ceiling).toBeLessThanOrEqual(135_000 * SHOPPING.ceilingOverEstimate);
+    expect(r.underpriced).toBe(true);
+    expect(look(world, () => 90_000).ceiling).toBe(90_000);
+  });
+
+  it("says what the yard can stretch to when the ceiling is more than it has", () => {
+    const playerId = world.player_stable_id;
+    const poor: World = {
+      ...world,
+      stables: world.stables.map((s) =>
+        s.id === playerId ? { ...s, balance: 150_000, overdraft_limit: 20_000 } : s,
+      ),
+    };
+    const r = look(poor, () => 300_000);
+    expect(r.words).toContain("if we had it");
+    expect(r.words).toContain("£170,000 is all we can stretch to");
+    const rich: World = {
+      ...world,
+      stables: world.stables.map((s) => (s.id === playerId ? { ...s, balance: 2_000_000 } : s)),
+    };
+    expect(look(rich, () => 300_000).words).toMatch(/^I'd go to £300,000 and not a penny more\.$/);
+  });
+});

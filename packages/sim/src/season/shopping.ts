@@ -15,6 +15,12 @@ import type { Horse, SaleBrief, Trainer, World } from "../schema";
  */
 export const SHOPPING = {
   inspections: { start: 3, october: 12 },
+  /**
+   * The look's ceiling is never more than this times the top of the catalogue's estimate (7 Dec
+   * 2026: priced off the read potential, where value doubles every few pounds, a colt estimated
+   * £86–135k came out at "I'd go to £2,945,000"). Under-priced still shows the eye's own view.
+   */
+  ceilingOverEstimate: 2.5,
   /** More visits with an assistant trainer on the staff. */
   assistantBonus: 4,
   /** The look's read of quality: sd = sdBase + sdPerPoint × (100 − eye). */
@@ -185,7 +191,8 @@ export function inspectionReport(
       : (t.speed + t.stamina + t.acceleration + t.cruising) / 4;
   const read =
     truth + rng.fork("quality").normal(0, SHOPPING.sdBase + SHOPPING.sdPerPoint * (100 - eye));
-  const ceiling = opts.price(read);
+  const priced = opts.price(read);
+  const ceiling = Math.min(priced, floorBid(opts.estimateHigh * SHOPPING.ceilingOverEstimate));
   const z = (t.potential + (read - truth) - SHOPPING.centre) / SHOPPING.spread;
   const quality = (QUALITY.find(([at]) => z >= at) ?? QUALITY[QUALITY.length - 1])?.[1] ?? "";
   const format = opts.format ?? ((n: number) => `£${Math.round(n).toLocaleString("en-GB")}`);
@@ -214,10 +221,33 @@ export function inspectionReport(
   return {
     quality,
     ceiling,
-    words: `I'd go to ${format(ceiling)} and not a penny more.`,
+    words: ceilingWords(world, ceiling, format),
     trip: tripWords,
     forward,
     vet,
-    underpriced: ceiling >= opts.estimateHigh * SHOPPING.underpriced,
+    underpriced: priced >= opts.estimateHigh * SHOPPING.underpriced,
   };
+}
+
+/** A sum rounded down to a bid step, never more than there is. */
+function floorBid(n: number): number {
+  const step = n >= 20_000 ? 1_000 : 500;
+  return Math.floor(n / step) * step;
+}
+
+/**
+ * The ceiling in the trainer's words, and what the yard can stretch to when it is more than
+ * that (7 Dec 2026, the user: "we only have 300k in the bank"): the balance and the overdraft.
+ */
+export function ceilingWords(
+  world: World,
+  ceiling: number,
+  format: (n: number) => string = (n) => `£${Math.round(n).toLocaleString("en-GB")}`,
+): string {
+  const stable = world.stables.find((s) => s.id === world.player_stable_id);
+  const room = stable ? Math.max(0, stable.balance + stable.overdraft_limit) : ceiling;
+  if (ceiling <= room) return `I'd go to ${format(ceiling)} and not a penny more.`;
+  return room > 0
+    ? `I'd go to ${format(ceiling)}, if we had it. As things stand, ${format(floorBid(room))} is all we can stretch to.`
+    : `I'd go to ${format(ceiling)}, if we had it. As things stand we can't stretch to anything.`;
 }

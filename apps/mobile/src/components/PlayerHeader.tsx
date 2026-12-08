@@ -1,9 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
-import { isGameOver } from "@stable/sim";
+import { isGameOver, lotsInRing } from "@stable/sim";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatMoney, formatPersonShort, formatShortDate, seasonWeek } from "../lib/format";
 import { usePlayerStable, useUnreadCount } from "../state/selectors";
@@ -35,6 +35,23 @@ export function PlayerHeader() {
   const trainer = world?.people.find((p) => p.id === stable?.trainer_person);
   const unread = useUnreadCount();
   const router = useRouter();
+  // Starred lots in the ring today (7 Dec 2026, the user missed the sale twice): Continue asks
+  // first, since carrying on sends them to the room.
+  const onContinue = () => {
+    const ring = world ? lotsInRing(world) : [];
+    if (ring.length === 0) {
+      advanceDay();
+      return;
+    }
+    Alert.alert(
+      `${ring.length} of your starred ${ring.length === 1 ? "lots is" : "lots are"} in the ring today`,
+      "Carry on and they go to the room.",
+      [
+        { text: "Go to the sale", onPress: () => router.push("/sale") },
+        { text: "Carry on", style: "destructive", onPress: advanceDay },
+      ],
+    );
+  };
 
   return (
     <View style={[styles.outer, shadow.header]}>
@@ -107,7 +124,7 @@ export function PlayerHeader() {
           }
           icon={<Ionicons name={over ? "lock-closed" : "play"} size={18} color={colors.onAccent} />}
           disabled={over}
-          onPress={advanceDay}
+          onPress={onContinue}
           onLongPress={() => setSkipOpen(true)}
           delayLongPress={450}
         />
