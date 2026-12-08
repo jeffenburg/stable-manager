@@ -7,6 +7,7 @@ import { nextMessageId } from "./racing/messages";
 import { allotWeights } from "./racing/weights";
 import { createRng } from "./rng";
 import type { Horse, Injury, Message, World } from "./schema";
+import { sortById } from "./schema/ordering";
 import { addSpringTurf } from "./season/roll";
 import { PADDOCK_SUBJECT } from "./season/winter";
 import { addDays, racingAge } from "./time/date";
@@ -84,7 +85,34 @@ function isRecord(x: unknown): x is Record<string, unknown> {
 /** Every upgrade, in order; each is idempotent, so a current save comes back as it went in. */
 export function upgradeWorld(world: World): World {
   // The spring turf (7 Dec 2026): a year whose spring weeks have no turf yet gets them.
-  return retellEffort(regradePaddockInjuries(addSpringTurf(upgradeEconomy(upgradeRatings(world)))));
+  return uniqueMessageIds(
+    retellEffort(regradePaddockInjuries(addSpringTurf(upgradeEconomy(upgradeRatings(world))))),
+  );
+}
+
+/**
+ * A save whose messages share ids (7 Dec 2026, from the count-based ids and the rolling notes):
+ * each repeat after the first takes a new id past the highest, and the list is sorted by id
+ * again. Idempotent; the same world back when the ids are unique. Pure.
+ */
+function uniqueMessageIds(world: World): World {
+  const seen = new Set<string>();
+  let max = 0;
+  for (const m of world.messages) {
+    const n = Number(m.id.slice(4));
+    if (Number.isFinite(n) && n > max) max = n;
+  }
+  let changed = false;
+  const messages = world.messages.map((m) => {
+    if (!seen.has(m.id)) {
+      seen.add(m.id);
+      return m;
+    }
+    changed = true;
+    max += 1;
+    return { ...m, id: `msg_${String(max).padStart(6, "0")}` };
+  });
+  return changed ? { ...world, messages: sortById(messages) } : world;
 }
 
 /**

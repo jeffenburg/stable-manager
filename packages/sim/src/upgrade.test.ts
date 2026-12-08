@@ -3,6 +3,7 @@ import { overallAbility, ratingFromAbility } from "./generate/ability";
 import { legacyValueFromAbility } from "./generate/horse";
 import { startPlayerStable } from "./generate/player";
 import { generateWorld } from "./generate/world";
+import { nextMessageId } from "./racing/messages";
 import type { Injury, Message, World } from "./schema";
 import { PADDOCK_SUBJECT } from "./season/winter";
 import { racingAge } from "./time/date";
@@ -206,6 +207,40 @@ describe("the effort words in earlier notes (7 Dec 2026)", () => {
       "Stamina looked thin.",
       "Stamina looked thin; hardly blew.",
     ]);
+    expect(upgradeWorld(up)).toEqual(up);
+  });
+});
+
+describe("message ids (7 Dec 2026)", () => {
+  const w0 = generateWorld("42", { horses: 60, stables: 4 });
+  const note = (id: string, subject: string): Message => ({
+    id,
+    stable_id: w0.stables[0]?.id ?? "",
+    date: "2026-05-04",
+    kind: "yard_note",
+    from_person: null,
+    subject,
+    body: "",
+    race_id: null,
+    horse_id: null,
+    actions: [],
+    read_at: null,
+  });
+
+  it("a new id is past the highest in use, even after a note was taken away", () => {
+    // Three messages once, the middle one replaced: two left, ids 1 and 3.
+    const w = { ...w0, messages: [note("msg_000001", "a"), note("msg_000003", "c")] };
+    expect(nextMessageId(w)).toBe("msg_000004");
+  });
+
+  it("a save with repeated ids gets them renumbered, once", () => {
+    const w = {
+      ...w0,
+      messages: [note("msg_000001", "a"), note("msg_000002", "b"), note("msg_000002", "c")],
+    };
+    const up = upgradeWorld(w);
+    expect(up.messages.map((m) => m.id)).toEqual(["msg_000001", "msg_000002", "msg_000003"]);
+    expect(up.messages.map((m) => m.subject)).toEqual(["a", "b", "c"]);
     expect(upgradeWorld(up)).toEqual(up);
   });
 });

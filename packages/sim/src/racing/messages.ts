@@ -54,6 +54,16 @@ export function yardVoice(world: World): Staff | null {
   );
 }
 
+/**
+ * The next message id: one past the highest in use (7 Dec 2026: it was the count plus one, and
+ * once the rolling notes replaced last week's, the count fell behind the ids and a new message
+ * took one already in use, "Encountered two children with the same key msg_000205").
+ */
 export function nextMessageId(world: World): string {
-  return `msg_${String(world.messages.length + 1).padStart(6, "0")}`;
+  let max = 0;
+  for (const m of world.messages) {
+    const n = Number(m.id.slice(4));
+    if (Number.isFinite(n) && n > max) max = n;
+  }
+  return `msg_${String(max + 1).padStart(6, "0")}`;
 }
