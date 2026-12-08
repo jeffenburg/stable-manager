@@ -1,6 +1,6 @@
 import type { RaceLogRecord } from "@stable/sim";
 import * as SQLite from "expo-sqlite";
-import type { CareerRow, CareerSummary } from "../lib/saves";
+import { type CareerRow, type CareerSummary, SAVE_CHUNK, splitBlob } from "../lib/saves";
 
 /**
  * Local saves (DESIGN.md §15 "Local saves"): the SQLite half. One `career`
@@ -12,8 +12,12 @@ import type { CareerRow, CareerSummary } from "../lib/saves";
 
 const DB_NAME = "stable-manager.db";
 
-/** Bumped with the SQL below; `PRAGMA user_version` records what the file has. */
-const DB_VERSION = 1;
+/**
+ * Bumped with the SQL below; `PRAGMA user_version` records what the file has. 2 (7 Dec 2026):
+ * the World is kept in `career_chunk`, a million characters a row, not in `career.world`,
+ * which a save well into its second year ran out of memory writing as one string.
+ */
+const DB_VERSION = 2;
 
 const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS career (
@@ -27,6 +31,12 @@ CREATE TABLE IF NOT EXISTS career (
   horses INTEGER NOT NULL,
   balance INTEGER NOT NULL,
   world TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS career_chunk (
+  career_id TEXT NOT NULL REFERENCES career(id) ON DELETE CASCADE,
+  idx INTEGER NOT NULL,
+  data TEXT NOT NULL,
+  PRIMARY KEY (career_id, idx)
 );
 CREATE TABLE IF NOT EXISTS race_log (
   career_id TEXT NOT NULL REFERENCES career(id) ON DELETE CASCADE,
@@ -79,8 +89,23 @@ export async function insertCareer(row: CareerRow, blob: string): Promise<void> 
     row.updated_at,
     row.horses,
     row.balance,
-    blob,
+    "",
   );
+  await db.withExclusiveTransactionAsync(async (txn) => writeChunks(txn, row.id, blob));
+}
+
+/** The World's JSON into `career_chunk`, replacing what was there, in pieces (7 Dec 2026). */
+async function writeChunks(txn: SQLite.SQLiteDatabase, id: string, blob: string): Promise<void> {
+  await txn.runAsync("DELETE FROM career_chunk WHERE career_id = ?", id);
+  const parts = splitBlob(blob, SAVE_CHUNK);
+  for (let i = 0; i < parts.length; i++) {
+    await txn.runAsync(
+      "INSERT INTO career_chunk (career_id, idx, data) VALUES (?, ?, ?)",
+      id,
+      i,
+      parts[i] as string,
+    );
+  }
 }
 
 /**
@@ -106,16 +131,18 @@ export async function saveCareer(
         ...chunk,
       );
     }
+    // The World in pieces; the old single column emptied (a save from before 7 Dec 2026 is
+    // moved over on its first save).
     await txn.runAsync(
-      "UPDATE career SET name = ?, current_date = ?, horses = ?, balance = ?, updated_at = ?, world = ? WHERE id = ?",
+      "UPDATE career SET name = ?, current_date = ?, horses = ?, balance = ?, updated_at = ?, world = '' WHERE id = ?",
       summary.name,
       summary.current_date,
       summary.horses,
       summary.balance,
       updatedAt,
-      blob,
       id,
     );
+    await writeChunks(txn, id, blob);
     for (const record of logs) {
       await txn.runAsync(
         "INSERT OR IGNORE INTO race_log (career_id, race_id, log) VALUES (?, ?, ?)",
@@ -127,16 +154,45 @@ export async function saveCareer(
   });
 }
 
-/** The row and its World blob, or null when the id is unknown. */
+/**
+ * The row and its World blob, or null when the id is unknown. The blob is read a piece at a
+ * time, never as one string across to native code: from `career_chunk`, or, for a save from
+ * before 7 Dec 2026, from `career.world` in slices of the same size.
+ */
 export async function readCareer(id: string): Promise<{ row: CareerRow; blob: string } | null> {
   const db = await openSaves();
-  const found = await db.getFirstAsync<CareerRow & { world: string }>(
-    `SELECT ${ROW_COLUMNS}, world FROM career WHERE id = ?`,
+  const found = await db.getFirstAsync<CareerRow & { world_length: number }>(
+    `SELECT ${ROW_COLUMNS}, length(world) AS world_length FROM career WHERE id = ?`,
     id,
   );
   if (!found) return null;
-  const { world, ...row } = found;
-  return { row, blob: world };
+  const { world_length, ...row } = found;
+  const parts: string[] = [];
+  if (world_length > 0) {
+    for (let start = 1; start <= world_length; start += SAVE_CHUNK) {
+      const piece = await db.getFirstAsync<{ piece: string }>(
+        "SELECT substr(world, ?, ?) AS piece FROM career WHERE id = ?",
+        start,
+        SAVE_CHUNK,
+        id,
+      );
+      parts.push(piece?.piece ?? "");
+    }
+  } else {
+    const count = await db.getFirstAsync<{ n: number }>(
+      "SELECT count(*) AS n FROM career_chunk WHERE career_id = ?",
+      id,
+    );
+    for (let i = 0; i < (count?.n ?? 0); i++) {
+      const piece = await db.getFirstAsync<{ data: string }>(
+        "SELECT data FROM career_chunk WHERE career_id = ? AND idx = ?",
+        id,
+        i,
+      );
+      parts.push(piece?.data ?? "");
+    }
+  }
+  return { row, blob: parts.join("") };
 }
 
 /** Race ids whose logs are already stored for a career. */
@@ -164,6 +220,7 @@ export async function readRaceLog(careerId: string, raceId: string): Promise<str
 export async function deleteAllCareers(): Promise<void> {
   const db = await openSaves();
   await db.runAsync("DELETE FROM race_log");
+  await db.runAsync("DELETE FROM career_chunk");
   await db.runAsync("DELETE FROM career");
 }
 

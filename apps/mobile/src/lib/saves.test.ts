@@ -16,6 +16,7 @@ import {
   newCareerId,
   randomSeed,
   serialiseWorld,
+  splitBlob,
   withStableName,
 } from "./saves";
 
@@ -138,5 +139,21 @@ describe("saves", () => {
         (n) => `£${n}`,
       ),
     ).toBe("2026-05-12 · 1 horse · £41250");
+  });
+});
+
+describe("the save in pieces (7 Dec 2026)", () => {
+  it("splits and joins back to the same text, never through a surrogate pair", () => {
+    const text = `${"a".repeat(9)}😀${"b".repeat(10)}`;
+    const parts = splitBlob(text, 10);
+    expect(parts.join("")).toBe(text);
+    for (const p of parts) {
+      expect(p.length).toBeLessThanOrEqual(10);
+      const last = p.charCodeAt(p.length - 1);
+      expect(last >= 0xd800 && last <= 0xdbff).toBe(false);
+    }
+    expect(splitBlob("", 10)).toEqual([]);
+    const big = serialiseWorld(startPlayerStable(generateWorld("chunks")));
+    expect(splitBlob(big).join("")).toBe(big);
   });
 });

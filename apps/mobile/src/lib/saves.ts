@@ -154,3 +154,25 @@ export function careerCaption(
   const horses = `${row.horses} ${row.horses === 1 ? "horse" : "horses"}`;
   return `${formatDate(row.current_date)} · ${horses} · ${formatMoney(row.balance)}`;
 }
+
+/**
+ * The World's JSON is stored in pieces of this many characters (7 Dec 2026): a career well into
+ * its second year serialised to 70 MB and more, and handing that to SQLite as one string ran the
+ * phone's Java heap out of memory ("[save] failed: native call failed: java.lang.OutOfMemoryError").
+ */
+export const SAVE_CHUNK = 1_000_000;
+
+/** The blob in pieces of at most `size` characters, never splitting a surrogate pair. */
+export function splitBlob(blob: string, size: number = SAVE_CHUNK): string[] {
+  const out: string[] = [];
+  let i = 0;
+  while (i < blob.length) {
+    let end = Math.min(blob.length, i + size);
+    // A high surrogate at the cut keeps its low half with it.
+    const last = blob.charCodeAt(end - 1);
+    if (end < blob.length && last >= 0xd800 && last <= 0xdbff) end -= 1;
+    out.push(blob.slice(i, end));
+    i = end;
+  }
+  return out;
+}
