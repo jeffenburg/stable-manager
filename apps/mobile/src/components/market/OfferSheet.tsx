@@ -1,8 +1,8 @@
-import { type Horse, offerBlocked, offerGuide } from "@stable/sim";
+import { type Horse, offerBlocked, offerGuide, postSaleUntil } from "@stable/sim";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { formatMoney } from "../../lib/format";
+import { formatMoney, formatShortDate } from "../../lib/format";
 import { ageSex, flatMark, typeCode } from "../../lib/horse";
 import { usePlayerStable } from "../../state/selectors";
 import { showToast } from "../../state/toast-store";
@@ -40,6 +40,8 @@ export function OfferSheet({
   const stable = usePlayerStable();
   const makeOffer = useWorldStore((s) => s.makeOffer);
   const guide = world ? offerGuide(world, horse) : 0;
+  // A yearling the room bought at the sale (7 Dec 2026): the guide is its hammer price.
+  const postSale = postSaleUntil(horse);
   const [amount, setAmount] = useState(guide);
   const [message, setMessage] = useState<string | null>(null);
   useEffect(() => {
@@ -95,7 +97,9 @@ export function OfferSheet({
                 {formatMoney(amount)}
               </DisplayText>
               <Caption align="center">
-                Guide {formatMoney(guide)} for a horse of this rating
+                {postSale && horse.sale
+                  ? `Bought for ${formatMoney(guide)} at the sale, lot ${horse.sale.lot}`
+                  : `Guide ${formatMoney(guide)} for a horse of this rating`}
               </Caption>
             </View>
             <Button
@@ -116,9 +120,10 @@ export function OfferSheet({
             ))}
           </View>
           <BodyText size={12} color={colors.textSoft}>
-            Owners rarely sell a horse they like: one with a target, a big entry, a high rating or a
-            pattern win costs well over its worth. Balance after, if they accept:{" "}
-            {formatMoney(balance - amount)}.
+            {postSale
+              ? `Just bought at the sale: the buyer will want the hammer price and a premium, and some won't sell at all. Until ${formatShortDate(postSale)}.`
+              : "Owners rarely sell a horse they like: one with a target, a big entry, a high rating or a pattern win costs well over its worth."}{" "}
+            Balance after, if they accept: {formatMoney(balance - amount)}.
           </BodyText>
           {message || blocked ? (
             <BodyText size={type.row} color={colors.warn}>

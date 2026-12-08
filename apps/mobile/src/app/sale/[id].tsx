@@ -10,6 +10,7 @@ import {
   lotTrip,
   type OctoberLot,
   pedigreeName,
+  postSaleUntil,
   pressEstimate,
   roomFor,
   type SilksSpec,
@@ -183,6 +184,19 @@ export default function SaleLotScreen() {
               : sold.price === null
                 ? "Nobody reached the reserve; the breeder keeps it."
                 : `Sold on day ${lot.book}.`
+          }
+          // Bought by the room: the buyer can be asked for three weeks (7 Dec 2026).
+          button={
+            sold.price !== null &&
+            sold.buyer !== stable?.name &&
+            lot.horse.stable_id !== stable?.id &&
+            (postSaleUntil(lot.horse) ?? "") >= world.current_date
+              ? {
+                  label: "Make the buyer an offer",
+                  onPress: () =>
+                    router.push({ pathname: "/horse/[id]", params: { id: lot.horse.id } }),
+                }
+              : null
           }
         />
       ) : inRing ? (

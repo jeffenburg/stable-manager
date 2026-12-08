@@ -49,7 +49,14 @@ export {
 } from "./commentary";
 export { courseCharacterWords, drawBiasFor, effectiveStiffness } from "./course";
 export { debriefFor, ownerLine } from "./debrief";
-export { earningsByHorse, horseEarnings, runPrize, yardEarnings } from "./earnings";
+export {
+  earningsByHorse,
+  earningsBySeason,
+  horseEarnings,
+  runPrize,
+  type SeasonEarnings,
+  yardEarnings,
+} from "./earnings";
 export {
   type Eligibility,
   type EligibilityContext,
@@ -196,6 +203,7 @@ export {
   ACCEPT_OFFER,
   acceptCounter,
   answerOffers,
+  boughtToKeep,
   counterOf,
   makeOffer,
   OFFERS,
@@ -203,6 +211,8 @@ export {
   offerBlocked,
   offerGuide,
   ownerPrice,
+  POST_SALE,
+  postSaleUntil,
 } from "./offers";
 export { phraseFor } from "./phrases";
 export {

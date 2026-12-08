@@ -1,6 +1,7 @@
 import { emptyFlow, type MoneyFlow } from "../money/money";
 import { createRng } from "../rng";
 import type { Horse, IsoDate, Message, Offer, World } from "../schema";
+import { saleDays } from "../season/october";
 import { addDays, daysBetween } from "../time/date";
 import { flatMark } from "./field";
 import { purchase } from "./market";
@@ -49,6 +50,42 @@ export const OFFERS = {
 
 export const ACCEPT_OFFER = "accept_offer";
 
+/**
+ * Buying a yearling off the buyer after the sale (7 Dec 2026, the user missed the sale twice;
+ * "they can refuse outright"). For `days` after the sale's last day a yearling the room bought
+ * can be offered for, like any horse in a yard: the buyer wants the hammer price and a premium
+ * (more for a dearer lot), and some will not sell at any price, more often the dearer the lot.
+ */
+export const POST_SALE = {
+  days: 21,
+  /** The premium over the hammer price: from low, up to high for the dearest lots. */
+  premiumLow: 0.15,
+  premiumHigh: 0.3,
+  /** Lots at or above this price ask the top premium and refuse most often. */
+  dearFrom: 150_000,
+  /** The chance the buyer will not sell at all: base, rising to base + dear for the dearest. */
+  refuseBase: 0.25,
+  refuseDear: 0.35,
+} as const;
+
+/** The last day a yearling bought at the sale can be offered for, or null when it cannot. */
+export function postSaleUntil(horse: Horse): IsoDate | null {
+  if (horse.status !== "yearling" || !horse.sale || horse.sale.price === null) return null;
+  const last = saleDays(horse.sale.year)[2];
+  return last ? addDays(last, POST_SALE.days) : null;
+}
+
+/** How dear the lot was, 0 to 1, for the premium and the refusal. */
+function dearness(horse: Horse): number {
+  return Math.min(1, (horse.sale?.price ?? 0) / POST_SALE.dearFrom);
+}
+
+/** Whether this buyer will not sell the yearling at any price: fixed for the horse. */
+export function boughtToKeep(world: World, horse: Horse): boolean {
+  const chance = POST_SALE.refuseBase + POST_SALE.refuseDear * dearness(horse);
+  return createRng(`${world.seed}/post-sale:${horse.id}`).next() < chance;
+}
+
 export type OfferResult = { ok: true; world: World } | { ok: false; reason: string };
 
 function offersOf(world: World): readonly Offer[] {
@@ -61,6 +98,10 @@ function roundTo(n: number, step: number): number {
 
 /** A guide from the public record: what horses of about this rating are worth. */
 export function offerGuide(world: World, horse: Horse): number {
+  // A yearling just bought at the sale: what it made in the ring (7 Dec 2026).
+  if (postSaleUntil(horse) && horse.sale?.price != null) {
+    return Math.max(500, roundTo(horse.sale.price, 500));
+  }
   const mark = flatMark(horse);
   const peers = world.horses
     .filter(
@@ -89,7 +130,12 @@ export function offerBlocked(world: World, horseId: string, amount: number): str
   if (!horse?.stable_id) return "not in a yard";
   if (horse.stable_id === playerId) return "already yours";
   if (horse.status === "retired") return "retired";
-  if (horse.status === "yearling") return "a yearling: they change hands at the sales";
+  if (horse.status === "yearling") {
+    // Bought at the sale: the buyer can be asked for three weeks after it (7 Dec 2026).
+    const until = postSaleUntil(horse);
+    if (!until) return "a yearling: they change hands at the sales";
+    if (world.current_date > until) return "a yearling: the time to buy it off the buyer has gone";
+  }
   if (!(amount > 0)) return "an offer needs a price";
   const inYard = world.horses.filter(
     (h) => h.stable_id === playerId && h.status !== "retired",
@@ -133,6 +179,16 @@ export function ownerPrice(
   made: IsoDate,
 ): { price: number; reasons: string[] } {
   const reasons: string[] = [];
+  // A yearling just bought at the sale: the hammer price and the buyer's premium; or not at all.
+  if (horse.status === "yearling" && horse.sale?.price != null) {
+    if (boughtToKeep(world, horse)) return { price: Number.POSITIVE_INFINITY, reasons: ["keep"] };
+    const premium =
+      POST_SALE.premiumLow + (POST_SALE.premiumHigh - POST_SALE.premiumLow) * dearness(horse);
+    const noise = Math.exp(
+      createRng(`${world.seed}/offer:${horse.id}:${made}`).normal(0, OFFERS.noiseSd / 2),
+    );
+    return { price: horse.sale.price * (1 + premium) * noise, reasons: ["just_bought"] };
+  }
   let reluctance: number = OFFERS.reluctanceBase;
   if (horse.status === "for_sale") reluctance = OFFERS.forSaleReluctance;
   else {
@@ -201,6 +257,8 @@ export function ownerPrice(
 }
 
 const REFUSAL: Record<string, string> = {
+  keep: "They bought to race, not to trade: not for sale at any price.",
+  just_bought: "They've only just bought, and not to sell on at a loss.",
   target: "They have a race in mind for the horse and won't sell before it.",
   big_entry: "The horse has a big day coming and they want to see it through.",
   star: "It's the kind of horse an owner waits years for; they aren't selling.",
@@ -297,7 +355,7 @@ export function answerOffers(world: World, date: IsoDate, flow: MoneyFlow = empt
           `${seller.name} would have taken your ${pounds(offer.amount)} for ${horse.name}, but the deal couldn't go through: ${bought.reason}.`,
         );
       }
-    } else if (offer.amount >= price * OFFERS.counterFrom) {
+    } else if (Number.isFinite(price) && offer.amount >= price * OFFERS.counterFrom) {
       const counter = Math.max(offer.amount + 500, roundTo(price * OFFERS.counterRaise, 500));
       answer("countered", counter);
       note(
