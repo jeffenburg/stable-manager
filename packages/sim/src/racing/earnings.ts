@@ -66,3 +66,48 @@ export function runPrize(world: World, run: Run): number {
 export function horseEarnings(world: World, horseId: string): number {
   return earningsByHorse(world).get(horseId) ?? 0;
 }
+
+/** One season of a horse's racing: runs, wins, prize money gross and to the player's yard. */
+export interface SeasonEarnings {
+  year: number;
+  runs: number;
+  wins: number;
+  /** Gross, as the form book counts it. */
+  won: number;
+  /** What reached the player's yard (the trainer's share, or the lot less the jockey's when ours). */
+  net: number;
+}
+
+/**
+ * A horse's prize money season by season, latest first (7 Dec 2026, the user: the Finance tab
+ * by season, "with total too"). The seasons sum to `horseEarnings` and `yardEarnings`.
+ */
+export function earningsBySeason(world: World, horseId: string): SeasonEarnings[] {
+  const stable = world.stables.find((s) => s.id === world.player_stable_id);
+  const horse = world.horses.find((h) => h.id === horseId);
+  const own = stable !== undefined && horse?.owner_id === stable.trainer_person;
+  const races = new Map(world.races.map((r) => [r.id, r]));
+  const tracks = new Map(world.tracks.map((t) => [t.id, t]));
+  const rules = new Map(world.jurisdictions.map((j) => [j.code, j.rules]));
+  const byYear = new Map<number, SeasonEarnings>();
+  for (const run of world.runs) {
+    if (run.horse_id !== horseId) continue;
+    const year = Number(run.date.slice(0, 4));
+    const row = byYear.get(year) ?? { year, runs: 0, wins: 0, won: 0, net: 0 };
+    row.runs++;
+    if (run.position === 1) row.wins++;
+    const race = races.get(run.race_id);
+    const track = tracks.get(run.track_id);
+    const r = track ? rules.get(track.jurisdiction) : undefined;
+    if (race && r) {
+      const gross = Math.round(race.prize_fund * (r.prize_distribution[run.position - 1] ?? 0));
+      row.won += gross;
+      if (gross > 0 && stable && run.stable_id === stable.id) {
+        const jockeyPct = run.position === 1 ? r.jockey_win_pct : r.jockey_place_pct;
+        row.net += own ? Math.round(gross * (1 - jockeyPct)) : Math.round(gross * r.trainer_pct);
+      }
+    }
+    byYear.set(year, row);
+  }
+  return [...byYear.values()].sort((a, b) => b.year - a.year);
+}

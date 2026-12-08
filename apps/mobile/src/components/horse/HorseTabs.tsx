@@ -4,6 +4,7 @@ import {
   confidenceDots,
   describeGoing,
   describeTrip,
+  earningsBySeason,
   formatDistance,
   formatOdds,
   formFor,
@@ -29,7 +30,7 @@ import {
   yardVoice,
 } from "@stable/sim";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 import { formatDayMonth, formatMoney, formatShortDate } from "../../lib/format";
 import { markArrow, markChangeAfter } from "../../lib/marks";
@@ -130,101 +131,118 @@ export function FormTab({ horse, world, ours }: { horse: Horse; world: World; ou
       run.surface === "turf" ? jurisdiction?.going_terms.turf : jurisdiction?.going_terms.aw;
     return goingShort(terms?.[run.going - 1] ?? "Good");
   };
+  // The seasons, latest first, each with its runs and its numbers (7 Dec 2026).
+  const foaled = Number(horse.dob.slice(0, 4));
+  const byYear = new Map(earningsBySeason(world, horse.id).map((e) => [e.year, e]));
+  const seasons = [...new Set(runs.map((r) => Number(r.date.slice(0, 4))))]
+    .sort((a, b) => b - a)
+    .map((year) => ({
+      year,
+      list: runs.filter((r) => r.date.startsWith(`${year}-`)),
+      ...(byYear.get(year) ?? { runs: 0, wins: 0, won: 0, net: 0 }),
+    }));
   const best = runs.reduce<Run | null>(
     (b, r) => (b === null || r.position < b.position ? r : b),
     null,
   );
   return (
     <>
-      <SectionHeader
-        title="Results"
-        right={
-          <Caption>
-            {runs.length === 0 ? "unraced" : `${runs.length} ${runs.length === 1 ? "run" : "runs"}`}
-          </Caption>
-        }
-      />
-      <Pane paddingVertical={4} paddingHorizontal={12}>
-        {runs.length === 0 ? (
-          <BodyText size={type.row} color={colors.textSoft} style={styles.noRuns}>
-            No runs yet.
-          </BodyText>
-        ) : null}
-        {runs.map((run, i) => (
-          <Pressable
-            key={run.id}
-            accessibilityRole="button"
-            accessibilityLabel={`${placingWords(run.position, run.runners)} on ${formatDayMonth(run.date)}, open the race`}
-            onPress={() =>
-              router.push({
-                pathname: "/race/live/[id]",
-                params: { id: run.race_id, mode: "result" },
-              })
-            }
-            android_ripple={{ color: "rgba(255,255,255,0.08)" }}
-            style={({ pressed }) => [
-              styles.formRow,
-              i < runs.length - 1 && styles.formDivider,
-              pressed && styles.pressed,
-            ]}
-          >
-            <View style={[styles.placing, run.position === 1 && styles.placingWon]}>
-              <DisplayText
-                size={type.numberMd}
-                weight={800}
-                color={run.position === 1 ? colors.onAccent : colors.text}
+      {runs.length === 0 ? (
+        <>
+          <SectionHeader title="Results" right={<Caption>unraced</Caption>} />
+          <Pane paddingVertical={4} paddingHorizontal={12}>
+            <BodyText size={type.row} color={colors.textSoft} style={styles.noRuns}>
+              No runs yet.
+            </BodyText>
+          </Pane>
+        </>
+      ) : null}
+      {/* One season at a time, latest first (7 Dec 2026): its own header and panel. */}
+      {seasons.map((season) => (
+        <Fragment key={season.year}>
+          <SectionHeader
+            title={`${season.year} · ${season.year - foaled}yo`}
+            right={<Caption>{seasonWords(season)}</Caption>}
+          />
+          <Pane paddingVertical={4} paddingHorizontal={12}>
+            {season.list.map((run, i) => (
+              <Pressable
+                key={run.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${placingWords(run.position, run.runners)} on ${formatDayMonth(run.date)}, open the race`}
+                onPress={() =>
+                  router.push({
+                    pathname: "/race/live/[id]",
+                    params: { id: run.race_id, mode: "result" },
+                  })
+                }
+                android_ripple={{ color: "rgba(255,255,255,0.08)" }}
+                style={({ pressed }) => [
+                  styles.formRow,
+                  i < season.list.length - 1 && styles.formDivider,
+                  pressed && styles.pressed,
+                ]}
               >
-                {String(run.position)}
-              </DisplayText>
-            </View>
-            <View style={styles.flex}>
-              <BodyText size={type.row} weight={600} numberOfLines={1}>
-                {formatDayMonth(run.date)} · {shortTrackName(tracks.get(run.track_id)?.name ?? "")}{" "}
-                {formatDistance(run.distance_f)} ·{" "}
-                <BodyText
-                  size={type.row}
-                  weight={600}
-                  color={goingColour(run.going, run.surface === "turf" ? "turf" : "aw")}
-                >
-                  {goingWord(run)}
-                </BodyText>{" "}
-                · {patternWord(run.pattern_level) ?? `Cl ${run.class}`}
-              </BodyText>
-              <Caption numberOfLines={2}>
-                {placingWords(run.position, run.runners)}
-                {run.position > 1 ? `, ${run.lengths_behind.toFixed(1)}L` : ""}
-                {run.sp ? ` · ${formatOdds(run.sp)}` : ""} · {run.phrase}
-              </Caption>
-              {ours && run.staff_note ? (
-                <Caption color={colors.textSoft} style={styles.note}>
-                  {run.staff_note}
-                </Caption>
-              ) : null}
-              {run.stewards_flag ? (
-                <Caption color={colors.bad} style={styles.note}>
-                  Running noted by the stewards
-                </Caption>
-              ) : null}
-              {runPrize(world, run) > 0 ? (
-                <Caption color={colors.good} style={styles.prize}>
-                  {formatMoney(runPrize(world, run))}
-                </Caption>
-              ) : run.moment && run.moment.blow >= 3 ? (
-                <Caption color={colors.bad} style={styles.prize}>
-                  Fancied and beaten
-                </Caption>
-              ) : null}
-            </View>
-            <MarkMove horse={horse} raceId={run.race_id} />
-            <Ionicons
-              name="chevron-forward"
-              size={16}
-              color={colors.faint}
-              style={styles.chevron}
-            />
-          </Pressable>
-        ))}
-      </Pane>
+                <View style={[styles.placing, run.position === 1 && styles.placingWon]}>
+                  <DisplayText
+                    size={type.numberMd}
+                    weight={800}
+                    color={run.position === 1 ? colors.onAccent : colors.text}
+                  >
+                    {String(run.position)}
+                  </DisplayText>
+                </View>
+                <View style={styles.flex}>
+                  <BodyText size={type.row} weight={600} numberOfLines={1}>
+                    {formatDayMonth(run.date)} ·{" "}
+                    {shortTrackName(tracks.get(run.track_id)?.name ?? "")}{" "}
+                    {formatDistance(run.distance_f)} ·{" "}
+                    <BodyText
+                      size={type.row}
+                      weight={600}
+                      color={goingColour(run.going, run.surface === "turf" ? "turf" : "aw")}
+                    >
+                      {goingWord(run)}
+                    </BodyText>{" "}
+                    · {patternWord(run.pattern_level) ?? `Cl ${run.class}`}
+                  </BodyText>
+                  <Caption numberOfLines={2}>
+                    {placingWords(run.position, run.runners)}
+                    {run.position > 1 ? `, ${run.lengths_behind.toFixed(1)}L` : ""}
+                    {run.sp ? ` · ${formatOdds(run.sp)}` : ""} · {run.phrase}
+                  </Caption>
+                  {ours && run.staff_note ? (
+                    <Caption color={colors.textSoft} style={styles.note}>
+                      {run.staff_note}
+                    </Caption>
+                  ) : null}
+                  {run.stewards_flag ? (
+                    <Caption color={colors.bad} style={styles.note}>
+                      Running noted by the stewards
+                    </Caption>
+                  ) : null}
+                  {runPrize(world, run) > 0 ? (
+                    <Caption color={colors.good} style={styles.prize}>
+                      {formatMoney(runPrize(world, run))}
+                    </Caption>
+                  ) : run.moment && run.moment.blow >= 3 ? (
+                    <Caption color={colors.bad} style={styles.prize}>
+                      Fancied and beaten
+                    </Caption>
+                  ) : null}
+                </View>
+                <MarkMove horse={horse} raceId={run.race_id} />
+                <Ionicons
+                  name="chevron-forward"
+                  size={16}
+                  color={colors.faint}
+                  style={styles.chevron}
+                />
+              </Pressable>
+            ))}
+          </Pane>
+        </Fragment>
+      ))}
       {/* Only once it has run (6 Dec 2026): for an unraced horse it was three dashes. In the
           header's big-number strip, the best placing with its class beside it. */}
       {runs.length > 0 ? (
@@ -246,6 +264,14 @@ export function FormTab({ horse, world, ours }: { horse: Horse; world: World; ou
       ) : null}
     </>
   );
+}
+
+/** "4 runs · 1 won · £39,000": a season's numbers in the header's right-hand slot. */
+function seasonWords(e: { runs: number; wins: number; won: number }): string {
+  const runs = `${e.runs} ${e.runs === 1 ? "run" : "runs"}`;
+  const wins = e.wins > 0 ? ` · ${e.wins} won` : "";
+  const money = e.won > 0 ? ` · ${formatMoney(e.won)}` : "";
+  return `${runs}${wins}${money}`;
 }
 
 /** TRAINING: the four dynamic states with their day-on-day trend, the regime, and the sheet to change it. */
@@ -558,6 +584,8 @@ export function FinanceTab({
 }) {
   const won = horseEarnings(world, horse.id);
   const toYard = yardEarnings(world, horse.id);
+  const foaled = Number(horse.dob.slice(0, 4));
+  const seasons = earningsBySeason(world, horse.id);
   const own = horse.owner_id === stable.trainer_person;
   const [selling, setSelling] = useState(false);
   const listForSale = useWorldStore((s) => s.listForSale);
@@ -581,18 +609,75 @@ export function FinanceTab({
             <KeyValue label="Owner balance" value="Paid to date" tone={colors.good} divider />
           </>
         )}
-        <KeyValue
-          label="Prize money won"
-          value={formatMoney(won)}
-          tone={won > 0 ? colors.good : undefined}
-          divider
-        />
-        <KeyValue
-          label={own ? "Prize money net" : "Yard's share"}
-          value={formatMoney(toYard)}
-          divider
-        />
         <KeyValue label="Market value" value={formatMoney(horse.value)} />
+      </Pane>
+      {/* Prize money season by season, with the total (7 Dec 2026). */}
+      <SectionHeader title="Prize money" />
+      <Pane paddingVertical={6} paddingHorizontal={14}>
+        <View style={[styles.moneyRow, styles.formDivider]}>
+          <Label style={styles.moneySeason}>Season</Label>
+          <Label style={styles.moneyRuns} align="right">
+            Runs
+          </Label>
+          <Label style={styles.moneyCell} align="right">
+            Won
+          </Label>
+          <Label style={styles.moneyCell} align="right">
+            {own ? "Net" : "Yard's"}
+          </Label>
+        </View>
+        {seasons.length === 0 ? (
+          <BodyText size={type.row} color={colors.textSoft} style={styles.noRuns}>
+            Unraced.
+          </BodyText>
+        ) : null}
+        {seasons.map((e) => (
+          <View key={e.year} style={[styles.moneyRow, styles.formDivider]}>
+            <BodyText size={type.row} style={styles.moneySeason}>
+              {e.year} · {e.year - foaled}yo
+            </BodyText>
+            <BodyText
+              size={type.row}
+              color={colors.textSoft}
+              style={styles.moneyRuns}
+              align="right"
+            >
+              {e.wins > 0 ? `${e.runs} · ${e.wins}W` : String(e.runs)}
+            </BodyText>
+            <BodyText
+              size={type.row}
+              weight={600}
+              color={e.won > 0 ? colors.good : colors.textSoft}
+              style={styles.moneyCell}
+              align="right"
+            >
+              {formatMoney(e.won)}
+            </BodyText>
+            <BodyText size={type.row} style={styles.moneyCell} align="right">
+              {formatMoney(e.net)}
+            </BodyText>
+          </View>
+        ))}
+        <View style={styles.moneyRow}>
+          <BodyText size={type.row} weight={700} style={styles.moneySeason}>
+            Total
+          </BodyText>
+          <BodyText size={type.row} weight={700} style={styles.moneyRuns} align="right">
+            {seasons.reduce((n, e) => n + e.runs, 0)}
+          </BodyText>
+          <BodyText
+            size={type.row}
+            weight={700}
+            color={won > 0 ? colors.good : undefined}
+            style={styles.moneyCell}
+            align="right"
+          >
+            {formatMoney(won)}
+          </BodyText>
+          <BodyText size={type.row} weight={700} style={styles.moneyCell} align="right">
+            {formatMoney(toYard)}
+          </BodyText>
+        </View>
       </Pane>
       {/* Selling one of ours (DESIGN.md §12; 5 Dec 2026). */}
       {!own ? (
@@ -742,6 +827,10 @@ function Quote({ text, who, accent = false }: { text: string; who: string; accen
 }
 
 const styles = StyleSheet.create({
+  moneyRow: { flexDirection: "row", alignItems: "center", paddingVertical: 8, gap: 8 },
+  moneySeason: { flex: 1 },
+  moneyRuns: { width: 56 },
+  moneyCell: { width: 86 },
   makeUpLine: { paddingHorizontal: 2 },
   sellPane: { gap: 6 },
   breaking: { gap: 8 },
