@@ -381,6 +381,10 @@ Secondary button (glass):
   "Owned by J. Smith", with "· trained by <yard>" on another yard's horse.
 
 ### Form tab (horse profile)
+- By season, latest first (7 Dec 2026): a section header per year, "2027 · 3yo" with "4 runs · 1
+  won · £39,000" on the right, over its own pane of runs. The Finance tab has a "Prize money"
+  section: a row per season (season, runs and wins, won, net or the yard's share) and a bold
+  Total row; keep or fee and market value stay above it.
 - Each run row carries, before the chevron, the mark the handicapper set on the back of it
   (numberMd) over its move as a caption: ▲n in amber, ▼n in green, "new" in the accent for a
   first mark. The headline strip's Mark shows the latest move within 30 days as its small

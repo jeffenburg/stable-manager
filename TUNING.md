@@ -854,3 +854,17 @@ Why: the user: "that's a lot of 'hard races'". Seed 42 run to March 2027, 37,790
 29, 10th percentile 24, 85th 36, 95th 40; 43% of runs were "a hard race" and "A hard race." was 10,393 of 22,791
 notes. Now about 10% are a hard race, 5% took plenty out, 10% hardly blew. Earlier runs' stored notes are
 re-told once on load to the same rule.
+
+## 2026-12-07 — the look's ceiling
+Constant: `season/shopping.ts` `SHOPPING.ceilingOverEstimate` (new) 2.5: the look's ceiling is at most 2.5 × the
+top of the catalogue's estimate.
+Why: a colt estimated £86–135k drew "I'd go to £2,945,000" (value doubles every few lb at the top of the scale,
+so a high read potential priced in millions). The cap keeps the yard within reach of the market; "Under-priced?"
+still uses the uncapped read, and the words say what the yard can stretch to when the ceiling is more than it has.
+
+## 2026-12-07 — buying a yearling off the buyer after the sale
+Constant: `racing/offers.ts` `POST_SALE` (new): three weeks after the sale; premium 15% rising to 30% at a hammer
+price of £150,000 and up; refusal outright 25% rising to 60% at £150,000 and up (fixed per horse).
+Why: the user missed the sale (no reminders then) and wanted a realistic second chance. First values, by
+reasoning: private deals straight after a sale are common at a premium, and the dearer lots are the ones bought
+to race.
